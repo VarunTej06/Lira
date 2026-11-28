@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-27T17:51:32.230Z",
+  "updatedAt": "2026-11-28T13:26:35.894Z",
   "entries": {
     "lira_storyboxes": [
       {
@@ -93,14 +93,14 @@
             "finalPoints": 2,
             "revealed": true
           },
-          "178": {
-            "endsAt": "2026-11-27T17:53:20.076Z",
-            "finalPoints": 3,
+          "179": {
+            "endsAt": "2026-11-28T13:28:10.348Z",
+            "finalPoints": 5,
             "revealed": true
           }
         },
         "localVotes": {
-          "178": 3
+          "179": 5
         },
         "name": "lira",
         "scale": [

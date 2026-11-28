@@ -3,7 +3,7 @@
   "spaceId": 3,
   "spaceKey": "CERT",
   "spaceName": "Certifications",
-  "updatedAt": "2026-11-06T02:28:32.132Z",
+  "updatedAt": "2026-11-28T13:25:15.706Z",
   "issueCount": 15,
   "space": {
     "id": 3,
@@ -1058,7 +1058,7 @@
       "title": "ADB - Azure Platform Architect Badge",
       "description": "Azure Platform Architect Badge | Databricks",
       "type": "task",
-      "status": "backlog",
+      "status": "done",
       "priority": "medium",
       "reporter": "VY",
       "reporterInitials": "VY",
@@ -1067,25 +1067,28 @@
         "azure-databricks",
         "architecture",
         "badge",
-        "lakehouse"
+        "lakehouse",
+        "data-ai",
+        "spark",
+        "certification"
       ],
       "subtasks": [
         {
           "id": "b904930a-d6f4-4e77-9dd9-bd7e2bd88eb9",
           "title": "Review Azure Databricks reference architecture and security baseline",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         },
         {
           "id": "578b40cc-ab1c-4fa8-91ff-0ee3a1e881e9",
           "title": "Configure Unity Catalog storage credentials and external locations",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         },
         {
           "id": "8bfd4288-f27e-49d3-8745-a2a78417eac8",
           "title": "Complete Databricks Academy platform architect assessment",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         }
       ],
@@ -1111,16 +1114,29 @@
       ],
       "attachments": [],
       "linkedIssues": [],
-      "rank": 1000,
+      "rank": 1200,
       "storyPoints": 5,
       "watchers": [
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.082Z",
+      "updatedAt": "2026-11-28T13:25:15.004Z",
       "sprint": "2026-11",
       "sprintHistory": [
         "2026-10"
+      ],
+      "statusLog": [
+        {
+          "from": "backlog",
+          "to": "done",
+          "at": "2026-11-28T13:24:45.371Z"
+        }
+      ],
+      "resolvedAt": "2026-11-28T13:24:45.371Z",
+      "inheritedLabels": [
+        "data-ai",
+        "spark",
+        "certification"
       ]
     },
     {
@@ -1133,7 +1149,7 @@
       "title": "Databricks Data + AI Platform Administrator",
       "description": "https://www.databricks.com/learn/certification/platform-administrator-accreditation?itm_source=www&itm_category=learn&itm_page=certification&itm_location=body&itm_component=card&itm_offer=platform-administrator-accreditation",
       "type": "task",
-      "status": "backlog",
+      "status": "done",
       "priority": "medium",
       "reporter": "VY",
       "reporterInitials": "VY",
@@ -1142,31 +1158,33 @@
         "platform-admin",
         "unity-catalog",
         "lakehouse",
-        "certification"
+        "certification",
+        "data-ai",
+        "spark"
       ],
       "subtasks": [
         {
           "id": "b8e14f94-5f22-426d-99f9-c86fee76f75f",
           "title": "Databricks account console and workspace administration",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         },
         {
           "id": "cfec20b8-35c0-43ac-b43d-b667c972a1c9",
           "title": "Metastore management, permissions, and service principals",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         },
         {
           "id": "ba8d354a-8ccc-4a6a-add5-b0855aa7403b",
           "title": "Cluster policies and serverless SQL warehouse optimization",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         },
         {
           "id": "821129f7-746c-4624-83e1-7981dfb8b977",
           "title": "Take Databricks practice exam",
-          "completed": false,
+          "completed": true,
           "createdAt": "2026-10-31T18:06:36.244Z"
         }
       ],
@@ -1198,10 +1216,22 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.091Z",
+      "updatedAt": "2026-11-28T13:24:37.949Z",
       "sprint": "2026-11",
       "sprintHistory": [
         "2026-10"
+      ],
+      "statusLog": [
+        {
+          "from": "backlog",
+          "to": "done",
+          "at": "2026-11-28T13:24:22.204Z"
+        }
+      ],
+      "resolvedAt": "2026-11-28T13:24:22.204Z",
+      "inheritedLabels": [
+        "data-ai",
+        "spark"
       ]
     },
     {

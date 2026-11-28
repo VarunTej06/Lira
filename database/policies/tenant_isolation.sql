@@ -64,3 +64,13 @@ CREATE POLICY tenant ON calls.google_connections USING (identity.can_see_org(org
 ALTER TABLE audit.audit_log ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant ON audit.audit_log;
 CREATE POLICY tenant ON audit.audit_log USING (identity.can_see_org(org_id)) WITH CHECK (org_id IS NULL OR identity.can_see_org(org_id));
+
+-- Two tables belong to an organisation only through their parent: a team's members, and the people and teams invited to a call. A row
+-- is visible, and may be written, only when its team or call is: the parent's own policy then decides, so the rule lives in one place.
+ALTER TABLE identity.team_members ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON identity.team_members;
+CREATE POLICY tenant ON identity.team_members USING (EXISTS (SELECT 1 FROM identity.teams t WHERE t.id = team_id)) WITH CHECK (EXISTS (SELECT 1 FROM identity.teams t WHERE t.id = team_id));
+
+ALTER TABLE calls.standup_invitees ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON calls.standup_invitees;
+CREATE POLICY tenant ON calls.standup_invitees USING (EXISTS (SELECT 1 FROM calls.standup_calls c WHERE c.id = call_id)) WITH CHECK (EXISTS (SELECT 1 FROM calls.standup_calls c WHERE c.id = call_id));

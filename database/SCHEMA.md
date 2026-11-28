@@ -286,7 +286,7 @@ Indexes:
 
 ### identity.team_members
 
-Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -408,7 +408,7 @@ Indexes:
 
 ### calls.standup_invitees
 
-Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|

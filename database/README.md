@@ -46,7 +46,7 @@ npm test                                                     # includes src/db/d
 ```
 wsl -e docker run -d --rm --name lira-test-pg -e POSTGRES_PASSWORD=testonly -p 127.0.0.1:55432:5432 postgres:16-alpine
 cd api
-TEST_DATABASE_URL=postgres://postgres:testonly@127.0.0.1:55432/postgres TEST_DATABASE_SSL=disable npm test   # all 355
+TEST_DATABASE_URL=postgres://postgres:testonly@127.0.0.1:55432/postgres TEST_DATABASE_SSL=disable npm test   # all 356
 ```
 
 The API image copies this folder to `/database`: build it from the repository root with `docker build --build-context database=database -t liraspaces-api:<tag> api`.

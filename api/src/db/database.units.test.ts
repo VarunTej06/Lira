@@ -174,6 +174,18 @@ describe('row-level security: one organisation never sees another', () => {
     expect(await count('all')).toBe(1);
   });
 
+  it('protects the tables that belong to an organisation only through a parent: the members of a team and the invitees of a call', async () => {
+    const person = await one("INSERT INTO users (email, name, password_hash) VALUES ('member@x.co', 'M', 'h') RETURNING id");
+    const team = await one("INSERT INTO teams (org_id, name) VALUES ($1, 'Beta team') RETURNING id", [orgs.Beta]);
+    await pg.query('INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)', [team.id, person.id]);
+    const call = await one("INSERT INTO standup_calls (org_id, title, starts_at, duration_minutes, link) VALUES ($1, 'Beta sync', now(), 15, 'https://meet.google.com/abc-defg-hij') RETURNING id", [orgs.Beta]);
+    await pg.query("INSERT INTO standup_invitees (call_id, subject_type, subject_id) VALUES ($1, 'user', $2)", [call.id, person.id]);
+    const counts = (scope: TestScope) => asApp(async () => [Number((await one('SELECT count(*) AS n FROM team_members WHERE team_id = $1', [team.id])).n), Number((await one('SELECT count(*) AS n FROM standup_invitees WHERE call_id = $1', [call.id])).n)], scope);
+    expect(await counts({ org: orgs.Beta })).toEqual([1, 1]);
+    expect(await counts({ org: orgs.Alpha })).toEqual([0, 0]);
+    await expect(asApp(() => pg.query('INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)', [team.id, person.id]), { org: orgs.Alpha })).rejects.toThrow(/row-level security/);
+  });
+
   it('cannot be switched off by the application role, which does not own the tables', async () => {
     await expect(asApp(() => pg.exec('ALTER TABLE spaces DISABLE ROW LEVEL SECURITY'))).rejects.toThrow(/must be owner/);
     await expect(asApp(() => pg.exec('DROP POLICY tenant ON spaces'))).rejects.toThrow(/must be owner/);

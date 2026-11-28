@@ -17,13 +17,14 @@ export function splitStatements(sql: string): Statement[] {
     if (!quoted && trimmed.startsWith('--')) { if (!text.trim()) comment += `${trimmed.replace(/^--\s?/, '')} `; continue; }
     if (!trimmed && !text.trim()) { comment = ''; continue; } // a blank line ends a comment that belonged to nothing
     let kept = '';
-    for (const ch of line) {
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
       if (ch === "'") quoted = !quoted;
+      if (!quoted && ch === '-' && line[i + 1] === '-') break; // a comment after code: the rest of the line, semicolons in it included, is not SQL
       if (ch === ';' && !quoted) { if (text.trim() || kept.trim()) out.push({ comment: comment.trim(), text: `${text}${kept}`.trim() }); text = ''; kept = ''; comment = ''; continue; }
       kept += ch;
     }
-    const noTrailing = !quoted ? kept.replace(/\s--.*$/, '') : kept; // a comment after code on the same line
-    text += `${noTrailing}\n`;
+    text += `${kept}\n`;
   }
   return out;
 }

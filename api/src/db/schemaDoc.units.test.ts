@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readMigrations } from './migrate';
+import { readMigrations, readRepeatables, MIGRATIONS_DIR } from './migrate';
 import { parseColumn, parseMigrations, splitStatements, splitTop } from './schemaDoc';
 import { erDiagram, renderSchema } from './schemaRender';
 
@@ -31,6 +31,10 @@ describe('reading SQL', () => {
     expect(s[0].text.startsWith('CREATE TABLE notes')).toBe(true);
     expect(s[0].text).toContain("'a; b'");
     expect(splitStatements(sample[0].sql)[0].comment).toBe('People who sign in. Passwords are never stored here in clear.');
+  });
+  it('ignores a semicolon inside a comment after code, so the rest of the table is still read', () => {
+    const s = splitStatements("CREATE TABLE a (\n  x text NOT NULL,   -- made by the API; never by hand\n  y int\n);\nCREATE TABLE b (z int);");
+    expect(s.map(x => x.text.replace(/\s+/g, ' '))).toEqual(['CREATE TABLE a ( x text NOT NULL, y int )', 'CREATE TABLE b (z int)']);
   });
   it('splits at commas only outside brackets', () => {
     expect(splitTop("a int, b text CHECK (b IN ('x','y')), c numeric(10,2)")).toEqual(['a int', "b text CHECK (b IN ('x','y'))", 'c numeric(10,2)']);
@@ -63,7 +67,7 @@ describe('the tables after every migration', () => {
 });
 
 describe('the real database', () => {
-  const migrations = readMigrations(join(__dirname, '..', '..', 'migrations'));
+  const migrations = readMigrations(MIGRATIONS_DIR);
   const tables = parseMigrations(migrations);
   it('is read completely: every table has columns and a way to tell its rows apart (a primary key or a unique index)', () => {
     expect(tables.length).toBeGreaterThanOrEqual(27);
@@ -78,6 +82,6 @@ describe('the real database', () => {
   });
   it('matches database/SCHEMA.md; run `npm run schema-doc` in api/ when this fails', () => {
     const saved = readFileSync(join(__dirname, '..', '..', '..', 'database', 'SCHEMA.md'), 'utf-8').replace(/\r\n/g, '\n');
-    expect(saved).toBe(renderSchema(tables).replace(/\r\n/g, '\n'));
+    expect(saved).toBe(renderSchema(tables, readRepeatables()).replace(/\r\n/g, '\n'));
   });
 });

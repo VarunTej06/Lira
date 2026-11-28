@@ -19,7 +19,7 @@ function renderTable(t: Table): string {
   const rows = t.columns.map(c => `| ${c.name} | ${cell(c.type)} | ${c.required ? 'yes' : 'no'} | ${cell(columnNotes(c))} |`);
   const privileges = Object.entries(t.privileges).map(([role, what]) => `${role}: ${what}`).join('; ');
   return [
-    `### ${t.name}`, '',
+    `### ${t.schema}.${t.name}`, '',
     t.purpose ? `${t.purpose}` : '', '',
     `Created in V${t.since}. ${privileges ? `Application role may: ${privileges}.` : 'No privilege is given to the application role.'}`, '',
     '| Column | Type | Required | Notes |', '|---|---|---|---|', ...rows, '',

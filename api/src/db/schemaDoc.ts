@@ -1,7 +1,7 @@
 import type { Migration } from './migrate';
 
 export interface Column { name: string; type: string; required: boolean; default: string | null; unique: boolean; primary: boolean; check: string | null; references: { table: string; column: string } | null }
-export interface Table { name: string; since: number; purpose: string; columns: Column[]; constraints: string[]; indexes: string[]; privileges: Record<string, string> }
+export interface Table { name: string; schema: string; since: number; purpose: string; columns: Column[]; constraints: string[]; indexes: string[]; privileges: Record<string, string> }
 interface Statement { comment: string; text: string }
 
 const TABLE_CONSTRAINT = /^(PRIMARY|UNIQUE|CHECK|FOREIGN|CONSTRAINT|EXCLUDE)\b/i;
@@ -70,6 +70,8 @@ function addAction(table: Table, action: string): void {
   if (add) { table.columns.push(parseColumn(add[1])); return; }
   const constraint = /^ADD CONSTRAINT (.+)$/i.exec(flat);
   if (constraint) { table.constraints.push(constraint[1]); return; }
+  const moved = /^SET SCHEMA (\w+)$/i.exec(flat);
+  if (moved) { table.schema = moved[1]; return; }
   const drop = /^ALTER COLUMN (\w+) DROP NOT NULL$/i.exec(flat);
   if (drop) { const c = table.columns.find(x => x.name === drop[1]); if (c) c.required = false; }
 }
@@ -81,7 +83,7 @@ export function parseMigrations(migrations: readonly Pick<Migration, 'version' |
     for (const { comment, text } of splitStatements(m.sql)) {
       const create = /^CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\(/i.exec(text);
       if (create) {
-        const t: Table = { name: create[1], since: m.version, purpose: comment, columns: [], constraints: [], indexes: [], privileges: {} };
+        const t: Table = { name: create[1], schema: 'public', since: m.version, purpose: comment, columns: [], constraints: [], indexes: [], privileges: {} };
         for (const part of splitTop(bracketed(text))) { if (TABLE_CONSTRAINT.test(part)) t.constraints.push(part.replace(/\s+/g, ' ')); else t.columns.push(parseColumn(part)); }
         tables.set(t.name, t);
         continue;

@@ -12,6 +12,8 @@ export interface SqlClient { query(text: string, values?: unknown[]): Promise<{ 
 /** The database folder at the root of the repository; the API image copies it to /database, which is the same place relative to dist/db. */
 export const DATABASE_DIR = join(__dirname, '..', '..', '..', 'database');
 export const MIGRATIONS_DIR = join(DATABASE_DIR, 'migrations');
+/** Where lira_app looks for tables (set on the role by V21): the tables live in these schemas, so the API's queries name tables only. */
+export const APP_SEARCH_PATH = 'identity, work, calls, audit, public';
 /** Applied in this order, so a view may use a function and a procedure may use both. */
 export const REPEATABLE_KINDS = ['functions', 'views', 'procedures'] as const;
 
@@ -40,9 +42,10 @@ export function readMigrations(dir: string): Migration[] {
 export async function applyMigrations(client: SqlClient, migrations: readonly Migration[]): Promise<number[]> {
   await client.query('SELECT pg_advisory_lock(727274)');
   try {
-    await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    await client.query(`SET search_path TO ${APP_SEARCH_PATH}`); // a schema that does not exist yet is skipped
+    await client.query(`CREATE TABLE IF NOT EXISTS public.schema_migrations (
       version int PRIMARY KEY, name text NOT NULL, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
-    const done = new Map((await client.query('SELECT version, checksum FROM schema_migrations')).rows.map(r => [Number(r.version), String(r.checksum)]));
+    const done = new Map((await client.query('SELECT version, checksum FROM public.schema_migrations')).rows.map(r => [Number(r.version), String(r.checksum)]));
     const applied: number[] = [];
     for (const m of migrations) {
       const before = done.get(m.version);
@@ -53,7 +56,7 @@ export async function applyMigrations(client: SqlClient, migrations: readonly Mi
       try {
         await client.query('BEGIN');
         await client.query(m.sql);
-        await client.query('INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)', [m.version, m.name, m.checksum]);
+        await client.query('INSERT INTO public.schema_migrations (version, name, checksum) VALUES ($1, $2, $3)', [m.version, m.name, m.checksum]);
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK').catch(() => undefined);
@@ -87,16 +90,17 @@ export function readRepeatables(dir: string = DATABASE_DIR): Repeatable[] {
 export async function applyRepeatables(client: SqlClient, items: readonly Repeatable[]): Promise<string[]> {
   await client.query('SELECT pg_advisory_lock(727274)');
   try {
-    await client.query(`CREATE TABLE IF NOT EXISTS schema_objects (
+    await client.query(`SET search_path TO ${APP_SEARCH_PATH}`); // a schema that does not exist yet is skipped
+    await client.query(`CREATE TABLE IF NOT EXISTS public.schema_objects (
       name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
-    const done = new Map((await client.query('SELECT name, checksum FROM schema_objects')).rows.map(r => [String(r.name), String(r.checksum)]));
+    const done = new Map((await client.query('SELECT name, checksum FROM public.schema_objects')).rows.map(r => [String(r.name), String(r.checksum)]));
     const applied: string[] = [];
     for (const item of items) {
       if (done.get(item.name) === item.checksum) continue;
       try {
         await client.query('BEGIN');
         await client.query(item.sql);
-        await client.query(`INSERT INTO schema_objects (name, checksum) VALUES ($1, $2)
+        await client.query(`INSERT INTO public.schema_objects (name, checksum) VALUES ($1, $2)
           ON CONFLICT (name) DO UPDATE SET checksum = EXCLUDED.checksum, applied_at = now()`, [item.name, item.checksum]);
         await client.query('COMMIT');
       } catch (error) {

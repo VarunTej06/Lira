@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Client } from 'pg';
+import type { Client } from 'pg';
 import { createApp } from '../app';
 import type { SystemMailer } from '../mail/mailer';
 import type { BreachHttp } from '../auth/breach.service';
@@ -9,14 +8,13 @@ import type { EmailMessage, EmailSender } from '../invitations/email';
 import type { FakeGoogle } from './fake-google';
 import { MemoryBlobStore } from './memory-blob-store';
 import { loadConfig } from '../config';
-import { applyMigrations, applyRepeatables, readMigrations, readRepeatables, MIGRATIONS_DIR } from '../db/migrate';
+import { createTestDatabase, testSsl } from './testDatabase';
 
 /** The server admin's connection for tests against a real PostgreSQL. Without it the database tests are skipped. */
 export const ADMIN_URL = process.env.TEST_DATABASE_URL;
 export const ORIGIN = 'https://test.liraspaces.com';
 
-/** A cloud database needs TLS. A throwaway container on this machine has none, and says so with TEST_DATABASE_SSL=disable. */
-export const testSsl = (): { rejectUnauthorized: true } | false => (process.env.TEST_DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: true });
+export { testSsl };
 
 export interface Reply { status: number; body: unknown; cookie: string | undefined; location: string | null }
 
@@ -43,27 +41,12 @@ export interface RealDb {
 }
 
 /**
- * Starts the real API on a schema of its own (dropped by stop) and connects as the application role, so its true permissions
+ * Starts the real API on a database of its own (dropped by stop) and connects as the application role, so its true permissions
  * are the ones tested. Shared by every test that needs the database.
  */
 export async function startRealDb(options: { google?: FakeGoogle; systemMailer?: SystemMailer; breachHttp?: BreachHttp; aiHttp?: AiHttp; env?: Record<string, string> } = {}): Promise<RealDb> {
-  const schema = `t_${randomBytes(6).toString('hex')}`;
-  const url = (extra?: string) => {
-    const u = new URL(ADMIN_URL!);
-    u.searchParams.delete('sslmode');
-    if (extra) u.searchParams.set('options', extra);
-    return u.toString();
-  };
-  const admin = new Client({ connectionString: url(), ssl: testSsl() });
-  await admin.connect();
-  await admin.query(`CREATE SCHEMA ${schema}`);
-  await admin.query(`SET search_path TO ${schema}`);
-  await admin.query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lira_app') THEN CREATE ROLE lira_app NOLOGIN; END IF; END $$");
-  await admin.query('GRANT lira_app TO CURRENT_USER');
-  await admin.query(`GRANT USAGE, CREATE ON SCHEMA ${schema} TO lira_app`); // the test schema only; the real schema never gets CREATE
-  await applyMigrations(admin, readMigrations(MIGRATIONS_DIR));
-  await applyRepeatables(admin, readRepeatables());
-  await admin.query(`REVOKE CREATE ON SCHEMA ${schema} FROM lira_app`);
+  const db = await createTestDatabase(ADMIN_URL!);
+  const admin = db.admin;
 
   const blobs = new MemoryBlobStore();
   const emails = new CapturingEmail();
@@ -73,7 +56,7 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
   } : {};
   // With a fake Google the real Google sender is used (it talks to the fake); without one, emails are captured.
   const app: NestExpressApplication = await createApp(loadConfig({
-    DATABASE_URL: url(`-c search_path=${schema} -c role=lira_app`), ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable', ...googleEnv, ...options.env,
+    DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable', ...googleEnv, ...options.env,
   }), { blobStore: blobs, ...(options.breachHttp ? { breachHttp: options.breachHttp } : {}), ...(options.aiHttp ? { aiHttp: options.aiHttp } : {}), ...(options.systemMailer ? { systemMailer: options.systemMailer } : {}), ...(options.google ? { googleHttp: options.google.fetch } : { emailSender: emails }) });
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
@@ -101,5 +84,5 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
     await admin.query('INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, $3)', [owner.orgId, person.userId, role]);
     return { ...person, orgId: owner.orgId };
   };
-  return { admin, app, call, rows, signUp, blobs, emails, addMember, stop: async () => { await app.close(); await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); await admin.end(); } };
+  return { admin, app, call, rows, signUp, blobs, emails, addMember, stop: async () => { await app.close(); await db.drop(); } };
 }

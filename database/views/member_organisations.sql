@@ -2,7 +2,7 @@
 -- hide_sprints: a person who was only invited to spaces, none of which shares its sprints with them, does not see the Sprints pages.
 -- security_invoker: the view reads with the caller's own rights, so it never shows more than lira_app could read from the tables itself.
 -- A column may be added at the end; renaming or removing one needs DROP VIEW first, done in a migration.
-CREATE OR REPLACE VIEW member_organisations WITH (security_invoker = true) AS
+CREATE OR REPLACE VIEW identity.member_organisations WITH (security_invoker = true) AS
 SELECT m.user_id,
        o.id AS org_id,
        o.name,
@@ -14,4 +14,4 @@ SELECT m.user_id,
   FROM memberships m
   JOIN organisations o ON o.id = m.org_id;
 
-GRANT SELECT ON member_organisations TO lira_app;
+GRANT SELECT ON identity.member_organisations TO lira_app;

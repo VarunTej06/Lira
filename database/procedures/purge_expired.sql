@@ -1,8 +1,9 @@
 -- Clears what has expired from one table, and says how many rows went. The API's clean-up job (api/src/maintenance) calls it once an
 -- hour for each table in turn, so a failure in one table leaves the others to run. It runs with the caller's own rights (lira_app),
 -- which allow deleting from exactly these tables; an unknown name is an error, never a guess.
-CREATE OR REPLACE PROCEDURE purge_expired(what text, INOUT removed bigint DEFAULT NULL)
+CREATE OR REPLACE PROCEDURE public.purge_expired(what text, INOUT removed bigint DEFAULT NULL)
 LANGUAGE plpgsql
+SET search_path = identity, calls, pg_temp  -- fixed, so a caller's search path can never point it at other tables
 AS $$
 BEGIN
   CASE what
@@ -17,5 +18,5 @@ BEGIN
 END
 $$;
 
-REVOKE ALL ON PROCEDURE purge_expired(text, bigint) FROM PUBLIC;
-GRANT EXECUTE ON PROCEDURE purge_expired(text, bigint) TO lira_app;
+REVOKE ALL ON PROCEDURE public.purge_expired(text, bigint) FROM PUBLIC;
+GRANT EXECUTE ON PROCEDURE public.purge_expired(text, bigint) TO lira_app;

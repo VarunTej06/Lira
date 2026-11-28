@@ -53,10 +53,32 @@ describe('setting up the database', () => {
 
   it('builds exactly the tables and columns that database/SCHEMA.md describes', async () => {
     const built = (await pg.query<{ table_name: string; column_name: string }>(
-      "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name NOT IN ('schema_migrations', 'schema_objects', 'member_organisations') ORDER BY 1, 2")).rows;
-    const described = parseMigrations(readMigrations(MIGRATIONS_DIR)).flatMap(t => t.columns.map(c => ({ table_name: t.name, column_name: c.name })))
+      "SELECT table_schema || '.' || table_name AS table_name, column_name FROM information_schema.columns WHERE table_schema IN ('public', 'identity', 'work', 'calls', 'audit') AND table_name NOT IN ('schema_migrations', 'schema_objects', 'member_organisations') ORDER BY 1, 2")).rows;
+    const described = parseMigrations(readMigrations(MIGRATIONS_DIR)).flatMap(t => t.columns.map(c => ({ table_name: `${t.schema}.${t.name}`, column_name: c.name })))
       .sort((a, b) => a.table_name.localeCompare(b.table_name) || a.column_name.localeCompare(b.column_name));
     expect(described).toEqual(built);
+  });
+});
+
+describe('upgrading a database made before the schemas (V21)', () => {
+  it('moves the tables with their rows, and replaces the view and procedure that lived in public', async () => {
+    const old = new PGlite();
+    try {
+      const sql = runner(old);
+      await old.exec('CREATE ROLE lira_app NOLOGIN');
+      await applyMigrations(sql, readMigrations(MIGRATIONS_DIR).filter(m => m.version <= 20));
+      // the view and procedure as they were made before V21: in public, named without a schema
+      const before = readRepeatables().map(r => ({ ...r, sql: r.sql.replace(/identity\.|public\./g, '').replace(/^SET search_path.*$/m, ''), checksum: `old-${r.name}` }));
+      await applyRepeatables(sql, before);
+      await old.exec("INSERT INTO users (email, name, password_hash) VALUES ('kept@x.co', 'Kept', 'h')");
+      expect((await old.query("SELECT to_regclass('public.member_organisations') AS v")).rows[0]).toEqual({ v: 'member_organisations' });
+
+      expect(await applyMigrations(sql, readMigrations(MIGRATIONS_DIR))).toEqual([21]);
+      expect(await applyRepeatables(sql, readRepeatables())).toEqual(['views/member_organisations.sql', 'procedures/purge_expired.sql']);
+      expect((await old.query("SELECT email FROM identity.users")).rows).toEqual([{ email: 'kept@x.co' }]);
+      expect((await old.query("SELECT to_regclass('public.member_organisations') AS gone, to_regclass('identity.member_organisations') AS here")).rows[0]).toEqual({ gone: null, here: 'member_organisations' });
+      expect((await old.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_name NOT IN ('schema_migrations', 'schema_objects')")).rows[0]).toEqual({ n: 0 });
+    } finally { await old.close(); }
   });
 });
 
@@ -101,7 +123,7 @@ describe('member_organisations, as the application role', () => {
   });
 
   it('reads with the application role own rights: a role that may not read the tables gets nothing through the view', async () => {
-    await pg.exec('CREATE ROLE reader NOLOGIN; GRANT SELECT ON member_organisations TO reader');
+    await pg.exec('CREATE ROLE reader NOLOGIN; GRANT USAGE ON SCHEMA identity TO reader; GRANT SELECT ON identity.member_organisations TO reader');
     await pg.exec('SET ROLE reader');
     try { await expect(pg.query('SELECT * FROM member_organisations')).rejects.toThrow(/permission denied/); } finally { await pg.exec('RESET ROLE'); }
   });

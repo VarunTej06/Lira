@@ -1,3 +1,4 @@
+import type { Repeatable } from './migrate';
 import type { Column, Table } from './schemaDoc';
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|');
@@ -27,13 +28,22 @@ function renderTable(t: Table): string {
   ].filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n');
 }
 
-/** The whole description of the database as one Markdown page. Rebuilt from the migrations; a test fails when the saved copy is out of date. */
-export function renderSchema(tables: readonly Table[]): string {
+/** The first comment of an object's file: what it is for. */
+const purposeOf = (sql: string): string => sql.split(/\r?\n/).filter(l => l.startsWith('--')).map(l => l.replace(/^--\s?/, '')).join(' ').split(/(?<=\.)\s/)[0] ?? '';
+
+function renderObjects(objects: readonly Repeatable[]): string[] {
+  if (objects.length === 0) return [];
+  return ['## Views, functions and procedures', '', 'One file each under `database/`, re-created whenever the file changes.', '', '| File | What it is for |', '|---|---|', ...objects.map(o => `| \`${o.name}\` | ${cell(purposeOf(o.sql))} |`), ''];
+}
+
+/** The whole description of the database as one Markdown page. Rebuilt from the database folder; a test fails when the saved copy is out of date. */
+export function renderSchema(tables: readonly Table[], objects: readonly Repeatable[] = []): string {
   return [
     '# Database schema', '',
-    '<!-- Generated from api/migrations by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->', '',
+    '<!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->', '',
     `${tables.length} tables. Each is scoped to an organisation (\`org_id\`) unless it belongs to a person, a session or a team; the API filters every query by it.`, '',
     '## Relationships', '', '```mermaid', erDiagram(tables), '```', '',
+    ...renderObjects(objects),
     '## Tables', '', ...tables.map(renderTable), '',
   ].join('\n');
 }

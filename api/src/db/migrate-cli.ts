@@ -1,9 +1,8 @@
-import { join } from 'node:path';
 import { Client } from 'pg';
-import { applyMigrations, ensureAppRole, readMigrations } from './migrate';
+import { applyMigrations, applyRepeatables, ensureAppRole, readMigrations, readRepeatables, MIGRATIONS_DIR } from './migrate';
 
 /**
- * Prepares a database: creates the application role, then applies the migrations. Run it as the server's admin, never as the application.
+ * Prepares a database: creates the application role, applies the migrations, then the views, functions and procedures that changed. Run it as the server's admin, never as the application.
  *   ADMIN_DATABASE_URL  the admin connection
  *   APP_DB_PASSWORD     the password to give the lira_app role
  *   DATABASE_SSL        `disable` only for a local test database
@@ -16,8 +15,10 @@ async function main(): Promise<void> {
   await client.connect();
   try {
     await ensureAppRole(client, password);
-    const applied = await applyMigrations(client, readMigrations(join(__dirname, '..', '..', 'migrations')));
-    process.stdout.write(applied.length ? `Applied migrations: ${applied.join(', ')}\n` : 'Nothing to apply: the database is up to date.\n');
+    const applied = await applyMigrations(client, readMigrations(MIGRATIONS_DIR));
+    process.stdout.write(applied.length ? `Applied migrations: ${applied.join(', ')}\n` : 'No new migration.\n');
+    const objects = await applyRepeatables(client, readRepeatables());
+    process.stdout.write(objects.length ? `Created or replaced: ${objects.join(', ')}\n` : 'No view, function or procedure changed.\n');
   } finally {
     await client.end();
   }

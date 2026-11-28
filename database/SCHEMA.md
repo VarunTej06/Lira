@@ -1,6 +1,6 @@
 # Database schema
 
-<!-- Generated from api/migrations by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
+<!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
 
 27 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
 
@@ -59,6 +59,15 @@ erDiagram
   users ||--o{ story_rounds : "confirmed_by"
 ```
 
+## Views, functions and procedures
+
+One file each under `database/`, re-created whenever the file changes.
+
+| File | What it is for |
+|---|---|
+| `views/member_organisations.sql` | The workspaces each person belongs to, with their role: the list shown after signing in (api/src/auth/auth.service.ts). |
+| `procedures/purge_expired.sql` | Clears what has expired from one table, and says how many rows went. |
+
 ## Tables
 
 ### organisations
@@ -81,7 +90,10 @@ Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE.
 |---|---|---|---|
 | id | uuid | yes | primary key; default gen_random_uuid() |
 | email | text | yes | check (length(email) BETWEEN 3 AND 254) |
-| name | text | yes | check (length(name) |
+| name | text | yes | check (length(name) BETWEEN 1 AND 100) |
+| password_hash | text | no |  |
+| created_at | timestamptz | yes | default now() |
+| last_login_at | timestamptz | no |  |
 | google_sub | text | no | unique |
 | email_verified | boolean | yes | default false |
 

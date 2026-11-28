@@ -1,0 +1,21 @@
+-- Clears what has expired from one table, and says how many rows went. The API's clean-up job (api/src/maintenance) calls it once an
+-- hour for each table in turn, so a failure in one table leaves the others to run. It runs with the caller's own rights (lira_app),
+-- which allow deleting from exactly these tables; an unknown name is an error, never a guess.
+CREATE OR REPLACE PROCEDURE purge_expired(what text, INOUT removed bigint DEFAULT NULL)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  CASE what
+    WHEN 'sessions'       THEN DELETE FROM sessions       WHERE expires_at < now() - interval '1 day';   -- refused when expired; kept a day for support
+    WHEN 'login_attempts' THEN DELETE FROM login_attempts WHERE at < now() - interval '1 day';           -- the lock looks back minutes, not days
+    WHEN 'email_tokens'   THEN DELETE FROM email_tokens   WHERE expires_at < now() - interval '2 days';
+    WHEN 'reminders_sent' THEN DELETE FROM reminders_sent WHERE sent_at < now() - interval '3 days';     -- only needed to avoid sending twice
+    WHEN 'invitations'    THEN DELETE FROM invitations    WHERE expires_at < now() - interval '30 days' AND accepted_at IS NULL;
+    ELSE RAISE EXCEPTION 'purge_expired: % is not a table it clears', what;
+  END CASE;
+  GET DIAGNOSTICS removed = ROW_COUNT;
+END
+$$;
+
+REVOKE ALL ON PROCEDURE purge_expired(text, bigint) FROM PUBLIC;
+GRANT EXECUTE ON PROCEDURE purge_expired(text, bigint) TO lira_app;

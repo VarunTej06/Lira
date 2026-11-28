@@ -5,7 +5,7 @@
   Creates, in this order:
     infra      registry (ACR) with admin user, Key Vault with two generated passwords, PostgreSQL 16 and its firewall rules,
                and a storage account with a private container for ticket attachments (Blob Storage, ADR-0011)
-    database   the lira_app role and the tables (api/migrations), and optionally the API tests against the real database
+    database   the lira_app role, the tables (database/migrations) and the views and procedures (database/), and optionally the API tests against the real database
     isolation  the nine tenant-isolation checks of docs/03-sop/rehearsal-isolation-test.sql
     google     keeps the Google OAuth client (-GoogleClientId and the GOOGLE_CLIENT_SECRET variable) and a new encryption key in Key Vault, so
                the API can make Meet links and send invitation emails. Optional: without it the app asks for a pasted link and sends no email
@@ -202,7 +202,7 @@ function Step-Isolation($state) {
 function Step-Build {
   $ErrorActionPreference = 'Continue'   # Docker writes its progress to the error stream; Windows PowerShell would treat that as a failure, the exit code is what counts
   $repo = Wsl-Path $Root
-  wsl -e bash -lc "set -e; cd '$repo'; docker build -t liraspaces-web:$WebTag lira-app; docker build -t liraspaces-api:$ApiTag api"
+  wsl -e bash -lc "set -e; cd '$repo'; docker build -t liraspaces-web:$WebTag lira-app; docker build --build-context database=database -t liraspaces-api:$ApiTag api"
   if ($LASTEXITCODE -ne 0) { throw 'Building an image failed. Read the error above. Is Docker running in WSL?' }
 }
 

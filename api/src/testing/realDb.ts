@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
 import { createApp } from '../app';
@@ -10,7 +9,7 @@ import type { EmailMessage, EmailSender } from '../invitations/email';
 import type { FakeGoogle } from './fake-google';
 import { MemoryBlobStore } from './memory-blob-store';
 import { loadConfig } from '../config';
-import { applyMigrations, readMigrations } from '../db/migrate';
+import { applyMigrations, applyRepeatables, readMigrations, readRepeatables, MIGRATIONS_DIR } from '../db/migrate';
 
 /** The server admin's connection for tests against a real PostgreSQL. Without it the database tests are skipped. */
 export const ADMIN_URL = process.env.TEST_DATABASE_URL;
@@ -62,7 +61,8 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
   await admin.query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lira_app') THEN CREATE ROLE lira_app NOLOGIN; END IF; END $$");
   await admin.query('GRANT lira_app TO CURRENT_USER');
   await admin.query(`GRANT USAGE, CREATE ON SCHEMA ${schema} TO lira_app`); // the test schema only; the real schema never gets CREATE
-  await applyMigrations(admin, readMigrations(join(__dirname, '..', '..', 'migrations')));
+  await applyMigrations(admin, readMigrations(MIGRATIONS_DIR));
+  await applyRepeatables(admin, readRepeatables());
   await admin.query(`REVOKE CREATE ON SCHEMA ${schema} FROM lira_app`);
 
   const blobs = new MemoryBlobStore();

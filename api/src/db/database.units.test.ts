@@ -21,9 +21,13 @@ const runner = (pg: PGlite): SqlClient => ({
 
 let pg: PGlite;
 let admin: SqlClient;
-const asApp = async <T,>(work: () => Promise<T>): Promise<T> => {
+type TestScope = 'all' | { org: unknown } | null;
+/** Runs `work` as lira_app with a scope, the way the API sets it for a request (null: none, so row-level security shows nothing). */
+const asApp = async <T,>(work: () => Promise<T>, scope: TestScope = 'all'): Promise<T> => {
+  const [kind, org] = scope === null ? ['', ''] : scope === 'all' ? ['all', ''] : ['org', String(scope.org)];
+  await pg.query("SELECT set_config('lira.scope', $1, false), set_config('lira.org_id', $2, false)", [kind, org]);
   await pg.exec('SET ROLE lira_app');
-  try { return await work(); } finally { await pg.exec('RESET ROLE'); }
+  try { return await work(); } finally { await pg.exec("RESET ROLE; RESET lira.scope; RESET lira.org_id"); }
 };
 const one = async (sql: string, values: unknown[] = []) => (await pg.query<Record<string, unknown>>(sql, values)).rows[0];
 
@@ -38,7 +42,7 @@ afterAll(async () => { await pg?.close(); });
 
 describe('setting up the database', () => {
   it('applies every view, function and procedure, and applying again changes nothing', async () => {
-    expect(readRepeatables().map(r => r.name)).toEqual(['views/member_organisations.sql', 'procedures/purge_expired.sql']);
+    expect(readRepeatables().map(r => r.name)).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
     expect(await applyMigrations(admin, readMigrations(MIGRATIONS_DIR))).toEqual([]);
     expect(await applyRepeatables(admin, readRepeatables())).toEqual([]);
   });
@@ -68,13 +72,13 @@ describe('upgrading a database made before the schemas (V21)', () => {
       await old.exec('CREATE ROLE lira_app NOLOGIN');
       await applyMigrations(sql, readMigrations(MIGRATIONS_DIR).filter(m => m.version <= 20));
       // the view and procedure as they were made before V21: in public, named without a schema
-      const before = readRepeatables().map(r => ({ ...r, sql: r.sql.replace(/identity\.|public\./g, '').replace(/^SET search_path.*$/m, ''), checksum: `old-${r.name}` }));
+      const before = readRepeatables().filter(r => /^(views|procedures)\//.test(r.name)).map(r => ({ ...r, sql: r.sql.replace(/identity\.|public\./g, '').replace(/^SET search_path.*$/m, ''), checksum: `old-${r.name}` }));
       await applyRepeatables(sql, before);
       await old.exec("INSERT INTO users (email, name, password_hash) VALUES ('kept@x.co', 'Kept', 'h')");
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS v")).rows[0]).toEqual({ v: 'member_organisations' });
 
       expect(await applyMigrations(sql, readMigrations(MIGRATIONS_DIR))).toEqual([21]);
-      expect(await applyRepeatables(sql, readRepeatables())).toEqual(['views/member_organisations.sql', 'procedures/purge_expired.sql']);
+      expect(await applyRepeatables(sql, readRepeatables())).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
       expect((await old.query("SELECT email FROM identity.users")).rows).toEqual([{ email: 'kept@x.co' }]);
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS gone, to_regclass('identity.member_organisations') AS here")).rows[0]).toEqual({ gone: null, here: 'member_organisations' });
       expect((await old.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_name NOT IN ('schema_migrations', 'schema_objects')")).rows[0]).toEqual({ n: 0 });
@@ -126,5 +130,52 @@ describe('member_organisations, as the application role', () => {
     await pg.exec('CREATE ROLE reader NOLOGIN; GRANT USAGE ON SCHEMA identity TO reader; GRANT SELECT ON identity.member_organisations TO reader');
     await pg.exec('SET ROLE reader');
     try { await expect(pg.query('SELECT * FROM member_organisations')).rejects.toThrow(/permission denied/); } finally { await pg.exec('RESET ROLE'); }
+  });
+});
+
+describe('row-level security: one organisation never sees another', () => {
+  const orgs: Record<string, unknown> = {};
+  beforeAll(async () => {
+    for (const name of ['Alpha', 'Beta']) {
+      orgs[name] = (await one('INSERT INTO organisations (name) VALUES ($1) RETURNING id', [name])).id;
+      await pg.query("INSERT INTO spaces (org_id, key, name, icon, color) VALUES ($1, $2, $3, 'rocket', '#336699')", [orgs[name], name.slice(0, 2).toUpperCase(), `${name} space`]);
+    }
+  });
+  const spaceNames = (scope: TestScope) => asApp(async () => (await pg.query<{ name: string }>("SELECT name FROM spaces WHERE name IN ('Alpha space', 'Beta space') ORDER BY name")).rows.map(r => r.name), scope);
+
+  it('is switched on, with a policy, for every table that has an org_id', async () => {
+    const missing = (await pg.query<{ t: string }>(`
+      SELECT c.table_schema || '.' || c.table_name AS t FROM information_schema.columns c
+        JOIN pg_class k ON k.relname = c.table_name JOIN pg_namespace n ON n.oid = k.relnamespace AND n.nspname = c.table_schema
+       WHERE c.column_name = 'org_id' AND c.table_schema IN ('identity', 'work', 'calls', 'audit') AND k.relkind = 'r'
+         AND (NOT k.relrowsecurity OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = k.oid))`)).rows.map(r => r.t);
+    expect(missing).toEqual([]);
+  });
+
+  it('shows only the organisation of the request, everything to a job that works across organisations, and nothing without a scope', async () => {
+    expect(await spaceNames({ org: orgs.Alpha })).toEqual(['Alpha space']);
+    expect(await spaceNames({ org: orgs.Beta })).toEqual(['Beta space']);
+    expect(await spaceNames('all')).toEqual(['Alpha space', 'Beta space']);
+    expect(await spaceNames(null)).toEqual([]);
+  });
+
+  it('refuses to write a row into another organisation, and changes nothing there', async () => {
+    await expect(asApp(() => pg.query("INSERT INTO spaces (org_id, key, name, icon, color) VALUES ($1, 'XX', 'Sneaky', 'rocket', '#336699')", [orgs.Beta]), { org: orgs.Alpha }))
+      .rejects.toThrow(/row-level security/);
+    const changed = await asApp(() => pg.query("UPDATE spaces SET name = 'Taken' WHERE name = 'Beta space'"), { org: orgs.Alpha });
+    expect(changed.affectedRows).toBe(0);
+    expect(await spaceNames('all')).toEqual(['Alpha space', 'Beta space']);
+  });
+
+  it('lets any request write an audit event that belongs to no organisation, but only a cross-organisation job read it', async () => {
+    await asApp(() => pg.query("INSERT INTO audit_log (actor, action, outcome) VALUES (NULL, 'auth.login', 'ok')"), { org: orgs.Alpha });
+    const count = (scope: TestScope) => asApp(async () => Number((await one("SELECT count(*) AS n FROM audit_log WHERE action = 'auth.login'")).n), scope);
+    expect(await count({ org: orgs.Alpha })).toBe(0);
+    expect(await count('all')).toBe(1);
+  });
+
+  it('cannot be switched off by the application role, which does not own the tables', async () => {
+    await expect(asApp(() => pg.exec('ALTER TABLE spaces DISABLE ROW LEVEL SECURITY'))).rejects.toThrow(/must be owner/);
+    await expect(asApp(() => pg.exec('DROP POLICY tenant ON spaces'))).rejects.toThrow(/must be owner/);
   });
 });

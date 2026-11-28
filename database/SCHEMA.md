@@ -65,8 +65,10 @@ One file each under `database/`, re-created whenever the file changes.
 
 | File | What it is for |
 |---|---|
+| `functions/can_see_org.sql` | Whether the current request may see the rows of an organisation: the rule every row-level security policy uses (policies/). |
 | `views/member_organisations.sql` | The workspaces each person belongs to, with their role: the list shown after signing in (api/src/auth/auth.service.ts). |
 | `procedures/purge_expired.sql` | Clears what has expired from one table, and says how many rows went. |
+| `policies/tenant_isolation.sql` | Row-level security: every table that belongs to an organisation shows lira_app only the rows of the organisation the request is for (functions/can_see_org.sql). |
 
 ## Tables
 
@@ -105,7 +107,7 @@ Indexes:
 
 ### identity.memberships
 
-Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -161,7 +163,7 @@ Indexes:
 
 Append-only record of who did what and when. The application role can add rows and read them, never change or delete them.
 
-Created in V1. Application role may: lira_app: SELECT, INSERT.
+Created in V1. Application role may: lira_app: SELECT, INSERT. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -179,7 +181,7 @@ Indexes:
 
 ### work.spaces
 
-Created in V3. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V3. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -201,7 +203,7 @@ Constraints:
 
 ### work.tickets
 
-Created in V4. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V4. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -232,7 +234,7 @@ Indexes:
 
 ### work.attachments
 
-Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -252,7 +254,7 @@ Indexes:
 
 ### work.kv_entries
 
-Created in V6. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V6. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -269,7 +271,7 @@ Indexes:
 
 ### identity.teams
 
-Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -299,7 +301,7 @@ Indexes:
 
 ### identity.grants
 
-Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -323,7 +325,7 @@ Indexes:
 
 ### work.objects
 
-Created in V8. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V8. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -345,7 +347,7 @@ Constraints:
 
 Invitations by email. Only a hash of the link's token is stored; the token is shown once to the person who invited.
 
-Created in V9. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V9. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -374,7 +376,7 @@ Indexes:
 
 ### calls.standup_calls
 
-Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -421,7 +423,7 @@ Constraints:
 
 One connected Google account per organisation. Only the refresh token is kept, encrypted by the API (AES-256-GCM) with a key that lives in the secret store, never in this database.
 
-Created in V11. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V11. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -455,7 +457,7 @@ Indexes:
 
 The same switches for a person who is already in the space, so the Owner can change them later.
 
-Created in V15. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V15. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -544,7 +546,7 @@ Created in V18. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 
 ### work.story_votes
 
-Created in V19. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V19. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -565,7 +567,7 @@ Indexes:
 
 A voting round: one ticket put in front of everyone for a limited time. Votes stay hidden from others until someone who runs the box reveals them; then the final points are confirmed. One row per ticket per box; starting it again (a revote) resets the row.
 
-Created in V20. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V20. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|

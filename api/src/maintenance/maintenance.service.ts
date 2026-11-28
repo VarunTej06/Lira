@@ -1,5 +1,6 @@
 import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { DbService } from '../db/db.service';
+import { runInScope } from '../db/scope';
 import { logLine } from '../observability/log';
 import { MetricsService } from '../observability/metrics.service';
 
@@ -23,7 +24,11 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   onModuleDestroy(): void { clearInterval(this.timer); }
 
   /** Deletes the expired rows of each table. Returns how many went from each. */
-  async runOnce(): Promise<Record<string, number>> {
+  runOnce(): Promise<Record<string, number>> {
+    return runInScope('all', () => this.clean()); // the clean-up covers every organisation
+  }
+
+  private async clean(): Promise<Record<string, number>> {
     const out: Record<string, number> = {};
     for (const name of CLEAN) {
       try {

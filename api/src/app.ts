@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { runInScope, scopeForPath } from './db/scope';
 import { NestFactory } from '@nestjs/core';
 import { json, type NextFunction, type Request, type Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -31,6 +32,12 @@ export async function createApp(config: Config, overrides: AppOverrides = {}): P
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     next();
+  });
+  // After the body parsers, which call next() from stream events and would lose the scope set before them.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    const scope = scopeForPath(req.path);
+    if (scope === undefined) { next(); return; } // not a real organisation id: the database shows nothing
+    runInScope(scope, next);
   });
   app.enableShutdownHooks();
   return app;

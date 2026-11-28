@@ -14,8 +14,8 @@ export const DATABASE_DIR = join(__dirname, '..', '..', '..', 'database');
 export const MIGRATIONS_DIR = join(DATABASE_DIR, 'migrations');
 /** Where lira_app looks for tables (set on the role by V21): the tables live in these schemas, so the API's queries name tables only. */
 export const APP_SEARCH_PATH = 'identity, work, calls, audit, public';
-/** Applied in this order, so a view may use a function and a procedure may use both. */
-export const REPEATABLE_KINDS = ['functions', 'views', 'procedures'] as const;
+/** Applied in this order, so a view may use a function, a procedure may use both, and a policy may use a function. */
+export const REPEATABLE_KINDS = ['functions', 'views', 'procedures', 'policies'] as const;
 
 const checksum = (sql: string): string => createHash('sha256').update(sql).digest('hex');
 

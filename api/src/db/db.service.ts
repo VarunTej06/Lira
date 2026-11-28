@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
 import { CONFIG, type Config } from '../config';
+import { currentScope, scopeSettings } from './scope';
 
 /** Anything that can run a query: the pool, or one connection inside a transaction. */
 export interface Queryable {
@@ -24,15 +25,18 @@ export class DbService implements OnModuleDestroy, Queryable {
     this.pool.on('error', () => undefined);
   }
 
+  /** Runs one query in its own short transaction, so the scope of the work in progress (db/scope.ts) applies to it and to nothing else. */
   query<R extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]): Promise<QueryResult<R>> {
-    return this.pool.query<R>(text, params);
+    return this.transaction(client => client.query<R>(text, params));
   }
 
-  /** Runs `work` in one transaction: committed when it returns, rolled back when it throws. */
+  /** Runs `work` in one transaction with the current scope: committed when it returns, rolled back when it throws. */
   async transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      // Which organisation the database may show (row-level security). Local to this transaction, so it never outlives it on a pooled connection.
+      await client.query("SELECT set_config('lira.scope', $1, true), set_config('lira.org_id', $2, true)", scopeSettings(currentScope()));
       const result = await work(client);
       await client.query('COMMIT');
       return result;

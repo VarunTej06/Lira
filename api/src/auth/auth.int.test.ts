@@ -4,7 +4,7 @@ import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
-import { applyMigrations, readMigrations, MIGRATIONS_DIR } from '../db/migrate';
+import { applyMigrations, applyRepeatables, readMigrations, readRepeatables, MIGRATIONS_DIR } from '../db/migrate';
 import { testSsl } from '../testing/realDb';
 
 /**
@@ -58,6 +58,7 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     await admin.query('GRANT lira_app TO CURRENT_USER');
     await admin.query(`GRANT USAGE, CREATE ON SCHEMA ${schema} TO lira_app`); // the test schema only; the real schema never gets CREATE
     await applyMigrations(admin, readMigrations(MIGRATIONS_DIR));
+    await applyRepeatables(admin, readRepeatables());
     await admin.query(`REVOKE CREATE ON SCHEMA ${schema} FROM lira_app`);
 
     app = await createApp(loadConfig({ DATABASE_URL: appUrl(), ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));

@@ -1,11 +1,11 @@
 # ADR-0012: How the hosted database is structured
 
-- **Status:** Option 1 done (28 Nov 2026). Option 2 proposed, not decided: nothing in the database changes until the owner accepts a part of it, and it needs a real PostgreSQL to test against.
+- **Status:** Option 1 done, option 2 partly done (28 Nov 2026): the database folder, views, procedures and their tests. Schemas and row-level security are open, for the reasons under Decision.
 - **Date proposed:** 2026-11-27
 - **Decision owner:** product owner
 
 ## Context
-The hosted database is 20 numbered migrations in `api/migrations/` (V1 to V20): 27 tables, 23 indexes, one schema (`public`) and one restricted application role (`lira_app`, V2). It has no views, functions, triggers or row-level security. Joins are written as parameterised queries in the API. Tenant isolation is a `WHERE org_id = $1` in every query, with an integration test per feature, and the audit log is append-only because the application role has only SELECT and INSERT on it.
+When proposed, the hosted database was 20 numbered migrations in `api/migrations/` (V1 to V20): 27 tables, 23 indexes, one schema (`public`) and one restricted application role (`lira_app`, V2). It has no views, functions, triggers or row-level security. Joins are written as parameterised queries in the API. Tenant isolation is a `WHERE org_id = $1` in every query, with an integration test per feature, and the audit log is append-only because the application role has only SELECT and INSERT on it.
 
 This works and is tested, but it keeps every rule in application code. An enterprise reviewer will ask where the schemas, the database-side safeguards and the database documentation are.
 
@@ -35,3 +35,18 @@ Do 1 now, then 2 in this order, one migration each, each with its tests: schemas
 Option 1 was approved on 28 Nov 2026 and built: `database/README.md`, `database/SCHEMA.md` (generated from the migrations by `npm run schema-doc` in `api/`, kept true by a test), and the `database/` folder as the home of the description. The migrations stay in `api/migrations/`.
 
 Option 2 is open. Its changes (schemas, row-level security, views, functions) cannot be verified without a PostgreSQL to run the API tests against, which this development machine does not have (no Docker, no local PostgreSQL). Do it in a session that has one, one migration at a time.
+
+### 28 Nov 2026: what was built of option 2, and what is still open
+The owner approved the folder layout, the schemas, row-level security and PGlite (`@electric-sql/pglite` 0.5.16, Apache-2.0, a development dependency of `api/` only) to test the database on any machine.
+
+Built and tested in PGlite:
+- `database/migrations/` (moved from `api/migrations/`; the files are unchanged, so databases that already ran them are not affected), `database/views/`, `database/procedures/` and room for `database/functions/`. `npm run migrate` applies new migrations once, then creates or replaces each view, function and procedure whose file changed (tracked in `schema_objects`).
+- `views/member_organisations.sql` (the sign-in list of workspaces, `security_invoker`), used by `api/src/auth/auth.service.ts` instead of its own join.
+- `procedures/purge_expired.sql` (the hourly clean-up, one table per call), used by `api/src/maintenance/maintenance.service.ts`; only `lira_app` may call it.
+- `api/src/db/database.units.test.ts`: every migration, view and procedure applied in PGlite; the procedure and view checked as `lira_app`; the tables and columns PostgreSQL builds compared with `SCHEMA.md`. That comparison found a bug in the schema page (a semicolon inside a comment hid the rest of `users`), now fixed.
+- The API image copies `database/` with a second build context (`docker build --build-context database=database ... api`).
+
+Still open, and why they were not done today:
+- **Schemas (`identity`, `work`, `calls`, `audit`).** The API's database tests give every run a schema of its own (`api/src/testing/realDb.ts`), and fixed schema names would make test runs collide. Doing it needs that harness redesigned first, then the 189 database tests run against a real PostgreSQL, which PGlite cannot replace because the API connects through a connection pool.
+- **Row-level security.** Some reads cross organisations on purpose: the list of a person's workspaces at sign-in, accepting an invitation, the reminder job and the clean-up. Strict policies need a design for those (a separate role for the jobs, and the API setting the organisation for each request inside a transaction) and the full database test suite to prove nothing is hidden or leaked. Policies that only apply when the API remembers to set the organisation would look like protection without being it, so none were added.
+- **Functions.** None yet: a function is added when a rule is needed in more than one query, not to fill the folder.

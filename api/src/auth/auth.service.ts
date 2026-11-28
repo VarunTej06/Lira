@@ -133,10 +133,7 @@ export class AuthService {
 
   private async memberships(at: Queryable, userId: string): Promise<Membership[]> {
     const rows = await at.query<{ org_id: string; name: string; role: string; hide_sprints: boolean }>(
-      `SELECT o.id AS org_id, o.name, m.role,
-              (m.role NOT IN ('owner', 'admin') AND EXISTS (SELECT 1 FROM space_shares s WHERE s.org_id = m.org_id AND s.user_id = m.user_id)
-                 AND NOT EXISTS (SELECT 1 FROM space_shares s WHERE s.org_id = m.org_id AND s.user_id = m.user_id AND s.sprints)) AS hide_sprints
-         FROM memberships m JOIN organisations o ON o.id = m.org_id WHERE m.user_id = $1 ORDER BY (m.role = 'owner') DESC, m.created_at`, [userId]); // their own workspace first, then the ones shared with them
+      `SELECT org_id, name, role, hide_sprints FROM member_organisations WHERE user_id = $1 ORDER BY (role = 'owner') DESC, created_at`, [userId]); // their own workspace first, then the ones shared with them
     return rows.rows.map(r => ({ orgId: r.org_id, orgName: r.name, role: r.role, hideSprints: r.hide_sprints }));
   }
 

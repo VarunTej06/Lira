@@ -1,28 +1,19 @@
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
-import { applyMigrations, readMigrations } from '../db/migrate';
-import { testSsl } from '../testing/realDb';
+import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
 
 /**
  * Tests against a real PostgreSQL. Set TEST_DATABASE_URL to the server admin's connection; without it these are skipped.
- * Everything happens in a schema of its own that is dropped at the end. The application role is used through `role=lira_app`,
+ * Everything happens in a database of its own that is dropped at the end. The application role is used through `role=lira_app`,
  * so its real permissions are tested and its password is never touched.
  */
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
 const ORIGIN = 'https://test.liraspaces.com';
-const schema = `t_${randomBytes(6).toString('hex')}`;
 
-function appUrl(): string {
-  const url = new URL(ADMIN_URL!);
-  url.searchParams.delete('sslmode');
-  url.searchParams.set('options', `-c search_path=${schema} -c role=lira_app`);
-  return url.toString();
-}
 
 interface Reply { status: number; body: unknown; cookie: string | undefined; headers: Headers }
 
@@ -30,6 +21,7 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
   let app: NestExpressApplication;
   let base: string;
   let admin: Client;
+  let db: TestDatabase;
   let appPool: Pool;
 
   const call = async (method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<Reply> => {
@@ -49,29 +41,19 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
   const good = (email: string) => ({ name: 'Asha Rao', email, password: 'a-long-enough-password' });
 
   beforeAll(async () => {
-    const adminUrl = new URL(ADMIN_URL!);
-    adminUrl.searchParams.delete('sslmode');
-    admin = new Client({ connectionString: adminUrl.toString(), ssl: testSsl() });
-    await admin.connect();
-    await admin.query(`CREATE SCHEMA ${schema}`);
-    await admin.query(`SET search_path TO ${schema}`);
-    await admin.query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lira_app') THEN CREATE ROLE lira_app NOLOGIN; END IF; END $$");
-    await admin.query('GRANT lira_app TO CURRENT_USER');
-    await admin.query(`GRANT USAGE, CREATE ON SCHEMA ${schema} TO lira_app`); // the test schema only; the real schema never gets CREATE
-    await applyMigrations(admin, readMigrations(join(__dirname, '..', '..', 'migrations')));
-    await admin.query(`REVOKE CREATE ON SCHEMA ${schema} FROM lira_app`);
+    db = await createTestDatabase(ADMIN_URL!);
+    admin = db.admin;
 
-    app = await createApp(loadConfig({ DATABASE_URL: appUrl(), ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));
+    app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));
     await app.listen(0, '127.0.0.1');
     base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
-    appPool = new Pool({ connectionString: appUrl(), ssl: testSsl() });
+    appPool = new Pool({ connectionString: db.appUrl, ssl: testSsl() });
   });
 
   afterAll(async () => {
     await app?.close();
     await appPool?.end();
-    await admin?.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-    await admin?.end();
+    await db?.drop();
   });
 
   it('says Google sign-in is not offered when Google is not set up, and sends anyone who tries it to the log-in page', async () => {

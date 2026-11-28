@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { CONFIG, type Config } from '../config';
 import { DbService } from '../db/db.service';
+import { runInScope } from '../db/scope';
 import { SYSTEM_MAILER, type SystemMailer } from '../mail/mailer';
 import { logLine } from '../observability/log';
 import { MetricsService } from '../observability/metrics.service';
@@ -58,7 +59,11 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   /** One pass at `now`: the reminders that are due. Returns how many were sent. */
-  async runOnce(now: Date = new Date()): Promise<number> {
+  runOnce(now: Date = new Date()): Promise<number> {
+    return runInScope('all', () => this.sendDue(now)); // reminders go to people in every organisation
+  }
+
+  private async sendDue(now: Date): Promise<number> {
     if (!this.mailer.enabled) return 0;
     const sent = (await this.callReminders(now)) + (await this.dueReminders(now));
     await this.db.query("DELETE FROM reminders_sent WHERE sent_at < now() - interval '3 days'");

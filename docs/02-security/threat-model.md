@@ -45,7 +45,7 @@ Checked against the code, not a pen test. "Built" means the control exists and h
 
 | Threat | State |
 |---|---|
-| T1, T19 Another organisation's data | Built for tickets, spaces, objects, kv, attachments, teams, grants, invitations and calls: every route is scoped by organisation and authorised per object; row-level security applies a second time; tests use two organisations. Dashboards and search across data are only as safe as these routes, which they use |
+| T1, T19 Another organisation's data | Built for tickets, spaces, objects, kv, attachments, teams, grants, invitations and calls: every route is scoped by organisation and authorised per object; row-level security applies a second time on the 15 tables that carry `org_id` and on the two that belong to one through a parent (team members, call invitees) (built 28 Nov 2026: a request under `/api/orgs/<id>/` sees that organisation only, a query with no scope sees nothing; sign-in, invitations, Google's callback and the reminder and clean-up jobs work across organisations on purpose); tests use two organisations, and the database tests check the policies directly. Dashboards and search across data are only as safe as these routes, which they use |
 | T2 Stored XSS | Comments are stored as escaped or sanitised HTML and rendered sanitised; the new quick comment on a call row escapes what is typed. Not independently tested |
 | T3, T4 Sessions and CSRF | Built: `HttpOnly`, `Secure`, `SameSite` cookie; calls that change something need an allowed origin and the header `X-Requested-With` |
 | T5 Forged login response | Built for Google: state, nonce and PKCE in a signed cookie; the ID token is checked for signature, issuer, audience, expiry, nonce and verified email |

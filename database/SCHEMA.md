@@ -1,6 +1,6 @@
 # Database schema
 
-<!-- Generated from api/migrations by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
+<!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
 
 27 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
 
@@ -59,9 +59,20 @@ erDiagram
   users ||--o{ story_rounds : "confirmed_by"
 ```
 
+## Views, functions and procedures
+
+One file each under `database/`, re-created whenever the file changes.
+
+| File | What it is for |
+|---|---|
+| `functions/can_see_org.sql` | Whether the current request may see the rows of an organisation: the rule every row-level security policy uses (policies/). |
+| `views/member_organisations.sql` | The workspaces each person belongs to, with their role: the list shown after signing in (api/src/auth/auth.service.ts). |
+| `procedures/purge_expired.sql` | Clears what has expired from one table, and says how many rows went. |
+| `policies/tenant_isolation.sql` | Row-level security: every table that belongs to an organisation shows lira_app only the rows of the organisation the request is for (functions/can_see_org.sql). |
+
 ## Tables
 
-### organisations
+### identity.organisations
 
 Created in V1. Application role may: lira_app: SELECT, INSERT.
 
@@ -71,7 +82,7 @@ Created in V1. Application role may: lira_app: SELECT, INSERT.
 | name | text | yes | check (length(name) BETWEEN 1 AND 200) |
 | created_at | timestamptz | yes | default now() |
 
-### users
+### identity.users
 
 Identity is global: one person, one account, however many organisations they belong to.
 
@@ -81,7 +92,10 @@ Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE.
 |---|---|---|---|
 | id | uuid | yes | primary key; default gen_random_uuid() |
 | email | text | yes | check (length(email) BETWEEN 3 AND 254) |
-| name | text | yes | check (length(name) |
+| name | text | yes | check (length(name) BETWEEN 1 AND 100) |
+| password_hash | text | no |  |
+| created_at | timestamptz | yes | default now() |
+| last_login_at | timestamptz | no |  |
 | google_sub | text | no | unique |
 | email_verified | boolean | yes | default false |
 
@@ -91,9 +105,9 @@ Constraints:
 Indexes:
 - `unique users_email_lower (lower(email))`
 
-### memberships
+### identity.memberships
 
-Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -109,7 +123,7 @@ Constraints:
 Indexes:
 - `memberships_user (user_id)`
 
-### sessions
+### identity.sessions
 
 Only a hash of the session token is stored, so a copy of this table cannot be used to sign in.
 
@@ -129,7 +143,7 @@ Indexes:
 - `sessions_user (user_id)`
 - `sessions_expiry (expires_at)`
 
-### login_attempts
+### identity.login_attempts
 
 Counts for the lock after repeated wrong passwords. The key is a hash of the email or the address, never the value itself.
 
@@ -145,11 +159,11 @@ Created in V1. Application role may: lira_app: SELECT, INSERT, DELETE.
 Indexes:
 - `login_attempts_key_time (key_hash, at)`
 
-### audit_log
+### audit.audit_log
 
 Append-only record of who did what and when. The application role can add rows and read them, never change or delete them.
 
-Created in V1. Application role may: lira_app: SELECT, INSERT.
+Created in V1. Application role may: lira_app: SELECT, INSERT. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -165,9 +179,9 @@ Created in V1. Application role may: lira_app: SELECT, INSERT.
 Indexes:
 - `audit_log_actor_time (actor, at)`
 
-### spaces
+### work.spaces
 
-Created in V3. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V3. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -187,9 +201,9 @@ Created in V3. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 Constraints:
 - `UNIQUE (org_id, key)`
 
-### tickets
+### work.tickets
 
-Created in V4. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V4. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -218,9 +232,9 @@ Indexes:
 - `tickets_space_status (org_id, space_id, status)`
 - `tickets_parent (parent_id)`
 
-### attachments
+### work.attachments
 
-Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -238,9 +252,9 @@ Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 Indexes:
 - `attachments_ticket (org_id, ticket_id)`
 
-### kv_entries
+### work.kv_entries
 
-Created in V6. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V6. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -255,9 +269,9 @@ Indexes:
 - `unique kv_shared (org_id, key)`
 - `unique kv_personal (org_id, owner_id, key)`
 
-### teams
+### identity.teams
 
-Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -270,9 +284,9 @@ Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 Indexes:
 - `unique teams_name (org_id, lower(name))`
 
-### team_members
+### identity.team_members
 
-Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -285,9 +299,9 @@ Constraints:
 Indexes:
 - `team_members_user (user_id)`
 
-### grants
+### identity.grants
 
-Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -309,9 +323,9 @@ Indexes:
 - `grants_object (org_id, object_kind, object_id)`
 - `grants_subject (subject_type, subject_id)`
 
-### objects
+### work.objects
 
-Created in V8. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V8. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -329,11 +343,11 @@ Constraints:
 - `PRIMARY KEY (org_id, kind, id)`
 - `objects_kind_check CHECK (kind IN ('project', 'roadmap', 'dashboard', 'storybox', 'mindmap'))`
 
-### invitations
+### identity.invitations
 
 Invitations by email. Only a hash of the link's token is stored; the token is shown once to the person who invited.
 
-Created in V9. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V9. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -360,9 +374,9 @@ Constraints:
 Indexes:
 - `invitations_org (org_id)`
 
-### standup_calls
+### calls.standup_calls
 
-Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -392,9 +406,9 @@ Indexes:
 - `standup_calls_org_time (org_id, starts_at)`
 - `standup_calls_scope (org_id, scope_type, scope_id)`
 
-### standup_invitees
+### calls.standup_invitees
 
-Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -405,11 +419,11 @@ Created in V10. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 Constraints:
 - `PRIMARY KEY (call_id, subject_type, subject_id)`
 
-### google_connections
+### calls.google_connections
 
 One connected Google account per organisation. Only the refresh token is kept, encrypted by the API (AES-256-GCM) with a key that lives in the secret store, never in this database.
 
-Created in V11. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V11. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -420,7 +434,7 @@ Created in V11. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 | connected_at | timestamptz | yes | default now() |
 | scopes | text | yes | default '' |
 
-### email_tokens
+### identity.email_tokens
 
 Links sent by email: confirm an address, and choose a new password. Only a hash of each link's token is stored, so a copy of this table cannot be used to confirm an address or take over an account. A token works once (used_at) and until it expires.
 
@@ -439,11 +453,11 @@ Created in V14. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 Indexes:
 - `email_tokens_user_kind (user_id, kind, created_at)`
 
-### space_shares
+### identity.space_shares
 
 The same switches for a person who is already in the space, so the Owner can change them later.
 
-Created in V15. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V15. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -461,7 +475,7 @@ Constraints:
 Indexes:
 - `space_shares_user (user_id, org_id)`
 
-### reminder_prefs
+### calls.reminder_prefs
 
 Reminders by email. A person can switch each kind off; with no row everything is on. The ledger says which reminder was sent to whom, so that two copies of the API, or a restart, never send the same one twice: a reminder is claimed by inserting its row.
 
@@ -473,7 +487,7 @@ Created in V16. Application role may: lira_app: SELECT, INSERT, UPDATE.
 | calls | boolean | yes | default true |
 | due | boolean | yes | default true |
 
-### reminders_sent
+### calls.reminders_sent
 
 Created in V16. Application role may: lira_app: SELECT, INSERT, DELETE.
 
@@ -490,7 +504,7 @@ Constraints:
 Indexes:
 - `reminders_sent_at (sent_at)`
 
-### user_two_step
+### identity.user_two_step
 
 Two-step sign-in with an authenticator app. The secret is kept encrypted by the API (the key lives in the secret store), the app's codes are the usual six digits every 30 seconds, and ten one-time recovery codes are kept only as hashes.
 
@@ -503,7 +517,7 @@ Created in V18. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 | confirmed_at | timestamptz | no |  |
 | last_step | bigint | yes | default 0 |
 
-### two_step_recovery
+### identity.two_step_recovery
 
 Created in V18. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 
@@ -516,7 +530,7 @@ Created in V18. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 Constraints:
 - `PRIMARY KEY (user_id, code_hash)`
 
-### login_challenges
+### identity.login_challenges
 
 Between the right password and the code. Only a hash of the token is stored; it lasts ten minutes and allows five wrong codes.
 
@@ -530,9 +544,9 @@ Created in V18. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 | expires_at | timestamptz | yes |  |
 | attempts | integer | yes | default 0 |
 
-### story_votes
+### work.story_votes
 
-Created in V19. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V19. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|
@@ -549,11 +563,11 @@ Constraints:
 Indexes:
 - `story_votes_box (org_id, box_id)`
 
-### story_rounds
+### work.story_rounds
 
 A voting round: one ticket put in front of everyone for a limited time. Votes stay hidden from others until someone who runs the box reveals them; then the final points are confirmed. One row per ticket per box; starting it again (a revote) resets the row.
 
-Created in V20. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
+Created in V20. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
 
 | Column | Type | Required | Notes |
 |---|---|---|---|

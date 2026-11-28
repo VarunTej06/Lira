@@ -1,4 +1,5 @@
 import { Controller, Get, HttpException, HttpStatus, Inject, Param, Req, Res, UseGuards } from '@nestjs/common';
+import { runInScope } from '../db/scope';
 import type { Response } from 'express';
 import { AccessService } from '../access/access.service';
 import { roleIn } from '../access/org-access';
@@ -37,7 +38,8 @@ export class EventsController {
       if (change.spaceId !== null && (await this.access.levelOn(me, orgId, 'space', change.spaceId)) === 'none') return;
       res.write(`data: ${JSON.stringify(change)}\n\n`);
     };
-    const unsubscribe = this.changes.subscribe(orgId, req.me.user.id, change => { void hear(change).catch(() => undefined); });
+    // A note arrives from the database listener, outside this request: check it in this stream's organisation, as the request itself was.
+    const unsubscribe = this.changes.subscribe(orgId, req.me.user.id, change => { void runInScope({ org: orgId.toLowerCase() }, () => hear(change)).catch(() => undefined); });
     const beat = setInterval(() => res.write(': keep-alive\n\n'), HEARTBEAT_MS);
     const limit = setTimeout(() => stop(), LIFETIME_MS);
     function stop(): void { clearInterval(beat); clearTimeout(limit); unsubscribe(); res.end(); }

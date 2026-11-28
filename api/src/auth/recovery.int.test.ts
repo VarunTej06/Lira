@@ -1,32 +1,24 @@
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
-import { applyMigrations, readMigrations } from '../db/migrate';
 import { FakeMailer } from '../testing/fake-mailer';
-import { testSsl } from '../testing/realDb';
+import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
 
 /** Confirming an address and resetting a password, on a real PostgreSQL (TEST_DATABASE_URL), with a fake email service. */
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
 const ORIGIN = 'https://test.liraspaces.com';
-const schema = `t_${randomBytes(6).toString('hex')}`;
 const PASSWORD = 'a-long-enough-password';
 const NEW_PASSWORD = 'a-brand-new-password';
 
-function appUrl(): string {
-  const url = new URL(ADMIN_URL!);
-  url.searchParams.delete('sslmode');
-  url.searchParams.set('options', `-c search_path=${schema} -c role=lira_app`);
-  return url.toString();
-}
 
 describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a password', () => {
   let app: NestExpressApplication;
   let base: string;
   let admin: Client;
+  let db: TestDatabase;
   const mail = new FakeMailer();
   let nth = 0;
 
@@ -47,26 +39,16 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
   const settle = () => new Promise(resolve => setTimeout(resolve, 150));
 
   beforeAll(async () => {
-    const adminUrl = new URL(ADMIN_URL!);
-    adminUrl.searchParams.delete('sslmode');
-    admin = new Client({ connectionString: adminUrl.toString(), ssl: testSsl() });
-    await admin.connect();
-    await admin.query(`CREATE SCHEMA ${schema}`);
-    await admin.query(`SET search_path TO ${schema}`);
-    await admin.query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'lira_app') THEN CREATE ROLE lira_app NOLOGIN; END IF; END $$");
-    await admin.query('GRANT lira_app TO CURRENT_USER');
-    await admin.query(`GRANT USAGE, CREATE ON SCHEMA ${schema} TO lira_app`);
-    await applyMigrations(admin, readMigrations(join(__dirname, '..', '..', 'migrations')));
-    await admin.query(`REVOKE CREATE ON SCHEMA ${schema} FROM lira_app`);
-    app = await createApp(loadConfig({ DATABASE_URL: appUrl(), ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }), { systemMailer: mail });
+    db = await createTestDatabase(ADMIN_URL!);
+    admin = db.admin;
+    app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }), { systemMailer: mail });
     await app.listen(0, '127.0.0.1');
     base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
   });
 
   afterAll(async () => {
     await app?.close();
-    await admin?.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-    await admin?.end();
+    await db?.drop();
   });
 
   beforeEach(() => { mail.sent.length = 0; mail.accept = true; mail.enabled = true; });

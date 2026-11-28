@@ -7,9 +7,11 @@ import { CONTACT_EMAIL, LEGAL, OPERATOR_NAME } from './legalText';
 
 afterEach(cleanup);
 
+/** Every page is loaded lazily, and the first load is slow when the whole suite runs at once, so wait for the page itself, not a fixed time. */
 async function visit(path: string) {
   mount(<MemoryRouter initialEntries={[path]}><PublicSite /></MemoryRouter>);
-  await settle(400);
+  for (let i = 0; i < 50 && !q('h1'); i++) await settle(100);
+  await settle(100);
 }
 const text = () => document.body.textContent ?? '';
 

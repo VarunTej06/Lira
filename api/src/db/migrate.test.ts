@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readMigrations } from './migrate';
+import { readMigrations, MIGRATIONS_DIR } from './migrate';
 
 const dirs: string[] = [];
 function folder(files: Record<string, string>): string {
@@ -38,7 +38,7 @@ describe('readMigrations', () => {
   });
 
   it('reads the real migrations of this project, numbered from 1, and the app role has no way to change the audit log', () => {
-    const real = readMigrations(join(__dirname, '..', '..', 'migrations'));
+    const real = readMigrations(MIGRATIONS_DIR);
     expect(real.map(m => m.version)).toEqual(real.map((_, i) => i + 1));
     const withoutComments = (sql: string) => sql.split(/\r?\n/).map(line => line.replace(/--.*$/, '')).join('\n');
     const statements = real.flatMap(m => withoutComments(m.sql).split(';')).map(s => s.replace(/\s+/g, ' ').trim());

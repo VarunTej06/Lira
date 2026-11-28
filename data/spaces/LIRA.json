@@ -3,7 +3,7 @@
   "spaceId": 6,
   "spaceKey": "LIRA",
   "spaceName": "Lira",
-  "updatedAt": "2026-11-25T12:00:00.000Z",
+  "updatedAt": "2026-11-28T13:28:06.331Z",
   "issueCount": 104,
   "space": {
     "id": 6,
@@ -3976,12 +3976,13 @@
       "sprint": "2026-11",
       "rank": 1793937364319,
       "createdAt": "2026-11-06T03:56:04.319Z",
-      "updatedAt": "2026-11-06T04:18:31.300Z",
+      "updatedAt": "2026-11-28T13:26:35.374Z",
       "watchers": [
         "VY"
       ],
       "id": 179,
-      "sprintHistory": []
+      "sprintHistory": [],
+      "storyPoints": 5
     },
     {
       "spaceId": 6,
@@ -4115,7 +4116,7 @@
       "sprint": "2026-11",
       "rank": 900,
       "createdAt": "2026-11-07T17:04:47.021Z",
-      "updatedAt": "2026-11-21T08:01:50.529Z",
+      "updatedAt": "2026-11-28T13:20:49.965Z",
       "watchers": [
         "VY"
       ],
@@ -4150,6 +4151,16 @@
           "from": "done",
           "to": "todo",
           "at": "2026-11-21T08:01:50.633Z"
+        },
+        {
+          "from": "todo",
+          "to": "done",
+          "at": "2026-11-28T13:20:46.899Z"
+        },
+        {
+          "from": "done",
+          "to": "todo",
+          "at": "2026-11-28T13:20:50.297Z"
         }
       ]
     },

@@ -1,5 +1,5 @@
 import { appStorage } from './appStorage';
-import { EDITION, isHosted, type Edition } from './edition';
+import { isHosted, type Edition } from './edition';
 import type { ThemeName } from '../theme/palette';
 /**
  * The light / dark theme, and which palette each of them uses. It is changed in Settings and in System settings.
@@ -15,7 +15,7 @@ export type Theme = 'light' | 'dark';
 export const palettesFor = (edition: Edition): Record<Theme, readonly ThemeName[]> =>
   edition === 'hosted' ? { dark: ['pace'], light: ['mossgrove'] } : { dark: ['pace', 'blackridge'], light: ['sorrel', 'fawn', 'mossgrove', 'tidewell'] };
 
-export const PALETTES = palettesFor(EDITION);
+export const PALETTES = palettesFor(isHosted() ? 'hosted' : 'local');
 
 const THEME_KEY = 'lira_theme';
 const PALETTE_KEY: Record<Theme, string> = { light: 'lira_light_palette', dark: 'lira_dark_palette' };

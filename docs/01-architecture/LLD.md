@@ -22,7 +22,7 @@
 
 Every request is authenticated, scoped to an organisation and authorised per object on the server; bodies are validated with zod and unknown fields are refused. The database role `lira_app` owns nothing, and row-level security applies a second time.
 
-**Tables and migrations** (`database/migrations`, applied in order, never edited after they ran; views and procedures in `database/views` and `database/procedures`, re-created when their file changes; the full table reference is the generated `database/SCHEMA.md`):
+**Tables and migrations** (`database/migrations`, applied in order, never edited after they ran; the tables are in the schemas `identity`, `work`, `calls` and `audit` (V21), found through `lira_app`'s search path; functions, views, procedures and row-level security policies in `database/functions`, `views`, `procedures` and `policies`, re-created when their file changes; each request's organisation is passed to the database by `api/src/db/scope.ts` and `DbService`; the full table reference is the generated `database/SCHEMA.md`):
 
 | Migration | Adds |
 |---|---|

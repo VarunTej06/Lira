@@ -1,6 +1,6 @@
 # ADR-0012: How the hosted database is structured
 
-- **Status:** Option 1 done, option 2 partly done (28 Nov 2026): the database folder, views, procedures and their tests. Schemas and row-level security are open, for the reasons under Decision.
+- **Status:** Accepted and built (28 Nov 2026): options 1 and 2 in full.
 - **Date proposed:** 2026-11-27
 - **Decision owner:** product owner
 
@@ -50,3 +50,10 @@ Still open, and why they were not done today:
 - **Schemas (`identity`, `work`, `calls`, `audit`).** The API's database tests give every run a schema of its own (`api/src/testing/realDb.ts`), and fixed schema names would make test runs collide. Doing it needs that harness redesigned first, then the 189 database tests run against a real PostgreSQL, which PGlite cannot replace because the API connects through a connection pool.
 - **Row-level security.** Some reads cross organisations on purpose: the list of a person's workspaces at sign-in, accepting an invitation, the reminder job and the clean-up. Strict policies need a design for those (a separate role for the jobs, and the API setting the organisation for each request inside a transaction) and the full database test suite to prove nothing is hidden or leaked. Policies that only apply when the API remembers to set the organisation would look like protection without being it, so none were added.
 - **Functions.** None yet: a function is added when a rule is needed in more than one query, not to fill the folder.
+
+### 28 Nov 2026, later: schemas and row-level security built
+The two reasons above were solved the same day: a PostgreSQL 16 ran on this machine in WSL's Docker (the throwaway container `api/README.md` describes), so the 189 tests of the whole API against a database could run here, and the test setup was changed so each run gets a database of its own.
+- **Schemas (V21):** `identity`, `work`, `calls`, `audit`. `lira_app` finds the tables through a search path set on the role; no API query changed. A PGlite test upgrades a database made before V21 and checks its rows stay.
+- **Row-level security:** `functions/can_see_org.sql` and `policies/tenant_isolation.sql`, on all 15 tables with an `org_id`. Every query runs in a short transaction that sets the scope (`api/src/db/scope.ts`, `DbService`): `/api/orgs/<id>/` routes see that organisation, a query with no scope sees nothing, and sign-in, invitations, Google's callback and the two jobs use `'all'` on purpose. Running the whole API test suite with the policies on found one real path that needed a scope (live updates, checked when a note arrives), now fixed. The application role cannot switch the policies off (it does not own the tables).
+- **Cost:** each query now takes three extra round trips (begin, set the scope, commit). Fine at this size; batching the work of a request into one transaction is the next step if it ever shows.
+- **Not covered:** the child tables without an `org_id` (`team_members`, `standup_invitees`) are reached through their parent; the routes that work across organisations are protected by the API's own checks only.

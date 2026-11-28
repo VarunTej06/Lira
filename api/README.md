@@ -78,8 +78,8 @@ It creates the `lira_app` role (which owns nothing) and applies what has not run
 ## Tests
 
 ```
-npm test                                   # 155 tests, no database server needed (the database tests run in PGlite)
-TEST_DATABASE_URL=postgres://admin:...@host:5432/postgres npm test   # all 344
+npm test                                   # 166 tests, no database server needed (the database tests run in PGlite)
+TEST_DATABASE_URL=postgres://admin:...@host:5432/postgres npm test   # all 355
 ```
 
 The database tests create a schema of their own and drop it at the end. They use the application role's real permissions through `role=lira_app` and never change its password. Point them only at a rehearsal or test server.

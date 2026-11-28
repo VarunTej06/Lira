@@ -34,7 +34,7 @@ Release log entry: version, commit, date, approvers, migration yes/no, smoke res
 
 Done by hand with [`infra/azure-playground/Setup-Playground.ps1`](../../infra/azure-playground/README.md), from a committed tag.
 1. Run the prerequisites above.
-2. A new migration (a new file in `database/migrations`, never an edited one), or a changed view, function or procedure file in `database/`: `-Step database` applies it. It must work with the previous API version.
+2. A new migration (a new file in `database/migrations`, never an edited one), or a changed function, view, procedure or policy file in `database/`: `-Step database` applies it. V21 moves the tables into schemas and sets `lira_app`'s search path, so after it the API must reconnect: run `-Step deploy` after `-Step database`. It must work with the previous API version.
 3. `-Step build`, then `-Step images -WebTag <new> -ApiTag <new>`. **Use a new tag every time**: deploying the same tag again does not start a new revision and the old code keeps running.
 4. `-Step deploy -WebTag <new> -ApiTag <new>`, then `-Step status` (health, readiness, and `/api/me` must answer 401).
 5. Smoke checks from step 3 above, in the browser.

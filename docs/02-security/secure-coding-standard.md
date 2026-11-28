@@ -14,6 +14,7 @@
 - **S-7** Deny by default. Every route declares the permission it needs; a route without one fails the build/test.
 - **S-8** Authorise per object: load the object, check the caller's organisation and role on **that** object, then act.
 - **S-9** List endpoints and search filter by the caller's accessible spaces in the query itself.
+- **S-9a** Row-level security is the second wall: every table with an `org_id` has a policy (`database/policies/`) that shows `lira_app` only the organisation of the request. The API sets that scope per request from the path (`api/src/db/scope.ts`); work that crosses organisations on purpose runs in `runInScope('all', ...)` and says why. A new table with an `org_id` gets its policy in the same change (a test fails otherwise). It does not replace S-8 and S-9: each query still filters by organisation itself.
 - **S-10** Do not trust client-sent ids for ownership (`org_id`, `author_id`, `reporter_id`); set them from the session.
 - **S-11** Admin and import functions are separate permissions with audit.
 - **S-12** Return `404` when revealing existence would leak information.

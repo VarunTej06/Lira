@@ -52,3 +52,7 @@ App Screen Previews/
 
 # Brand work in progress (logos, rename map): kept on this computer only, not tracked or pushed
 docs/07-brand/
+
+# Test coverage reports
+coverage/
+__pycache__/

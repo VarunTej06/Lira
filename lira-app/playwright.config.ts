@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
  * folder in the system's temporary directory, so they can never read or change the real `data/` folder of the workspace.
  */
 const PORT = 5199;
-const scratch = mkdtempSync(join(tmpdir(), 'lira-e2e-'));
+const scratch = await mkdtemp(join(tmpdir(), 'lira-e2e-'));
 
 export default defineConfig({
   testDir: './e2e',

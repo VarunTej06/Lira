@@ -18,12 +18,6 @@
     }
   },
   "overrides": [
-    { "includes": ["lira-app/**"], "linter": { "domains": { "react": "recommended" } } },
-    {
-      // Biome reports decorated parameter properties (`@Inject(X) private readonly x`) as unused even when used.
-      // api/tsconfig.json has noUnusedParameters, so the compiler does this check correctly instead.
-      "includes": ["api/src/**"],
-      "linter": { "rules": { "correctness": { "noUnusedFunctionParameters": "off" } } }
-    }
+    { "includes": ["lira-app/**"], "linter": { "domains": { "react": "recommended" } } }
   ]
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import SCALES from './src/theme/colorScales.json' with { type: 'json' }
 import plugin from 'tailwindcss/plugin'
 
 /**
@@ -6,7 +6,6 @@ import plugin from 'tailwindcss/plugin'
  * Tailwind's own palette is not used: it is the stock rainbow. The old colour names (red, emerald, amber, blue ...) are kept
  * as names, so every class still works, but they resolve to these four scales. A test checks their contrast.
  */
-const SCALES = JSON.parse(readFileSync(new URL('./src/theme/colorScales.json', import.meta.url), 'utf8'))
 const FAMILIES = {
   danger: ['red', 'rose', 'pink'],
   success: ['green', 'emerald', 'lime'],

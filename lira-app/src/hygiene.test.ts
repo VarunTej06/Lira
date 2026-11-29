@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PALETTE } from './theme/palette';
+import { must } from './utils/must';
 
 /**
  * Rules for the code itself, checked by reading the source files (no browser, no extra tools).
@@ -13,25 +14,64 @@ const APP = process.cwd();                 // lira-app
 const ROOT = path.resolve(APP, '..');      // the repository
 const SKIP = new Set(['node_modules', 'dist', '.git']);
 
-function files(dir: string, ok: (f: string) => boolean): string[] {
+async function files(dir: string, ok: (f: string) => boolean): Promise<string[]> {
   const out: string[] = [];
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const e of await fs.readdir(dir, { withFileTypes: true })) {
     if (SKIP.has(e.name)) continue;
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) out.push(...files(p, ok)); else if (ok(p)) out.push(p);
+    if (e.isDirectory()) out.push(...await files(p, ok)); else if (ok(p)) out.push(p);
   }
   return out;
 }
+const exists = (p: string) => fs.access(p).then(() => true, () => false);
+/** Every text file of the repository is read once up front, so the rules below stay plain synchronous checks. The real workspace, data/, is never opened. */
+const TEXT = /.(ts|tsx|css|md|json|html|js|mjs|cjs)$/;
+const texts = new Map<string, string>();
+async function load(dir: string): Promise<void> {
+  for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (!SKIP.has(e.name) && e.name !== 'coverage' && p !== path.join(ROOT, 'data')) await load(p); }
+    else if (TEXT.test(e.name)) texts.set(p, await fs.readFile(p, 'utf-8'));
+  }
+}
+await load(ROOT);
 const rel = (p: string) => path.relative(ROOT, p).replace(/\\/g, '/');
 const isCode = (p: string) => /\.(ts|tsx)$/.test(p) && !/\.test\.(ts|tsx)$/.test(p) && !p.includes(`${path.sep}test${path.sep}`);
-const src = files(path.join(APP, 'src'), isCode);
-const server = files(path.join(APP, 'server'), isCode);
-const read = (p: string) => fs.readFileSync(p, 'utf-8');
+const src = await files(path.join(APP, 'src'), isCode);
+const server = await files(path.join(APP, 'server'), isCode);
+const PROMPT_DOCS = await files(path.join(ROOT, 'Prompts and Architectures'), p => p.endsWith('.md'));
+const CSS = await files(path.join(APP, 'src'), p => p.endsWith('.css'));
+const read = (p: string) => must(texts.get(p), `file preloaded for ${p}`);
 /** The code without its comments, so a rule is not tripped by a sentence that explains it. */
 const noComments = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const offenders = (list: string[], test: (text: string) => boolean) => list.filter(p => test(noComments(read(p)))).map(rel);
+/** Lines of a .tsx file that are a `//` or `/*` comment sitting between JSX lines: React would print them on the screen. */
+function commentsShownAsText(text: string): number[] {
+  const lines = text.split('\n');
+  const neighbour = (from: number, step: number) => {
+    for (let i = from; i >= 0 && i < lines.length; i += step) if (lines[i].trim()) return lines[i].trim();
+    return '';
+  };
+  return lines.flatMap((line, i) => {
+    if (!/^\s*(\/\/|\/\*)/.test(line)) return [];
+    return /[>)]$/.test(neighbour(i - 1, -1)) && /^[<{]/.test(neighbour(i + 1, 1)) ? [i + 1] : [];
+  });
+}
 
 describe('The source is in the shape we agreed', () => {
+  it('no comment written as text between JSX lines: it would print on the screen (use {/* ... */})', () => {
+    const hits = src.filter(p => p.endsWith('.tsx') && commentsShownAsText(read(p)).length > 0).map(rel);
+    expect(hits).toEqual([]);
+  });
+
+  it('the comment checker flags a // or /* line between JSX lines and nothing else', () => {
+    expect(commentsShownAsText('<div>\n  // oops\n  <b />\n</div>')).toEqual([2]);
+    expect(commentsShownAsText('<div>\n  /* oops */\n  {x}\n</div>')).toEqual([2]);
+    expect(commentsShownAsText('<div>\n  {/* fine */}\n  <b />\n</div>')).toEqual([]);
+    expect(commentsShownAsText('const a = 1;\n// note\nconst b = 2;')).toEqual([]);
+    expect(commentsShownAsText('f(\n  // why\n  x,\n)')).toEqual([]);
+  });
+
   it('finds the source files it is meant to check', () => {
     expect(src.length).toBeGreaterThan(150);
     expect(server.length).toBeGreaterThanOrEqual(3);
@@ -40,9 +80,9 @@ describe('The source is in the shape we agreed', () => {
   it('no other product\'s name anywhere in the code, the styles, the page or the documents', () => {
     const docs = [
       ...['README.md', 'SETUP.md', 'ROADMAP.md', 'PUBLIC_EDITION_PLAN.md', 'SECURITY_REPORT.md'].map(f => path.join(ROOT, f)),
-      ...files(path.join(ROOT, 'Prompts and Architectures'), p => p.endsWith('.md')),
-    ].filter(p => fs.existsSync(p));
-    const extra = [path.join(APP, 'index.html'), path.join(APP, 'tailwind.config.js'), path.join(APP, 'vite.config.ts'), ...files(path.join(APP, 'src'), p => p.endsWith('.css'))];
+      ...PROMPT_DOCS,
+    ].filter(p => texts.has(p));
+    const extra = [path.join(APP, 'index.html'), path.join(APP, 'tailwind.config.js'), path.join(APP, 'vite.config.ts'), ...CSS];
     const hits = [...src, ...server, ...docs, ...extra].filter(p => /jira|atlassian/i.test(read(p))).map(rel);
     expect(hits).toEqual([]);
   });
@@ -120,8 +160,8 @@ describe('The pieces fit together', () => {
 describe('The documents match the code', () => {
   const docs = [
     ...['README.md', 'SETUP.md', 'TESTING.md', 'PUBLIC_EDITION_PLAN.md', 'SECURITY_REPORT.md'].map(f => path.join(ROOT, f)),
-    ...files(path.join(ROOT, 'Prompts and Architectures'), p => p.endsWith('.md')),
-  ].filter(p => fs.existsSync(p));
+    ...PROMPT_DOCS,
+  ].filter(p => texts.has(p));
 
   it('every "npm run ..." command the documents mention exists in package.json', () => {
     const scripts = Object.keys(JSON.parse(read(path.join(APP, 'package.json'))).scripts);
@@ -130,14 +170,14 @@ describe('The documents match the code', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('every link to another file in the documents points at a file that exists', () => {
+  it('every link to another file in the documents points at a file that exists', async () => {
     const broken: string[] = [];
     for (const d of docs) {
       for (const m of read(d).matchAll(/\]\(([^)#\s]+?)(#[^)]*)?\)/g)) {
         const target = m[1];
         if (/^(https?:|mailto:|\/)/.test(target)) continue;
         const resolved = path.resolve(path.dirname(d), decodeURIComponent(target));
-        if (!fs.existsSync(resolved)) broken.push(`${rel(d)} -> ${target}`);
+        if (!(await exists(resolved))) broken.push(`${rel(d)} -> ${target}`);
       }
     }
     expect(broken).toEqual([]);
@@ -145,10 +185,10 @@ describe('The documents match the code', () => {
 
   it('the tests the documents talk about are really there', () => {
     const testing = path.join(ROOT, 'TESTING.md');
-    if (!fs.existsSync(testing)) return;
+    if (!texts.has(testing)) return;
     const text = read(testing);
     for (const m of text.matchAll(/`((?:src|server|tests)\/[A-Za-z0-9_./-]+\.test\.tsx?)`/g)) {
-      expect(fs.existsSync(path.join(APP, m[1])), `TESTING.md mentions ${m[1]}, which does not exist`).toBe(true);
+      expect(texts.has(path.join(APP, m[1])), `TESTING.md mentions ${m[1]}, which does not exist`).toBe(true);
     }
   });
 });
@@ -163,8 +203,7 @@ describe('Quality ratchets: things that were cleaned up must stay clean', () => 
   });
 
   it('text sizes come from the type scale (text-xs, text-2xs ...), not one-off pixel sizes', () => {
-    const cssFiles = files(path.join(APP, 'src'), p => p.endsWith('.css'));
-    const hits = [...src, ...cssFiles].filter(p => /text-\[[0-9.]+(px|rem|em)\]/.test(read(p))).map(rel);
+    const hits = [...src, ...CSS].filter(p => /text-\[[0-9.]+(px|rem|em)\]/.test(read(p))).map(rel);
     expect(hits).toEqual([]);
   });
 

@@ -143,3 +143,38 @@ describe('Appearance settings', () => {
     expect(document.body.textContent).not.toMatch(/accent/i);
   });
 });
+
+describe('Appearance settings when nothing is to be saved', () => {
+  it('Cancel closes the dialog and leaves the theme and palette as they were', async () => {
+    const onClose = open();
+    await click(card(/^Light$/));
+    await click(card(/^Fawn/));
+    await click(byText('button', 'Cancel'));
+    expect(onClose).toHaveBeenCalled();
+    expect(getTheme()).toBe('dark');
+    expect(localStorage.getItem('lira_light_palette')).toBeNull();
+    expect(root.dataset.palette).toBeUndefined();
+  });
+
+  it('falls back to the first palette when the saved one is unknown or belongs to the other theme', () => {
+    localStorage.setItem('lira_dark_palette', 'fawn');
+    open();
+    expect(pressed(/^Pace/)).toBe(true);
+    expect(save().disabled).toBe(true);
+  });
+
+  it('opens on the default theme when the saved theme is not one of the two', () => {
+    localStorage.setItem('lira_theme', 'purple');
+    open();
+    expect(pressed(/^Dark$/)).toBe(true);
+  });
+
+  it('puts Save back to disabled, and hides "Not saved yet", when the choice goes back to what is saved', async () => {
+    open();
+    await click(card(/^Blackridge/));
+    expect(byText('span', 'Not saved yet')).toBeDefined();
+    await click(card(/^Pace/));
+    expect(save().disabled).toBe(true);
+    expect(byText('span', 'Not saved yet')).toBeUndefined();
+  });
+});

@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /** Source of the navigation items: the icons are written there, so the test reads it rather than drawing the whole sidebar. */
-const source = readFileSync(join(__dirname, 'useSidebarState.tsx'), 'utf8');
-const items = source.slice(source.indexOf('const navItemDefs'), source.indexOf('const isKeyVisible'));
+const items = await readFile(join(__dirname, 'navItemDefs.tsx'), 'utf8');
 
 describe('the icons of the navigation items', () => {
   it('are all drawn in the accent of the palette that is chosen, so none keeps its own colour when the palette changes', () => {

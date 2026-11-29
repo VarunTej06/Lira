@@ -179,3 +179,46 @@ describe('ListView', () => {
     });
   });
 });
+
+describe('ListView with unusual tickets and input', () => {
+  it('shows an unknown status with the default badge and a ticket without labels or assignee without breaking', () => {
+    show([t({ status: 'mystery' as never, labels: undefined as never })]);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain('Unassigned');
+    expect(rows()[0].textContent).not.toContain('#');
+  });
+
+  it('keeps a very long title in its row, cut to one line by the style rather than the data', () => {
+    const title = 'long '.repeat(400).trim();
+    show([t({ title })]);
+    expect(rows()[0].textContent).toContain(title);
+    expect(must(rows()[0].querySelector('.line-clamp-1')).textContent).toBe(title);
+  });
+
+  it('treats a search of only spaces as no search, so an empty list still invites you to create an issue', async () => {
+    show([]);
+    await typeInto(q<HTMLInputElement>('input[type="text"]'), '   ');
+    expect(document.body.textContent).toContain('Create an issue to get started');
+    expect(document.body.textContent).not.toContain('Try adjusting your search criteria');
+  });
+
+  it('shows exactly one full page at the boundary and no second page', () => {
+    show(many(15));
+    expect(rows()).toHaveLength(15);
+    expect(document.body.textContent).toContain('Page 1 of 1');
+    expect((byText('button', /Next/) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('shows one more row on a second page when there is one over the page size', async () => {
+    show(many(16));
+    await click(byText('button', /Next/));
+    expect(rows()).toHaveLength(1);
+    expect(document.body.textContent).toContain('Showing 16–16 of 16');
+  });
+
+  it('shows the empty state when the filters match nothing', () => {
+    show([t({ priority: 'high' })], { activeFilters: { statuses: [], priorities: ['low'], labels: [] } });
+    expect(document.body.textContent).toContain('No issues found');
+    expect(document.body.textContent).toContain('0 issues');
+  });
+});

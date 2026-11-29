@@ -58,3 +58,37 @@ describe('stand-ups in the calendar', () => {
     expect(q('[data-testid="calendar-standup"]')).toBeNull();
   });
 });
+
+describe('stand-ups in the calendar at the edges', () => {
+  it('are not asked for when no workspace is open', async () => {
+    setActiveOrg(null);
+    mount(<CalendarView issues={[]} space={undefined} onSelectIssue={() => undefined} />);
+    await settle(40);
+    expect(api.listStandups).not.toHaveBeenCalled();
+    expect(q('[data-testid="calendar-standup"]')).toBeNull();
+  });
+
+  it('leave the calendar as it was when the request fails outright', async () => {
+    api.listStandups.mockRejectedValue(new Error('network'));
+    mount(<CalendarView issues={[]} space={undefined} onSelectIssue={() => undefined} />);
+    await settle(40);
+    expect(q('[data-testid="calendar-view"]')).not.toBeNull();
+    expect(q('[data-testid="calendar-standup"]')).toBeNull();
+  });
+
+  it('show nothing in a month the series has already ended before', async () => {
+    const s = seriesThisMonth();
+    const past = new Date(Date.parse(s.startsAt) - 400 * 86_400_000);
+    api.listStandups.mockResolvedValue({ ok: true, data: [{ ...s, startsAt: past.toISOString(), repeatUntil: past.toISOString().slice(0, 10) }] });
+    mount(<CalendarView issues={[]} space={undefined} onSelectIssue={() => undefined} />);
+    await settle(40);
+    expect(q('[data-testid="calendar-standup"]')).toBeNull();
+  });
+
+  it('show nothing when the person has no calls', async () => {
+    api.listStandups.mockResolvedValue({ ok: true, data: [] });
+    mount(<CalendarView issues={[]} space={undefined} onSelectIssue={() => undefined} />);
+    await settle(40);
+    expect(q('[data-testid="calendar-standup"]')).toBeNull();
+  });
+});

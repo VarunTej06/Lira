@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { byText, cleanup, click, mount, q, settle } from '../../test/render';
+import { act } from 'react';
+import { byText, cleanup, click, mount, press, q, settle } from '../../test/render';
 import { setActiveOrg, setOrganisations } from '../../utils/hostedOrg';
 import { AccountDropdown } from './AccountDropdown';
 import { must } from '../../utils/must';
@@ -75,5 +76,38 @@ describe('Settings in the hosted edition', () => {
     await click(q('button[title="Your account"]'));
     for (const gone of ['Teams and access', 'Security', 'Calls']) expect(byText('button', gone)).toBeUndefined();
     expect(byText('button', 'Account settings')).toBeUndefined();
+  });
+});
+
+describe('closing the account menu without choosing anything', () => {
+  it('closes on Escape and on a click elsewhere, and does nothing else', async () => {
+    open();
+    await click(q('button[title="Your account"]'));
+    expect(byText('button', 'Log out')).toBeDefined();
+    await press('Escape');
+    expect(byText('button', 'Log out')).toBeUndefined();
+    await click(q('button[title="Your account"]'));
+    await act(async () => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+    expect(byText('button', 'Log out')).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('closes on a second press of the avatar', async () => {
+    open();
+    await click(q('button[title="Your account"]'));
+    await click(q('button[title="Your account"]'));
+    expect(byText('button', 'Log out')).toBeUndefined();
+  });
+
+  it('shows the saved name and address, and the initials on the avatar, instead of the built-in profile', async () => {
+    localStorage.setItem('lira_user_name', 'Asha Rao');
+    localStorage.setItem('lira_user_email', 'asha@example.com');
+    localStorage.setItem('lira_user_initials', 'AR');
+    open();
+    expect(must(q('button[title="Your account"]')).textContent).toContain('AR');
+    await click(q('button[title="Your account"]'));
+    expect(document.body.textContent).toContain('Asha Rao');
+    expect(document.body.textContent).toContain('asha@example.com');
   });
 });

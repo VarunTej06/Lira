@@ -42,7 +42,7 @@
 | **Attachments** | **Add attachment** opens a window to choose the source: this computer (drag and drop or browse), a Google Drive, OneDrive or Dropbox share link, or any web link. |
 | **Dates** | A themed date picker everywhere a date is chosen. Click the month and year to jump to any month of any year. The month calendar has the same chooser and "+N more" days. |
 | **Security** | The 20-point check is in [SECURITY_REPORT.md](SECURITY_REPORT.md): the local API only answers Lira itself, safe file names, safe links, security headers, audit log, 0 known vulnerable packages. |
-| **Code health** | Large files split into small parts (no component over about 350 lines), 2809 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
+| **Code health** | Large files split into small parts (no component over about 350 lines), 3800 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
 
 ## Key Highlights
 
@@ -69,7 +69,7 @@
 * **Strict Pruning & Zero Bloat**: Purged dead menus in v2.0 (`Teams` in the top nav, the old `SPACES` header row and bottom utility list in the left sidebar, `Timeline`/`Approvals` in board tabs). Projects and Dashboards later returned as full pages in the sidebar.
 * **Multi-Dimensional Filters Explorer**: Full-page interactive JQL query table filtering across Spaces, Status, Priority, Tags/Labels, Assignees, and Teams with instant CSV & JSON exports.
 * **Action-Detail Notifications Center**: Bell popover displaying concrete audit action details (created, status transitioned, comments, edits) with clickable direct ticket hyperlinks.
-* **Settings Popover Menu & 8 Dedicated Modals**: Searchable admin panel with working popups for General Settings, Notification Settings, System & Disk Backup, Apps, Manage Spaces, Work Items Hierarchy, Marketplace Apps, User Management, and Billing.
+* **Settings window**: Gear menu opens one Settings modal with a rail of sections (Appearance, Users, Teams, Access, Calls and the rest), plus System settings and Backup. The earlier seven placeholder admin modals (General, Notifications, Manage Spaces, Work Items, Marketplace, User Management, Billing) were never reachable and were deleted on 29 Nov 2026.
 * **Interactive Account Options (`VY`) & Profile Editor**: Dedicated account popover with Profile editor modal, email & initials manager, and Light/Dark workspace theme switcher.
 * **Space Overflow Actions (`...`)**: Fully operational Board Settings modal (card density & badge toggles), WIP Limits engine (with column caps and over-capacity warnings), and Bulk Actions modal (batch status, priority, assignee, and deletion).
 * **Enhanced Capacity & Workload Allocation**: Complete 4-way grouping engine (`Status`, `Assignee`, `Priority`, `Epic`) with story point capacity load bars, throughput dials, and in-view quick filter chips (`All`, `Assigned to VY`, `In Flight`, `High Priority`, `Overdue`).
@@ -113,7 +113,8 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Same, and also opens Lira to your own Wi-Fi for a tablet or phone (private link and QR code in **Settings, Other devices**) |
-| `npm test` | 2809 automated tests (Vitest) |
+| `npm test` | 3800 automated tests (Vitest) |
+| `npm run test:coverage` | The same tests with a coverage report in `coverage/` (git-ignored) |
 | `npm run test:health` | Read-only check of your `data/` folder (15 checks) |
 | `npm run test:all` | Type check, lint, all tests, data health |
 | `npm run build` | Type-check, then production build |

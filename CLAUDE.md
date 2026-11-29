@@ -32,11 +32,12 @@ These are the owner's own standing requirements; they apply to every change.
 
 | Check | Command |
 |---|---|
-| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 2809 tests, data health) |
+| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 3800 tests, data health) |
 | Types | `npx tsc -b` |
 | Lint | `npm run lint` (must report 0 warnings) |
 | Browser tests (33) | `npm run e2e`: the real app in Chromium (Playwright) against a throwaway data folder in the system's temp directory, never `data/`; page smoke tests, the storyboard and story box flows, and an accessibility scan of every page (needs `npx playwright install chromium` once; not part of `test:all`) |
 | Tests | `npm test` (single file: `npx vitest run path/to/file.test.ts`) |
+| Coverage | `npm run test:coverage` (v8; the report is in `coverage/`, git-ignored) |
 | Build | `npm run build` (typecheck, then the production bundle) |
 | Dev server | `npm run dev` (`dev:lan` opens it to the local network). It rewrites files under `data/`: do not run it against the real workspace |
 | API (hosted edition) | In `api/`: `npm run build`, `npm run migrate` (needs `ADMIN_DATABASE_URL` and `APP_DB_PASSWORD`), `npm test` (the database tests run only when `TEST_DATABASE_URL` is set; run it against a throwaway schema, never a real database) |
@@ -51,7 +52,7 @@ These are the owner's own standing requirements; they apply to every change.
 ## Code standards
 
 - TypeScript strict (`strict` is on in every tsconfig). **No new `any`**; use `unknown` and narrow. No `!` non-null assertion: use `must()`. No `@ts-ignore`; no lint-disable without a one-line reason (and today there are none).
-- Limits for new or changed code (a ratchet: never make an existing offender worse): cyclomatic complexity ≤ 12, cognitive complexity ≤ 15, function ≤ 80 lines, ≤ 5 parameters, file ≤ 400 lines.
+- Limits for new or changed code (a ratchet: never make an existing offender worse): cyclomatic complexity ≤ 12, cognitive complexity ≤ 15, function ≤ 75 lines (the scanners' limit; every function in the repo meets it since 29 Nov 2026), ≤ 5 parameters, file ≤ 400 lines.
 - Components render; logic lives in hooks or pure functions in `src/utils/` with unit tests.
 - Effects: do not call `setState` synchronously in an effect, do not read refs or call `Date.now()`/`new Date()` during render, do not silence `exhaustive-deps`. Fix the cause. To restart a draft when a prop or the open state changes use `hooks/useResetWhen.ts`; for a handler that must see the newest value use `hooks/useLatest.ts`. Lint must report 0 warnings.
 - Colours, spacing and type sizes come from design tokens (`tailwind.config.js`, CSS variables, `theme/palette.ts`). No new hard-coded hex, no `text-[13px]`-style sizes (use `text-4xs`, `text-3xs`, `text-2xs`, `text-ui` or Tailwind's own), no new inline `style` for static values.
@@ -114,6 +115,9 @@ VibeDoctor (and scanners like it) found 3,098 issues in Nov 2026; all the real o
 - **API.** No database query inside a loop: one statement with `unnest` or `= ANY`. Every route needs a session except `/health` and `/ready`; `/metrics` needs `METRICS_TOKEN`. Auth routes that cost something (sign-up, log-in, reset) are rate-limited per address and per account. Every outbound call has a timeout (`AbortSignal.timeout`) and a caught failure that ends in a clear answer, never a bare 500.
 - **Database tests run, not skip.** Before an API change is done, run its tests against a throwaway PostgreSQL. On this machine: `wsl -d Ubuntu-26.04 -- docker run -d --rm --name lira-test-pg -e POSTGRES_PASSWORD=testonly -p 127.0.0.1:55432:5432 postgres:16-alpine` (keep Ubuntu running, for example with `wsl -d Ubuntu-26.04 -- sleep 3600` in another window), then in `api/`: `TEST_DATABASE_URL=postgres://postgres:testonly@127.0.0.1:55432/postgres TEST_DATABASE_SSL=disable npm test`. Remove it afterwards: `wsl -d Ubuntu-26.04 -- docker rm -f lira-test-pg`.
 - **Secrets and test values.** No key, token or password in the repo. A test value never looks like a real key (`fake-provider-key-for-tests`, not `sk-...`).
+- **Promises and files.** Every promise is awaited inside try/catch or has a `.catch` (`utils/reportError.ts` where there is no error state to show); `React.lazy` imports go through `utils/lazyNamed.ts`. No synchronous file calls (`fs.*Sync`) anywhere, scripts and configs included: `node:fs/promises`.
+- **Tests that scanners read.** Every test has a visible `expect` in its own body (not only inside a helper), and every test file has at least one error or edge-case test (bad input, empty, missing, refused, failure path), named so that is clear. The API's test files are type-checked: `npm test` in `api/` runs `npm run typecheck` first.
+- **Buttons.** An icon-only button has an `aria-label` (and a `title`); a button that shows text has none, or one that starts with that text (axe `label-content-name-mismatch`).
 - **Small things scanners catch.** Regexes use `\p{Cc}` with the `u` flag for control characters, never literal control bytes. `Number.isNaN`, `parseInt(x, 10)`, `node:` imports. A helper may not be named like a test hook (`after`, `before`) or a focused test (`fit`, `fdescribe`). Test components live at module level, not inside `it`.
 
 ### Who does the work (models)

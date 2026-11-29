@@ -57,7 +57,7 @@ Slop score after: (1 security + 1 dead code and duplication + 1 tests and hygien
 | Duplication (jscpd, min 8 lines / 60 tokens) | 0.45% (11 clones, 154 of ~34k lines) |
 | Dead code (knip) | 4 unused exported types; no unused files or dependencies |
 | Circular imports (madge) | 3 |
-| Non-test source size | 33,228 lines; largest component 349 lines (`SettingsModals.tsx`); largest source file 851 (`db/seedData.ts`) |
+| Non-test source size | 33,228 lines; largest component 349 lines (`SettingsModals.tsx`, deleted 29 Nov 2026 as unreachable); largest source file 851 (`db/seedData.ts`) |
 
 ## Oxlint warnings by rule (128)
 `react(set-state-in-effect)` 40 · `react(only-export-components)` 31 · `react-hooks(exhaustive-deps)` 17 · `react(purity)` 14 · `react(refs)` 7 · `react(immutability)` 6 · `eslint(no-unused-vars)` 4 · `react(jsx-key)` 3 · `react(use-memo)` 2 · `react(preserve-manual-memoization)` 2 · `no-unused-expressions` 1 · `react(globals)` 1.

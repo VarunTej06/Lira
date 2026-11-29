@@ -139,3 +139,41 @@ describe('ProjectHeader', () => {
     });
   });
 });
+
+describe('ProjectHeader with missing or unusual data', () => {
+  it('says "Created recently" when the date cannot be read', () => {
+    show({ project: { ...project, createdAt: 'not a date' } });
+    expect(document.body.textContent).toContain('Created recently');
+  });
+
+  it('says there is no linked space when the space has no id, and does not offer a button to open it', () => {
+    show({ space: { ...space, id: undefined } });
+    expect(document.body.textContent).toContain('No linked space');
+    expect(byText('button', /Space:/)).toBeUndefined();
+  });
+
+  it('does not fail when a space is clicked and the page gave no way to switch', async () => {
+    show({ onSwitchToSpace: undefined });
+    await click(byText('button', /Space:/));
+    expect(byText('button', /Space:/)).toBeDefined();
+  });
+
+  it('shows 0 on the Board and Tickets tabs when the project has no tickets', () => {
+    show({ stats: { total: 0 } });
+    expect(tab('Board').textContent).toContain('0');
+    expect(tab('Tickets').textContent).toContain('0');
+  });
+
+  it('keeps a very long project name in the title and the breadcrumb', () => {
+    const name = 'Platform '.repeat(60).trim();
+    show({ project: { ...project, name } });
+    expect(must(q('h1')).textContent).toBe(name);
+    expect(qa('span').filter(s => s.textContent === name)).toHaveLength(1);
+  });
+
+  it('gives the owner one initial pair from a one-letter lead', () => {
+    show({ project: { ...project, lead: 'x' } });
+    const row = must(qa('div').find(d => d.firstElementChild?.textContent === 'Owner:'));
+    expect([...row.children].map(c => c.textContent)).toEqual(['Owner:', 'X', 'x']);
+  });
+});

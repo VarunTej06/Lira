@@ -58,4 +58,26 @@ describe('Board columns', () => {
     expect(wipLimitFor({ inprogress: 2 }, 'x', 'In Progress')).toBe(2);
     expect(wipLimitFor({ todo: 0 }, 'todo', 'To Do')).toBeUndefined();
   });
+
+  describe('edge cases', () => {
+    it('falls back to todo, medium, Unassigned and no-epic when a ticket has none of those fields', () => {
+      const bare = makeIssue({ id: 1, status: '' as never, priority: '' as never, assignee: '   ' });
+      expect([columnIdFor(bare, 'status'), columnIdFor(bare, 'priority'), columnIdFor(bare, 'assignee'), columnIdFor(bare, 'epic')])
+        .toEqual(['todo', 'medium', 'Unassigned', 'no-epic']);
+    });
+    it('gives empty lists for every column when there are no tickets, and keeps a ticket whose column is unknown', () => {
+      const columns = columnsFor('status', []);
+      expect(Object.values(groupIntoColumns(columns, [], 'status', {})).every(list => list.length === 0)).toBe(true);
+      const grouped = groupIntoColumns(columns, [makeIssue({ id: 2, status: 'archived' as never })], 'status', {});
+      expect(grouped.archived).toHaveLength(1);
+    });
+    it('finds no tickets when nothing matches the search, and no WIP limit when none is saved', () => {
+      expect(filterBoardIssues([makeIssue({ id: 1, title: 'Login' })], 'zzz-no-match', false)).toEqual([]);
+      expect(wipLimitFor({}, 'todo', 'To Do')).toBeUndefined();
+    });
+    it('ranks a drop into an empty column and before the first card', () => {
+      expect(rankForDrop([], 0)).toBe(1000);
+      expect(rankForDrop([makeIssue({ id: 1, rank: 500 })], -3)).toBe(400);
+    });
+  });
 });

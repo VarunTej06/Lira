@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Issue } from '../../types/issue';
 import type { Project } from '../../types/project';
 import type { Space } from '../../types/space';
-import { cleanup, click, mount, q } from '../../test/render';
+import { cleanup, click, mount, q, settle } from '../../test/render';
 
 vi.mock('../standup/StandupButton', () => ({ StandupButton: () => <button type="button" data-testid="standup">standup</button> }));
 
@@ -44,6 +44,11 @@ describe('ProjectCard', () => {
     expect(must(q('h2 button')).className).toContain('after:inset-0');
     await click(q('h2 button'));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+  });
+  it('edge case: with no spaces at all the card still shows the project and says Unlinked Space', () => {
+    show(project(), []);
+    expect(must(q('h2')).textContent).toBe('Lira Core');
+    expect(text()).toContain('Unlinked Space');
   });
   describe('space', () => {
     it('shows the linked space by id', () => {
@@ -92,5 +97,38 @@ describe('ProjectCard', () => {
       show(project(), [space()], []);
       expect(text()).toMatch(/issues \(/);
     });
+  });
+});
+
+describe('ProjectCard with no or unrelated tickets', () => {
+  it('with no tickets says 0 issues (0 done) and 0%', () => {
+    show(project(), [space()], []);
+    expect(text()).toContain('0 issues (0 done)');
+    expect(text()).toContain('0%');
+  });
+
+  it('with every ticket done shows 100%', async () => {
+    show(project(), [space()], [issue('done'), issue('done')]);
+    await settle(1200); // the numbers count up
+    expect(text()).toContain('2 issues (2 done)');
+    expect(text()).toContain('100%');
+  });
+
+  it('does not count tickets that belong to another space or another key', async () => {
+    show(project(), [space()], [issue('done', { spaceId: 2, key: 'ZZZ-1' }), issue('todo')]);
+    await settle(1200); // the numbers count up
+    expect(text()).toContain('1 issue (0 done)');
+  });
+
+  it('keeps a very long name and description in the card, cut by the style and not by the data', () => {
+    const name = 'Platform '.repeat(50).trim();
+    show(project({ name, description: 'word '.repeat(300).trim() }), [space()]);
+    expect(must(q('h2')).textContent).toBe(name);
+    expect(must(q('p.line-clamp-2')).textContent?.length).toBeGreaterThan(1000);
+  });
+
+  it('shows the folder icon when the linked space has no usable icon', () => {
+    show(project(), [space({ icon: undefined as never })]);
+    expect(document.querySelector('svg[data-space-icon="folder"]')).not.toBeNull();
   });
 });

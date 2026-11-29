@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T09:03:34.015Z",
+  "updatedAt": "2026-11-29T19:30:57.989Z",
   "entries": {
     "lira_accent": "#0C66E4",
     "lira_active_space_id": "6",
@@ -25,7 +25,7 @@
       "collapsed": [],
       "roadmapId": "rm-lira",
       "showDeps": true,
-      "view": "timeline",
+      "view": "table",
       "zoom": "months"
     },
     "lira_sidebar_collapsed": "false",
@@ -66,6 +66,7 @@
       "filters",
       "dashboards"
     ],
+    "lira_sidebar_section_sprints": "true",
     "lira_theme": "dark"
   }
 }

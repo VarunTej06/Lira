@@ -149,19 +149,21 @@ export const AttachmentsModal: React.FC<AttachmentsModalProps> = ({ isOpen, onCl
       <div className="flex flex-col h-[560px] text-lira-text">
         <div className="p-6 pb-4 flex-shrink-0">
           <input type="file" ref={fileInput} onChange={e => { addFiles(e.target.files); if (fileInput.current) fileInput.current.value = ''; }} multiple className="hidden" />
-          <div
+          <button
+        type="button"
+        data-drop-zone
             {...dragEvents}
             onClick={() => fileInput.current?.click()}
-            className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all select-none ${draggingOver ? 'border-lira-blue bg-lira-blue-light/80 ring-4 ring-lira-blue/15 scale-[1.01]' : 'border-lira-border bg-gray-50/60 hover:bg-gray-100/60 hover:border-lira-blue/60'}`}
+            className={`w-full border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all select-none ${draggingOver ? 'border-lira-blue bg-lira-blue-light/80 ring-4 ring-lira-blue/15 scale-[1.01]' : 'border-lira-border bg-gray-50/60 hover:bg-gray-100/60 hover:border-lira-blue/60'}`}
           >
-            <div className="flex flex-col items-center justify-center space-y-2">
-              <div className="p-3 bg-white rounded-full border border-lira-border text-lira-blue"><UploadCloud className="w-6 h-6 animate-pulse" /></div>
-              <div>
-                <p className="text-sm font-semibold text-lira-text">Drop files to upload or <span className="text-lira-blue hover:underline">browse</span></p>
-                <p className="text-xs text-lira-muted mt-0.5">Supports images, documents, PDFs, specifications (unlimited local storage)</p>
-              </div>
-            </div>
-          </div>
+            <span className="block flex flex-col items-center justify-center space-y-2">
+              <span className="block p-3 bg-white rounded-full border border-lira-border text-lira-blue"><UploadCloud className="w-6 h-6 animate-pulse" /></span>
+              <span className="block">
+                <span className="block text-sm font-semibold text-lira-text">Drop files to upload or <span className="text-lira-blue hover:underline">browse</span></span>
+                <span className="block text-xs text-lira-muted mt-0.5">Supports images, documents, PDFs, specifications (unlimited local storage)</span>
+              </span>
+            </span>
+          </button>
         </div>
 
         {uploadNote && (

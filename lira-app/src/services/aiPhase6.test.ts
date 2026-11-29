@@ -8,6 +8,7 @@ import { planSprintFromBacklog, sprintRisk, idleTickets, standupDigestText, stan
 import { getAiProvider, setAiProvider, setOpenAiConfig } from './ai/settings'
 import { currentSprintKey, nextSprint, setSprintMeta, setSprintSpaces, sprintIncludesSpace, getSprintSpaces } from '../utils/sprintUtils'
 import type { Issue } from '../types/issue'
+import { must } from '../utils/must'
 
 const ap = makeSpace({ id: 2, key: 'AP', name: 'Atmos - Weather App' })
 const cert = makeSpace({ id: 1, key: 'CERT', name: 'Certifications' })
@@ -15,8 +16,8 @@ const spaces = [cert, ap]
 const cur = () => currentSprintKey()
 const nxt = () => nextSprint(currentSprintKey())
 
-const add = async (o: Parameters<typeof makeIssue>[0]) => (await db.issues.get(await db.issues.add(makeIssue({ sprint: cur(), ...o, id: undefined }) as never) as number))!
-const byKey = async (k: string) => (await db.issues.where('key').equals(k).first())!
+const add = async (o: Parameters<typeof makeIssue>[0]) => must((await db.issues.get(await db.issues.add(makeIssue({ sprint: cur(), ...o, id: undefined }) as never) as number)))
+const byKey = async (k: string) => must((await db.issues.where('key').equals(k).first()))
 
 beforeEach(async () => {
   localStorage.clear()
@@ -42,7 +43,7 @@ describe('Phase 6: preview, confirm and undo', () => {
     expect((await byKey('AP-10')).status).toBe('done')
     expect(r.undo?.state).toBe('available')
     expect(r.undo?.changed).toBe(1)
-    expect(await undoAction(r.undo!.id)).toBe(1)
+    expect(await undoAction(must(r.undo).id)).toBe(1)
     const after = await byKey('AP-10')
     expect(after.status).toBe('todo')
     expect(after.resolvedAt).toBeUndefined()
@@ -53,14 +54,14 @@ describe('Phase 6: preview, confirm and undo', () => {
     const n = await db.issues.count()
     const r = await confirmAndRun('create a task Fix login redirect in Certifications', ap, spaces)
     expect(await db.issues.count()).toBe(n + 1)
-    await undoAction(r.undo!.id)
+    await undoAction(must(r.undo).id)
     expect(await db.issues.count()).toBe(n)
   })
 
   it('an undo can only be used once', async () => {
     const r = await confirmAndRun('move AP-10 to inprogress', ap, spaces)
-    expect(await undoAction(r.undo!.id)).toBe(1)
-    expect(await undoAction(r.undo!.id)).toBeNull()
+    expect(await undoAction(must(r.undo).id)).toBe(1)
+    expect(await undoAction(must(r.undo).id)).toBeNull()
   })
 
   it('previews a create with possible duplicates', async () => {
@@ -123,7 +124,7 @@ describe('Phase 6: sprint-aware prompts', () => {
     expect((await byKey('AP-1')).sprint).toBe(cur())
     const r = await confirmAndRun('plan next sprint from my backlog', ap, spaces)
     expect((await byKey('AP-1')).sprint).toBe(nxt())
-    await undoAction(r.undo!.id)
+    await undoAction(must(r.undo).id)
     expect((await byKey('AP-1')).sprint).toBe(cur())
   })
 

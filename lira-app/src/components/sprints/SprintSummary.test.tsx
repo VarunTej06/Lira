@@ -7,6 +7,7 @@ const saved = vi.hoisted(() => vi.fn());
 vi.mock('../common/savedToastStore', () => ({ notifySaved: saved }));
 
 import { SprintSummary } from './SprintSummary';
+import { must } from '../../utils/must';
 
 beforeEach(() => {
   localStorage.clear();
@@ -24,13 +25,13 @@ function show(over: Record<string, unknown> = {}) {
   mount(<SprintSummary sprint="2026-11" scope="all" keys={['2026-10', '2026-11', '2026-12']} list={[t('done'), t('inprogress'), t('todo')]} involvedNames={null} {...h} {...over} />);
   return h;
 }
-const goal = () => q<HTMLInputElement>('input[aria-label="Sprint goal"]')!;
+const goal = () => must(q<HTMLInputElement>('input[aria-label="Sprint goal"]'));
 
 describe('SprintSummary', () => {
   describe('heading', () => {
     it('shows the name, kind, dates, length and days left of an active sprint', () => {
       show();
-      expect(q('h2')!.textContent).toBeTruthy();
+      expect(must(q('h2')).textContent).toBeTruthy();
       expect(document.body.textContent).toContain('Nov 1 – Nov 30 · 30 days');
       expect(document.body.textContent).toContain('· 21 days left');
     });
@@ -55,13 +56,13 @@ describe('SprintSummary', () => {
     });
     it('lists the spaces that take part, a count when names are empty, or all spaces', () => {
       show({ involvedNames: ['Alpha', 'Beta'] });
-      expect(q('[data-testid="sprint-spaces"]')!.textContent).toContain('Spaces: Alpha, Beta');
+      expect(must(q('[data-testid="sprint-spaces"]')).textContent).toContain('Spaces: Alpha, Beta');
       cleanup();
       show({ involvedNames: [], involvedCount: 3 });
-      expect(q('[data-testid="sprint-spaces"]')!.textContent).toContain('Spaces: 3 spaces');
+      expect(must(q('[data-testid="sprint-spaces"]')).textContent).toContain('Spaces: 3 spaces');
       cleanup();
       show();
-      expect(q('[data-testid="sprint-spaces"]')!.textContent).toContain('Spaces: all spaces');
+      expect(must(q('[data-testid="sprint-spaces"]')).textContent).toContain('Spaces: all spaces');
     });
     it('edits the spaces', async () => {
       const h = show();
@@ -94,7 +95,7 @@ describe('SprintSummary', () => {
       cleanup();
       setSprintMeta('all', '2026-11', { completedAt: '2026-11-09T10:00:00.000Z' });
       show();
-      expect(byText('button', /Retrospective/)!.title).toBe('Edit the retrospective');
+      expect(must(byText('button', /Retrospective/)).title).toBe('Edit the retrospective');
     });
     it('cannot complete an empty sprint, but can open an empty closed one', () => {
       show({ list: [] });
@@ -106,7 +107,7 @@ describe('SprintSummary', () => {
     });
     it('says where unfinished tickets go in the tooltip', () => {
       show();
-      expect(byText('button', /Complete sprint/)!.title).toContain('unfinished tickets move to');
+      expect(must(byText('button', /Complete sprint/)).title).toContain('unfinished tickets move to');
     });
   });
 
@@ -154,7 +155,7 @@ describe('SprintSummary', () => {
     });
     it('has a tile for each status count', () => {
       show();
-      expect(qa('.grid > div').map(d => d.querySelector('.truncate')!.textContent)).toEqual(['Backlog', 'To Do', 'In Progress', 'Blocked', 'Done', 'Carried over in']);
+      expect(qa('.grid > div').map(d => must(d.querySelector('.truncate')).textContent)).toEqual(['Backlog', 'To Do', 'In Progress', 'Blocked', 'Done', 'Carried over in']);
     });
     it('copes with an empty sprint', () => {
       show({ list: [] });

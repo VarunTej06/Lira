@@ -4,6 +4,7 @@ import type { RefinedPromptGoal } from './types';
 import { isDashboardRequest } from '../../utils/dashboards/promptBuilder';
 import { escapeRegex, findTargetSpace } from './spaceMatch';
 import { currentSprintKey, nextSprint, prevSprint, sprintName } from '../../utils/sprintUtils';
+import { must } from '../../utils/must';
 
 /** What each step below knows about the request. */
 interface Ask {
@@ -197,7 +198,7 @@ export function refineUserPrompt(rawInput: string, allSpaces: Space[], allIssues
 
   // The space: named in the request, else the ticket's, else the one on screen
   const targetSpace = findTargetSpace(q, allSpaces)
-    ?? (targetTicket && allSpaces.find(s => s.id === targetTicket!.spaceId))
+    ?? (targetTicket && allSpaces.find(s => s.id === must(targetTicket).spaceId))
     ?? activeSpace;
 
   const ask: Ask = { raw, q, spaces: allSpaces, targetTicket, targetTicketKey, targetSpace };

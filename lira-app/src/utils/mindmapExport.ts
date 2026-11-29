@@ -1,8 +1,9 @@
 import { arrowHead, EMPTY_FREE, FONT_PX, freeBounds, linkShape, wrapLines, type FreeDoc, type Item, type Shape, type TextStyle } from './mindFree';
 import { boundsOf, colorOf, connector, layoutMap, strokeOf } from './mindLayout';
 import { visibleNodes, type MindNode } from './mindmap';
+import { must } from './must';
 
-const esc = (s: string): string => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const esc = (s: string): string => s.replace(/[&<>"']/g, c => must(({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
 const PAD = 32;
 type Colors = { ink: string; paper: string; line: string; accent: string };
 

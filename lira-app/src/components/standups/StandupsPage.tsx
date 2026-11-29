@@ -14,6 +14,7 @@ import { GooglePanel } from './GooglePanel';
 import { ReminderSettings } from './ReminderSettings';
 import { StandupForm } from './StandupForm';
 import { useCallScopeChoices } from './useCallScopeChoices';
+import { must } from '../../utils/must';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; calls: Standup[]; admin: boolean; owner: boolean; audience: Audience | null; google: GoogleStatus | null };
 
@@ -57,12 +58,12 @@ export function StandupsPage() {
   const reload = () => setReloads(n => n + 1);
   const remove = async (call: Standup) => {
     if (!(await confirmDialog({ title: `Delete "${call.title}"?`, message: call.repeat === 'none' ? 'It disappears for everyone invited.' : 'The whole series disappears for everyone invited.', confirmLabel: 'Delete', tone: 'danger' }))) return;
-    const r = await deleteStandup(org!, call.id);
+    const r = await deleteStandup(must(org), call.id);
     if (r.ok) reload(); else setProblem(r.message);
   };
 
   const timed = load.state === 'ready' ? load.calls.filter(c => kind === 'all' || c.scopeType === kind).map(c => ({ call: c, next: nextOccurrence(c, now) })) : [];
-  const upcoming = timed.filter(t => t.next && !t.next.over).sort((a, b) => a.next!.at - b.next!.at);
+  const upcoming = timed.filter(t => t.next && !t.next.over).sort((a, b) => must(a.next).at - must(b.next).at);
   const past = timed.filter(t => !t.next || t.next.over).sort((a, b) => (b.next?.at ?? 0) - (a.next?.at ?? 0));
 
   return (
@@ -83,18 +84,18 @@ export function StandupsPage() {
       {notice && <p role="status" className="text-ui">{notice}</p>}
       {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
 
-      {load.state === 'ready' && load.owner && load.google && <GooglePanel org={org!} status={load.google} reload={reload} />}
+      {load.state === 'ready' && load.owner && load.google && <GooglePanel org={must(org)} status={load.google} reload={reload} />}
 
       {load.state === 'ready' && form && load.audience && (
-        <StandupForm org={org!} audience={load.audience} editing={form.editing} scopeChoices={choices} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
+        <StandupForm org={must(org)} audience={load.audience} editing={form.editing} scopeChoices={choices} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
       )}
 
       {load.state === 'ready' && (
-        <div role="group" aria-label="Kind of call" className="flex flex-wrap gap-2">
+        <fieldset aria-label="Kind of call" className="flex flex-wrap gap-2">
           {(['all', ...CALL_KINDS] as const).map(k => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full px-3 py-1 text-ui border ${kind === k ? 'bg-lira-text text-lira-bg border-lira-text' : 'border-lira-border text-lira-text hover:bg-gray-50'}`}>{k === 'all' ? 'All calls' : CALL_KIND_PLURAL[k]}</button>
           ))}
-        </div>
+        </fieldset>
       )}
 
       {load.state === 'ready' && (

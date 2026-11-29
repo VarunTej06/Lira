@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-06T13:39:30.726Z",
+  "updatedAt": "2026-11-29T05:54:40.753Z",
   "roadmap": {
     "createdAt": "2026-11-06T00:00:00.000Z",
     "description": "The November plan for Lira, taken from ROADMAP.md: each item takes about two days and everything finishes in November. December gets its own roadmap.",
@@ -416,8 +416,9 @@
     "name": "Lira Platform Roadmap",
     "projectKey": "LIRA",
     "spaceKey": "LIRA",
-    "updatedAt": "2026-11-06T13:39:30.726Z",
+    "updatedAt": "2026-11-29T05:54:40.247Z",
     "scheduleVersion": 2,
-    "pendingTicketSync": false
+    "pendingTicketSync": false,
+    "starred": false
   }
 }

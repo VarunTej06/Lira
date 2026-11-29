@@ -13,6 +13,7 @@ import { TicketRow } from '../sprints/sprintParts';
 import { CountUp, SequenceBar } from '../common/motion';
 import { isMine } from '../../utils/currentUser';
 import { currentTime, currentTimeMs } from '../../utils/clock';
+import { must } from '../../utils/must';
 
 interface ForYouPageProps {
   spaces: Space[];
@@ -43,7 +44,7 @@ const Card: React.FC<{ title: string; icon?: React.ReactNode; action?: React.Rea
 export const ForYouPage: React.FC<ForYouPageProps> = ({
   spaces, issues, projects, onIssueClick, onOpenSpace, onOpenProject, onOpenSprint, onCreateIssue,
 }) => {
-  const spaceById = useMemo(() => new Map(spaces.map(s => [s.id!, s])), [spaces]);
+  const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
   const sprintKeys = useMemo(() => allSprintKeys(issues), [issues]);
   const cur = currentSprintKey();
 
@@ -171,7 +172,7 @@ export const ForYouPage: React.FC<ForYouPageProps> = ({
                 {spaces.map(s => {
                   const open = issues.filter(i => i.spaceId === s.id && i.type !== 'epic' && !isDone(i)).length;
                   return (
-                    <button type="button" key={s.id} onClick={() => onOpenSpace(s.id!)}
+                    <button type="button" key={s.id} onClick={() => onOpenSpace(must(s.id))}
                       className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors text-left cursor-pointer">
                       <span className="w-8 h-8 rounded-lg flex items-center justify-center text-sm bg-lira-blue-light text-lira-blue"><SpaceIcon icon={s.icon} /></span>
                       <span className="flex-1 min-w-0">

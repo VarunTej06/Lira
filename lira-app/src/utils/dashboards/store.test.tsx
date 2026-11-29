@@ -3,6 +3,7 @@ import { act } from 'react';
 import { cleanup, mount, q } from '../../test/render';
 import { addDashboard, buildDashboard, duplicateDashboard, normalizeDashboard, readDashboards, removeDashboard, updateDashboard, useDashboards } from './store';
 import { DEFAULT_FILTERS } from './types';
+import { must } from '../must';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -36,13 +37,13 @@ describe('the saved list', () => {
     const a = addDashboard(make('A')); const b = addDashboard(make('B'));
     expect(readDashboards().map(d => d.name)).toEqual(['B', 'A']);
     updateDashboard(a.id, d => ({ ...d, name: 'A2' }));
-    expect(readDashboards().find(d => d.id === a.id)!.name).toBe('A2');
+    expect(must(readDashboards().find(d => d.id === a.id)).name).toBe('A2');
     removeDashboard(b.id);
     expect(readDashboards().map(d => d.id)).toEqual([a.id]);
   });
   it('copies one with new ids and no star, and says nothing for an unknown one', () => {
     const a = addDashboard({ ...make('A'), starred: true });
-    const copy = duplicateDashboard(a.id)!;
+    const copy = must(duplicateDashboard(a.id));
     expect(copy.name).toBe('A (copy)');
     expect(copy.starred).toBe(false);
     expect(copy.id).not.toBe(a.id);
@@ -57,12 +58,13 @@ describe('the saved list', () => {
   });
 });
 
+function Probe() { const { dashboards } = useDashboards(); return <p id="n">{dashboards.length}</p>; }
+
 describe('the live list', () => {
   it('follows changes made anywhere', async () => {
-    function Probe() { const { dashboards } = useDashboards(); return <p id="n">{dashboards.length}</p>; }
     mount(<Probe />);
-    expect(q('#n')!.textContent).toBe('0');
+    expect(must(q('#n')).textContent).toBe('0');
     await act(async () => { addDashboard(make()); });
-    expect(q('#n')!.textContent).toBe('1');
+    expect(must(q('#n')).textContent).toBe('1');
   });
 });

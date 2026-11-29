@@ -27,6 +27,9 @@ const palette = {
   orange: '#FF991F',
   orangeDeep: '#FF8B00',
   brandBg: '#DEEBFF',
+  successText: '#006644',
+  successBg: '#E3FCEF',
+  warningBg: '#FFF7D6',
   night: '#0C1018',
 };
 

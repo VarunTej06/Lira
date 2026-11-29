@@ -6,6 +6,7 @@ import type { DetailCtx } from './detailContext';
 vi.mock('../../standup/StandupButton', () => ({ StandupButton: () => <button type="button" data-testid="standup">Standup</button> }));
 
 import { ProjectHeader } from './ProjectHeader';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -19,7 +20,7 @@ function show(over: Record<string, unknown> = {}) {
   return h;
 }
 const tabs = () => qa('button').filter(b => /^(Overview|Board|Tickets|Sprints|Technical Details|Settings)/.test(b.textContent?.trim() ?? '') && b.className.includes('border-b-2'));
-const tab = (label: string) => tabs().find(b => b.textContent?.trim().startsWith(label))!;
+const tab = (label: string) => must(tabs().find(b => b.textContent?.trim().startsWith(label)));
 
 describe('ProjectHeader', () => {
   describe('top bar', () => {
@@ -32,7 +33,7 @@ describe('ProjectHeader', () => {
     it('shows the project in the breadcrumb and as the title', () => {
       show();
       expect(qa('span').filter(s => s.textContent === 'Lira Core')).toHaveLength(1);
-      expect(q('h1')!.textContent).toBe('Lira Core');
+      expect(must(q('h1')).textContent).toBe('Lira Core');
     });
 
     it('offers Create Issue (as To Do) only when it can', async () => {
@@ -56,7 +57,7 @@ describe('ProjectHeader', () => {
     it('has no initials badge before the project name', () => {
       show();
       expect(qa('div').find(d => d.textContent === 'LC')).toBeUndefined();
-      expect(q('h1')!.parentElement!.firstElementChild).toBe(q('h1'));
+      expect(must(must(q('h1')).parentElement).firstElementChild).toBe(q('h1'));
     });
 
     it('shows the category only when there is one', () => {
@@ -74,7 +75,7 @@ describe('ProjectHeader', () => {
 
     it('shows the owner with the avatar next to the name, after the word Owner', () => {
       show();
-      const row = qa('div').find(d => d.firstElementChild?.textContent === 'Owner:')!;
+      const row = must(qa('div').find(d => d.firstElementChild?.textContent === 'Owner:'));
       expect([...row.children].map(c => c.textContent)).toEqual(['Owner:', 'VA', 'Varun Tej']);
       expect(document.body.textContent).not.toContain('Lead:');
     });

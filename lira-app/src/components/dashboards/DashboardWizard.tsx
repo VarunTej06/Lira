@@ -14,6 +14,7 @@ import { allSprintKeys, currentSprintKey, sprintName } from '../../utils/sprintU
 import { DashboardGrid } from './DashboardGrid';
 import { ScenarioIcon } from './scenarioIcons';
 import { useDashboardData } from './useDashboardData';
+import { must } from '../../utils/must';
 
 const STEPS = ['Goal', 'Scope', 'Focus', 'Widgets'];
 const RANGES: { value: DateRange; label: string }[] = [{ value: 'all', label: 'All time' }, { value: '7d', label: 'Last 7 days' }, { value: '30d', label: 'Last 30 days' }, { value: '90d', label: 'Last 90 days' }];
@@ -116,7 +117,7 @@ export const DashboardWizard: React.FC<{ issues: Issue[]; spaces: Space[] }> = (
               <>
                 <Section title="Which spaces?" hint="Leave all off to include every space.">
                   <div className="flex flex-wrap gap-2">
-                    {spaces.filter(s => s.id).map(s => <Chip key={s.id} on={filters.spaceIds.includes(s.id!)} onClick={() => set({ spaceIds: toggle(filters.spaceIds, s.id!) })} testId={`space-${s.key}`}>{s.name}</Chip>)}
+                    {spaces.filter(s => s.id).map(s => <Chip key={s.id} on={filters.spaceIds.includes(must(s.id))} onClick={() => set({ spaceIds: toggle(filters.spaceIds, must(s.id)) })} testId={`space-${s.key}`}>{s.name}</Chip>)}
                   </div>
                 </Section>
                 <Section title="Which sprint?">

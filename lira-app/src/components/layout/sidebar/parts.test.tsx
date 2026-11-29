@@ -3,6 +3,8 @@ import { byText, cleanup, click, mount, q, qa } from '../../../test/render';
 import type { Space } from '../../../types/space';
 import { setActiveOrg } from '../../../utils/hostedOrg';
 import { Collapsible, ContextItem, FloatingMenu, RowMenuButton, SectionHeader, SpaceRow } from './parts';
+import { must } from '../../../utils/must';
+import { pressable } from '../../../utils/pressable';
 
 afterEach(cleanup);
 
@@ -14,7 +16,7 @@ function row(over: Partial<RowProps> = {}) {
   mount(<SpaceRow space={space} active={false} starred={false} menuOpen={false} {...h} {...over} />);
   return h;
 }
-const item = (label: string) => byText('button', label)!;
+const item = (label: string) => must(byText('button', label));
 
 describe('SpaceRow', () => {
   it('tags the space as Invited for someone who is in the organisation by invitation, and not for an Owner, an Admin or the local app', () => {
@@ -27,18 +29,18 @@ describe('SpaceRow', () => {
   it('shows the icon and name and selects the space on click', async () => {
     const h = row();
     expect(document.body.textContent).toContain('Alpha');
-    await click(q('button[data-menu-trigger]')!.previousElementSibling);
+    await click(must(q('button[data-menu-trigger]')).previousElementSibling);
     expect(h.onSelect).toHaveBeenCalledWith(3);
   });
   it('draws the space icon on a plain tile: spaces have no colour of their own', () => {
     row();
-    const tile = qa('div').find(d => d.querySelector(':scope > svg[data-space-icon]'))!;
+    const tile = must(qa('div').find(d => d.querySelector(':scope > svg[data-space-icon]')));
     expect(tile).toBeDefined();
     expect(tile.getAttribute('style')).toBeNull();
   });
   it('marks the open space', () => {
     row({ active: true });
-    expect(q('[data-active="true"]')!.className).toContain('text-white font-medium');
+    expect(must(q('[data-active="true"]')).className).toContain('text-white font-medium');
     cleanup();
     row();
     expect(q('[data-active]')).toBeNull();
@@ -56,14 +58,14 @@ describe('SpaceRow', () => {
   });
   it('styles the name by state: hidden dimmer, archived italic', () => {
     row({ isHidden: true });
-    expect(byText('span', 'Alpha')!.className).toContain('text-white/50');
+    expect(must(byText('span', 'Alpha')).className).toContain('text-white/50');
     cleanup();
     row({ isArchived: true });
-    expect(byText('span', 'Alpha')!.className).toContain('italic');
+    expect(must(byText('span', 'Alpha')).className).toContain('italic');
   });
   it('opens the menu from the ... button without selecting the space', async () => {
     const h = row();
-    const trigger = q('button[data-menu-trigger]')!;
+    const trigger = must(q('button[data-menu-trigger]'));
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     await click(trigger);
     expect(h.onMenuOpen).toHaveBeenCalled();
@@ -98,7 +100,7 @@ describe('SpaceRow', () => {
     });
     it('is drawn in the page body, not inside the row', () => {
       row({ menuOpen: true });
-      expect(q('[data-floating]')!.parentElement).toBe(document.body);
+      expect(must(q('[data-floating]')).parentElement).toBe(document.body);
     });
   });
 });
@@ -114,7 +116,7 @@ describe('FloatingMenu', () => {
     host.appendChild(trigger);
     document.body.appendChild(host);
   };
-  const menu = () => q('[data-floating]')!;
+  const menu = () => must(q('[data-floating]'));
 
   it('opens under the button, right-aligned to it, once placed', () => {
     anchored();
@@ -144,7 +146,7 @@ describe('FloatingMenu', () => {
   });
   it('does not pass clicks on to the row it belongs to', () => {
     const behind = vi.fn();
-    mount(<div onClick={behind}><FloatingMenu menuRoot="nope" onClose={() => {}}><span>hi</span></FloatingMenu></div>);
+    mount(<div {...pressable(behind)}><FloatingMenu menuRoot="nope" onClose={() => {}}><span>hi</span></FloatingMenu></div>);
     menu().click();
     expect(behind).not.toHaveBeenCalled();
   });
@@ -159,7 +161,7 @@ describe('RowMenuButton', () => {
     expect(document.body.textContent).not.toContain('items');
     cleanup();
     mount(<RowMenuButton open onToggle={onToggle} label="Sprint actions" menuKey="k"><span>items</span></RowMenuButton>);
-    expect(q('button[aria-label="Sprint actions"]')!.getAttribute('aria-expanded')).toBe('true');
+    expect(must(q('button[aria-label="Sprint actions"]')).getAttribute('aria-expanded')).toBe('true');
     expect(document.body.textContent).toContain('items');
   });
 });
@@ -183,7 +185,7 @@ describe('SectionHeader', () => {
     mount(<SectionHeader title="Spaces" count={4} expanded onToggle={onToggle} addTitle="New space" />);
     expect(document.body.textContent).toContain('Spaces');
     expect(document.body.textContent).toContain('4');
-    const b = q('button[title="Minimise Spaces"]')!;
+    const b = must(q('button[title="Minimise Spaces"]'));
     expect(b.getAttribute('aria-expanded')).toBe('true');
     await click(b);
     expect(onToggle).toHaveBeenCalled();
@@ -203,9 +205,9 @@ describe('SectionHeader', () => {
 describe('Collapsible', () => {
   it('shows the content open, and hides it from assistive tech when closed', () => {
     mount(<Collapsible open><span>body</span></Collapsible>);
-    expect(q('[aria-hidden="false"]')!.className).toContain('grid-rows-[1fr]');
+    expect(must(q('[aria-hidden="false"]')).className).toContain('grid-rows-[1fr]');
     cleanup();
     mount(<Collapsible open={false}><span>body</span></Collapsible>);
-    expect(q('[aria-hidden="true"]')!.className).toContain('grid-rows-[0fr]');
+    expect(must(q('[aria-hidden="true"]')).className).toContain('grid-rows-[0fr]');
   });
 });

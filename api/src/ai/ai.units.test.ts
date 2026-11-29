@@ -5,7 +5,8 @@ import { askProvider, MAX_ANSWER_CHARS, ProviderError, type AiHttp } from './pro
 import { askSchema } from './schemas';
 
 const base = { DATABASE_URL: 'postgres://x', ALLOWED_ORIGINS: 'https://test.liraspaces.com' };
-const KEY = 'sk-test-key-0123456789';
+// Plainly not a real key, so secret scanners do not mistake it for one; the tests only check it never leaks.
+const KEY = 'fake-provider-key-for-tests';
 const reply = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 
 describe('the list of allowed providers', () => {

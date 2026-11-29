@@ -4,6 +4,7 @@ import { makeSpace } from '../../../test/factories';
 import { byText, cleanup, click, mount, q, qa, typeInto } from '../../../test/render';
 import type { FilterSpec } from '../../../utils/savedFilters';
 import { SavedFilters } from './SavedFilters';
+import { must } from '../../../utils/must';
 
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
 vi.mock('../../common/dialogStore', () => dialog);
@@ -20,7 +21,7 @@ function show(current: FilterSpec = empty()) {
   mount(<SavedFilters currentSpec={current} applySpec={applySpec} spaces={[makeSpace({ id: 1, name: 'Alpha' })]} />);
   return applySpec;
 }
-const save = () => byText<HTMLButtonElement>('button', 'Save current filter')!;
+const save = () => must(byText<HTMLButtonElement>('button', 'Save current filter'));
 
 beforeEach(() => { localStorage.clear(); dialog.confirmDialog.mockClear(); dialog.confirmDialog.mockResolvedValue(true); });
 afterEach(cleanup);
@@ -28,7 +29,7 @@ afterEach(cleanup);
 describe('saved filters', () => {
   it('says there are none yet, and offers no saving until something is chosen', () => {
     show();
-    expect(q('section')!.textContent).toContain('None yet');
+    expect(must(q('section')).textContent).toContain('None yet');
     expect(save().disabled).toBe(true);
     expect(save().title).toBe('Choose some filters first');
   });
@@ -49,10 +50,10 @@ describe('saved filters', () => {
     show({ ...open(), types: ['bug'] });
     await click(save());
     await click(byText('button', 'Save'));
-    expect(q('[role="alert"]')!.textContent).toBe('Give it a name.');
+    expect(must(q('[role="alert"]')).textContent).toBe('Give it a name.');
     await typeInto(q<HTMLInputElement>('input[aria-label="Name for this filter"]'), 'open WORK');
     await click(byText('button', 'Save'));
-    expect(q('[role="alert"]')!.textContent).toContain('exists');
+    expect(must(q('[role="alert"]')).textContent).toContain('exists');
     await typeInto(q<HTMLInputElement>('input[aria-label="Name for this filter"]'), 'Open bugs');
     expect(q('[role="alert"]')).toBeNull(); // the message goes as soon as the name is changed
     await click(byText('button', 'Save'));
@@ -65,7 +66,7 @@ describe('saved filters', () => {
     await click(byText('button', 'Cancel'));
     expect(q('form[aria-label="Save this filter"]')).toBeNull();
     await click(save());
-    await act(async () => { q('input[aria-label="Name for this filter"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    await act(async () => { must(q('input[aria-label="Name for this filter"]')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(q('form[aria-label="Save this filter"]')).toBeNull();
     expect(stored()).toEqual([]);
   });
@@ -73,9 +74,9 @@ describe('saved filters', () => {
   it('applies a saved filter on a click, marks the one that matches what is chosen, and describes it in its tooltip', async () => {
     seed(item('a', 'Open work'), item('b', 'Alpha bugs', { ...empty(), spaces: [1], types: ['bug'] }));
     const apply = show(open());
-    expect(byText('button', 'Open work')!.getAttribute('aria-pressed')).toBe('true');
-    expect(byText('button', 'Alpha bugs')!.getAttribute('aria-pressed')).toBe('false');
-    expect(byText('button', 'Alpha bugs')!.title).toBe('Alpha · bug');
+    expect(must(byText('button', 'Open work')).getAttribute('aria-pressed')).toBe('true');
+    expect(must(byText('button', 'Alpha bugs')).getAttribute('aria-pressed')).toBe('false');
+    expect(must(byText('button', 'Alpha bugs')).title).toBe('Alpha · bug');
     await click(byText('button', 'Alpha bugs'));
     expect(apply).toHaveBeenCalledWith({ ...empty(), spaces: [1], types: ['bug'] });
   });
@@ -100,7 +101,7 @@ describe('saved filters', () => {
   it('shows a saved filter it cannot read as unusable, and never applies half of it', async () => {
     seed(item('a', 'Broken', { statuses: 'todo' }), item('b', 'Fine'));
     const apply = show();
-    const broken = byText<HTMLButtonElement>('button', 'Broken')!;
+    const broken = must(byText<HTMLButtonElement>('button', 'Broken'));
     expect(broken.disabled).toBe(true);
     expect(broken.title).toContain('can no longer be read');
     await click(broken);

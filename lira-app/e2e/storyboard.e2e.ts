@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { must } from '../src/utils/must';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lira_onboarded', 'true'));
@@ -21,13 +22,13 @@ test('a storyboard: a pinch zooms only the board, never the page', async ({ page
     w.__prevented = [];
     document.addEventListener('wheel', e => w.__prevented.push(e.defaultPrevented)); // runs after the board's own handler
   });
-  const box = (await board.boundingBox())!;
+  const box = must((await board.boundingBox()));
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByLabel('Zoom', { exact: true })).toHaveText('100%');
   await page.keyboard.down('Control');
   await page.mouse.wheel(0, -120); // a pinch arrives as a wheel turn with Ctrl held
   await page.keyboard.up('Control');
-  await expect.poll(async () => parseInt((await page.getByLabel('Zoom', { exact: true }).innerText()).replace('%', ''), 10)).toBeGreaterThan(100);
+  await expect.poll(async () => parseInt(((await page.getByLabel('Zoom', { exact: true }).textContent()) ?? '').replace('%', ''), 10)).toBeGreaterThan(100);
   expect(await page.evaluate(() => (window as unknown as { __prevented: boolean[] }).__prevented.every(Boolean))).toBe(true);
   expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1); // the page itself is not zoomed
 });
@@ -111,7 +112,7 @@ test('a storyboard: shapes, ideas and lines can be moved, resized and bent, and 
   await place('Box', 260, 140, 'Box A');
   await place('Ellipse', 620, 140, 'Ellipse B');
   const shape = (text: string) => board.locator('g[data-shape-id]', { hasText: text });
-  const box = async (loc: ReturnType<typeof shape>) => (await loc.locator('rect:not([data-resize]), ellipse').first().boundingBox())!;
+  const box = async (loc: ReturnType<typeof shape>) => must((await loc.locator('rect:not([data-resize]), ellipse').first().boundingBox()));
   const dragBy = async (from: { x: number; y: number }, dx: number, dy: number) => {
     await page.mouse.move(from.x, from.y); await page.mouse.down();
     await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 4 }); await page.mouse.move(from.x + dx, from.y + dy, { steps: 4 }); await page.mouse.up();
@@ -127,12 +128,12 @@ test('a storyboard: shapes, ideas and lines can be moved, resized and bent, and 
   // and resizes from a corner and from a side
   await shape('Box A').click();
   await expect(board.locator('rect[data-resize]')).toHaveCount(8);
-  const corner = (await board.locator('rect[data-resize="1,1"]').boundingBox())!;
+  const corner = must((await board.locator('rect[data-resize="1,1"]').boundingBox()));
   await dragBy({ x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 }, 60, 40);
   const a2 = await box(shape('Box A'));
   expect(Math.round(a2.width - a1.width)).toBeGreaterThanOrEqual(58);
   expect(Math.round(a2.height - a1.height)).toBeGreaterThanOrEqual(38);
-  const side = (await board.locator('rect[data-resize="-1,0"]').boundingBox())!;
+  const side = must((await board.locator('rect[data-resize="-1,0"]').boundingBox()));
   await dragBy({ x: side.x + side.width / 2, y: side.y + side.height / 2 }, -50, 0);
   const a3 = await box(shape('Box A'));
   expect(Math.round(a3.width - a2.width)).toBeGreaterThanOrEqual(48);
@@ -147,34 +148,34 @@ test('a storyboard: shapes, ideas and lines can be moved, resized and bent, and 
   await line.locator('path').nth(1).click({ force: true });
   const path = () => line.locator('path').nth(1).getAttribute('d');
   expect(await path()).not.toContain('Q');
-  const mid = (await board.locator('[data-link-handle="bend"]').boundingBox())!;
+  const mid = must((await board.locator('[data-link-handle="bend"]').boundingBox()));
   await dragBy({ x: mid.x + mid.width / 2, y: mid.y + mid.height / 2 }, 0, -140);
   expect(await path()).toContain('Q');
   await page.screenshot({ path: info.outputPath('storyboard-bent.png') });
-  const bent = (await board.locator('[data-link-handle="bend"]').boundingBox())!;
+  const bent = must((await board.locator('[data-link-handle="bend"]').boundingBox()));
   await page.mouse.dblclick(bent.x + bent.width / 2, bent.y + bent.height / 2);
   expect(await path()).not.toContain('Q');
 
   // an end of the line is pulled into empty space, which makes the line longer
-  const end = (await board.locator('[data-link-handle="to"]').boundingBox())!;
+  const end = must((await board.locator('[data-link-handle="to"]').boundingBox()));
   await dragBy({ x: end.x + end.width / 2, y: end.y + end.height / 2 }, 40, 260);
   await expect(line).toHaveCount(1);
-  const free = (await board.locator('[data-link-handle="to"]').boundingBox())!;
+  const free = must((await board.locator('[data-link-handle="to"]').boundingBox()));
   expect(Math.round(free.y - end.y)).toBeGreaterThan(200);
 
   // an idea moves too, and Tidy up puts it back
   const root = board.locator('g[data-node-id]').first();
   await root.click();
-  const r0 = (await root.boundingBox())!;
+  const r0 = must((await root.boundingBox()));
   await expect(page.getByRole('button', { name: 'Tidy up the ideas' })).toBeDisabled();
   await dragBy({ x: r0.x + r0.width / 2, y: r0.y + r0.height / 2 }, 0, 150);
-  const r1 = (await root.boundingBox())!;
+  const r1 = must((await root.boundingBox()));
   expect(Math.round(r1.y - r0.y)).toBe(150);
   await page.getByRole('button', { name: 'Tidy up the ideas' }).click();
-  const r2 = (await root.boundingBox())!;
+  const r2 = must((await root.boundingBox()));
   expect(Math.round(r2.y - r0.y)).toBe(0);
 
   await page.reload();
   const again = page.getByRole('application', { name: 'Storyboard' });
-  expect(Math.round((await again.locator('g[data-shape-id]', { hasText: 'Box A' }).boundingBox())!.width)).toBeGreaterThan(Math.round(a1.width));
+  expect(Math.round(must((await again.locator('g[data-shape-id]', { hasText: 'Box A' }).boundingBox())).width)).toBeGreaterThan(Math.round(a1.width));
 });

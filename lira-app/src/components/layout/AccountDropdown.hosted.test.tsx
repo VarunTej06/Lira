@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { byText, cleanup, click, mount, q, settle } from '../../test/render';
 import { setActiveOrg, setOrganisations } from '../../utils/hostedOrg';
 import { AccountDropdown } from './AccountDropdown';
+import { must } from '../../utils/must';
 
 const go = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/navigate', () => ({ goTo: go }));
@@ -42,7 +43,7 @@ describe('switching workspace in the hosted edition', () => {
     setOrganisations([mine, shared]); setActiveOrg('own', 'owner');
     open();
     await click(q('button[title="Your account"]'));
-    expect(byText('button', 'My workspace')!.getAttribute('aria-current')).toBe('true');
+    expect(must(byText('button', 'My workspace')).getAttribute('aria-current')).toBe('true');
     await click(byText('button', 'My workspace'));
     expect(go).not.toHaveBeenCalled(); // already open
     await click(q('button[title="Your account"]'));
@@ -66,7 +67,7 @@ describe('Settings in the hosted edition', () => {
     open();
     await click(q('button[title="Your account"]'));
     await click(byText('button', 'Settings'));
-    expect(q('#where')!.textContent).toBe('/settings');
+    expect(must(q('#where')).textContent).toBe('/settings');
   });
 
   it('no longer lists Teams and access, Security or Calls in the menu, because they are pages inside Settings', async () => {

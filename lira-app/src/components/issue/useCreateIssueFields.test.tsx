@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, click, mount, q } from '../../test/render';
 import { currentSprintKey } from '../../utils/sprintUtils';
 import { useCreateIssueFields } from './useCreateIssueFields';
+import { must } from '../../utils/must';
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 10, 10)); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -16,7 +17,7 @@ function Probe() {
     </div>
   );
 }
-const state = () => JSON.parse(q('[data-testid="s"]')!.textContent!);
+const state = () => JSON.parse(must(must(q('[data-testid="s"]')).textContent));
 
 describe('useCreateIssueFields', () => {
   it('starts empty, as a medium task in the current sprint with the given status', () => {

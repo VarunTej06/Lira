@@ -1,8 +1,10 @@
 import { Plus, Check, Trash2, Save, Workflow, Sliders } from 'lucide-react';
 import { Button } from '../../common/Button';
 import type { DetailCtx } from './detailContext';
+import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
 
 export function SettingsTab(ctx: DetailCtx) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const { project, space, workflowStates, customFields, settingsSavedToast, showAddFieldModal, setShowAddFieldModal, newFieldName, setNewFieldName, newFieldType, setNewFieldType, newFieldDesc, setNewFieldDesc, handleRenameState, handleAddCustomField, handleRemoveCustomField, handleSaveSettings, handleDeleteProject } = ctx;
   return (
     <>
@@ -150,7 +152,7 @@ export function SettingsTab(ctx: DetailCtx) {
                 <input id="settings-tab-field-name"
                   type="text"
                   required
-                  autoFocus
+                  ref={focusRef}
                   value={newFieldName}
                   onChange={e => setNewFieldName(e.target.value)}
                   placeholder="e.g. Story Points, Release Version"

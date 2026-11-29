@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canBeParent, childTypeOf } from './hierarchy';
+import { must } from './must';
 
 const t = (id: number, type: 'epic' | 'task' | 'bug' | 'subtask') => ({ id, type });
 
@@ -32,6 +33,6 @@ describe('The type one level down', () => {
     expect(childTypeOf('subtask')).toBeUndefined();
   });
   it('always names a type that may sit under the parent', () => {
-    for (const type of ['epic', 'task', 'bug'] as const) expect(canBeParent({ id: 2, type: childTypeOf(type)! }, { id: 1, type })).toBe(true);
+    for (const type of ['epic', 'task', 'bug'] as const) expect(canBeParent({ id: 2, type: must(childTypeOf(type)) }, { id: 1, type })).toBe(true);
   });
 });

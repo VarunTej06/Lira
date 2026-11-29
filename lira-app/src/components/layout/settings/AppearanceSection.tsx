@@ -47,17 +47,17 @@ export function AppearanceSection(s: SettingsState) {
         <p className="text-xs text-lira-muted mt-1">Pick dark or light and a palette, then press Save to apply it.</p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Mode">
+      <fieldset className="flex flex-wrap gap-2" aria-label="Mode">
         <Option selected={theme === 'dark'} onSelect={() => setTheme('dark')} label="Dark" of={palettes.dark} />
         <Option selected={theme === 'light'} onSelect={() => setTheme('light')} label="Light" of={palettes.light} />
-      </div>
+      </fieldset>
 
-      <div role="group" aria-labelledby="palette-h" className="space-y-2">
+      <fieldset aria-labelledby="palette-h" className="space-y-2">
         <h4 id="palette-h" className="text-xs font-bold text-lira-muted uppercase tracking-wider">Choose a {theme} palette</h4>
         <div className="flex flex-wrap gap-2">
           {PALETTES[theme].map(p => <Option key={p} selected={palettes[theme] === p} onSelect={() => choosePalette(p)} label={THEMES[p].label} of={p} />)}
         </div>
-      </div>
+      </fieldset>
 
       <dl aria-label={`What the ${chosen.label} colours are used for`} className="rounded border border-lira-border px-3 py-2.5 space-y-1.5 text-ui">
         {chosen.swatches.map(c => (

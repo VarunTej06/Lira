@@ -11,6 +11,7 @@ import type { DataCtx } from '../../utils/dashboards/metrics';
 import { cleanup, click, mount, q, qa, settle, typeInto, byText } from '../../test/render';
 import { makeIssue, makeSpace } from '../../test/factories';
 import { useEffect } from 'react';
+import { must } from '../../utils/must';
 
 const NOW = new Date();
 const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
@@ -43,7 +44,7 @@ describe('Every dashboard widget draws without crashing', () => {
   });
 
   it('also when there are no tickets at all', async () => {
-    const d = { ...buildDashboard({ name: 'T', scenario: 'custom', filters: DEFAULT_FILTERS, entryIds: [] }), widgets: CATALOG.map(c => widgetFromEntry(c.id)!) };
+    const d = { ...buildDashboard({ name: 'T', scenario: 'custom', filters: DEFAULT_FILTERS, entryIds: [] }), widgets: CATALOG.map(c => must(widgetFromEntry(c.id))) };
     mount(<MemoryRouter><DashboardGrid dashboard={d} ctx={ctx([])} onDrill={() => {}} onOpenIssue={() => {}} /></MemoryRouter>);
     await settle(30);
     expect(qa('[data-testid=widget]')).toHaveLength(CATALOG.length);
@@ -54,9 +55,9 @@ describe('Dashboard grid', () => {
   it('stat cards show the right numbers', async () => {
     grid([widgetFromEntry('stat-blocked'), widgetFromEntry('stat-overdue'), widgetFromEntry('stat-open')]);
     await settle(1100);
-    expect(q('[data-testid=stat-blocked]')!.textContent).toContain('1');
-    expect(q('[data-testid=stat-overdue]')!.textContent).toContain('1');
-    expect(q('[data-testid=stat-open]')!.textContent).toContain('3'); // in progress, to do, backlog
+    expect(must(q('[data-testid=stat-blocked]')).textContent).toContain('1');
+    expect(must(q('[data-testid=stat-overdue]')).textContent).toContain('1');
+    expect(must(q('[data-testid=stat-open]')).textContent).toContain('3'); // in progress, to do, backlog
   });
 
   it('clicking a number opens the tickets behind it', async () => {
@@ -69,7 +70,7 @@ describe('Dashboard grid', () => {
 
   it('shows an empty dashboard as a hint, not a blank page', () => {
     grid([]);
-    expect(q('[data-testid=empty-dashboard]')!.textContent).toContain('no widgets');
+    expect(must(q('[data-testid=empty-dashboard]')).textContent).toContain('no widgets');
   });
 
   it('edit tools appear only in edit mode', () => {
@@ -81,7 +82,7 @@ describe('Dashboard grid', () => {
   });
 
   it('moves a widget later and earlier with the arrow buttons', async () => {
-    const a = widgetFromEntry('stat-open')!, b = widgetFromEntry('stat-done')!, c = widgetFromEntry('stat-blocked')!;
+    const a = must(widgetFromEntry('stat-open')), b = must(widgetFromEntry('stat-done')), c = must(widgetFromEntry('stat-blocked'));
     const { onChangeWidgets } = grid([a, b, c], { editing: true });
     await click(qa('[aria-label="Move later"]')[0]);
     expect(onChangeWidgets.mock.calls[0][0].map((w: { id: string }) => w.id)).toEqual([b.id, a.id, c.id]);
@@ -96,7 +97,7 @@ describe('Dashboard grid', () => {
   });
 
   it('changes the width and the height of a widget', async () => {
-    const w = widgetFromEntry('stat-open')!;
+    const w = must(widgetFromEntry('stat-open'));
     const { onChangeWidgets } = grid([w], { editing: true });
     await click(q('[aria-label="Width: Full width"]'));
     expect(onChangeWidgets.mock.calls[0][0][0].size).toBe('XL');
@@ -105,14 +106,14 @@ describe('Dashboard grid', () => {
   });
 
   it('removes a widget', async () => {
-    const a = widgetFromEntry('stat-open')!, b = widgetFromEntry('stat-done')!;
+    const a = must(widgetFromEntry('stat-open')), b = must(widgetFromEntry('stat-done'));
     const { onChangeWidgets } = grid([a, b], { editing: true });
     await click(qa('[data-testid=widget-remove]')[0]);
     expect(onChangeWidgets.mock.calls[0][0].map((w: { id: string }) => w.id)).toEqual([b.id]);
   });
 
   it('opens the settings of the widget that was pressed', async () => {
-    const a = widgetFromEntry('stat-open')!;
+    const a = must(widgetFromEntry('stat-open'));
     const onSettings = vi.fn();
     grid([a], { editing: true, onSettings });
     await click(q('[data-testid=widget-settings]'));
@@ -120,11 +121,11 @@ describe('Dashboard grid', () => {
   });
 
   it('a widget with its own filters says so, and uses them', async () => {
-    const w = { ...widgetFromEntry('stat-open')!, filters: { ...DEFAULT_FILTERS, priorities: ['high'] } };
+    const w = { ...must(widgetFromEntry('stat-open')), filters: { ...DEFAULT_FILTERS, priorities: ['high'] } };
     grid([w]);
     await settle(1100);
-    expect(q('[data-testid=widget]')!.textContent).toContain('own filters');
-    expect(q('[data-testid=stat-open]')!.textContent).toContain('1'); // only the high priority one
+    expect(must(q('[data-testid=widget]')).textContent).toContain('own filters');
+    expect(must(q('[data-testid=stat-open]')).textContent).toContain('1'); // only the high priority one
   });
 
   it('every row in a ticket list can be opened', async () => {
@@ -135,16 +136,18 @@ describe('Dashboard grid', () => {
   });
 });
 
+/** Notes the address the app is at after each render. */
+function Spy({ onPlace }: { onPlace: (where: string) => void }) {
+  const loc = useLocation();
+  useEffect(() => { onPlace(loc.pathname + loc.search); });
+  return null;
+}
+
 const home = (initial = '/dashboards') => {
   const seen = { where: '' };
-  const Spy = () => {
-    const loc = useLocation();
-    useEffect(() => { seen.where = loc.pathname + loc.search; });
-    return null;
-  };
   mount(
     <MemoryRouter initialEntries={[initial]}>
-      <Spy />
+      <Spy onPlace={where => { seen.where = where; }} />
       <Routes>
         <Route path="/dashboards" element={<DashboardsHome issues={issues} spaces={spaces} />} />
         <Route path="/dashboards/new" element={<DashboardWizard issues={issues} spaces={spaces} />} />
@@ -167,14 +170,14 @@ describe('Dashboards page', () => {
     await click(q('[data-testid=template-sprint-health]'));
     await settle();
     expect(where()).toBe('/dashboards/new?scenario=sprint-health');
-    expect(q('[data-testid=step-1]')!.getAttribute('aria-current')).toBe('step');
+    expect(must(q('[data-testid=step-1]')).getAttribute('aria-current')).toBe('step');
   });
 
   it('a sentence becomes a plan that says what it understood, and then a saved dashboard', async () => {
     const where = home();
     await typeInto(q<HTMLInputElement>('[data-testid=describe-input]'), 'what is blocked in the current sprint and who is overloaded');
     await click(q('[data-testid=describe-go]'));
-    const plan = q('[data-testid=plan-card]')!;
+    const plan = must(q('[data-testid=plan-card]'));
     expect(plan.textContent).toContain('Blocked work');
     expect(plan.textContent).toContain('current sprint');
     expect(readDashboards()).toHaveLength(0); // nothing is created until it is confirmed
@@ -224,8 +227,8 @@ describe('New dashboard wizard', () => {
     home('/dashboards/new?scenario=executive');
     await settle();
     await click(q('[data-testid=step-3]'));
-    expect(q('[data-testid=step-3]')!.getAttribute('aria-current')).toBe('step');
+    expect(must(q('[data-testid=step-3]')).getAttribute('aria-current')).toBe('step');
     await click(byText('button', /Back$/));
-    expect(q('[data-testid=step-2]')!.getAttribute('aria-current')).toBe('step');
+    expect(must(q('[data-testid=step-2]')).getAttribute('aria-current')).toBe('step');
   });
 });

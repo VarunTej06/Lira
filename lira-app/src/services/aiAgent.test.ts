@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/db'
 import { makeIssue, makeSpace } from '../test/factories'
 import { processUserMessage } from './aiAgentService'
+import { must } from '../utils/must'
 
 const ap = makeSpace({ id: 2, key: 'AP', name: 'Atmos - Weather App' })
 const cert = makeSpace({ id: 1, key: 'CERT', name: 'Certifications' })
@@ -11,7 +12,7 @@ const spaces = [cert, ap]
 async function seed() {
   await db.issues.clear(); await db.spaces.clear()
   await db.spaces.bulkAdd(spaces)
-  const add = async (o: Parameters<typeof makeIssue>[0]) => (await db.issues.get(await db.issues.add(makeIssue({ ...o, id: undefined }) as never) as number))!
+  const add = async (o: Parameters<typeof makeIssue>[0]) => must((await db.issues.get(await db.issues.add(makeIssue({ ...o, id: undefined }) as never) as number)))
   const epic = await add({ spaceId: 2, key: 'AP-1', type: 'epic', title: 'Weather platform', status: 'inprogress' })
   const t10 = await add({ spaceId: 2, key: 'AP-10', title: 'Add radar layer for docker', status: 'todo', priority: 'high', parentId: epic.id, epicId: epic.id, description: 'uses docker' })
   await add({ spaceId: 2, key: 'AP-11', title: 'Write docs', status: 'backlog' })
@@ -34,22 +35,22 @@ describe('Viva AI agent: writing', () => {
     const r = await ask('move AP-10 to done')
     expect(r.actionTaken?.type).toBe('updated_status')
     expect(r.text).toContain('AP-10')
-    const t = (await db.issues.where('key').equals('AP-10').first())!
+    const t = must((await db.issues.where('key').equals('AP-10').first()))
     expect(t.status).toBe('done')
     expect(t.resolvedAt).toBeTruthy()
   })
 
   it('breaks a ticket down into subtasks', async () => {
-    const before = (await db.issues.where('key').equals('AP-10').first())!.subtasks.length
+    const before = must((await db.issues.where('key').equals('AP-10').first())).subtasks.length
     const r = await ask('generate subtasks for AP-10')
     expect(r.actionTaken?.type).toBe('added_subtasks')
-    expect((await db.issues.where('key').equals('AP-10').first())!.subtasks.length).toBeGreaterThan(before)
+    expect(must((await db.issues.where('key').equals('AP-10').first())).subtasks.length).toBeGreaterThan(before)
   })
 
   it('creates a ticket in the space named in the prompt, with the priority asked for; a new ticket starts in To Do even when another status is asked for', async () => {
     const r = await ask('create a bug login crashes in Certifications with high priority in progress')
     expect(r.actionTaken?.type).toBe('created_issue')
-    const created = (await db.issues.toArray()).find(i => i.key.startsWith('CERT-') && i.type === 'bug')!
+    const created = must((await db.issues.toArray()).find(i => i.key.startsWith('CERT-') && i.type === 'bug'))
     expect(created.title.toLowerCase()).toContain('login crashes')
     expect(created.priority).toBe('high')
     expect(created.status).toBe('todo')
@@ -60,7 +61,7 @@ describe('Viva AI agent: writing', () => {
   it('refuses to write in read-only (info) mode and points to the agent', async () => {
     const r = await ask('move AP-10 to done', 'info')
     expect(r.actionTaken?.type).toBe('switch_to_agent')
-    expect((await db.issues.where('key').equals('AP-10').first())!.status).toBe('todo')
+    expect(must((await db.issues.where('key').equals('AP-10').first())).status).toBe('todo')
   })
 })
 

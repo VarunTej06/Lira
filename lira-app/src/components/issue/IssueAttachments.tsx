@@ -70,12 +70,14 @@ export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments,
       </div>
 
       {/* Drop zone */}
-      <div
+      <button
+        type="button"
+        data-drop-zone
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         {...pressable(() => setPickerOpen(true))}
-        className={`
+        className={`w-full 
           border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all
           ${dragging
             ? 'border-lira-blue bg-lira-blue-light'
@@ -84,8 +86,8 @@ export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments,
         `}
       >
         <Upload className="w-5 h-5 mx-auto mb-2 text-lira-muted" />
-        <p className="text-xs text-lira-muted">Drop files here or <span className="text-lira-blue font-medium">browse</span></p>
-      </div>
+        <span className="block text-xs text-lira-muted">Drop files here or <span className="text-lira-blue font-medium">browse</span></span>
+      </button>
 
       {/* Attachment list */}
       {attachments.length > 0 && (

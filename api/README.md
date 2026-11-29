@@ -42,7 +42,7 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 | `GET /api/orgs/:orgId/google`, `POST .../google/connect`, `DELETE .../google`, `GET /api/google/callback` | The organisation's connected Google account (the Owner connects it; Admins may see its status). Keeps only an encrypted refresh token. Makes Meet links and sends invitation emails. See `docs/03-sop/google-setup.md` |
 | `GET /api/auth/providers`, `GET /api/auth/google/start`, `GET /api/auth/google/callback` | Signing up and in with Google (OpenID Connect, code flow with PKCE, state and nonce in a short signed cookie; the ID token is checked for signature, issuer, audience, expiry, nonce and a verified email). Needs the `GOOGLE_*` settings. With `?intent=signup` (the landing page button) it also asks for the Meet and Gmail permissions and keeps the refresh token, encrypted, for the new owner's organisation; log-in asks only for identity. A new person gets an account and an organisation as owner; an earlier password account for the same address is taken over and its password removed |
 | `GET /health`, `GET /ready` | The process is up; the database answers |
-| `GET /metrics` | Counters as text. Not forwarded by the public web server |
+| `GET /metrics` | Counters as text, for a scraper that sends `Authorization: Bearer <METRICS_TOKEN>` (401 without it; 404 when `METRICS_TOKEN` is not set). Not forwarded by the public web server either |
 
 Calls that change something must come from an allowed origin and carry `X-Requested-With: liraspaces`.
 
@@ -58,6 +58,7 @@ Calls that change something must come from an allowed origin and carry `X-Reques
 | `SESSION_HOURS`, `REMEMBER_DAYS` | Session lengths | `12`, `30` |
 | `PORT` | | `8080` |
 | `STORAGE_ACCOUNT`, `STORAGE_KEY` | Blob Storage account and key for attachments, set together. Without them the attachment routes answer 503 | none |
+| `METRICS_TOKEN` | At least 32 characters; a scraper sends it to read `/metrics`. Keep it in Key Vault. Unset: `/metrics` is off | none |
 | `AI_PROVIDERS` | Which model providers Viva may use, from `openai`, `anthropic`, `gemini`, comma-separated (the administrator's allow-list). Each listed one needs its key below, or the server does not start. Empty: Viva on the server is off | none |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | The provider keys, from the secret store (Key Vault), never from a file in the repository | none |
 | `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `GEMINI_MODEL` | Model names (letters, digits, `.`, `_`, `-` only, because the Gemini name goes into its address). Check the defaults against what your key can use | `gpt-4o-mini`, `claude-sonnet-5-5`, `gemini-2.0-flash` |

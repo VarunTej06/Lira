@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readStore, writeStore } from '../../server/diskStore.ts'
+import { must } from '../utils/must'
 
 /**
  * End to end: the real client mirror talking to the real disk store (a temp folder stands in for <repo>/data).
@@ -77,10 +78,10 @@ describe('disk mirror end to end', () => {
     vi.resetModules()
     const fresh = await import('./kvMirror')
     await fresh.initKvMirror()
-    expect(JSON.parse(localStorage.getItem('lira_projects')!)).toEqual([{ id: 'p1', name: 'Old project' }])
-    expect(JSON.parse(localStorage.getItem('lira_planned_sprints')!)).toEqual(['2027-01', '2027-02'])
-    expect(JSON.parse(localStorage.getItem('lira_sprint_meta')!)).toEqual({ '1:2026-11': { goal: 'Ship it' } })
-    expect(JSON.parse(localStorage.getItem('lira_scope_team:space:1')!)).toEqual(['AB'])
+    expect(JSON.parse(must(localStorage.getItem('lira_projects')))).toEqual([{ id: 'p1', name: 'Old project' }])
+    expect(JSON.parse(must(localStorage.getItem('lira_planned_sprints')))).toEqual(['2027-01', '2027-02'])
+    expect(JSON.parse(must(localStorage.getItem('lira_sprint_meta')))).toEqual({ '1:2026-11': { goal: 'Ship it' } })
+    expect(JSON.parse(must(localStorage.getItem('lira_scope_team:space:1')))).toEqual(['AB'])
     expect(localStorage.getItem('lira_theme')).toBe('dark')
     expect(localStorage.getItem('lira_gemini_api_key')).toBe('sk-test')
     expect(localStorage.getItem('lira_standups')).toBeNull()

@@ -5,6 +5,7 @@ import { Search, Filter, X, ChevronDown, Check, Clock, CheckCircle2, Zap, Tag, L
 import { Avatar } from '../../common/Avatar';
 import type { FiltersState } from './useFiltersState';
 import { assigneeSummary, prioritySummary, spaceSummary, statusSummary, tagCount, tagSummary, typeSummary } from './facetSummaries';
+import { must } from '../../../utils/must';
 
 const PRESETS = [
   { id: 'all', label: 'All Issues', key: 'all', icon: <Filter className="w-3 h-3" /> },
@@ -167,7 +168,7 @@ function FacetRow({ s }: { s: FiltersState }) {
       <Facet {...facet} id="space" active={s.selectedSpaces.length > 0} icon={icon(Layers)} width="w-56" panelClass="p-2 space-y-1 max-h-56 overflow-y-auto" summary={spaceSummary(s.selectedSpaces, s.spaceMap)}>
         <Heading>Filter by Space</Heading>
         {s.spaces.map(sp => (
-          <Choice key={sp.id} active={s.selectedSpaces.includes(sp.id!)} onClick={() => toggle(s.setSelectedSpaces, sp.id!)}>
+          <Choice key={sp.id} active={s.selectedSpaces.includes(must(sp.id))} onClick={() => toggle(s.setSelectedSpaces, must(sp.id))}>
             <span className="flex items-center gap-2 truncate"><SpaceIcon icon={sp.icon} className="w-3.5 h-3.5 flex-shrink-0" /><span className="truncate">{sp.name}</span></span>
           </Choice>
         ))}

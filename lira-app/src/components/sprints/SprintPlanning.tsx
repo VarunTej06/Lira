@@ -9,6 +9,7 @@ import { suggestedCapacity } from '../../utils/sprintReports';
 import { CapacityPanel } from './CapacityPanel';
 import { PlanningCard } from './PlanningCard';
 import { backlogFor, movedMessage } from './planningRules';
+import { must } from '../../utils/must';
 
 interface SprintPlanningProps {
   issues: Issue[];
@@ -78,7 +79,7 @@ export const SprintPlanning: React.FC<SprintPlanningProps> = ({ issues, spaces, 
   const [query, setQuery] = useState('');
   const [over, setOver] = useState<Side | null>(null);
   const [, bump] = useState(0);
-  const spaceById = useMemo(() => new Map(spaces.map(s => [s.id!, s])), [spaces]);
+  const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
 
   const scoped = useMemo(() => issues.filter(i => isSprintWork(i) && (scope === 'all' || i.spaceId === scope)), [issues, scope]);
   const inSprint = useMemo(() => issuesInSprint(scoped, sprint), [scoped, sprint]);

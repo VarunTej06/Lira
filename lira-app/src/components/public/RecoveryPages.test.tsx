@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { byText, cleanup, click, mount, q, settle, typeInto } from '../../test/render';
 import { PublicSite } from './PublicSite';
 import { forgetVerifications } from '../../hooks/useEmailVerification';
+import { must } from '../../utils/must';
 
 const go = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/navigate', () => ({ goTo: go }));
@@ -30,20 +31,20 @@ describe('forgot password', () => {
   it('is reached from the log-in page', async () => {
     answerAs(() => json(200, { google: false }));
     await visit('/login');
-    expect(q('a[href="/forgot-password"]')!.textContent).toBe('Forgot password?');
+    expect(must(q('a[href="/forgot-password"]')).textContent).toBe('Forgot password?');
   });
 
   it('checks the email before it asks the server, then says the same thing whatever the server knows', async () => {
     answerAs(() => new Response(null, { status: 204 }));
     await visit('/forgot-password');
     await click(byText('button', 'Send the link'));
-    expect(q('[role="alert"]')!.textContent).toBe('Enter your email.');
+    expect(must(q('[role="alert"]')).textContent).toBe('Enter your email.');
     expect(callsTo('/api/auth/forgot-password')).toHaveLength(0);
     await typeInto(q<HTMLInputElement>('#email'), 'asha@example.com');
     await click(byText('button', 'Send the link'));
     await settle(50);
     expect(bodyOf('/api/auth/forgot-password')).toEqual({ email: 'asha@example.com' });
-    expect(q('[role="status"]')!.textContent).toContain('If there is an account for asha@example.com');
+    expect(must(q('[role="status"]')).textContent).toContain('If there is an account for asha@example.com');
     expect(q('a[href="/login"]')).not.toBeNull();
   });
 
@@ -53,7 +54,7 @@ describe('forgot password', () => {
     await typeInto(q<HTMLInputElement>('#email'), 'asha@example.com');
     await click(byText('button', 'Send the link'));
     await settle(50);
-    expect(q('[role="alert"]')!.textContent).toContain('Email is not set up');
+    expect(must(q('[role="alert"]')).textContent).toContain('Email is not set up');
     expect(q('#email')).not.toBeNull();
   });
 });
@@ -62,7 +63,7 @@ describe('reset password', () => {
   it('says the link is not valid when it has no token', async () => {
     answerAs(() => json(200, {}));
     await visit('/reset-password');
-    expect(q('h1')!.textContent).toBe('This link is not valid');
+    expect(must(q('h1')).textContent).toBe('This link is not valid');
     expect(q('a[href="/forgot-password"]')).not.toBeNull();
     expect(q('#password')).toBeNull();
   });
@@ -72,13 +73,13 @@ describe('reset password', () => {
     await visit(`/reset-password?token=${TOKEN}`);
     await typeInto(q<HTMLInputElement>('#password'), 'short');
     await click(byText('button', 'Save the new password'));
-    expect(q('[role="alert"]')!.textContent).toContain('Use at least 10 characters.');
+    expect(must(q('[role="alert"]')).textContent).toContain('Use at least 10 characters.');
     expect(callsTo('/api/auth/reset-password')).toHaveLength(0);
     await typeInto(q<HTMLInputElement>('#password'), 'a-brand-new-password');
     await click(byText('button', 'Save the new password'));
     await settle(50);
     expect(bodyOf('/api/auth/reset-password')).toEqual({ token: TOKEN, password: 'a-brand-new-password' });
-    expect(q('h1')!.textContent).toBe('Password changed');
+    expect(must(q('h1')).textContent).toBe('Password changed');
     expect(q('a[href="/login"]')).not.toBeNull();
   });
 
@@ -88,7 +89,7 @@ describe('reset password', () => {
     await typeInto(q<HTMLInputElement>('#password'), 'a-brand-new-password');
     await click(byText('button', 'Save the new password'));
     await settle(50);
-    expect(q('[role="alert"]')!.textContent).toContain('expired or was already used');
+    expect(must(q('[role="alert"]')).textContent).toContain('expired or was already used');
     expect(q('a[href="/forgot-password"]')).not.toBeNull();
   });
 });
@@ -99,7 +100,7 @@ describe('confirm email', () => {
     await visit(`/verify-email?token=${TOKEN}`);
     expect(callsTo('/api/auth/verify-email')).toHaveLength(1);
     expect(bodyOf('/api/auth/verify-email')).toEqual({ token: TOKEN });
-    expect(q('h1')!.textContent).toBe('Your email is confirmed');
+    expect(must(q('h1')).textContent).toBe('Your email is confirmed');
     await click(byText('button', 'Open Liraspaces'));
     expect(go).toHaveBeenCalledWith('/app');
   });
@@ -107,11 +108,11 @@ describe('confirm email', () => {
   it('says plainly when the link does not work, and when there is no token at all', async () => {
     answerAs(() => json(400, { error: { code: 'invalid_token', message: 'This link has expired or was already used. Ask for a new one.' } }));
     await visit(`/verify-email?token=${TOKEN}`);
-    expect(q('[role="alert"]')!.textContent).toContain('expired or was already used');
+    expect(must(q('[role="alert"]')).textContent).toContain('expired or was already used');
     cleanup();
     fetchMock.mockClear();
     await visit('/verify-email');
-    expect(q('[role="alert"]')!.textContent).toContain('This link is not valid');
+    expect(must(q('[role="alert"]')).textContent).toContain('This link is not valid');
     expect(callsTo('/api/auth/verify-email')).toHaveLength(0);
   });
 });

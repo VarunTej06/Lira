@@ -789,3 +789,32 @@ Both editions. Use only the keyboard for the first four steps.
 - [ ] Open a storyboard and zoom with the buttons. Expect: the zoom figure (100%) changes as before.
 - [ ] Open Settings, Security, and start two-step sign-in. Expect: the setup key is shown and can be selected as before.
 - [ ] Hosted edition: sign up 21 times from one network within 15 minutes. Expect: the 21st says "Too many new accounts from this network. Wait a few minutes and try again." and no account is made.
+
+### A65. Button groups, toggle rows and lists after the third code-health pass (29 Nov 2026)  ◐
+Both editions. Look for layout changes as well as behaviour.
+- [ ] Open the storyboard (shape panel, colours, view switch), Appearance settings, Create sprint, a story box (Vote hand, Teams and People), the command palette and the Access matrix. Expect: each group of buttons looks exactly as before (no border, no extra space) and wraps the same way on a narrow window.
+- [ ] Open Board settings, Bulk actions, Notification settings and the "link a space" choice in Create project. Click a row's text, then its checkbox or radio. Expect: each click toggles it once. Press Tab to the checkbox and Space. Expect: it toggles too.
+- [ ] Open a roadmap and drag a bar, then press Today. Expect: the bar moves as before and the view scrolls to today. Open a roadmap whose items have no epics. Expect: the epics are made once, as before.
+- [ ] Open a ticket, type a title without saving, then add a comment. Expect: the typed title stays. Open another ticket. Expect: a fresh draft.
+- [ ] Ask Viva for something that answers with a table and with **bold** text, and open the dashboards, sprint reports and roadmap timeline. Expect: everything draws as before, with no warnings in the browser console.
+- [ ] Open the command palette (Ctrl+K), a delete confirmation and the ticket crash screen, and click the dimmed backdrop. Expect: each closes; clicking inside the box does not. Escape closes the palette.
+- [ ] Click a ticket title in the popup and a dashboard name. Expect: each opens for editing as before; with Tab they are reachable and Enter opens them too.
+- [ ] In an empty board column press Tab to "Add issue" and Enter. Expect: the create dialog opens.
+- [ ] On the calendar, Tab to a ticket chip and press Enter. Expect: the ticket opens. Dragging a chip to another day still moves its due date.
+- [ ] Click anywhere on a roadmap card, a project card, a sprint planning card, a sprint ticket row and a stand-up ticket row. Expect: each opens, and its own buttons (star, menu, standup, move, select, comment) do only their job. Tab reaches each card's name; Enter opens it.
+- [ ] Drag a planning card between Backlog and Sprint, and a board card between columns. Expect: both still move. On the board, Tab to a card and press Enter. Expect: it opens; Space still lifts it to move.
+- [ ] Open a ticket's attachments (hosted and local) and the board's Attachments dialog. Tab to the drop area and press Enter. Expect: the file picker opens; dropping files still works.
+
+### A66. Widgets, storyboard and cards after the fifth code-health pass (29 Nov 2026)  ◐
+Both editions. Use the mouse first, then only the keyboard.
+- [ ] Open any date field. Expect: the month shows as before; Tab reaches each day and Enter picks it; the small x beside a filled date clears it without opening the calendar.
+- [ ] Create sprint: pick each sprint length with the mouse, then with the arrow keys. Expect: the cards highlight as before and a focus ring shows when using the keyboard.
+- [ ] Open a ticket and switch Blocked on and off, with the mouse and with the arrow keys. Expect: the pill slides and the blocker picker opens as before.
+- [ ] Open a filter (status, assignee, labels) on the Filters page and the board. Expect: the same list, now with tick boxes; search still narrows it; a single-choice filter allows one.
+- [ ] Command palette (Ctrl+K): arrow keys and Enter run the highlighted item; clicking an item runs it.
+- [ ] Storyboard: click an idea, double-click it to edit (the box takes the cursor), add a child with +, fold and unfold, double-click a shape and a line handle, open and write a comment. Expect: all as before. Press Tab into the board and use the arrow keys: the selected idea is read out by a screen reader.
+- [ ] Board: drag a card by its title and by its empty area. Expect: both drag. Click the card to open it; its menu and parent pill do only their job.
+- [ ] Customise sidebar: drag a row by its grip to reorder; open a row's menu and click inside it (stays open), then outside (closes).
+- [ ] Attach a file from a ticket: click the dashed area (the picker opens) and drop a file on it. Paste a link (the link box takes the cursor).
+- [ ] Print a sprint report (Ctrl+P). Expect: only the report prints, as before.
+- [ ] Switch to dark mode and look at status, priority and type badges on the board, in a ticket, in sprint planning and on a dashboard. Expect: the same soft tints as before, never a pale light-mode badge; in light mode, unchanged.

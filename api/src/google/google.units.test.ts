@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
 import { decryptToken, encryptToken, parseKey, signState, verifyState } from './crypto';
 import { buildRawEmail } from './mime';
+import { must } from '../common/must';
 
 const KEY = parseKey(Buffer.alloc(32, 9).toString('base64'));
 
@@ -58,7 +59,7 @@ describe('email in the Gmail API form', () => {
   });
 
   it('writes a subject with other letters in the form mail headers need', () => {
-    const subject = /Subject: (.*)\r\n/.exec(decode(buildRawEmail({ from: 'a@b.co', to: 'c@d.co', subject: 'Stand-up: Ünï', text: 'x' })))![1];
+    const subject = must(/Subject: (.*)\r\n/.exec(decode(buildRawEmail({ from: 'a@b.co', to: 'c@d.co', subject: 'Stand-up: Ünï', text: 'x' }))))[1];
     expect(subject).toMatch(/^=\?UTF-8\?B\?.+\?=$/);
     expect(Buffer.from(subject.slice(10, -2), 'base64').toString('utf8')).toBe('Stand-up: Ünï');
   });

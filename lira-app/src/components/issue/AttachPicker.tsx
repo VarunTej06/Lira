@@ -8,6 +8,9 @@ import { readAttachment, formatBytes, MAX_EMBED_BYTES, SOURCE_LABEL } from '../.
 import { AnimatePresence, motion } from '../common/motionPresets';
 import { dialogBackdrop, dialogPanel } from '../common/motionPresets';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { must } from '../../utils/must';
+import { withKeys } from '../../utils/listKeys';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 type SourceId = 'computer' | Exclude<AttachmentSource, 'file'>;
 
@@ -45,6 +48,7 @@ interface Props {
 
 /** The "add attachment" window: choose where the file is, pick it, review it, attach it. */
 export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [source, setSource] = useState<SourceId>('computer');
   const [staged, setStaged] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -90,7 +94,7 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
     } finally { setBusy(false); }
   };
 
-  const active = SOURCES.find(s => s.id === source)!;
+  const active = must(SOURCES.find(s => s.id === source));
 
   return createPortal(
     <AnimatePresence>
@@ -135,24 +139,28 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
               <div className="flex-1 min-w-0 p-5 overflow-y-auto">
                 {source === 'computer' ? (
                   <div className="space-y-4">
-                    <div
+                    {/* One target for both ways in: a click opens the file picker, a drop adds the files */}
+                    <button
+                      type="button"
+                      aria-label="Choose files, or drop them here"
+                      onClick={() => fileInput.current?.click()}
                       onDragOver={e => { e.preventDefault(); setDragging(true); }}
                       onDragLeave={() => setDragging(false)}
                       onDrop={e => { e.preventDefault(); setDragging(false); stage(e.dataTransfer.files); }}
-                      className={`rounded-xl border-2 border-dashed px-6 py-9 text-center transition-colors ${dragging ? 'border-lira-blue bg-lira-blue-light' : 'border-lira-border bg-gray-50/60'}`}
+                      className={`group w-full rounded-xl border-2 border-dashed px-6 py-9 text-center transition-colors cursor-pointer ${dragging ? 'border-lira-blue bg-lira-blue-light' : 'border-lira-border bg-gray-50/60'}`}
                     >
                       <span className="mx-auto mb-3 w-12 h-12 rounded-full bg-white ring-1 ring-lira-border flex items-center justify-center text-lira-blue"><UploadCloud className="w-6 h-6" /></span>
-                      <p className="text-sm font-medium text-lira-text">Drag files here</p>
-                      <p className="text-xs text-lira-muted mt-1">or</p>
-                      <button type="button" onClick={() => fileInput.current?.click()} className="mt-2 px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Choose files</button>
-                      <input ref={fileInput} type="file" multiple className="hidden" data-testid="attach-file-input" onChange={e => { stage(e.target.files); e.target.value = ''; }} />
-                      <p className="text-2xs text-lira-muted mt-4">Files up to {formatBytes(MAX_EMBED_BYTES)} are stored in Liraspaces. Larger files are listed by name only.</p>
-                    </div>
+                      <span className="block text-sm font-medium text-lira-text">Drag files here</span>
+                      <span className="block text-xs text-lira-muted mt-1">or</span>
+                      <span className="inline-block mt-2 px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue group-hover:bg-lira-blue-hover rounded-lg">Choose files</span>
+                      <span className="block text-2xs text-lira-muted mt-4">Files up to {formatBytes(MAX_EMBED_BYTES)} are stored in Liraspaces. Larger files are listed by name only.</span>
+                    </button>
+                    <input ref={fileInput} type="file" multiple className="hidden" data-testid="attach-file-input" onChange={e => { stage(e.target.files); e.target.value = ''; }} />
 
                     {staged.length > 0 && (
                       <ul className="space-y-1.5" aria-label="Files to attach">
-                        {staged.map((f, i) => (
-                          <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-3 py-2 border border-lira-border rounded-lg">
+                        {withKeys(staged, f => `${f.name}:${f.size}`).map(({ key, item: f, index: i }) => (
+                          <li key={key} className="flex items-center gap-3 px-3 py-2 border border-lira-border rounded-lg">
                             <span className="w-8 h-8 rounded-lg bg-lira-blue-light text-lira-blue flex items-center justify-center flex-shrink-0"><FileText className="w-4 h-4" /></span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm text-lira-text truncate">{f.name}</span>
@@ -178,7 +186,7 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
                     <div>
                       <label htmlFor="attach-url" className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">Link</label>
                       <input
-                        id="attach-url" autoFocus value={linkUrl} onChange={e => setLinkUrl(e.target.value)}
+                        id="attach-url" ref={focusRef} value={linkUrl} onChange={e => setLinkUrl(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void attach(); } }}
                         placeholder="https://" inputMode="url"
                         className="w-full text-sm border border-lira-border rounded-lg px-3 py-2.5 focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue bg-white text-lira-text"

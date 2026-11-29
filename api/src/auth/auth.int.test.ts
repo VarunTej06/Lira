@@ -6,6 +6,7 @@ import { createApp } from '../app';
 import { loadConfig } from '../config';
 import { SIGNUP_ADDRESS_LIMIT, attemptKey } from './rate-limit';
 import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
+import { must } from '../common/must';
 
 /**
  * Tests against a real PostgreSQL. Set TEST_DATABASE_URL to the server admin's connection; without it these are skipped.
@@ -14,6 +15,7 @@ import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testD
  */
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
 const ORIGIN = 'https://test.liraspaces.com';
+const METRICS_TOKEN = 'metrics-token-for-tests-only-0000';
 
 
 interface Reply { status: number; body: unknown; cookie: string | undefined; headers: Headers }
@@ -42,10 +44,10 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
   const good = (email: string) => ({ name: 'Asha Rao', email, password: 'a-long-enough-password' });
 
   beforeAll(async () => {
-    db = await createTestDatabase(ADMIN_URL!);
+    db = await createTestDatabase(must(ADMIN_URL));
     admin = db.admin;
 
-    app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));
+    app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, METRICS_TOKEN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));
     await app.listen(0, '127.0.0.1');
     base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
     appPool = new Pool({ connectionString: db.appUrl, ssl: testSsl() });
@@ -203,8 +205,10 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect(JSON.stringify(r.body)).not.toMatch(/at .*\.ts|node_modules|stack/i);
   });
 
-  it('keeps counts of what matters, at /metrics', async () => {
-    const r = await call('GET', '/metrics');
+  it('keeps counts of what matters, at /metrics, for a scraper with the token only', async () => {
+    expect((await call('GET', '/metrics')).status).toBe(401);
+    expect((await call('GET', '/metrics', undefined, { Authorization: 'Bearer wrong-token' })).status).toBe(401);
+    const r = await call('GET', '/metrics', undefined, { Authorization: `Bearer ${METRICS_TOKEN}` });
     expect(r.status).toBe(200);
     expect(String(r.body)).toMatch(/auth_signup_total\{outcome="ok"\} \d+/);
     expect(String(r.body)).toMatch(/auth_login_total\{outcome="wrong"\} \d+/);

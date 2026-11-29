@@ -9,6 +9,7 @@ vi.mock('../../utils/sprintUtils', async orig => ({ ...(await orig<typeof import
 
 import { SprintPlanning } from './SprintPlanning';
 import { getSprintMeta, setSprintMeta } from '../../utils/sprintUtils';
+import { must } from '../../utils/must';
 
 beforeEach(() => {
   localStorage.clear();
@@ -36,7 +37,9 @@ function show(issues: Issue[], over: Partial<Parameters<typeof SprintPlanning>[0
   return h;
 }
 const card = (side: string, i: Issue) => q(`[data-testid="plan-${side}-${i.key}"]`);
-const section = (label: string) => q(`section[aria-label="${label}"]`)!;
+/** The card's title: a button stretched over the card, so a click or a drag anywhere on the card lands on it. */
+const opener = (side: string, i: Issue) => q('button', must(card(side, i)));
+const section = (label: string) => must(q(`section[aria-label="${label}"]`));
 
 /** A drag event the fake browser can carry data on. */
 function drag(el: Element, type: 'dragstart' | 'dragover' | 'drop', data: Record<string, string> = {}) {
@@ -95,25 +98,25 @@ describe('SprintPlanning', () => {
     it('shows the space chip only in the all-spaces view, and the sprint chip on tickets from other sprints', () => {
       const other = ticket({ spaceId: 2, sprint: '2026-12', status: 'todo' });
       show([other]);
-      expect(card('backlog', other)!.textContent).toContain('BBB');
-      expect(card('backlog', other)!.textContent).toContain('Dec');
+      expect(must(card('backlog', other)).textContent).toContain('BBB');
+      expect(must(card('backlog', other)).textContent).toContain('Dec');
       cleanup();
       show([other], { scope: 2 });
-      expect(card('backlog', other)!.textContent).not.toContain('BBB');
+      expect(must(card('backlog', other)).textContent).not.toContain('BBB');
     });
 
     it('shows story points, or ? when not estimated', () => {
       const est = ticket({ storyPoints: 5 });
       const raw = ticket();
       show([est, raw]);
-      expect(card('sprint', est)!.querySelector('[title="Story points"]')!.textContent).toBe('5');
-      expect(card('sprint', raw)!.querySelector('[title="Not estimated"]')!.textContent).toBe('?');
+      expect(must(must(card('sprint', est)).querySelector('[title="Story points"]')).textContent).toBe('5');
+      expect(must(must(card('sprint', raw)).querySelector('[title="Not estimated"]')).textContent).toBe('?');
     });
 
     it('opens a ticket on click', async () => {
       const t = ticket();
       const h = show([t]);
-      await click(card('sprint', t));
+      await click(opener('sprint', t));
       expect(h.onIssueClick).toHaveBeenCalledWith(t);
     });
   });
@@ -173,7 +176,7 @@ describe('SprintPlanning', () => {
     it('stores the ticket id when a card is dragged', () => {
       const t = ticket();
       show([t]);
-      const e = drag(card('sprint', t)!, 'dragstart');
+      const e = drag(must(opener('sprint', t)), 'dragstart');
       expect((e as unknown as { dataTransfer: { getData: (k: string) => string } }).dataTransfer.getData('application/x-lira-issue')).toBe(String(t.id));
     });
   });
@@ -181,8 +184,8 @@ describe('SprintPlanning', () => {
   describe('capacity', () => {
     it('shows the committed points and tickets', () => {
       show([ticket({ storyPoints: 3 }), ticket({ storyPoints: 2 })]);
-      expect(q('[data-testid="plan-points"]')!.textContent).toContain('5');
-      expect(q('[data-testid="plan-points"]')!.textContent).toContain('2 tickets');
+      expect(must(q('[data-testid="plan-points"]')).textContent).toContain('5');
+      expect(must(q('[data-testid="plan-points"]')).textContent).toContain('2 tickets');
     });
 
     it('saves the capacity typed, and clears it when emptied', async () => {
@@ -190,7 +193,7 @@ describe('SprintPlanning', () => {
       const input = q<HTMLInputElement>('input[aria-label="Team capacity in story points"]');
       await typeInto(input, '10');
       expect(getSprintMeta('all', SPRINT).capacity).toBe(10);
-      expect(q('[role="progressbar"]')!.getAttribute('aria-valuemax')).toBe('10');
+      expect(must(q('[role="progressbar"]')).getAttribute('aria-valuemax')).toBe('10');
       await typeInto(input, '');
       expect(getSprintMeta('all', SPRINT).capacity).toBeUndefined();
     });
@@ -204,19 +207,19 @@ describe('SprintPlanning', () => {
     it('colours the bar green, amber from 90 percent, red when over', () => {
       setSprintMeta('all', SPRINT, { capacity: 10 });
       show([ticket({ storyPoints: 3 })]);
-      expect(q('[role="progressbar"] div')!.className).toContain('bg-green-500');
+      expect(must(q('[role="progressbar"] div')).className).toContain('bg-green-500');
       cleanup();
       show([ticket({ storyPoints: 9 })]);
-      expect(q('[role="progressbar"] div')!.className).toContain('bg-amber-500');
+      expect(must(q('[role="progressbar"] div')).className).toContain('bg-amber-500');
     });
 
     it('warns when over-committed, singular and plural', () => {
       setSprintMeta('all', SPRINT, { capacity: 3 });
       show([ticket({ storyPoints: 4 })]);
-      expect(q('[data-testid="plan-overcommit"]')!.textContent).toContain('Over-committed by 1 point:');
+      expect(must(q('[data-testid="plan-overcommit"]')).textContent).toContain('Over-committed by 1 point:');
       cleanup();
       show([ticket({ storyPoints: 6 })]);
-      expect(q('[data-testid="plan-overcommit"]')!.textContent).toContain('Over-committed by 3 points:');
+      expect(must(q('[data-testid="plan-overcommit"]')).textContent).toContain('Over-committed by 3 points:');
     });
 
     it('warns about tickets with no story points', () => {
@@ -233,7 +236,7 @@ describe('SprintPlanning', () => {
       show([t, ticket({ sprint: '2026-10', status: 'backlog' })]);
       expect(document.body.textContent).toContain('This sprint is closed. Planning is read-only.');
       expect(qa('button[aria-label^="Add "], button[aria-label^="Move "]')).toHaveLength(0);
-      expect(card('sprint', t)!.getAttribute('draggable')).toBe('false');
+      expect(must(opener('sprint', t)).getAttribute('draggable')).toBe('false');
     });
   });
 });

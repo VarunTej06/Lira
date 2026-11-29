@@ -8,6 +8,7 @@ vi.mock('../services/roadmapEpics', () => ({ syncPendingRoadmaps: async () => { 
 vi.mock('../utils/sprintUtils', () => ({ stampLegacySprints: async () => { calls.push('sprints'); } }));
 
 import { useAppStartup } from './useAppStartup';
+import { must } from '../utils/must';
 
 afterEach(() => { cleanup(); calls.length = 0; });
 
@@ -18,9 +19,9 @@ function Probe() {
 describe('useAppStartup', () => {
   it('is not ready at first, then runs the four steps in order and becomes ready', async () => {
     mount(<Probe />);
-    expect(q('[data-testid="ready"]')!.textContent).toBe('false');
+    expect(must(q('[data-testid="ready"]')).textContent).toBe('false');
     await settle();
     expect(calls).toEqual(['durable', 'disk', 'sprints', 'roadmaps']);
-    expect(q('[data-testid="ready"]')!.textContent).toBe('true');
+    expect(must(q('[data-testid="ready"]')).textContent).toBe('true');
   });
 });

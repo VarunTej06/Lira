@@ -1,6 +1,7 @@
 import { db } from '../db/db';
 import { updateIssue } from '../hooks/useIssues';
 import { inheritLabels, sameLabels } from '../utils/labels';
+import { must } from '../utils/must';
 
 /** The labels a ticket has under this parent, or under none (see utils/labels.ts). */
 export async function labelsUnder(ticket: { labels?: string[]; inheritedLabels?: string[] }, parentId: number | undefined) {
@@ -16,7 +17,7 @@ export async function propagateLabels(parentId: number): Promise<void> {
   const queue = [parentId];
   const seen = new Set<number>(); // a parent loop in damaged data must not run forever
   while (queue.length > 0) {
-    const id = queue.shift()!;
+    const id = must(queue.shift());
     if (seen.has(id)) continue;
     seen.add(id);
     const parent = await db.issues.get(id);

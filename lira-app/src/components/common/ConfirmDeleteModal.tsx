@@ -51,13 +51,10 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 animate-fade-in"
-      onClick={e => {
-        if (e.target === e.currentTarget && !isDeleting) onClose();
-      }}
     >
+      <button type="button" tabIndex={-1} aria-label="Close" onClick={() => { if (!isDeleting) onClose(); }} className="absolute inset-0 cursor-default" />
       <div
-        className="bg-white rounded-xl border border-lira-border w-full max-w-md overflow-hidden animate-scale-in"
-        onClick={e => e.stopPropagation()}
+        className="relative bg-white rounded-xl border border-lira-border w-full max-w-md overflow-hidden animate-scale-in"
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-delete-title"

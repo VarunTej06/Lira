@@ -4,6 +4,7 @@ import { newBox, type StoryBox } from './storybox';
 import {
   clockText, lanes, localCancel, localConfirm, localReveal, localRevote, localRoom, localStart, localVote, minutesOf, msLeft, phaseNow, type Round,
 } from './storyRound';
+import { must } from './must';
 
 const NOW = Date.parse('2026-11-24T10:00:00Z');
 const box = (over: Partial<StoryBox> = {}): StoryBox => ({ ...newBox('b', 'Box', { type: 'space', spaceId: 1 }, 'now', 'A', 3), ...over });
@@ -47,14 +48,14 @@ describe('the two lanes', () => {
 
 describe('a round in the local edition', () => {
   it('starts with the minutes of the box, one ticket at a time, and clears old points on that ticket', () => {
-    const started = localStart(box({ localVotes: { '7': 3 } }), 7, NOW)!;
+    const started = must(localStart(box({ localVotes: { '7': 3 } }), 7, NOW));
     expect(started.localRounds).toEqual({ 7: { endsAt: '2026-11-24T10:03:00.000Z', revealed: false } });
     expect(started.localVotes).toEqual({});
     expect(localStart(started, 8, NOW)).toBeNull();
     expect(localStart(started, 7, NOW)).not.toBeNull(); // the same one again is a restart
   });
   it('takes points only while voting is open, and lets them be changed and taken back', () => {
-    const b = localStart(box(), 7, NOW)!;
+    const b = must(localStart(box(), 7, NOW));
     const one = localVote(b, 7, 5, NOW + 1000);
     expect(one.localVotes).toEqual({ '7': 5 });
     expect(localVote(one, 7, 8, NOW + 2000).localVotes).toEqual({ '7': 8 });
@@ -64,7 +65,7 @@ describe('a round in the local edition', () => {
     expect(localVote(localReveal(b, 7), 7, 8, NOW + 1000).localVotes).toEqual(b.localVotes); // revealed
   });
   it('reveals, then confirms only a revealed round, and a revote clears the points and the reveal', () => {
-    const b = localVote(localStart(box(), 7, NOW)!, 7, 5, NOW);
+    const b = localVote(must(localStart(box(), 7, NOW)), 7, 5, NOW);
     expect(localConfirm(b, 7, 5)).toBe(b); // not revealed yet
     const revealed = localReveal(b, 7);
     expect(localRoom(revealed, NOW, 'You').rounds[0].phase).toBe('revealed');
@@ -72,10 +73,10 @@ describe('a round in the local edition', () => {
     expect(localRoom(done, NOW, 'You')).toMatchObject({ activeTicketId: null, rounds: [{ phase: 'confirmed', finalPoints: 5 }], people: [expect.objectContaining({ name: 'You', voted: false })] });
     const again = localRevote(revealed, 7, NOW + 5000);
     expect(again.localVotes).toEqual({});
-    expect(again.localRounds![7].revealed).toBe(false);
+    expect(must(again.localRounds)[7].revealed).toBe(false);
   });
   it('puts a ticket back: its round and points go, another ticket can start, and a ticket already sized is left alone', () => {
-    const started = localVote(localStart(box(), 7, NOW)!, 7, 5, NOW);
+    const started = localVote(must(localStart(box(), 7, NOW)), 7, 5, NOW);
     const back = localCancel(started, 7);
     expect(back.localRounds).toEqual({});
     expect(back.localVotes).toEqual({});
@@ -85,7 +86,7 @@ describe('a round in the local edition', () => {
     expect(localCancel(box(), 7)).toEqual(box()); // nothing to put back
   });
   it('describes the room: the active ticket, the one person and whether they voted, and time-up after the clock runs out', () => {
-    const b = localVote(localStart(box(), 7, NOW)!, 7, 5, NOW);
+    const b = localVote(must(localStart(box(), 7, NOW)), 7, 5, NOW);
     expect(localRoom(b, NOW, 'Asha')).toMatchObject({ activeTicketId: 7, people: [{ name: 'Asha', voted: true }], votes: [{ ticketId: 7, name: 'Asha', points: 5 }] });
     expect(localRoom(b, NOW + 181_000, 'Asha').rounds[0].phase).toBe('timeup');
     expect(localRoom(box(), NOW, 'A')).toMatchObject({ rounds: [], activeTicketId: null, people: [{ name: 'A', voted: false }] }); // the one person is listed even before a ticket is up

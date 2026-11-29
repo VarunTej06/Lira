@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/db'
 import { makeIssue, makeSpace } from '../test/factories'
 import { initLocalDiskSync, saveToDiskNow, triggerDiskSync } from './localDiskSync'
+import { must } from '../utils/must'
 
 const diskSpaces = [makeSpace({ id: 1, key: 'CERT' })]
 const diskIssues = [makeIssue({ id: 1, spaceId: 1, title: 'From disk' })]
@@ -14,7 +15,7 @@ beforeEach(async () => {
   posts = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/data') return new Response(JSON.stringify({ spaces: diskSpaces, issues: diskIssues }))
-    if (url === '/api/save') { posts.push(JSON.parse(init!.body as string)); return new Response(JSON.stringify({ savedAt: new Date().toISOString() })) }
+    if (url === '/api/save') { posts.push(JSON.parse(must(init).body as string)); return new Response(JSON.stringify({ savedAt: new Date().toISOString() })) }
     return new Response('', { status: 404 })
   })
 })
@@ -24,7 +25,7 @@ describe('starting twice at once on an empty data folder', () => {
   it('seeds the sample spaces once, not twice (found by the browser smoke test)', async () => {
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (url === '/api/data') return new Response(JSON.stringify({ spaces: [], issues: [] }))
-      if (url === '/api/save') { posts.push(JSON.parse(init!.body as string)); return new Response(JSON.stringify({ savedAt: new Date().toISOString() })) }
+      if (url === '/api/save') { posts.push(JSON.parse(must(init).body as string)); return new Response(JSON.stringify({ savedAt: new Date().toISOString() })) }
       return new Response('', { status: 404 })
     })
     await Promise.all([initLocalDiskSync(), initLocalDiskSync()])

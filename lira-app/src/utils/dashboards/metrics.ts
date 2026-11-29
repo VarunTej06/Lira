@@ -11,6 +11,7 @@ import { resolveItem } from '../roadmap/progress';
 import type { DashboardFilters, GroupBy, ListKind, Measure, ProgressBy, StatMetric } from './types';
 import { PALETTE as BASE_COLORS } from '../../theme/palette';
 import { appStorage } from '../appStorage';
+import { must } from '../must';
 
 /**
  * Everything a dashboard shows is worked out here from the tickets, projects and roadmaps: pure functions, no screens.
@@ -280,7 +281,7 @@ export function weeklySeries(list: Issue[], weeks: number, now: Date): WeekPoint
       end: new Date(end),
       created: work.filter(i => inWindow(toDate(i.createdAt), start, end)).length,
       done: work.filter(i => inWindow(doneAt(i), start, end)).length,
-      open: work.filter(i => (toDate(i.createdAt)?.getTime() ?? 0) <= end && !(doneAt(i) && doneAt(i)!.getTime() <= end)).length,
+      open: work.filter(i => (toDate(i.createdAt)?.getTime() ?? 0) <= end && !(doneAt(i) && must(doneAt(i)).getTime() <= end)).length,
     });
   }
   return out;
@@ -319,13 +320,13 @@ export function listRows(kind: ListKind, scoped: Issue[], ctx: Pick<DataCtx, 'no
       return open.filter(i => overdueBy(i) > 0).map(i => ({ issue: i, note: `${overdueBy(i)}d overdue`, tone: 'bad' as const })).sort((a, b) => overdueBy(b.issue) - overdueBy(a.issue));
     case 'due_soon':
       return open.filter(i => { const d = due(i); return d !== undefined && d >= today && d <= today + 7 * DAY; })
-        .map(i => { const n = Math.round((startOfDay(new Date(due(i)!)).getTime() - today) / DAY); return { issue: i, note: n === 0 ? 'due today' : `due in ${n}d`, tone: n <= 1 ? 'warn' as const : 'neutral' as const }; })
+        .map(i => { const n = Math.round((startOfDay(new Date(must(due(i)))).getTime() - today) / DAY); return { issue: i, note: n === 0 ? 'due today' : `due in ${n}d`, tone: n <= 1 ? 'warn' as const : 'neutral' as const }; })
         .sort((a, b) => (due(a.issue) ?? 0) - (due(b.issue) ?? 0));
     case 'my_open':
       return open.filter(i => isMine(i, ctx.me)).map(i => ({ issue: i, note: i.status === 'inprogress' ? 'in progress' : i.status === 'todo' ? 'to do' : 'backlog', tone: 'neutral' as const })).sort(byPriorityThenDue);
     case 'recent_done':
       return work.filter(i => { const d = doneAt(i); return !!d && now.getTime() - d.getTime() <= 14 * DAY; })
-        .map(i => ({ issue: i, note: `done ${Math.max(0, daysBetween(now.getTime(), doneAt(i)!.getTime()))}d ago`, tone: 'good' as const }))
+        .map(i => ({ issue: i, note: `done ${Math.max(0, daysBetween(now.getTime(), must(doneAt(i)).getTime()))}d ago`, tone: 'good' as const }))
         .sort((a, b) => (doneAt(b.issue)?.getTime() ?? 0) - (doneAt(a.issue)?.getTime() ?? 0));
     case 'high_priority':
       return open.filter(i => i.priority === 'highest' || i.priority === 'high').map(i => ({ issue: i, note: i.priority, tone: 'warn' as const })).sort(byPriorityThenDue);

@@ -8,6 +8,7 @@ import { Modal } from '../common/Modal';
 import type { Space } from '../../types/space';
 import { appStorage } from '../../utils/appStorage';
 import { APP_VERSION } from '../../utils/appVersion';
+import { must } from '../../utils/must';
 
 // ─── 1. General Settings Modal ────────────────────────────────────────────────
 export const GeneralSettingsModal: React.FC<{
@@ -103,8 +104,8 @@ export const NotificationSettingsModal: React.FC<{
             { label: 'In-App Live Bell Feed', desc: 'Display updates in the top navigation bell center', state: inApp, set: setInApp },
             { label: 'Sound Alerts', desc: 'Play subtle audio feedback on status transitions', state: sounds, set: setSounds },
             { label: 'Direct Mentions & Assignments Only', desc: 'Only alert when assigned or tagged', state: mentionsOnly, set: setMentionsOnly },
-          ].map((item, idx) => (
-            <div key={idx} onClick={() => item.set(!item.state)} className="flex items-center justify-between p-3.5 bg-gray-50 hover:bg-lira-blue-light/30 rounded-xl border border-lira-border cursor-pointer transition-colors">
+          ].map(item => (
+            <label key={item.label} className="flex items-center justify-between p-3.5 bg-gray-50 hover:bg-lira-blue-light/30 rounded-xl border border-lira-border cursor-pointer transition-colors">
               <div>
                 <h5 className="text-sm font-semibold text-lira-text">{item.label}</h5>
                 <p className="text-xs text-lira-muted">{item.desc}</p>
@@ -112,10 +113,10 @@ export const NotificationSettingsModal: React.FC<{
               <input
                 type="checkbox"
                 checked={item.state}
-                onChange={() => {}}
+                onChange={() => item.set(!item.state)}
                 className="w-4 h-4 text-lira-blue rounded border-gray-300"
               />
-            </div>
+            </label>
           ))}
         </div>
 
@@ -160,7 +161,7 @@ export const ManageSpacesModal: React.FC<{
                 </div>
               </div>
               <button type="button"
-                onClick={() => { onSelectSpace(s.id!); onClose(); }}
+                onClick={() => { onSelectSpace(must(s.id)); onClose(); }}
                 className="px-3 py-1.5 text-xs font-semibold bg-lira-blue-light text-lira-blue hover:brightness-95 rounded-lg transition-colors cursor-pointer"
               >
                 Open Space
@@ -233,8 +234,8 @@ export const MarketplaceModal: React.FC<{
         </p>
 
         <div className="space-y-3">
-          {apps.map((app, idx) => (
-            <div key={idx} className="p-3.5 rounded-xl border border-lira-border bg-white flex items-center justify-between">
+          {apps.map(app => (
+            <div key={app.name} className="p-3.5 rounded-xl border border-lira-border bg-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-gray-50 border border-lira-border text-lira-blue">{app.icon}</div>
                 <div>

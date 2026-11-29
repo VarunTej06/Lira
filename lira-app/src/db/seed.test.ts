@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { seedDatabase } from './seedData';
+import { must } from '../utils/must';
 
 describe('Sample data for a new workspace', () => {
   beforeEach(async () => { await db.issues.clear(); await db.spaces.clear(); });
@@ -11,8 +12,8 @@ describe('Sample data for a new workspace', () => {
     const spaces = await db.spaces.toArray();
     expect(spaces.map(s => s.key).sort()).toEqual(['ATMOS', 'CERT', 'CRE', 'CRS', 'GEN', 'LIRA']);
     for (const key of ['CERT', 'CRS', 'ATMOS', 'GEN', 'LIRA']) {
-      const space = spaces.find(s => s.key === key)!;
-      const tickets = await db.issues.where('spaceId').equals(space.id!).toArray();
+      const space = must(spaces.find(s => s.key === key));
+      const tickets = await db.issues.where('spaceId').equals(must(space.id)).toArray();
       expect(tickets.length, key).toBeGreaterThan(0);
       expect(tickets.every(t => t.key.startsWith(`${key}-`)), key).toBe(true);
     }

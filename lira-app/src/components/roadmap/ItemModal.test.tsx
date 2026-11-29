@@ -4,6 +4,7 @@ import type { Space } from '../../types/space';
 import type { Roadmap, RoadmapItem } from '../../utils/roadmapUtils';
 import { byText, choose, cleanup, click, mount, q, qa, typeInto } from '../../test/render';
 import { ItemModal } from './RoadmapModals';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -23,7 +24,7 @@ function open(over: Partial<Parameters<typeof ItemModal>[0]> = {}) {
   return h;
 }
 const save = () => byText('button', /Save changes|Add item/) as HTMLButtonElement;
-const field = (labelText: string) => qa('label').find(l => l.textContent?.startsWith(labelText))!.parentElement!;
+const field = (labelText: string) => must(must(qa('label').find(l => l.textContent?.startsWith(labelText))).parentElement);
 
 describe('ItemModal', () => {
   it('renders nothing when there is no item', () => {
@@ -70,7 +71,7 @@ describe('ItemModal', () => {
       open({ item: item({ title: '' }), issues: [epic(7, 'LIRA-7', 'Auth')] });
       await click(qa('input[type="radio"]')[1]);
       await choose(q<HTMLSelectElement>('select'), 'LIRA-7');
-      expect(q<HTMLInputElement>('input[placeholder="What will be delivered?"]')!.value).toBe('Auth');
+      expect(must(q<HTMLInputElement>('input[placeholder="What will be delivered?"]')).value).toBe('Auth');
     });
 
     it('warns when the roadmap has no space and a new epic is chosen', () => {
@@ -146,7 +147,7 @@ describe('ItemModal', () => {
   describe('checklist', () => {
     it('adds an item with Enter or the plus button, ignoring blanks', async () => {
       const h = open();
-      const box = q<HTMLInputElement>('input[placeholder="Add a checklist item"]')!;
+      const box = must(q<HTMLInputElement>('input[placeholder="Add a checklist item"]'));
       await typeInto(box, '   ');
       await click(q('button[aria-label="Add checklist item"]'));
       expect(document.body.textContent).not.toContain('0/');
@@ -169,12 +170,12 @@ describe('ItemModal', () => {
 
     it('locks the progress slider when there is a checklist', () => {
       open({ item: item({ children: [{ id: 'c1', title: 'One', done: false }] }) });
-      expect(q<HTMLInputElement>('input[type="range"]')!.disabled).toBe(true);
+      expect(must(q<HTMLInputElement>('input[type="range"]')).disabled).toBe(true);
     });
 
     it('shows the progress percentage when it can be set by hand', () => {
       open();
-      expect(q<HTMLInputElement>('input[type="range"]')!.disabled).toBe(false);
+      expect(must(q<HTMLInputElement>('input[type="range"]')).disabled).toBe(false);
       expect(document.body.textContent).toContain('(40%)');
     });
 
@@ -196,7 +197,7 @@ describe('ItemModal', () => {
       const h = { onSave: vi.fn(), onDelete: vi.fn(), onOpenEpic: vi.fn(), onClose: vi.fn() };
       mount(<ItemModal roadmap={roadmap([a, b])} item={a} isNew={false} issues={[]} space={space} {...h} />);
       expect(document.body.textContent).toContain('ends 2026-10-31');
-      const box = qa('label').find(l => l.textContent?.includes('Auth work'))!.querySelector('input')!;
+      const box = must(must(qa('label').find(l => l.textContent?.includes('Auth work'))).querySelector('input'));
       await click(box);
       await click(save());
       expect(h.onSave.mock.calls[0][0].deps).toEqual(['i2']);

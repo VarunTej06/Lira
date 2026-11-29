@@ -1,7 +1,7 @@
 /** The cards in a person's hand: pick one to vote, pick it again to take it back. Changing is allowed until the time is up. */
 export function VoteHand({ scale, mine, disabled, onPick }: { scale: readonly number[]; mine: number | undefined; disabled: boolean; onPick: (points: number | null) => void }) {
   return (
-    <div role="group" aria-label="Your points" className="flex flex-wrap gap-2">
+    <fieldset aria-label="Your points" className="flex flex-wrap gap-2">
       {scale.map(p => {
         const chosen = mine === p;
         return (
@@ -11,6 +11,6 @@ export function VoteHand({ scale, mine, disabled, onPick }: { scale: readonly nu
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }

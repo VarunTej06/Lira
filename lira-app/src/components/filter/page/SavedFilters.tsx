@@ -4,11 +4,13 @@ import { currentTime } from '../../../utils/clock';
 import { addSaved, describeSpec, hasAnyFilter, readSpec, removeSaved, sameSpec, type SavedFilter } from '../../../utils/savedFilters';
 import { confirmDialog } from '../../common/dialogStore';
 import type { FiltersState } from './useFiltersState';
+import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
 
 const KEY = 'lira_saved_filters';
 
 /** The filters this person has saved: one button each to apply it, a cross to delete it, and a way to save what is chosen now. */
 export function SavedFilters({ currentSpec, applySpec, spaces }: Pick<FiltersState, 'currentSpec' | 'applySpec' | 'spaces'>) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [list, save] = useStoredList<SavedFilter>(KEY);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
@@ -43,7 +45,7 @@ export function SavedFilters({ currentSpec, applySpec, spaces }: Pick<FiltersSta
       })}
       {naming ? (
         <form onSubmit={submit} aria-label="Save this filter" className="inline-flex items-center gap-2">
-          <input autoFocus aria-label="Name for this filter" value={name} onChange={e => { setName(e.target.value); setError(''); }} placeholder="Name" maxLength={80}
+          <input ref={focusRef} aria-label="Name for this filter" value={name} onChange={e => { setName(e.target.value); setError(''); }} placeholder="Name" maxLength={80}
             onKeyDown={e => { if (e.key === 'Escape') { setNaming(false); setName(''); setError(''); } }} className="border border-lira-border rounded px-2 py-1 bg-lira-surface text-lira-text" />
           <button type="submit" className="rounded px-2.5 py-1 font-bold bg-lira-blue text-lira-on-blue">Save</button>
           <button type="button" onClick={() => { setNaming(false); setName(''); setError(''); }} className="rounded px-2.5 py-1 border border-lira-border text-lira-text">Cancel</button>

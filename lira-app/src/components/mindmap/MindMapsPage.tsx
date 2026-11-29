@@ -87,11 +87,11 @@ export function MindMapsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Show" className="inline-flex rounded-xl border border-lira-border overflow-hidden text-xs">
+          <fieldset aria-label="Show" className="inline-flex rounded-xl border border-lira-border overflow-hidden text-xs">
             {([['all', `All ${maps.length}`], ['starred', `Starred ${starred}`]] as const).map(([v, label]) => (
               <button key={v} type="button" aria-pressed={tab === v} onClick={() => setTab(v)} className={`px-3 py-1.5 cursor-pointer ${tab === v ? 'bg-lira-blue text-lira-on-blue' : 'bg-white text-lira-muted hover:text-lira-text'}`}>{label}</button>
             ))}
-          </div>
+          </fieldset>
           <label className="relative"><Search className="w-3.5 h-3.5 text-lira-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input type="search" aria-label="Search storyboards" placeholder="Search storyboards" value={query} onChange={e => setQuery(e.target.value)} className="w-56 text-sm border border-lira-border rounded-xl pl-8 pr-3 py-1.5 bg-white text-lira-text focus:outline-none focus:border-lira-blue" /></label>
           <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value as MindSort)} className="ml-auto text-sm border border-lira-border rounded-xl px-3 py-1.5 bg-white text-lira-text">
@@ -104,9 +104,9 @@ export function MindMapsPage() {
             {maps.length === 0 ? 'Make your first storyboard to start.' : tab === 'starred' && !query ? 'Star a map to find it here.' : 'No storyboard matches.'}
           </div>
         ) : (
-          <div aria-label="Storyboards" role="list" className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {shown.map(m => <div key={m.id} role="listitem"><MapCard map={m} onOpen={() => navigate(`/mindmaps/${m.id}`)} onStar={() => saveMaps(maps.map(x => (x.id === m.id ? { ...x, starred: !x.starred } : x)))} onCopy={() => copy(m)} onDelete={() => { void remove(m); }} /></div>)}
-          </div>
+          <ul aria-label="Storyboards" className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {shown.map(m => <li key={m.id}><MapCard map={m} onOpen={() => navigate(`/mindmaps/${m.id}`)} onStar={() => saveMaps(maps.map(x => (x.id === m.id ? { ...x, starred: !x.starred } : x)))} onCopy={() => copy(m)} onDelete={() => { void remove(m); }} /></li>)}
+          </ul>
         )}
       </div>
       <NewMindMapModal isOpen={creating} onClose={() => setCreating(false)} onCreate={made => { saveMaps([...maps, made]); setCreating(false); navigate(`/mindmaps/${made.id}`); }} />

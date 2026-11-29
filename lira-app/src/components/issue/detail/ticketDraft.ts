@@ -6,6 +6,7 @@ import { currentUser } from '../../../utils/currentUser';
 import { STATUS_BANNER, STATUS_BUTTON_STYLE, safeArr } from './issueOptions';
 import { canBeParent } from '../../../utils/hierarchy';
 import { PALETTE } from '../../../theme/palette';
+import { must } from '../../../utils/must';
 
 /** The ticket fields that are edited in the popup and written together when "Save changes" is pressed. */
 export const DRAFT_FIELDS = [
@@ -34,9 +35,12 @@ const blockerIds = (t: Issue) => (t.blocked ? t.blockedByIds ?? [] : []);
 
 /** The draft with these links added. "Is blocked by" is the Blocked switch, so it goes through the same door. */
 export function withLinks(prev: Issue, picks: { issueId: number; linkType: LinkType }[]): Issue {
-  return picks.reduce<Issue>((t, p) => (p.issueId === t.id ? t
-    : p.linkType === 'blocked_by' ? withBlockers(t, [...blockerIds(t), p.issueId])
-    : { ...t, linkedIssues: withLink(t.linkedIssues, p.issueId, p.linkType) }), prev);
+  let t = prev;
+  for (const p of picks) {
+    if (p.issueId === t.id) continue;
+    t = p.linkType === 'blocked_by' ? withBlockers(t, [...blockerIds(t), p.issueId]) : { ...t, linkedIssues: withLink(t.linkedIssues, p.issueId, p.linkType) };
+  }
+  return t;
 }
 
 /** The draft without one link. Removing an "is blocked by" link unblocks the ticket from that one. */
@@ -99,7 +103,7 @@ export function childStats(children: Issue[]) {
 /** The tickets around this one: the ones blocking it, the ones waiting on it, and those that could be its parent. */
 export function relatedTickets(local: Issue | null, everyIssue: Issue[], spaceIssues: Issue[]) {
   const blockers = (local?.blocked ? local.blockedByIds ?? [] : []).map(id => everyIssue.find(i => i.id === id)).filter((i): i is Issue => !!i);
-  const blocking = local?.id ? everyIssue.filter(i => i.blocked && i.blockedByIds?.includes(local.id!)) : [];
+  const blocking = local?.id ? everyIssue.filter(i => i.blocked && i.blockedByIds?.includes(must(local.id))) : [];
   const eligibleParents = local?.id ? spaceIssues.filter(i => canBeParent(local, i)) : [];
   return { blockers, blocking, eligibleParents };
 }

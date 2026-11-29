@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { currentTime } from '../../utils/clock';
 import { ArrowDown, ArrowUp, AlertTriangle } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import {
@@ -13,7 +14,7 @@ interface Props { roadmap: Roadmap; items: RoadmapItem[]; issues: Issue[]; onOpe
 /** Sortable table of every roadmap item with progress, dates, dependencies and problems. */
 export const RoadmapTable: React.FC<Props> = ({ roadmap, items, issues, onOpenItem }) => {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'start', dir: 1 });
-  const today = new Date();
+  const [today] = useState(currentTime);
   const problems = useMemo(() => dependencyIssues(roadmap.items), [roadmap.items]);
   const titleOf = new Map(roadmap.items.map(i => [i.id, i.title]));
 
@@ -24,8 +25,7 @@ export const RoadmapTable: React.FC<Props> = ({ roadmap, items, issues, onOpenIt
     const v = (r: typeof a) => sort.key === 'progress' ? r.progress : sort.key === 'status' ? r.status : String(r.item[sort.key] ?? '');
     const x = v(a), y = v(b);
     return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [items, issues, sort]);
+  }), [items, issues, sort, today]);
 
   const th = (key: SortKey, label: string, cls = '') => (
     <th className={`px-3 py-2.5 text-left font-semibold ${cls}`}>

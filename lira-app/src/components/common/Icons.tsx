@@ -4,11 +4,12 @@ import type { IssueType, Priority } from '../../types/issue';
 import { ISSUE_TYPE_CONFIG } from '../../types/issue';
 import { PRIORITY_CONFIG } from '../../utils/priorityUtils';
 import { PALETTE } from '../../theme/palette';
+import { toneColor } from '../../utils/tone';
 
 /** The small picture for a work item type (Epic, Task, Bug, Subtask), in the type's own colour. */
 export const TypeIcon: React.FC<{ type: IssueType | string; className?: string; colored?: boolean }> = ({ type, className = 'w-3.5 h-3.5', colored = true }) => {
   const color = colored ? (ISSUE_TYPE_CONFIG[type as IssueType]?.color ?? PALETTE.textMuted) : undefined;
-  const props = { className: `${className} flex-shrink-0`, style: color ? { color } : undefined, 'aria-hidden': true };
+  const props = { className: `${className} flex-shrink-0`, style: color ? { color: toneColor(color) } : undefined, 'aria-hidden': true };
   switch (type) {
     case 'epic': return <Zap {...props} />;
     case 'bug': return <Bug {...props} />;
@@ -29,14 +30,14 @@ const PRIORITY_ICONS: Record<Priority, LucideIcon> = {
 export const PriorityIcon: React.FC<{ priority: Priority | string; className?: string }> = ({ priority, className = 'w-3.5 h-3.5' }) => {
   const key = (priority in PRIORITY_ICONS ? priority : 'medium') as Priority;
   const Icon = PRIORITY_ICONS[key];
-  return <Icon className={`${className} flex-shrink-0`} style={{ color: PRIORITY_CONFIG[key].color }} aria-hidden />;
+  return <Icon className={`${className} flex-shrink-0`} style={{ color: toneColor(PRIORITY_CONFIG[key].color) }} aria-hidden />;
 };
 
 /** Priority picture and its name, side by side. */
 export const PriorityLabel: React.FC<{ priority: Priority | string; className?: string }> = ({ priority, className = '' }) => {
   const key = (priority in PRIORITY_ICONS ? priority : 'medium') as Priority;
   return (
-    <span className={`inline-flex items-center gap-1 font-medium ${className}`} style={{ color: PRIORITY_CONFIG[key].color }}>
+    <span className={`inline-flex items-center gap-1 font-medium ${className}`} style={{ color: toneColor(PRIORITY_CONFIG[key].color) }}>
       <PriorityIcon priority={key} />
       {PRIORITY_CONFIG[key].label}
     </span>

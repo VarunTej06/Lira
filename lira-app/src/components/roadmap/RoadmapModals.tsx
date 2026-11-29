@@ -12,6 +12,8 @@ import {
 } from '../../utils/roadmapUtils';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { buildItemSave, checkItemDraft, type ItemSaveOptions } from './itemDraft';
+import { must } from '../../utils/must';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 const input = 'w-full border border-lira-border rounded-lg px-3 py-2 text-sm bg-lira-surface text-lira-text focus:outline-none focus:ring-2 focus:ring-lira-blue/40';
 const label = 'block text-xs font-semibold text-lira-muted mb-1';
@@ -61,7 +63,7 @@ function EpicBanner({ draft, set, hasEpic, space, issues, linkable, epicMode, se
           </>
         )}
       </div>
-      {hasEpic && <button type="button" onClick={() => onOpenEpic(draft.epicKey!)} className="flex items-center gap-1 text-lira-blue hover:underline cursor-pointer flex-shrink-0"><ExternalLink className="w-3.5 h-3.5" /> Open epic</button>}
+      {hasEpic && <button type="button" onClick={() => onOpenEpic(must(draft.epicKey))} className="flex items-center gap-1 text-lira-blue hover:underline cursor-pointer flex-shrink-0"><ExternalLink className="w-3.5 h-3.5" /> Open epic</button>}
     </div>
   );
 }
@@ -112,7 +114,7 @@ function Checklist({ draft, set, hasChildren, childText, setChildText, addChild,
       <span className={label}>Checklist {hasChildren && `· ${draft.children.filter(c => c.done).length}/${draft.children.length} done`}</span>
       <p className="text-2xs text-lira-muted mb-1.5">
         {draft.taskKey
-          ? <>Saved as the subtasks of one task, <button type="button" onClick={() => onOpenEpic(draft.taskKey!)} className="font-mono text-lira-blue hover:underline cursor-pointer">{draft.taskKey}</button>, under this epic.</>
+          ? <>Saved as the subtasks of one task, <button type="button" onClick={() => onOpenEpic(must(draft.taskKey))} className="font-mono text-lira-blue hover:underline cursor-pointer">{draft.taskKey}</button>, under this epic.</>
           : 'Saved as the subtasks of one new task under this epic (created when you save).'}
       </p>
       <div className="space-y-1">
@@ -170,6 +172,7 @@ function ItemFooter({ draft, isNew, valid, onDelete, onClose, save }: { draft: R
 }
 
 export const ItemModal: React.FC<ItemModalProps> = ({ roadmap, item, isNew, issues, space, onSave, onDelete, onOpenEpic, onClose }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [draft, setDraft] = useState<RoadmapItem | null>(item);
   const [newLane, setNewLane] = useState('');
   const [childText, setChildText] = useState('');
@@ -198,7 +201,7 @@ export const ItemModal: React.FC<ItemModalProps> = ({ roadmap, item, isNew, issu
 
         <div>
           <label htmlFor="roadmap-modals-title" className={label}>Title</label>
-          <input id="roadmap-modals-title" autoFocus className={input} value={draft.title} onChange={e => set({ title: e.target.value })} placeholder="What will be delivered?" />
+          <input id="roadmap-modals-title" ref={focusRef} className={input} value={draft.title} onChange={e => set({ title: e.target.value })} placeholder="What will be delivered?" />
         </div>
         <div>
           <label htmlFor="roadmap-modals-description-2" className={label}>Description</label>
@@ -228,13 +231,14 @@ interface MilestoneModalProps {
 }
 
 export const MilestoneModal: React.FC<MilestoneModalProps> = ({ milestone, isNew, onSave, onDelete, onClose }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [draft, setDraft] = useState<RoadmapMilestone | null>(milestone);
   useResetWhen([milestone], () => setDraft(milestone));
   if (!draft) return null;
   return (
     <Modal isOpen onClose={onClose} title={isNew ? 'Add milestone or release' : 'Edit milestone'} size="sm">
       <div className="p-6 space-y-4 text-lira-text">
-        <div><label htmlFor="roadmap-modals-name-2" className={label}>Name</label><input id="roadmap-modals-name-2" autoFocus className={input} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></div>
+        <div><label htmlFor="roadmap-modals-name-2" className={label}>Name</label><input id="roadmap-modals-name-2" ref={focusRef} className={input} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><span className={label}>Date</span><DatePicker value={draft.date} onChange={v => setDraft({ ...draft, date: v })} clearable={false} aria-label="Date" /></div>
           <div>
@@ -259,6 +263,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({ milestone, isNew
 // ─── New roadmap ─────────────────────────────────────────────────────────────
 
 export const NewRoadmapModal: React.FC<{ spaces: Space[]; onCreate: (rm: Roadmap) => void; onClose: () => void }> = ({ spaces, onCreate, onClose }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [spaceKey, setSpaceKey] = useState(spaces.find(s => s.key === 'LIRA')?.key || spaces[0]?.key || '');
@@ -277,7 +282,7 @@ export const NewRoadmapModal: React.FC<{ spaces: Space[]; onCreate: (rm: Roadmap
   return (
     <Modal isOpen onClose={onClose} title="Create roadmap" size="md">
       <div className="p-6 space-y-4 text-lira-text">
-        <div><label htmlFor="roadmap-modals-name" className={label}>Name</label><input id="roadmap-modals-name" autoFocus className={input} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Q1 Platform roadmap" /></div>
+        <div><label htmlFor="roadmap-modals-name" className={label}>Name</label><input id="roadmap-modals-name" ref={focusRef} className={input} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Q1 Platform roadmap" /></div>
         <div><label htmlFor="roadmap-modals-description" className={label}>Description</label><textarea id="roadmap-modals-description" className={`${input} min-h-[60px]`} value={description} onChange={e => setDescription(e.target.value)} /></div>
         <div>
           <label htmlFor="roadmap-modals-space-for-the-epics" className={label}>Space for the epics</label>

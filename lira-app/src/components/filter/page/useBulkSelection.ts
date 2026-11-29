@@ -4,6 +4,7 @@ import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
 import { beforeOf, isEmptyChange, patchOf, summary, type BulkChange } from '../../../utils/bulkEdit';
 import { splitByAccess } from '../../../utils/spaceAccess';
+import { must } from '../../../utils/must';
 
 export interface BulkResult { message: string; failed: number; undo: { id: number; before: Partial<Issue> }[] }
 
@@ -16,12 +17,12 @@ export function useBulkSelection(shown: readonly Issue[], spaces: readonly Space
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<BulkResult | null>(null);
   const { editable, locked } = useMemo(() => splitByAccess(shown, spaces), [shown, spaces]);
-  const lockedIds = useMemo(() => new Set(locked.map(i => i.id!)), [locked]);
-  const selected = useMemo(() => editable.filter(i => picked.has(i.id!)), [editable, picked]);
+  const lockedIds = useMemo(() => new Set(locked.map(i => must(i.id))), [locked]);
+  const selected = useMemo(() => editable.filter(i => picked.has(must(i.id))), [editable, picked]);
   const allPicked = editable.length > 0 && selected.length === editable.length;
 
   const toggle = (id: number) => { if (!lockedIds.has(id)) setPicked(p => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; }); };
-  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(editable.map(i => i.id!)));
+  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(editable.map(i => must(i.id))));
   const clear = () => setPicked(new Set());
 
   async function apply(change: BulkChange) {
@@ -30,7 +31,7 @@ export function useBulkSelection(shown: readonly Issue[], spaces: readonly Space
     setBusy(true); setResult(null);
     const undo: BulkResult['undo'] = []; let failed = 0;
     for (const issue of selected) {
-      try { await updateIssue(issue.id!, patch); undo.push({ id: issue.id!, before: beforeOf(issue, patch) }); } catch { failed += 1; }
+      try { await updateIssue(must(issue.id), patch); undo.push({ id: must(issue.id), before: beforeOf(issue, patch) }); } catch { failed += 1; }
     }
     setBusy(false); setResult({ message: summary(undo.length, failed), failed, undo });
     if (failed === 0) clear();

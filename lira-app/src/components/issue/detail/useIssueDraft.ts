@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useResetWhen } from '../../../hooks/useResetWhen';
 import type { Issue } from '../../../types/issue';
 
 /**
@@ -13,22 +14,22 @@ export function useIssueDraft(issue: Issue | null) {
   /** Set when the type was changed to Subtask and its children should be detached once the ticket is saved. */
   const [detachChildren, setDetachChildren] = useState(false);
 
-  useEffect(() => {
+  // Another ticket starts a fresh draft; edits to the same ticket keep the one being typed.
+  useResetWhen([issue?.id], () => {
     setLocal(issue ? { ...issue } : null);
     setTitleVal(issue?.title ?? '');
     setDescVal(issue?.description ?? '');
     setEditingTitle(false);
     setDetachChildren(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [issue?.id]);
+  });
 
   // Comments are posted with their own button and saved at once, so keep the draft in step with them
   const issueId = issue?.id;
   const issueComments = issue?.comments;
-  useEffect(() => {
+  useResetWhen([issueComments, issueId], () => {
     if (issueId === undefined) return;
     setLocal(prev => (prev && prev.id === issueId ? { ...prev, comments: issueComments as Issue['comments'] } : prev));
-  }, [issueComments, issueId]);
+  });
 
   return { local, setLocal, editingTitle, setEditingTitle, titleVal, setTitleVal, descVal, setDescVal, detachChildren, setDetachChildren };
 }

@@ -24,6 +24,7 @@ import { spacePath, type AppRoute } from './routes';
 import type { Project } from './types/project';
 import type { Space } from './types/space';
 import type { Issue } from './types/issue';
+import { must } from './utils/must';
 
 // Once the first screen is showing, the other pages are fetched quietly, so opening them one after another does not wait on the network
 const PAGE_LOADERS = [
@@ -185,10 +186,10 @@ export function AppRoutes(p: AppRoutesProps) {
             onIssueClick={p.onOpenIssue}
             onAddIssue={p.onAddIssue}
             onOpenAllTickets={() => navigate('/tickets')}
-            isHidden={p.hiddenSpaceIds.includes(routeSpace.id!)}
-            isArchived={p.archivedSpaceIds.includes(routeSpace.id!)}
-            onToggleHide={() => p.onToggleHide(routeSpace.id!)}
-            onToggleArchive={() => p.onToggleArchive(routeSpace.id!)}
+            isHidden={p.hiddenSpaceIds.includes(must(routeSpace.id))}
+            isArchived={p.archivedSpaceIds.includes(must(routeSpace.id))}
+            onToggleHide={() => p.onToggleHide(must(routeSpace.id))}
+            onToggleArchive={() => p.onToggleArchive(must(routeSpace.id))}
             onEditSpace={() => p.onEditSpace(routeSpace)}
           />
         ) : <NotFound what={`The space ${route.kind === 'space' ? route.spaceKey : ''}`} backTo="/" backLabel="Go to your last space" />} />

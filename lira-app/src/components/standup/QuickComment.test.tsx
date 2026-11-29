@@ -4,6 +4,7 @@ import { byText, cleanup, click, mount, q, qa, typeInto } from '../../test/rende
 import { makeIssue } from '../../test/factories';
 import { AgendaTab } from './AgendaTab';
 import { TicketRow } from './parts';
+import { must } from '../../utils/must';
 
 const db = vi.hoisted(() => ({ updateIssue: vi.fn(async () => undefined) }));
 vi.mock('../../hooks/useIssues', () => db);
@@ -12,7 +13,7 @@ const issue = makeIssue({ id: 7, key: 'AI-4', title: 'Identify Super Agents', co
 beforeEach(() => db.updateIssue.mockClear());
 afterEach(cleanup);
 
-const icon = () => q<HTMLButtonElement>('button[aria-label="Add a comment"]')!;
+const icon = () => must(q<HTMLButtonElement>('button[aria-label="Add a comment"]'));
 
 describe('the comment icon of a ticket row', () => {
   it('is there for every row but hidden until the row is hovered or focused', () => {
@@ -22,25 +23,25 @@ describe('the comment icon of a ticket row', () => {
     expect(icon().className).toContain('opacity-0');
     expect(icon().className).toContain('group-hover:opacity-100');
     expect(icon().className).toContain('focus-visible:opacity-100');
-    expect(q('.group')!.contains(icon())).toBe(true);
+    expect(must(q('.group')).contains(icon())).toBe(true);
   });
 
   it('comes before the note badge, and does not open the ticket when pressed', async () => {
     const onOpen = vi.fn();
     mount(<TicketRow issue={issue} note="Overdue by 11d" onOpen={onOpen} />);
-    const badge = byText('span', 'Overdue by 11d')!;
+    const badge = must(byText('span', 'Overdue by 11d'));
     expect(icon().compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await click(icon());
     expect(onOpen).not.toHaveBeenCalled();
     expect(q('textarea')).not.toBeNull();
-    await click(byText('span', 'AI-4'));
+    await click(byText('button', issue.title)); // stretched over the row, so a click anywhere on it lands here
     expect(onOpen).toHaveBeenCalledWith(issue);
   });
 
   it('posts what was typed as a comment on that ticket, and closes', async () => {
     mount(<TicketRow issue={issue} onOpen={() => undefined} />);
     await click(icon());
-    expect(byText<HTMLButtonElement>('button', 'Post')!.disabled).toBe(true);
+    expect(must(byText<HTMLButtonElement>('button', 'Post')).disabled).toBe(true);
     await typeInto(q<HTMLTextAreaElement>('textarea'), 'Blocked on <b>review</b>');
     await click(byText('button', 'Post'));
     expect(db.updateIssue).toHaveBeenCalledTimes(1);
@@ -69,7 +70,7 @@ describe('the comment icon of a ticket row', () => {
     await click(byText('button', 'Cancel'));
     expect(q('textarea')).toBeNull();
     await click(icon());
-    await act(async () => { q('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    await act(async () => { must(q('textarea')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(q('textarea')).toBeNull();
     expect(db.updateIssue).not.toHaveBeenCalled();
   });
@@ -78,7 +79,7 @@ describe('the comment icon of a ticket row', () => {
     mount(<TicketRow issue={issue} onOpen={() => undefined} />);
     await click(icon());
     await typeInto(q<HTMLTextAreaElement>('textarea'), 'quick');
-    await act(async () => { q('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })); });
+    await act(async () => { must(q('textarea')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })); });
     expect(db.updateIssue).toHaveBeenCalledTimes(1);
   });
 });

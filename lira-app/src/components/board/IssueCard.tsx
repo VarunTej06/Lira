@@ -43,18 +43,22 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, index, allIssues = 
   const eligibleParents = allIssues.filter(i => canBeParent(issue, i));
 
   return (
-    <Draggable draggableId={String(issue.id)} index={index}>
+    // The title is a button stretched over the card; without this the drag library would refuse drags that start on it.
+    <Draggable draggableId={String(issue.id)} index={index} disableInteractiveElementBlocking>
       {(provided, snapshot) => (
         <div
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          className={`bg-white rounded-lg border border-lira-border cursor-pointer group overflow-hidden ${snapshot.isDragging ? ' rotate-1 opacity-90 scale-[1.02]' : ''}`}
+          {...issueLink(issue)}
+          className={`relative bg-white rounded-lg border border-lira-border cursor-pointer group overflow-hidden ${snapshot.isDragging ? ' rotate-1 opacity-90 scale-[1.02]' : ''}`}
         >
           {accentColor && <div className="h-1 w-full" style={{ backgroundColor: accentColor }} />}
 
-          <div className="p-3" onClick={() => onClick(issue)} {...issueLink(issue)}>
-            <p className="text-sm font-medium text-lira-text leading-snug mb-2 line-clamp-3 group-hover:text-lira-blue transition-colors">{issue.title}</p>
+          <div className="p-3">
+            <p className="text-sm font-medium text-lira-text leading-snug mb-2 line-clamp-3 group-hover:text-lira-blue transition-colors">
+              <button type="button" onClick={() => onClick(issue)} className="text-left cursor-pointer focus-visible:outline-none focus-visible:underline after:absolute after:inset-0 after:content-[''] after:rounded-lg">{issue.title}</button>
+            </p>
 
             {parentIssue && <ParentPill issue={issue} parent={parentIssue} eligibleParents={eligibleParents} onOpen={onClick} />}
 

@@ -41,13 +41,13 @@ export function CardActions({ issue, hasParent, eligibleParents, onOpen }: Props
   };
 
   return (
-    <div ref={menu} className="relative" onClick={e => e.stopPropagation()}>
+    <div ref={menu} className="relative z-10">
       <button type="button" onClick={e => { e.stopPropagation(); setMenuOpen(m => !m); }} className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-all" title="Card actions">
         <MoreHorizontal className="w-3.5 h-3.5" />
       </button>
 
       {menuOpen && (
-        <div className="absolute right-0 bottom-6 z-30 bg-white border border-lira-border rounded-lg py-1 min-w-[160px] animate-scale-in">
+        <div role="menu" className="absolute right-0 bottom-6 z-30 bg-white border border-lira-border rounded-lg py-1 min-w-[160px] animate-scale-in">
           <button type="button" onClick={() => { setMenuOpen(false); onOpen(issue); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
             <Edit3 className="w-3.5 h-3.5 text-lira-muted" /> Open
           </button>

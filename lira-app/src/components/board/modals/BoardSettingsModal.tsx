@@ -106,9 +106,8 @@ export const BoardSettingsModal: React.FC<{
               { key: 'showAssignee' as const, label: 'Assignee avatar', desc: 'Show user initials avatar on card', icon: <User className="w-4 h-4 text-lira-blue" /> },
               { key: 'showPriority' as const, label: 'Priority badge & chevron', desc: 'Show high / medium / low indicator', icon: <Eye className="w-4 h-4 text-emerald-500" /> },
             ].map(item => (
-              <div
+              <label
                 key={item.key}
-                onClick={() => setConfig(prev => ({ ...prev, [item.key]: !prev[item.key] }))}
                 className="flex items-center justify-between p-3 hover:bg-white cursor-pointer transition-colors"
               >
                 <div className="flex items-center gap-3">
@@ -121,10 +120,10 @@ export const BoardSettingsModal: React.FC<{
                 <input
                   type="checkbox"
                   checked={config[item.key]}
-                  onChange={() => {}}
+                  onChange={() => setConfig(prev => ({ ...prev, [item.key]: !prev[item.key] }))}
                   className="w-4 h-4 text-lira-blue rounded border-gray-300 pointer-events-none"
                 />
-              </div>
+              </label>
             ))}
           </div>
         </div>

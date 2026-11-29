@@ -69,24 +69,6 @@
 .dark .hover\:bg-white\/80:hover,
 .dark .hover\:bg-white\/70:hover { background-color: rgb(255 255 255 / 0.08); }
 
-/*
- * Inline-styled chips (status / priority / type badges set their colours with style="…").
- * Re-tint the light pastels into translucent dark equivalents and lift the dark text on them.
- */
-.dark [style*="background-color: rgb(222, 235, 255)"] { background-color: rgb(38 132 255 / 0.2) !important; }
-.dark [style*="background-color: rgb(224, 223, 218)"] { background-color: rgb(255 255 255 / 0.1) !important; }
-.dark [style*="background-color: rgb(240, 239, 234)"] { background-color: rgb(255 255 255 / 0.08) !important; }
-.dark [style*="background-color: rgb(227, 252, 239)"] { background-color: rgb(54 179 126 / 0.2) !important; }
-.dark [style*="background-color: rgb(255, 235, 230)"] { background-color: rgb(255 86 48 / 0.2) !important; }
-.dark [style*="background-color: rgb(255, 247, 214)"] { background-color: rgb(255 171 0 / 0.2) !important; }
-.dark [style*="background-color: rgb(230, 252, 255)"] { background-color: rgb(0 184 217 / 0.2) !important; }
-
-.dark [style*="color: rgb(43, 45, 49)"]:not([style*="background-color: rgb(43, 45, 49)"]) { color: rgb(var(--lira-text)) !important; }
-.dark [style*="color: rgb(0, 82, 204)"]:not([style*="background-color: rgb(0, 82, 204)"]) { color: #4c9aff !important; }
-.dark [style*="color: rgb(0, 102, 68)"]:not([style*="background-color: rgb(0, 102, 68)"]) { color: #57d9a3 !important; }
-.dark [style*="color: rgb(222, 53, 11)"]:not([style*="background-color: rgb(222, 53, 11)"]) { color: #ff8f73 !important; }
-.dark [style*="color: rgb(107, 111, 118)"]:not([style*="background-color: rgb(107, 111, 118)"]) { color: rgb(var(--gray-400)) !important; }
-
 /* ── Safety net: theme colours that survive an outdated Tailwind config ── */
 /*
  * The lira-* colours normally come from Tailwind (tailwind.config.js reads the CSS variables from index.css). Tailwind

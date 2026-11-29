@@ -75,10 +75,10 @@ export function MindToolbar({ readOnly, hasSelection, isRoot, tool, onTool, styl
         <Tool_ label="Delete" hint="Delete" disabled={readOnly || !hasSelection || isRoot} onClick={onDelete}><Trash2 className="w-4 h-4" /></Tool_>
       </div>
       {menu === 'colour' && (
-        <div role="group" aria-label="Colour of the branch" className="absolute left-full top-0 ml-2 bg-white border border-lira-border rounded-2xl p-2 flex flex-wrap gap-1.5 w-40">
+        <fieldset aria-label="Colour of the branch" className="absolute left-full top-0 ml-2 bg-white border border-lira-border rounded-2xl p-2 flex flex-wrap gap-1.5 w-40">
           <button type="button" aria-label="Branch colour" title="The colour of its branch" onClick={() => { onColor(undefined); setMenu(null); }} className="w-7 h-7 rounded-lg border border-lira-border text-3xs text-lira-muted cursor-pointer">Auto</button>
           {MIND_COLORS.map(c => <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => { onColor(c); setMenu(null); }} className="w-7 h-7 rounded-lg border border-lira-border cursor-pointer" style={{ backgroundColor: c }} />)}
-        </div>
+        </fieldset>
       )}
       {menu === 'template' && (
         <div role="menu" aria-label="Templates" className="absolute left-full top-0 ml-2 bg-white border border-lira-border rounded-2xl p-1.5 w-64 max-h-96 overflow-y-auto">

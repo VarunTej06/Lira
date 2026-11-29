@@ -4,6 +4,7 @@ import type { Issue } from '../../types/issue';
 import type { Roadmap, RoadmapItem } from '../../utils/roadmapUtils';
 import { cleanup, mount, q, qa, settle } from '../../test/render';
 import { PlannerView } from './PlannerView';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -25,8 +26,8 @@ function show(over: { items?: RoadmapItem[]; issues?: Issue[] } = {}) {
   return { ...h, items, issues };
 }
 
-const epicBar = () => qa('[title^="Board v2"]').find(el => el.getAttribute('title')!.includes('→'))!;
-const ticketChip = (key: string) => qa('[title]').find(el => el.getAttribute('title')!.startsWith(key))!;
+const epicBar = () => must(qa('[title^="Board v2"]').find(el => must(el.getAttribute('title')).includes('→')));
+const ticketChip = (key: string) => must(qa('[title]').find(el => must(el.getAttribute('title')).startsWith(key)));
 
 const pointer = (type: string, x: number, target: EventTarget, button = 0) =>
   act(async () => { target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 10, button })); });

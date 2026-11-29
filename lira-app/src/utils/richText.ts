@@ -1,4 +1,5 @@
 import type { Attachment } from '../types/issue';
+import { must } from './must';
 
 /**
  * Ticket descriptions are rich text, stored as a small piece of HTML written by the editor (headings, bold, lists,
@@ -66,7 +67,7 @@ const checklist: BlockReader = (lines, i) => {
   const items = run(lines, i, CHECK_ITEM);
   if (!items.length) return null;
   const li = items.map(line => {
-    const m = CHECK_ITEM.exec(line)!;
+    const m = must(CHECK_ITEM.exec(line));
     const checked = m[1].toLowerCase() === 'x';
     return `<li data-type="taskItem" data-checked="${checked}"><label><input type="checkbox"${checked ? ' checked' : ''}><span></span></label><div><p>${inline(m[2])}</p></div></li>`;
   });

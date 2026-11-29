@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { cleanup, mount, q, qa, settle } from '../../test/render';
 import { SpaceSharesPanel } from './SpaceSharesPanel';
+import { must } from '../../utils/must';
 
 const api = vi.hoisted(() => ({ listSpaceShares: vi.fn(), setSpaceShares: vi.fn() }));
 vi.mock('../../services/accessApi', async importOriginal => ({ ...(await importOriginal<typeof import('../../services/accessApi')>()), ...api }));
@@ -12,7 +13,7 @@ const row = { userId: 'u1', name: 'Asha', email: 'asha@x.co', projects: true, ro
 beforeEach(() => { api.listSpaceShares.mockReset(); api.setSpaceShares.mockReset(); });
 afterEach(cleanup);
 
-const box = (label: string) => q<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+const box = (label: string) => must(q<HTMLInputElement>(`input[aria-label="${label}"]`));
 
 describe('what invited people see of a space', () => {
   it('shows nothing when nobody was invited to the space, or the list cannot be read', async () => {
@@ -56,7 +57,7 @@ describe('what invited people see of a space', () => {
     await settle(30);
     await act(async () => { box('Projects for Asha').click(); });
     await settle(20);
-    expect(q('[role="alert"]')!.textContent).toContain('You do not have access');
+    expect(must(q('[role="alert"]')).textContent).toContain('You do not have access');
     expect(box('Projects for Asha').checked).toBe(true);
   });
 });

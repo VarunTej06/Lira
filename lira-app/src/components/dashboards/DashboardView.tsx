@@ -19,6 +19,7 @@ import { DashboardGrid } from './DashboardGrid';
 import { DrillModal, GoalsModal, SnapshotModal, WidgetGallery, WidgetSettings } from './DashboardModals';
 import { useDashboardData } from './useDashboardData';
 import { currentTime } from '../../utils/clock';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface Props { dashboardId: string; issues: Issue[]; spaces: Space[]; onOpenIssue: (issue: Issue) => void }
 
@@ -45,6 +46,7 @@ function MissingDashboard({ onBack }: { onBack: () => void }) {
 
 /** The name (click to rename), the star, the alert badge and the one-line description. */
 function DashboardTitle({ dashboard, breached, onChange }: { dashboard: Dashboard; breached: number; onChange: (fn: (d: Dashboard) => Dashboard) => void }) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const scenario = scenarioById(dashboard.scenario);
@@ -58,11 +60,11 @@ function DashboardTitle({ dashboard, breached, onChange }: { dashboard: Dashboar
     <div className="min-w-0 flex-1 basis-[240px]">
       <div className="flex items-center gap-2">
         {renaming ? (
-          <input autoFocus value={nameDraft} onChange={e => setNameDraft(e.target.value)} onBlur={commitName} aria-label="Dashboard name"
+          <input ref={focusRef} value={nameDraft} onChange={e => setNameDraft(e.target.value)} onBlur={commitName} aria-label="Dashboard name"
             onKeyDown={e => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { e.stopPropagation(); setRenaming(false); } }}
             className="text-xl font-bold text-lira-text border-b-2 border-lira-blue outline-none bg-transparent min-w-[200px]" data-testid="dashboard-name-input" />
         ) : (
-          <h1 className="text-xl font-bold text-lira-text truncate cursor-text hover:bg-gray-100 rounded px-1 -mx-1" onClick={() => { setNameDraft(dashboard.name); setRenaming(true); }} title="Click to rename" data-testid="dashboard-name">{dashboard.name}</h1>
+          <h1 className="text-xl font-bold text-lira-text min-w-0"><button type="button" onClick={() => { setNameDraft(dashboard.name); setRenaming(true); }} title="Click to rename" data-testid="dashboard-name" className="max-w-full truncate text-left cursor-text hover:bg-gray-100 rounded px-1 -mx-1">{dashboard.name}</button></h1>
         )}
         <button type="button" aria-label={dashboard.starred ? 'Remove star' : 'Star this dashboard'} aria-pressed={!!dashboard.starred} onClick={() => onChange(d => ({ ...d, starred: !d.starred }))} className={`p-1 rounded cursor-pointer ${dashboard.starred ? 'text-yellow-400' : 'text-lira-muted hover:text-yellow-400'}`}><Star className="w-4 h-4" fill={dashboard.starred ? 'currentColor' : 'none'} /></button>
         {breached > 0 && <span className="flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5" data-testid="alert-badge"><AlertTriangle className="w-3 h-3" />{breached} alert{breached === 1 ? '' : 's'}</span>}

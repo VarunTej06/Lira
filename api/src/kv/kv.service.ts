@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
 import type { WriteKv } from './schemas';
+import { must } from '../common/must';
 
 export interface KvOut { shared: Record<string, string> | null; mine: Record<string, string> }
 
@@ -18,7 +19,7 @@ export class KvService {
     const rows = await this.db.query<{ key: string; value: string; owner_id: string | null }>(
       'SELECT key, value, owner_id FROM kv_entries WHERE org_id = $1 AND (owner_id = $2 OR ($3 AND owner_id IS NULL))', [orgId, userId, canShared]);
     const out: KvOut = { shared: canShared ? {} : null, mine: {} };
-    for (const r of rows.rows) (r.owner_id === null ? out.shared! : out.mine)[r.key] = r.value;
+    for (const r of rows.rows) (r.owner_id === null ? must(out.shared) : out.mine)[r.key] = r.value;
     return out;
   }
 

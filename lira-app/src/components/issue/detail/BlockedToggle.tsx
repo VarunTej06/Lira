@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useId } from 'react';
 import { Ban, Flame, Plus, X } from 'lucide-react';
 import type { Issue } from '../../../types/issue';
 import { useAllIssues } from '../../../hooks/useIssues';
@@ -8,6 +8,8 @@ import { motion } from '../../common/motionPresets';
 import { TicketPicker } from '../../common/TicketPicker';
 import { BLOCKED_META } from '../../../utils/status';
 import { NO_ISSUES } from '../../../utils/emptyLists';
+import { must } from '../../../utils/must';
+import { withKeys } from '../../../utils/listKeys';
 
 /**
  * The Blocked switch of a ticket: a two-part pill ("Not blocked" | "Blocked").
@@ -40,9 +42,9 @@ const FLAMES = [
 /** Small flames that keep rising around the white half of the switch while the ticket is blocked. */
 const Fire: React.FC = () => (
   <span aria-hidden className="lira-fire-wrap">
-    {FLAMES.map((f, i) => (
+    {withKeys(FLAMES, f => JSON.stringify(f)).map(({ key, item: f }) => (
       <Flame
-        key={i}
+        key={key}
         className="lira-flame"
         style={{ left: f.left, top: f.top, width: f.size, height: f.size, animationDelay: f.delay, ['--dx' as string]: f.dx }}
       />
@@ -52,34 +54,35 @@ const Fire: React.FC = () => (
 
 export const BlockedToggle: React.FC<ToggleProps> = ({ issue, blocked, blockers, blocking, onChange, onOpenIssue }) => {
   const [picking, setPicking] = useState(false);
-  const ids = blockers.map(b => b.id!).filter(Boolean);
+  const group = useId(); // one name per switch, so two open tickets never share a radio group
+  const ids = blockers.map(b => must(b.id)).filter(Boolean);
 
   const option = (on: boolean, label: string) => {
     const selected = blocked === on;
     return (
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected}
-        data-testid={on ? 'blocked-on' : 'blocked-off'}
-        onClick={() => {
-          if (on) { if (!blocked) setPicking(true); } // already blocked: nothing to ask, use the list below to change tickets
-          else if (blocked) onChange([]);
-        }}
-        className={`relative z-10 flex-1 px-3 py-1.5 text-xs font-semibold rounded-full transition-colors duration-200 whitespace-nowrap ${
+      <label
+        className={`relative z-10 flex-1 px-3 py-1.5 text-xs font-semibold text-center rounded-full transition-colors duration-200 whitespace-nowrap has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white ${
           selected ? 'text-[var(--blocked-track)] cursor-default' : `${blocked ? 'text-white' : 'text-lira-on-blue'} cursor-pointer`
         }`}
       >
+        <input
+          type="radio"
+          name={group}
+          checked={selected}
+          data-testid={on ? 'blocked-on' : 'blocked-off'}
+          // Choosing "Blocked" asks which tickets block it first; the switch moves once one is chosen.
+          onChange={() => { if (on) setPicking(true); else onChange([]); }}
+          className="sr-only"
+        />
         {label}
-      </button>
+      </label>
     );
   };
 
   return (
     <div>
       <p id="issue-blocked-label" className="text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">Blocked</p>
-      <div
-        role="radiogroup"
+      <fieldset
         aria-labelledby="issue-blocked-label"
         data-testid="blocked-toggle"
         style={{ ['--blocked-track' as string]: blocked ? BLOCKED_META.color : 'rgb(var(--lira-blue-text))',backgroundColor: blocked ? BLOCKED_META.color : 'rgb(var(--lira-blue))' }}
@@ -97,7 +100,7 @@ export const BlockedToggle: React.FC<ToggleProps> = ({ issue, blocked, blockers,
         </motion.span>
         {option(false, 'Not blocked')}
         {option(true, 'Blocked')}
-      </div>
+      </fieldset>
 
       {blocked && blockers.length > 0 && (
         <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs" data-testid="blocked-by">
@@ -154,7 +157,7 @@ export const BlockedToggle: React.FC<ToggleProps> = ({ issue, blocked, blockers,
         issue={issue}
         alreadyIds={ids}
         onClose={() => setPicking(false)}
-        onPick={picked => { onChange([...ids, ...picked.map(p => p.id!)]); setPicking(false); }}
+        onPick={picked => { onChange([...ids, ...picked.map(p => must(p.id))]); setPicking(false); }}
       />
     </div>
   );
@@ -168,7 +171,7 @@ const BlockerPicker: React.FC<PickerProps> = ({ open, issue, alreadyIds, onClose
   const adding = alreadyIds.length > 0;
   // not itself, not finished, not already linked, not one that waits on this ticket
   const candidates = useMemo(
-    () => all.filter(i => i.id !== issue.id && i.status !== 'done' && !alreadyIds.includes(i.id!) && !(i.blocked && i.blockedByIds?.includes(issue.id!))),
+    () => all.filter(i => i.id !== issue.id && i.status !== 'done' && !alreadyIds.includes(must(i.id)) && !(i.blocked && i.blockedByIds?.includes(must(issue.id)))),
     [all, issue.id, alreadyIds],
   );
   return (

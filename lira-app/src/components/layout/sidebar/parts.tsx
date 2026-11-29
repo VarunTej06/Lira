@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { Plus, Users, Folder, ChevronDown, MoreHorizontal, Star, Trash2, Archive, Edit3, Palette, Eye, EyeOff, ArchiveRestore } from 'lucide-react';
 import type { Space } from '../../../types/space';
 import { placeMenu } from '../../common/filterPlacement';
+import { must } from '../../../utils/must';
 
 /** Building blocks of the sidebar: space rows, floating "..." menus, collapsible section headers. */
 
@@ -37,7 +38,7 @@ const nameClass = (isHidden?: boolean, isArchived?: boolean) => (isHidden ? 'tex
 function SpaceButton({ space, active, starred, isHidden, isArchived, onSelect }: Pick<SpaceRowProps, 'space' | 'active' | 'starred' | 'isHidden' | 'isArchived' | 'onSelect'>) {
   return (
     <button
-      onClick={() => onSelect(space.id!)} {...spaceLink(space.key)}
+      onClick={() => onSelect(must(space.id))} {...spaceLink(space.key)}
       data-active={active ? 'true' : undefined}
       className={`w-full flex items-center gap-3 px-3 group-hover:pr-9 min-h-8 py-1.5 rounded-xl text-xs transition-colors duration-100 cursor-pointer ${
         active ? 'text-white font-medium' : 'text-white/70 hover:text-white hover:bg-white/[0.06]'

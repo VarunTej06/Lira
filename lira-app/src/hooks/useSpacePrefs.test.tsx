@@ -3,6 +3,7 @@ import type { AppRoute } from '../routes';
 import type { Space } from '../types/space';
 import { cleanup, click, mount, q } from '../test/render';
 import { nextRememberedSpaceId, useActiveSpace, useSpacePrefs } from './useSpacePrefs';
+import { must } from '../utils/must';
 
 const space = (id: number, key: string): Space => ({ id, key, name: key, icon: 'x', color: '#000000', createdAt: new Date(0), updatedAt: new Date(0) });
 const SPACES = [space(1, 'AAA'), space(2, 'CERT'), space(3, 'ZZZ')];
@@ -13,7 +14,7 @@ function Active({ route, spaces }: { route: AppRoute; spaces: Space[] | undefine
   const { activeSpace } = useActiveSpace(route, spaces);
   return <span data-testid="active">{activeSpace?.key ?? 'none'}</span>;
 }
-const active = () => q('[data-testid="active"]')!.textContent;
+const active = () => must(q('[data-testid="active"]')).textContent;
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -70,7 +71,7 @@ function Prefs() {
     </div>
   );
 }
-const text = (id: string) => q(`[data-testid="${id}"]`)!.textContent;
+const text = (id: string) => must(q(`[data-testid="${id}"]`)).textContent;
 
 describe('useSpacePrefs', () => {
   it('hides and un-hides a space, and remembers the list', async () => {
@@ -78,7 +79,7 @@ describe('useSpacePrefs', () => {
     await click(q('[data-testid="hide2"]'));
     await click(q('[data-testid="hide5"]'));
     expect(text('hidden')).toBe('2,5');
-    expect(JSON.parse(localStorage.getItem('lira_hidden_spaces')!)).toEqual([2, 5]);
+    expect(JSON.parse(must(localStorage.getItem('lira_hidden_spaces')))).toEqual([2, 5]);
     await click(q('[data-testid="hide2"]'));
     expect(text('hidden')).toBe('5');
   });
@@ -88,7 +89,7 @@ describe('useSpacePrefs', () => {
     await click(q('[data-testid="archive2"]'));
     expect(text('archived')).toBe('2');
     expect(text('hidden')).toBe('');
-    expect(JSON.parse(localStorage.getItem('lira_archived_spaces')!)).toEqual([2]);
+    expect(JSON.parse(must(localStorage.getItem('lira_archived_spaces')))).toEqual([2]);
   });
 
   it('un-hides everything at once', async () => {

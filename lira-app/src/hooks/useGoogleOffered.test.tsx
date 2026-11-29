@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q, settle } from '../test/render';
 import { forgetProviders, useGoogleOffered } from './useGoogleOffered';
+import { must } from '../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 function Probe() { return <p id="offered">{String(useGoogleOffered())}</p>; }
@@ -13,9 +14,9 @@ describe('useGoogleOffered', () => {
   it('is false at first, then true when the server says Google is set up', async () => {
     fetchMock.mockResolvedValue(json(200, { google: true }));
     mount(<Probe />);
-    expect(q('#offered')!.textContent).toBe('false');
+    expect(must(q('#offered')).textContent).toBe('false');
     await settle(30);
-    expect(q('#offered')!.textContent).toBe('true');
+    expect(must(q('#offered')).textContent).toBe('true');
   });
 
   it('stays false when the server says no, does not answer, or sends something unexpected', async () => {
@@ -24,7 +25,7 @@ describe('useGoogleOffered', () => {
       fetchMock.mockImplementation(async () => reply());
       mount(<Probe />);
       await settle(30);
-      expect(q('#offered')!.textContent).toBe('false');
+      expect(must(q('#offered')).textContent).toBe('false');
       cleanup();
     }
   });

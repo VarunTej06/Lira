@@ -23,7 +23,7 @@ const flip = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter(v => v !== x) : 
 export const SprintFilter: React.FC<SprintFilterProps> = ({ spaces, value, onChange }) => {
   const count = value.statuses.length + value.spaceIds.length;
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter tickets" data-testid="sprint-filter">
+    <fieldset className="flex flex-wrap items-center gap-2" aria-label="Filter tickets" data-testid="sprint-filter">
       <span className="flex items-center gap-1 text-xs font-semibold text-lira-muted"><Filter className="w-3.5 h-3.5" aria-hidden /> Filter</span>
       <FilterMultiSelect
         label="Status"
@@ -47,6 +47,6 @@ export const SprintFilter: React.FC<SprintFilterProps> = ({ spaces, value, onCha
           <X className="w-3 h-3" /> Clear filter
         </button>
       )}
-    </div>
+    </fieldset>
   );
 };

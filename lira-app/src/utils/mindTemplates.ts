@@ -1,6 +1,7 @@
 import { MIND_COLORS } from '../theme/palette';
 import { newShape, type FontSize, type FreeDoc, type Link, type Shape, type ShapeKind } from './mindFree';
 import { fromOutline, type MindNode } from './mindmap';
+import { must } from './must';
 
 /** A shape of a template, placed by its top left corner. `key` is how the lines of the template refer to it; 'root' is the central idea. */
 interface ShapeSpec { key: string; kind: ShapeKind; x: number; y: number; w?: number; h?: number; text: string; color?: string; bold?: boolean; size?: FontSize }
@@ -90,6 +91,6 @@ export function fromTemplate(id: string, nextId: () => string): { nodes: MindNod
     const { key: _key, ...rest } = spec;
     return { ...made, ...rest, w: spec.w ?? made.w, h: spec.h ?? made.h };
   });
-  const links: Link[] = (t.links ?? []).map(l => ({ id: nextId(), from: ids.get(l.from)!, to: ids.get(l.to)!, arrow: true, dashed: l.dashed }));
+  const links: Link[] = (t.links ?? []).map(l => ({ id: nextId(), from: must(ids.get(l.from)), to: must(ids.get(l.to)), arrow: true, dashed: l.dashed }));
   return { nodes, free: { shapes, links, comments: [] } };
 }

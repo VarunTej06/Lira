@@ -3,6 +3,7 @@ import type { Space } from '../types/space';
 import type { Issue } from '../types/issue';
 import { v4 as uuidv4 } from 'uuid';
 import { PALETTE } from '../theme/palette';
+import { must } from '../utils/must';
 
 const now = new Date();
 const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
@@ -668,7 +669,7 @@ async function ensureLiraSpace(): Promise<void> {
     }) as number;
     await seedLiraIssues(liraSpaceId);
   } else {
-    liraSpaceId = existingLira.id!;
+    liraSpaceId = must(existingLira.id);
     const issueCount = await db.issues.where('spaceId').equals(liraSpaceId).count();
     if (issueCount === 0) {
       await seedLiraIssues(liraSpaceId);

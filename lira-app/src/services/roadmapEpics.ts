@@ -15,6 +15,7 @@ import { epicStatusFor, parseDay, type Roadmap, type RoadmapChild, type RoadmapI
 import type { Issue, Subtask } from '../types/issue';
 import type { Space } from '../types/space';
 import { currentUser } from '../utils/currentUser';
+import { must } from '../utils/must';
 
 /** Initials of the person using Lira: the author, reporter and watcher of what is created here. */
 const ME = () => currentUser().initials;
@@ -30,7 +31,7 @@ export async function createEpicForItem(item: RoadmapItem, space: Space, roadmap
   const key = await getNextIssueKey(space.key);
   const now = new Date();
   await createIssue({
-    spaceId: space.id!,
+    spaceId: must(space.id),
     key,
     title: item.title,
     description: item.description || '',
@@ -116,8 +117,8 @@ export const noSpaceMessage = (rm: Roadmap): string =>
 /** A recreated epic adopts the checklist task that belonged to the deleted one. */
 async function adoptOrphanTask(item: RoadmapItem): Promise<void> {
   const [epic, task] = await Promise.all([
-    db.issues.where('key').equals(item.epicKey!).first(),
-    db.issues.where('key').equals(item.taskKey!).first(),
+    db.issues.where('key').equals(must(item.epicKey)).first(),
+    db.issues.where('key').equals(must(item.taskKey)).first(),
   ]);
   if (epic?.id && task?.id) await db.issues.update(task.id, { parentId: epic.id, epicId: epic.id, epicLink: epic.title });
 }
@@ -145,7 +146,7 @@ export async function ensureEpics(rm: Roadmap, spaces: Space[]): Promise<EnsureR
 
   const taskKeys = new Map<string, string>();
   for (const item of items.filter(i => needsTask(i, existingTasks))) {
-    const epic = await db.issues.where('key').equals(item.epicKey!).first();
+    const epic = await db.issues.where('key').equals(must(item.epicKey)).first();
     if (epic) taskKeys.set(item.id, await createTaskForItem(item, epic, rm.name));
   }
   items = items.map(i => (taskKeys.has(i.id) ? { ...i, taskKey: taskKeys.get(i.id) } : i));

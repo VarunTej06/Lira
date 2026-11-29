@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, click, mount, q, qa } from '../../test/render';
 import { SPACE_ICON_KEYS } from '../../utils/spaceIcon';
 import { SpaceIcon, SpaceIconPicker } from './SpaceIcon';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -25,7 +26,7 @@ describe('SpaceIcon', () => {
 
   it('takes the size it is given', () => {
     mount(<SpaceIcon icon="globe" className="w-6 h-6" />);
-    expect(q('svg[data-space-icon]')!.getAttribute('class')).toContain('w-6 h-6');
+    expect(must(q('svg[data-space-icon]')).getAttribute('class')).toContain('w-6 h-6');
   });
 });
 
@@ -38,7 +39,7 @@ describe('SpaceIconPicker', () => {
 
   it('marks the matching icon when the space still has an older emoji', () => {
     mount(<SpaceIconPicker value={'\u{1F680}'} onChange={vi.fn()} />);
-    expect(q('button[aria-pressed="true"]')!.getAttribute('aria-label')).toBe('rocket');
+    expect(must(q('button[aria-pressed="true"]')).getAttribute('aria-label')).toBe('rocket');
   });
 
   it('reports the name of the icon that is clicked', async () => {

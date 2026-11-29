@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { byText, cleanup, click, mount, q, settle } from '../../test/render';
 import { GooglePanel } from './GooglePanel';
+import { must } from '../../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -14,7 +15,7 @@ const panel = (status: Parameters<typeof GooglePanel>[0]['status']) => mount(<Go
 describe('the Google panel', () => {
   it('says Google is not set up, with nothing to press', () => {
     panel({ configured: false, connected: false, email: null });
-    expect(q('p')!.textContent).toContain('not set up on this server');
+    expect(must(q('p')).textContent).toContain('not set up on this server');
     expect(q('button')).toBeNull();
   });
 
@@ -26,7 +27,7 @@ describe('the Google panel', () => {
 
   it('says calls go into the calendar once the permission is there, with no button to ask again', () => {
     panel({ configured: true, connected: true, email: 'o@gmail.com', calendar: true });
-    expect(q('section')!.textContent).toContain('each call goes into its calendar');
+    expect(must(q('section')).textContent).toContain('each call goes into its calendar');
     expect(byText('button', 'Allow calendar invitations')).toBeUndefined();
     expect(byText('button', 'Disconnect Google')).toBeDefined();
   });
@@ -34,7 +35,7 @@ describe('the Google panel', () => {
   it('asks the Owner to approve once more for a connection made before, and sends them to Google', async () => {
     fetchMock.mockResolvedValue(json(200, { url: 'https://accounts.google.com/o/oauth2/v2/auth?x=1' }));
     panel({ configured: true, connected: true, email: 'o@gmail.com', calendar: false });
-    expect(q('section')!.textContent).toContain('invitation emails are sent from it');
+    expect(must(q('section')).textContent).toContain('invitation emails are sent from it');
     await click(byText('button', 'Allow calendar invitations'));
     await settle(30);
     expect(String(fetchMock.mock.calls[0][0])).toBe('/api/orgs/o1/google/connect');
@@ -46,7 +47,7 @@ describe('the Google panel', () => {
     panel({ configured: true, connected: false, email: null });
     await click(byText('button', 'Connect Google'));
     await settle(30);
-    expect(q('[role="alert"]')!.textContent).toContain('not set up');
+    expect(must(q('[role="alert"]')).textContent).toContain('not set up');
     expect(assign).not.toHaveBeenCalled();
   });
 });

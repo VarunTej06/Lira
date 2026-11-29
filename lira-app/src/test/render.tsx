@@ -1,6 +1,7 @@
 import { act } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { must } from '../utils/must';
 
 /**
  * Small helpers for component tests, so they need no extra tools: mount a component into the fake browser (jsdom),
@@ -28,7 +29,7 @@ export function mount(element: ReactElement) {
 
 /** Removes everything a test mounted. Call in afterEach. */
 export function cleanup() {
-  while (mounted.length) mounted.pop()!.unmount();
+  while (mounted.length) must(mounted.pop()).unmount();
   document.body.innerHTML = '';
 }
 
@@ -49,7 +50,7 @@ export async function typeInto(input: HTMLInputElement | HTMLTextAreaElement | n
   if (!input) throw new Error('typeInto: input not found');
   await act(async () => {
     const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(input, value);
+    must(must(Object.getOwnPropertyDescriptor(proto, 'value')).set).call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(0);
   });
@@ -59,7 +60,7 @@ export async function typeInto(input: HTMLInputElement | HTMLTextAreaElement | n
 export async function choose(select: HTMLSelectElement | null | undefined, value: string) {
   if (!select) throw new Error('choose: select not found');
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value);
+    must(must(Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')).set).call(select, value);
     select.dispatchEvent(new Event('change', { bubbles: true }));
     await wait(0);
   });

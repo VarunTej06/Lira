@@ -51,7 +51,7 @@ Every new screen, landing page and form is checked against all 30 before it is m
 | # | Tell | Checked by | In Lira now (18 Nov 2026) | Rule from now on |
 |---|---|---|---|---|
 | 1 | Harsh gradients | scan | 0 | None. Flat colours from the palette. |
-| 2 | Lucide icons | scan | **Still there:** 138 files import it | No new file imports `lucide-react`. The app moves to its own icon set once one is drawn (decision open). |
+| 2 | Lucide icons | scan | **Decided 29 Nov 2026:** the owner chose Lucide as Lira's one icon set, after comparing Ant Design, IBM Carbon, Fluent, Phosphor, Tabler and Remix | Lucide only. The scan fails on any second icon package (limit 0). |
 | 3 | Pure white background | scan (hex) + manual | 4 literals: the print sheet, the Mossgrove swatch, one fallback, the Tailwind name `white` (mapped to the theme surface) | Pages sit on a palette background. Mossgrove's white cards come from the owner's reference. |
 | 4 | Rainbow colouring | config check | Fixed: Tailwind's palette is replaced by four status scales (danger, success, warning, info) in `src/theme/colorScales.json`; the accent comes from the palette in use | No new colour scale. A new colour goes in `theme/palette.ts` or the scales first. |
 | 5 | Drop shadows | scan | 0 | None. Separate with borders and surface steps. |
@@ -115,3 +115,16 @@ For each report, add one row: source, criterion, how it is measured (script, com
 |---|---|---|---|---|
 | Owner's list of 30 tells (video, 17 Nov 2026) | All 30 listed in section 4 | `scripts/vibe-check.mjs` for 22 of them, `src/hygiene.test.ts` for emoji, the rest by a person | 18 of the 30 failed on 17 Nov; 16 now pass or are fixed, 1 remains as a future task (the icon set, after the rename), 2 wait for sign-up (Terms, Privacy shown in the product), the rest are manual and open until the landing pages exist | Fixed 18 Nov 2026 (see `design-audit-2026-11-17.md`) |
 | | | | | |
+
+## Biome: 0 findings (29 Nov 2026)
+
+`npx --yes @biomejs/biome@2.6.6 lint .` from the repo root started at 3,098 findings and reports 0, with no `biome-ignore` anywhere. It must stay at 0. How the last ones were fixed, so new code does the same:
+
+| Was | Now |
+|---|---|
+| `autoFocus` attributes | `hooks/useFocusOnMount` |
+| `!important` in print and dark styles | Print rules rooted at `#root`; badge colours through `utils/tone.ts` and `--tone-*` variables that change in dark mode |
+| Mind-map shapes with click handlers | One double-click listener on the board (`utils/mindTarget.ts`); add, fold and comment pins are real buttons; the board is a `tree` of `treeitem`s with the arrow keys |
+| Date grid, radio and listbox roles | A real `<table>`, radio inputs in fieldsets, checkboxes for multi-choice filters |
+| Clickable cards and rows | A title button stretched over the card; the board card's drag allows starting on it |
+| Drag handles and drop zones | A draggable grip button; drop zones that are buttons |

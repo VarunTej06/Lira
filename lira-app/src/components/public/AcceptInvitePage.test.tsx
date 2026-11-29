@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { byText, cleanup, click, mount, q, settle } from '../../test/render';
 import AcceptInvitePage from './AcceptInvitePage';
+import { must } from '../../utils/must';
 
 const accept = vi.hoisted(() => vi.fn());
 vi.mock('../../services/accessApi', () => ({ acceptInvitation: accept }));
@@ -22,7 +23,7 @@ describe('accepting an invitation', () => {
     expect(accept).not.toHaveBeenCalled();
     await click(byText('button', 'Accept invitation'));
     expect(accept).toHaveBeenCalledWith(TOKEN);
-    expect(q('[role="status"]')!.textContent).toContain('You have joined Acme');
+    expect(must(q('[role="status"]')).textContent).toContain('You have joined Acme');
     await click(byText('button', 'Open my workspace'));
     expect(go).toHaveBeenCalledWith('/app');
     expect(localStorage.getItem('lira_workspace')).toBeNull(); // their own workspace stays the default
@@ -35,7 +36,7 @@ describe('accepting an invitation', () => {
     accept.mockResolvedValue({ ok: false, status: 401, message: 'You are not signed in.' });
     open(`?token=${TOKEN}`);
     await click(byText('button', 'Accept invitation'));
-    expect(q('[role="alert"]')!.textContent).toContain('not signed in yet');
+    expect(must(q('[role="alert"]')).textContent).toContain('not signed in yet');
     const back = encodeURIComponent(`/invite?token=${TOKEN}`);
     expect(q(`a[href="/login?next=${back}"]`)).not.toBeNull(); // after logging in the person comes back to accept
     expect(q(`a[href="/signup?next=${back}"]`)).not.toBeNull();
@@ -45,13 +46,13 @@ describe('accepting an invitation', () => {
     accept.mockResolvedValue({ ok: false, status: 403, message: 'This invitation was sent to a different email address.' });
     open(`?token=${TOKEN}`);
     await click(byText('button', 'Accept invitation'));
-    expect(q('[role="alert"]')!.textContent).toContain('different email address');
+    expect(must(q('[role="alert"]')).textContent).toContain('different email address');
     expect(q('a[href^="/login"]')).toBeNull();
   });
 
   it('says the link is not complete when there is no token, and offers no button', () => {
     open('');
-    expect(q('[role="alert"]')!.textContent).toContain('not complete');
+    expect(must(q('[role="alert"]')).textContent).toContain('not complete');
     expect(byText('button', 'Accept invitation')).toBeUndefined();
   });
 });

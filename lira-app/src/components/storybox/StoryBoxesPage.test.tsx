@@ -6,6 +6,7 @@ import { makeIssue, makeSpace } from '../../test/factories';
 import { byText, choose, cleanup, click, mount, q, qa, settle, typeInto } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { StoryBoxesPage } from './StoryBoxesPage';
+import { must } from '../../utils/must';
 
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true), alertDialog: vi.fn(async () => undefined) }));
 const access = vi.hoisted(() => ({ listTeams: vi.fn(), listMembers: vi.fn() }));
@@ -42,12 +43,12 @@ describe('making story boxes', () => {
     page();
     await click(byText('button', 'New story box'));
     await typeInto(q<HTMLInputElement>('form[aria-label="New story box"] input'), 'Alpha planning');
-    expect(byText<HTMLButtonElement>('button', 'Make the box')!.disabled).toBe(true); // the time to vote is asked every time, with no default
+    expect(must(byText<HTMLButtonElement>('button', 'Make the box')).disabled).toBe(true); // the time to vote is asked every time, with no default
     await choose(q<HTMLSelectElement>('select:has(option[value="10"])'), '4');
     await click(byText('button', 'Make the box'));
     await settle(30);
     expect(saved()).toMatchObject([{ name: 'Alpha planning', status: 'open', votingMinutes: 4, scope: { type: 'space', spaceId: 1 } }]);
-    expect(q('#where')!.textContent).toBe(`/storyboxes/${saved()[0].id}`);
+    expect(must(q('#where')).textContent).toBe(`/storyboxes/${saved()[0].id}`);
     expect(q('section[aria-label="Alpha planning"]')).not.toBeNull(); // the planning room of the new box
   });
 
@@ -95,10 +96,10 @@ describe('inviting teams and people while making a box', () => {
   it('offers the teams and the people who are not Owners or Admins, who always take part', async () => {
     page();
     await fill();
-    const who = q('fieldset[aria-label="Who takes part"]')!;
+    const who = must(q('fieldset[aria-label="Who takes part"]'));
     expect(who.textContent).toContain('Owners and Admins always take part');
-    expect(q('[aria-label="Teams"]')!.textContent).toBe('Team Platform');
-    expect(q('[aria-label="People"]')!.textContent).toBe('Maya RaoBen Li');
+    expect(must(q('[aria-label="Teams"]')).textContent).toBe('Team Platform');
+    expect(must(q('[aria-label="People"]')).textContent).toBe('Maya RaoBen Li');
   });
 
   it('invites the chosen teams and people into the new box in this organisation, and opens the box', async () => {
@@ -110,7 +111,7 @@ describe('inviting teams and people while making a box', () => {
     await settle(30);
     const id = saved()[0].id;
     expect(invites.inviteToBox).toHaveBeenCalledWith('org-1', id, { teams: ['t1'], users: ['u1'] });
-    expect(q('#where')!.textContent).toBe(`/storyboxes/${id}`);
+    expect(must(q('#where')).textContent).toBe(`/storyboxes/${id}`);
     expect(dialog.alertDialog).not.toHaveBeenCalled();
   });
 
@@ -138,7 +139,7 @@ describe('inviting teams and people while making a box', () => {
     access.listTeams.mockResolvedValue({ ok: true, data: [] }); access.listMembers.mockResolvedValue({ ok: true, data: [members[0]] });
     page();
     await fill();
-    expect(q('fieldset[aria-label="Who takes part"]')!.textContent).toContain('no teams or other people');
+    expect(must(q('fieldset[aria-label="Who takes part"]')).textContent).toContain('no teams or other people');
   });
 
   it('is not shown in the local edition, which has one person', async () => {
@@ -155,14 +156,14 @@ describe('the overview', () => {
 
   it('says there is nothing yet, and offers to make a box to the people who run the workspace only', () => {
     page();
-    expect(q('section[aria-label="Current story boxes"]')!.textContent).toContain('Make a story box to start');
+    expect(must(q('section[aria-label="Current story boxes"]')).textContent).toContain('Make a story box to start');
     expect(byText('button', 'New story box')).toBeDefined();
     expect(q('section[aria-label="All story boxes"]')).toBeNull();
     cleanup();
     hosted.on = true; setActiveOrg('o', 'member'); votesApi.getSummary.mockResolvedValue({ ok: true, data: [] });
     page();
     expect(byText('button', 'New story box')).toBeUndefined();
-    expect(q('section[aria-label="Current story boxes"]')!.textContent).toContain('Nobody has made a story box');
+    expect(must(q('section[aria-label="Current story boxes"]')).textContent).toContain('Nobody has made a story box');
   });
 
   it('shows the headline numbers, the current box with its progress, and every box in a table with the older ones', async () => {
@@ -172,10 +173,10 @@ describe('the overview', () => {
     ]));
     page();
     await settle(1200); // the numbers count up
-    const text = document.body.textContent!;
+    const text = must(document.body.textContent);
     expect(text).toContain('Open boxes');
     expect(text).toContain('Points boxed');
-    const current = q('section[aria-label="Current story boxes"]')!.textContent!;
+    const current = must(must(q('section[aria-label="Current story boxes"]')).textContent);
     expect(current).toContain('Alpha estimate');
     expect(current).toContain('2 of 2 tickets sized'); // the two non-epic tickets of the space
     expect(current).toContain('8 points boxed');
@@ -185,19 +186,19 @@ describe('the overview', () => {
     expect(table.map(r => r.textContent)).toEqual([expect.stringContaining('Alpha estimate'), expect.stringContaining('October planning')]); // newest first
     expect(table[1].textContent).toContain('Closed');
     expect(table[1].textContent).toContain('1/1'); // BBB-1 is the one ticket of that space
-    expect(q('section[aria-label="Points boxed per story box"]')!.textContent).toContain('8 pts');
+    expect(must(q('section[aria-label="Points boxed per story box"]')).textContent).toContain('8 pts');
   });
 
   it('opens a box from its card and from its row in the table', async () => {
     seed();
     page();
     await click(q('section[aria-label="Current story boxes"] button'));
-    expect(q('#where')!.textContent).toBe('/storyboxes/b1');
+    expect(must(q('#where')).textContent).toBe('/storyboxes/b1');
     cleanup();
     seed();
     page();
     await click(q('section[aria-label="All story boxes"] tbody tr'));
-    expect(q('#where')!.textContent).toBe('/storyboxes/b1');
+    expect(must(q('#where')).textContent).toBe('/storyboxes/b1');
   });
 });
 
@@ -208,9 +209,9 @@ describe('closing and history', () => {
     await click(byText('button', 'Close the box'));
     expect(saved()[0].status).toBe('closed');
     await click(byText('button', 'All story boxes'));
-    expect(q('section[aria-label="All story boxes"]')!.textContent).toContain('Alpha estimate');
-    expect(q('section[aria-label="All story boxes"]')!.textContent).toContain('Closed');
-    expect(q('section[aria-label="Current story boxes"]')!.textContent).toContain('No story box is open');
+    expect(must(q('section[aria-label="All story boxes"]')).textContent).toContain('Alpha estimate');
+    expect(must(q('section[aria-label="All story boxes"]')).textContent).toContain('Closed');
+    expect(must(q('section[aria-label="Current story boxes"]')).textContent).toContain('No story box is open');
     await click(byText('button', 'Alpha estimate'));
     expect(q('section[aria-label="Estimation window"]')).toBeNull(); // nothing can be put up for voting
     expect(document.body.textContent).toContain('This box is closed');
@@ -228,6 +229,6 @@ describe('closing and history', () => {
     await click(byText('button', 'Delete'));
     await settle(30);
     expect(saved()).toHaveLength(0);
-    expect(q('#where')!.textContent).toBe('/storyboxes');
+    expect(must(q('#where')).textContent).toBe('/storyboxes');
   });
 });

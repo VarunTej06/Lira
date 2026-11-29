@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { byText, choose, cleanup, click, mount, q, qa, settle, typeInto } from '../../test/render';
 import { addChild, newMap, updateNode, type MindMap } from '../../utils/mindmap';
 import { MindMapsPage } from './MindMapsPage';
+import { must } from '../../utils/must';
 
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
 vi.mock('../common/dialogStore', () => dialog);
@@ -31,12 +32,12 @@ describe('the list of storyboards', () => {
     seed(a, make('b', 'Meeting', '2026-11-21T00:00:00Z', { starred: true }));
     page();
     await settle(1200); // the numbers count up
-    const text = document.body.textContent!;
+    const text = must(document.body.textContent);
     expect(text).toContain('Storyboards');
     expect(text).toContain('1 starred');
-    expect(q('article[aria-label="Product ideas"]')!.textContent).toContain('3 ideas');
-    expect(q('article[aria-label="Product ideas"]')!.textContent).toContain('1 linked to tickets');
-    expect(q('article[aria-label="Meeting"]')!.textContent).toContain('1 ideas');
+    expect(must(q('article[aria-label="Product ideas"]')).textContent).toContain('3 ideas');
+    expect(must(q('article[aria-label="Product ideas"]')).textContent).toContain('1 linked to tickets');
+    expect(must(q('article[aria-label="Meeting"]')).textContent).toContain('1 ideas');
   });
 
   it('shows the latest changed first, and sorts by name or by the number of ideas', async () => {
@@ -45,7 +46,7 @@ describe('the list of storyboards', () => {
     seed(make('a', 'Zebra', '2026-11-10T00:00:00Z'), make('b', 'Apple', '2026-11-20T00:00:00Z'), big);
     page();
     expect(cards()).toEqual(['Apple', 'Zebra', 'Big']);
-    const sort = q<HTMLSelectElement>('select[aria-label="Sort"]')!;
+    const sort = must(q<HTMLSelectElement>('select[aria-label="Sort"]'));
     const pick = (v: string) => choose(sort, v);
     await pick('name');
     expect(cards()).toEqual(['Apple', 'Big', 'Zebra']);
@@ -78,7 +79,7 @@ describe('the list of storyboards', () => {
     seed(make('a', 'Plan'));
     page();
     await click(q('button[aria-label="Open Plan"]'));
-    expect(q('#where')!.textContent).toBe('/mindmaps/a');
+    expect(must(q('#where')).textContent).toBe('/mindmaps/a');
   });
 
   it('makes a copy that opens, and leaves the first one as it was', async () => {
@@ -86,7 +87,7 @@ describe('the list of storyboards', () => {
     page();
     await click(q('button[aria-label="Copy Plan"]'));
     expect(saved().map(m => m.name)).toEqual(['Plan', 'Plan (copy)']);
-    expect(q('#where')!.textContent).toBe(`/mindmaps/${saved()[1].id}`);
+    expect(must(q('#where')).textContent).toBe(`/mindmaps/${saved()[1].id}`);
     expect(saved()[1].id).not.toBe('a');
   });
 
@@ -114,7 +115,7 @@ describe('making a storyboard', () => {
     expect(saved()[0]).toMatchObject({ name: 'Launch plan' });
     expect(saved()[0].nodes.length).toBeGreaterThan(5);
     expect(saved()[0].nodes.filter(n => n.parentId === null)).toHaveLength(1);
-    expect(q('#where')!.textContent).toBe(`/mindmaps/${saved()[0].id}`);
+    expect(must(q('#where')).textContent).toBe(`/mindmaps/${saved()[0].id}`);
   });
 
   it('makes a blank map whose central idea is the name, and names an unnamed one', async () => {

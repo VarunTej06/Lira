@@ -8,6 +8,7 @@ import { loadProfile } from '../../../utils/userPrefs';
 import { StandupButton } from '../../standup/StandupButton';
 import type { DetailCtx } from './detailContext';
 import type { TabType } from './types';
+import { must } from '../../../utils/must';
 
 /** The tab buttons, in order. `counted` tabs show the number of tickets. */
 const TABS: { id: TabType; label: string; Icon: ComponentType<{ className?: string }>; counted?: boolean }[] = [
@@ -50,7 +51,7 @@ function SpaceLink({ space, onSwitchToSpace }: Pick<DetailCtx, 'space' | 'onSwit
   if (!space || space.id === undefined) return <span className="text-gray-400 italic">No linked space</span>;
   return (
     <button type="button"
-      onClick={() => onSwitchToSpace?.(space.id!)}
+      onClick={() => onSwitchToSpace?.(must(space.id))}
       className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gray-50 hover:bg-lira-blue-light border border-lira-border hover:border-lira-blue rounded-md text-lira-text text-xs transition-all cursor-pointer group"
       title={`Switch workspace to space ${space.name}`}
     >

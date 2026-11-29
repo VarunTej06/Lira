@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { makeIssue, makeSpace } from '../test/factories';
 import { actionCommands, pageCommands, rank, scoreOf, spaceCommands, ticketCommands, type Command } from './commandPalette';
+import { must } from './must';
 
 const cmd = (label: string, over: Partial<Command> = {}): Command => ({ id: label, group: 'Go to', label, run: () => undefined, ...over });
 
@@ -56,7 +57,7 @@ describe('the commands', () => {
   });
   it('goes to the page, and to a space\'s board', () => {
     const go = vi.fn();
-    pageCommands(go, false).find(c => c.label === 'Sprints')!.run();
+    must(pageCommands(go, false).find(c => c.label === 'Sprints')).run();
     spaceCommands([makeSpace({ id: 3, key: 'ABC', name: 'Alpha' })], go)[0].run();
     expect(go.mock.calls.map(c => c[0])).toEqual(['/sprints', expect.stringContaining('/space/ABC/')]);
   });

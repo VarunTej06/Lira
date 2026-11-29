@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, useRef } from 'react';
 import { cleanup, mount, q } from '../test/render';
 import { useDismiss } from './useDismiss';
+import { must } from '../utils/must';
 
 afterEach(cleanup);
 
@@ -23,7 +24,7 @@ describe('useDismiss', () => {
   it('does nothing while closed', async () => {
     const onClose = vi.fn();
     mount(<Popup open={false} onClose={onClose} />);
-    await fire(q('[data-testid="outside"]')!, new MouseEvent('mousedown', { bubbles: true }));
+    await fire(must(q('[data-testid="outside"]')), new MouseEvent('mousedown', { bubbles: true }));
     await fire(document, new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -31,10 +32,10 @@ describe('useDismiss', () => {
   it('closes on a click outside, but not on the panel or the trigger', async () => {
     const onClose = vi.fn();
     mount(<Popup open onClose={onClose} />);
-    await fire(q('[data-testid="panel"]')!, new MouseEvent('mousedown', { bubbles: true }));
-    await fire(q('[data-testid="trigger"]')!, new MouseEvent('mousedown', { bubbles: true }));
+    await fire(must(q('[data-testid="panel"]')), new MouseEvent('mousedown', { bubbles: true }));
+    await fire(must(q('[data-testid="trigger"]')), new MouseEvent('mousedown', { bubbles: true }));
     expect(onClose).not.toHaveBeenCalled();
-    await fire(q('[data-testid="outside"]')!, new MouseEvent('mousedown', { bubbles: true }));
+    await fire(must(q('[data-testid="outside"]')), new MouseEvent('mousedown', { bubbles: true }));
     expect(onClose).toHaveBeenCalledWith(false);
   });
 
@@ -56,7 +57,7 @@ describe('useDismiss', () => {
   it('closes when the page behind scrolls, but not when the list inside scrolls', async () => {
     const onClose = vi.fn();
     mount(<Popup open onClose={onClose} />);
-    await fire(q('[data-testid="list"]')!, new Event('scroll'));
+    await fire(must(q('[data-testid="list"]')), new Event('scroll'));
     expect(onClose).not.toHaveBeenCalled();
     await fire(document, new Event('scroll'));
     expect(onClose).toHaveBeenCalledWith(false);
@@ -66,7 +67,7 @@ describe('useDismiss', () => {
     const onClose = vi.fn();
     const view = mount(<Popup open onClose={onClose} />);
     view.rerender(<Popup open={false} onClose={onClose} />);
-    await fire(q('[data-testid="outside"]')!, new MouseEvent('mousedown', { bubbles: true }));
+    await fire(must(q('[data-testid="outside"]')), new MouseEvent('mousedown', { bubbles: true }));
     expect(onClose).not.toHaveBeenCalled();
   });
 });

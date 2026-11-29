@@ -7,6 +7,7 @@ import type { Space } from '../../types/space';
 import { IssueCard } from './IssueCard';
 import { PALETTE } from '../../theme/palette';
 import { appStorage } from '../../utils/appStorage';
+import { toneStyle } from '../../utils/tone';
 
 interface BoardColumnProps {
   id: string;
@@ -25,7 +26,7 @@ const COLUMN_HEADER_STYLES: Record<string, { color: string; bg: string; dot: str
   backlog: { color: PALETTE.textMuted, bg: PALETTE.surfaceMuted, dot: PALETTE.textMuted },
   todo: { color: PALETTE.textStrong, bg: PALETTE.border, dot: PALETTE.textStrong },
   inprogress: { color: PALETTE.brand, bg: PALETTE.brandBg, dot: PALETTE.amber },
-  done: { color: '#006644', bg: '#E3FCEF', dot: PALETTE.success },
+  done: { color: PALETTE.successText, bg: PALETTE.successBg, dot: PALETTE.success },
 };
 
 export const BoardColumn: React.FC<BoardColumnProps> = ({
@@ -107,7 +108,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
           ) : (
             <span
               className="ml-1 px-2 py-0.5 text-xs font-bold rounded-full flex-shrink-0"
-              style={{ color: style.color, backgroundColor: style.bg }}
+              style={toneStyle(style.color, style.bg)}
             >
               {issues.length}
             </span>
@@ -159,11 +160,10 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
 
             {/* Empty column placeholder */}
             {issues.length === 0 && !snapshot.isDraggingOver && (
-              <div
+              <button
+                type="button"
                 onClick={() => onAddIssue(id)}
-                className="flex flex-col items-center justify-center py-10 px-4 border-2 border-dashed border-gray-200 hover:border-lira-blue/50 hover:bg-lira-blue-light/20 rounded-xl text-center cursor-pointer transition-all group my-1 select-none flex-1 min-h-[140px]"
-                role="button"
-                tabIndex={0}
+                className="w-full flex flex-col items-center justify-center py-10 px-4 border-2 border-dashed border-gray-200 hover:border-lira-blue/50 hover:bg-lira-blue-light/20 rounded-xl text-center cursor-pointer transition-all group my-1 select-none flex-1 min-h-[140px]"
               >
                 <span className="text-xs text-lira-muted group-hover:text-lira-blue font-medium">
                   No {title.toLowerCase()} issues
@@ -171,7 +171,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
                 <span className="text-xs text-lira-blue mt-1.5 font-semibold flex items-center gap-1 group-hover:underline">
                   <Plus className="w-3.5 h-3.5" /> Add issue
                 </span>
-              </div>
+              </button>
             )}
           </div>
         )}

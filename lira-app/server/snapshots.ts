@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { must } from '../src/utils/must.ts'
 
 export const SNAPSHOT_MAX_BYTES = 1024 * 1024
 
@@ -12,7 +13,7 @@ const snapshotsDir = (dataDir: string) => path.join(dataDir, 'snapshots')
 /** A safe file name from whatever was asked for. */
 export function safeSnapshotName(name: unknown): string | undefined {
   if (typeof name !== 'string') return undefined
-  const base = name.split(/[\\/]/).pop()!.toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
+  const base = must(name.split(/[\\/]/).pop()).toLowerCase().replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
   return base ? `${base}.md` : undefined
 }
 

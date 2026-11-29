@@ -100,7 +100,7 @@ export const SystemSettingsModal: React.FC<{
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3" role="group" aria-label="Palette">
+        <fieldset className="flex items-center justify-between gap-3" aria-label="Palette">
           <p className="text-xs text-lira-muted flex-shrink-0">Which {theme} palette?</p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {PALETTES[theme].map(p => (
@@ -109,7 +109,7 @@ export const SystemSettingsModal: React.FC<{
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
       </div>
     </Modal>
   );

@@ -19,6 +19,8 @@ import { IssueActivityFeed } from '../IssueActivityFeed';
 import { ChildIssues } from '../ChildIssues';
 import { safeArr } from './issueOptions';
 import type { IssueDetailState } from './useIssueDetail';
+import { must } from '../../../utils/must';
+import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
 
 type ChildProps = Pick<IssueDetailState, 'childCollapsed' | 'setChildCollapsed' | 'childIssues' | 'childCount' | 'doneChildCount' | 'childProgress' | 'onNavigateToIssue'> & { onAdd: () => void };
 type Picker = 'child' | 'link' | null;
@@ -77,16 +79,19 @@ function ParentPill({ parent, onOpen }: { parent: NonNullable<IssueDetailState['
 
 /** The title: a heading you click to edit, or a box where Enter or leaving saves and Escape cancels. */
 function TitleField({ s }: { s: IssueDetailState }) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   if (!s.editingTitle) {
     return (
-      <h1 className="text-2xl font-bold text-lira-text cursor-text hover:bg-lira-blue-light/50 rounded px-1 -mx-1 py-0.5 transition-colors leading-tight" onClick={() => s.setEditingTitle(true)}>
-        {s.local.title}
+      <h1 className="text-2xl font-bold text-lira-text leading-tight">
+        <button type="button" onClick={() => s.setEditingTitle(true)} title="Edit the title" className="w-full text-left cursor-text hover:bg-lira-blue-light/50 rounded px-1 -mx-1 py-0.5 transition-colors">
+          {s.local.title}
+        </button>
       </h1>
     );
   }
   return (
     <input
-      autoFocus
+      ref={focusRef}
       value={s.titleVal}
       onChange={e => s.setTitleVal(e.target.value)}
       onBlur={s.handleTitleSave}
@@ -205,7 +210,7 @@ function Pickers({ s, picker, onClose }: { s: IssueDetailState; picker: Picker; 
         relations={LINK_CHOICES}
         emptyText="No tickets match."
         confirmLabel="Link tickets"
-        onPick={picked => { s.handleAddLinks(picked.map(p => ({ issueId: p.issue.id!, linkType: p.relation as LinkType }))); onClose(); }}
+        onPick={picked => { s.handleAddLinks(picked.map(p => ({ issueId: must(p.issue.id), linkType: p.relation as LinkType }))); onClose(); }}
       />
     </>
   );

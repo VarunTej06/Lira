@@ -3,6 +3,7 @@ import { type burndown, sprintLabel, sprintName } from '../../utils/sprintUtils'
 import { GrowColumn } from '../common/motion';
 import { motion } from '../common/motionPresets';
 import { PALETTE } from '../../theme/palette';
+import { must } from '../../utils/must';
 
 interface Velocity {
   rows: { key: string; done: number; total: number }[];
@@ -19,7 +20,7 @@ export const BurndownChart: React.FC<{ data: ReturnType<typeof burndown>; total:
   const y = (v: number) => P.t + ih - (total ? (v / total) * ih : 0);
   const ideal = data.map(p => `${x(p.day)},${y(p.ideal)}`).join(' ');
   const actualPts = data.filter(p => p.actual !== null);
-  const actual = actualPts.map(p => `${x(p.day)},${y(p.actual!)}`).join(' ');
+  const actual = actualPts.map(p => `${x(p.day)},${y(must(p.actual))}`).join(' ');
   if (total === 0) return <p className="text-xs text-lira-muted py-10 text-center">No tickets to chart.</p>;
   return (
     <div>

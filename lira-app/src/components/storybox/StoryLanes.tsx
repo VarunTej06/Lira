@@ -2,6 +2,7 @@ import { Inbox, PackageCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Issue } from '../../types/issue';
 import { TypeIcon } from '../common/Icons';
+import { must } from '../../utils/must';
 
 interface Props {
   pending: readonly Issue[];
@@ -25,7 +26,7 @@ function TicketLine({ issue, sized, spaceKey, canStart, landed, onStart }: { iss
       <span className="flex-1 min-w-0 text-sm text-lira-text truncate" title={issue.title}>{issue.title}</span>
       <span className="text-3xs text-lira-muted flex-shrink-0">{spaceKey}</span>
       {sized && <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700 whitespace-nowrap flex-shrink-0">{issue.storyPoints} points</span>}
-      {canStart && <button type="button" aria-label={`Start voting on ${issue.key}`} onClick={() => onStart(issue.id!)} className="text-3xs font-medium px-2.5 py-1 rounded-lg border border-lira-border bg-white text-lira-text hover:bg-gray-50 cursor-pointer flex-shrink-0">Start voting</button>}
+      {canStart && <button type="button" aria-label={`Start voting on ${issue.key}`} onClick={() => onStart(must(issue.id))} className="text-3xs font-medium px-2.5 py-1 rounded-lg border border-lira-border bg-white text-lira-text hover:bg-gray-50 cursor-pointer flex-shrink-0">Start voting</button>}
     </li>
   );
 }

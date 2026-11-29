@@ -4,6 +4,7 @@ import { cleanup, mount, q, qa, typeInto } from '../../test/render';
 import type { Command } from '../../utils/commandPalette';
 import { CommandPalette } from './CommandPalette';
 import { useCommandPalette } from './useCommandPalette';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -13,7 +14,7 @@ const all = (run: Runs): Command[] => [
   mk('p1', 'Go to', 'Projects', () => run.p1()), mk('p2', 'Go to', 'Roadmaps', () => run.p2()), mk('s1', 'Spaces', 'Lira', () => run.s1(), 'LIRA'), mk('a1', 'Actions', 'Create a ticket', () => run.a1()),
 ];
 const names = () => qa('[role="option"]').map(o => o.textContent);
-const press = async (key: string) => { await act(async () => { q('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); }); };
+const press = async (key: string) => { await act(async () => { must(q('[role="dialog"]')).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); }); };
 const open = (onClose = vi.fn(), run: Runs = { p1: vi.fn(), p2: vi.fn(), s1: vi.fn(), a1: vi.fn() }) => {
   mount(<CommandPalette commands={() => all(run)} onClose={onClose} />);
   return { onClose, run };
@@ -22,10 +23,10 @@ const open = (onClose = vi.fn(), run: Runs = { p1: vi.fn(), p2: vi.fn(), s1: vi.
 describe('the command palette', () => {
   it('is a dialog with a search box that has the focus, and lists everything in groups when nothing is typed', () => {
     open();
-    expect(q('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true');
+    expect(must(q('[role="dialog"]')).getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement).toBe(q('input[role="combobox"]'));
     expect(names()).toEqual(['Projects', 'Roadmaps', 'LiraLIRA', 'Create a ticket']);
-    expect(qa('[role="group"]').map(g => g.getAttribute('aria-label'))).toEqual(['Go to', 'Spaces', 'Actions']);
+    expect(qa('fieldset').map(g => g.getAttribute('aria-label'))).toEqual(['Go to', 'Spaces', 'Actions']);
   });
 
   it('narrows the list as you type, and says so when nothing matches', async () => {
@@ -33,7 +34,7 @@ describe('the command palette', () => {
     await typeInto(q<HTMLInputElement>('input[role="combobox"]'), 'road');
     expect(names()).toEqual(['Roadmaps']);
     await typeInto(q<HTMLInputElement>('input[role="combobox"]'), 'qqqq');
-    expect(q('[role="status"]')!.textContent).toContain('Nothing matches “qqqq”');
+    expect(must(q('[role="status"]')).textContent).toContain('Nothing matches “qqqq”');
     expect(qa('[role="option"]')).toHaveLength(0);
   });
 
@@ -45,7 +46,7 @@ describe('the command palette', () => {
     await press('ArrowUp'); await press('ArrowUp'); expect(selected()).toBe(3); // wrapped to the last
     await press('Home'); expect(selected()).toBe(0);
     await press('End'); expect(selected()).toBe(3);
-    expect(q('input[role="combobox"]')!.getAttribute('aria-activedescendant')).toBe('palette-a1');
+    expect(must(q('input[role="combobox"]')).getAttribute('aria-activedescendant')).toBe('palette-a1');
   });
 
   it('runs the chosen result with Enter, and closes first', async () => {
@@ -72,13 +73,13 @@ describe('the command palette', () => {
   it('closes with Escape or a click outside, and keeps the focus in the box when Tab is pressed', async () => {
     const { onClose } = open();
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    await act(async () => { q('[role="dialog"]')!.dispatchEvent(tab); });
+    await act(async () => { must(q('[role="dialog"]')).dispatchEvent(tab); });
     expect(tab.defaultPrevented).toBe(true);
     await press('Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
-    await act(async () => { q('[role="dialog"]')!.parentElement!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+    await act(async () => { must(q('button[aria-label="Close"]')).dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
     expect(onClose).toHaveBeenCalledTimes(2);
-    await act(async () => { q('[role="dialog"]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+    await act(async () => { must(q('[role="dialog"]')).dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
     expect(onClose).toHaveBeenCalledTimes(2); // a click inside does not close it
   });
 
@@ -115,21 +116,22 @@ describe('the command palette', () => {
   });
 });
 
+function Probe() { const { open: o, setOpen } = useCommandPalette(); return <div><p id="state">{o ? 'open' : 'closed'}</p><button type="button" onClick={() => setOpen(false)}>close</button><input aria-label="field" /></div>; }
+
 describe('the shortcut', () => {
-  function Probe() { const { open: o, setOpen } = useCommandPalette(); return <div><p id="state">{o ? 'open' : 'closed'}</p><button type="button" onClick={() => setOpen(false)}>close</button><input aria-label="field" /></div>; }
   const key = async (init: KeyboardEventInit, target: EventTarget = window) => { await act(async () => { target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })); }); };
 
   it('opens and closes with Ctrl+K or Cmd+K, even from inside a field, and ignores other combinations', async () => {
     mount(<Probe />);
-    expect(q('#state')!.textContent).toBe('closed');
+    expect(must(q('#state')).textContent).toBe('closed');
     await key({ key: 'k', ctrlKey: true });
-    expect(q('#state')!.textContent).toBe('open');
+    expect(must(q('#state')).textContent).toBe('open');
     await key({ key: 'K', metaKey: true });
-    expect(q('#state')!.textContent).toBe('closed');
-    await key({ key: 'k', ctrlKey: true }, q('input[aria-label="field"]')!);
-    expect(q('#state')!.textContent).toBe('open');
+    expect(must(q('#state')).textContent).toBe('closed');
+    await key({ key: 'k', ctrlKey: true }, must(q('input[aria-label="field"]')));
+    expect(must(q('#state')).textContent).toBe('open');
     await key({ key: 'k' }); await key({ key: 'k', ctrlKey: true, shiftKey: true }); await key({ key: 'j', ctrlKey: true });
-    expect(q('#state')!.textContent).toBe('open');
+    expect(must(q('#state')).textContent).toBe('open');
   });
 
   it('stops the browser from using Ctrl+K for itself', async () => {

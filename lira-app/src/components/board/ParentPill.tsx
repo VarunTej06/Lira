@@ -51,7 +51,7 @@ export function ParentPill({ issue, parent, eligibleParents, onOpen }: Props) {
   };
 
   return (
-    <div className="relative mb-2.5" onClick={e => e.stopPropagation()}>
+    <div className="relative z-10 mb-2.5">
       <button
         ref={button}
         type="button"
@@ -67,7 +67,7 @@ export function ParentPill({ issue, parent, eligibleParents, onOpen }: Props) {
         <div
           ref={menu}
           style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, zIndex: 9999 }}
-          onClick={e => e.stopPropagation()}
+          role="menu"
           className="bg-white border border-lira-border rounded-xl py-1 max-h-60 overflow-y-auto animate-scale-in"
         >
           <div className="px-3 py-1.5 text-3xs font-semibold text-lira-muted uppercase tracking-wider border-b border-gray-100 flex items-center justify-between bg-gray-50/50">

@@ -6,6 +6,7 @@ import type { Space } from '../../types/space';
 import { allSprintKeys, currentSprintKey, getIssueSprint, sprintLabel } from '../../utils/sprintUtils';
 import { SprintSelect, TicketRow } from './sprintParts';
 import { STATUS_META } from '../../utils/status';
+import { must } from '../../utils/must';
 
 interface AllTicketsPageProps {
   spaces: Space[];
@@ -26,7 +27,7 @@ export const AllTicketsPage: React.FC<AllTicketsPageProps> = ({ spaces, issues, 
   const [groupBySprint, setGroupBySprint] = useState(true);
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const spaceById = useMemo(() => new Map(spaces.map(s => [s.id!, s])), [spaces]);
+  const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
   const keys = useMemo(() => allSprintKeys(issues), [issues]);
 
   const filtered = useMemo(() => {

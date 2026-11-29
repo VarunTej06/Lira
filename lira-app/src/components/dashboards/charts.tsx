@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { motion } from '../common/motionPresets';
 import type { Group } from '../../utils/dashboards/metrics';
 import { PALETTE } from '../../theme/palette';
+import { withKeys } from '../../utils/listKeys';
 
 /** Small chart pieces for the dashboard widgets. Plain SVG and HTML, no chart library. */
 
@@ -106,7 +107,7 @@ const Axes: React.FC<{ max: number; labels: string[]; every?: number }> = ({ max
   return (
     <g className="text-lira-muted" fontSize="10">
       {ticks.map(t => { const y = PAD.t + ih - (t / max) * ih; return <g key={t}><line x1={PAD.l} x2={W - PAD.r} y1={y} y2={y} stroke="currentColor" strokeOpacity="0.15" /><text x={PAD.l - 6} y={y + 3} textAnchor="end" fill="currentColor">{t}</text></g>; })}
-      {labels.map((l, i) => (i % every === 0 ? <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fill="currentColor">{l}</text> : null))}
+      {withKeys(labels).map(({ key, item: l, index: i }) => (i % every === 0 ? <text key={key} x={x(i)} y={H - 8} textAnchor="middle" fill="currentColor">{l}</text> : null))}
     </g>
   );
 };
@@ -129,7 +130,7 @@ export const LineChart: React.FC<{ labels: string[]; series: Series[]; ariaLabel
               strokeDasharray={s.dashed ? '5 4' : undefined}
               initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeInOut' }}
             />
-            {s.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="2.6" fill={s.color}><title>{`${s.name}, ${labels[i]}: ${v}`}</title></circle>)}
+            {withKeys(labels).map(({ key, index: i }) => ({ key, i, v: s.values[i] })).filter(p => p.v !== undefined).map(({ key, i, v }) => <circle key={key} cx={x(i)} cy={y(v)} r="2.6" fill={s.color}><title>{`${s.name}, ${labels[i]}: ${v}`}</title></circle>)}
           </g>
         ))}
       </svg>
@@ -151,11 +152,11 @@ export const Columns: React.FC<{ labels: string[]; values: number[]; color: stri
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full" role="img" aria-label={ariaLabel} data-testid="columns">
       <Axes max={max} labels={[]} />
-      {labels.map((l, i) => {
+      {withKeys(labels).map(({ key, item: l, index: i }) => {
         const h = (values[i] / max) * ih;
         const cx = PAD.l + slot * i + slot / 2;
         return (
-          <g key={i}>
+          <g key={key}>
             <motion.rect x={cx - bw / 2} width={bw} rx="3" fill={color} initial={{ y: PAD.t + ih, height: 0 }} animate={{ y: PAD.t + ih - h, height: h }} transition={{ duration: 0.6, delay: i * 0.03 }}><title>{`${l}: ${values[i]}`}</title></motion.rect>
             <text x={cx} y={H - 8} textAnchor="middle" fontSize="10" className="fill-current text-lira-muted">{l}</text>
             <text x={cx} y={PAD.t + ih - h - 4} textAnchor="middle" fontSize="10" className="fill-current text-lira-text">{values[i] || ''}</text>

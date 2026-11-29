@@ -18,6 +18,8 @@ import { NO_ISSUES } from '../../utils/emptyLists';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { useCreateIssueFields } from './useCreateIssueFields';
 import { appendLabel, effectiveSprint, missingForTicket, parentCandidates, parentPlaceholder, sprintChoices, sprintsOpenTo } from './createIssueForm';
+import { must } from '../../utils/must';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface CreateIssueModalProps {
   isOpen: boolean;
@@ -60,13 +62,14 @@ const Field = ({ label, required, children }: { label: string; required?: boolea
 
 /** Which space gets the ticket, when the dialog was opened from a page that spans spaces. */
 function SpacePicker({ spaces, value, onChange }: { spaces: Space[]; value: number | undefined; onChange: (id: number | undefined) => void }) {
+  const focusRef = useFocusOnMount<HTMLSelectElement>(!value);
   return (
     <div>
       <label htmlFor="create-issue-modal-space" className={LABEL}>Space <span className="text-red-500">*</span></label>
       <select id="create-issue-modal-space"
         value={value ?? ''}
         onChange={e => onChange(e.target.value ? Number(e.target.value) : undefined)}
-        autoFocus={!value}
+        ref={focusRef}
         className={`${SELECT} cursor-pointer`}
       >
         <option value="">Select a space…</option>
@@ -139,6 +142,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   chooseSpace = false,
   defaultSprint,
 }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   // When opened from a cross-space page (e.g. Sprints), the user picks which space gets the ticket
   const [pickedSpaceId, setPickedSpaceId] = useState<number | undefined>(undefined);
   // The space is always chosen explicitly; it is pre-selected when the caller already has a space in context.
@@ -171,7 +175,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
 
     try {
       const newIssue = buildNewIssue({
-        spaceId: space!.id!, key: await getNextIssueKey(space!.key), title, description, type, status, priority, dueDate, labels,
+        spaceId: must(must(space).id), key: await getNextIssueKey(must(space).key), title, description, type, status, priority, dueDate, labels,
         sprint: sprintValue, parentId, attachments, spaceIssues,
       });
       await createIssue(newIssue);
@@ -204,7 +208,7 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
         <ParentPicker type={type} space={space} candidates={parentCandidates(type, spaceIssues)} value={parentId} onChange={setParentId} />
 
         <Field label="Title" required>
-          <input type="text" autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder="What needs to be done?" className={`${INPUT} py-2.5`} />
+          <input type="text" ref={focusRef} value={title} onChange={e => setTitle(e.target.value)} placeholder="What needs to be done?" className={`${INPUT} py-2.5`} />
           {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
         </Field>
 

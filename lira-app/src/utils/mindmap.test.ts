@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fitText, MAX_BOX_W, MIN_BOX_W, isArranged, MAX_IDEA_W, MIN_IDEA_W, moveIdea, resizeIdea, tidy, addChild, addSibling, childrenOf, fromOutline, MAX_NODES, moveNode, newMap, removeNode, rootOf, searchNodes, setAllCollapsed, subtreeIds, toOutline, updateNode, visibleNodes, widthOf, type MindNode } from './mindmap';
+import { must } from './must';
 
 const base = (): MindNode[] => newMap('m', 'Plan', '2026-11-24T00:00:00Z', 'r').nodes;
 const ids = (nodes: readonly MindNode[]) => nodes.map(n => n.id);
@@ -10,14 +11,14 @@ describe('building a storyboard', () => {
   it('starts with one central idea named like the map', () => {
     const m = newMap('m', 'Plan', 'now', 'r', 'Asha');
     expect(m).toMatchObject({ id: 'm', name: 'Plan', createdBy: 'Asha', nodes: [{ id: 'r', parentId: null, text: 'Plan' }] });
-    expect(rootOf(m.nodes)!.id).toBe('r');
+    expect(must(rootOf(m.nodes)).id).toBe('r');
   });
 
   it('adds an idea under another, and opens the one it went into when it was folded', () => {
     const folded = updateNode(tree(), 'a', { collapsed: true });
     const next = addChild(folded, 'a', 'a3');
     expect(childrenOf(next, 'a').map(n => n.id)).toEqual(['a1', 'a2', 'a3']);
-    expect(next.find(n => n.id === 'a')!.collapsed).toBe(false);
+    expect(must(next.find(n => n.id === 'a')).collapsed).toBe(false);
     expect(addChild(tree(), 'nope', 'x')).toHaveLength(tree().length); // an unknown parent adds nothing
   });
 
@@ -25,7 +26,7 @@ describe('building a storyboard', () => {
     const next = addSibling(tree(), 'a', 'a-next');
     expect(childrenOf(next, 'r').map(n => n.id)).toEqual(['a', 'a-next', 'b']);
     expect(childrenOf(next, 'a').map(n => n.id)).toEqual(['a1', 'a2']); // the branch of a is untouched
-    expect(next.find(n => n.id === 'a-next')!.parentId).toBe('r');
+    expect(must(next.find(n => n.id === 'a-next')).parentId).toBe('r');
     expect(addSibling(tree(), 'r', 'x')).toHaveLength(tree().length);
   });
 
@@ -46,13 +47,13 @@ describe('changing a storyboard', () => {
   it('changes the text, colour, note and linked ticket of one idea and nothing else', () => {
     const next = updateNode(tree(), 'a1', { text: 'Renamed', color: '#112233', note: 'Why', ticketKey: 'LIRA-4' });
     expect(next.find(n => n.id === 'a1')).toMatchObject({ text: 'Renamed', color: '#112233', note: 'Why', ticketKey: 'LIRA-4', parentId: 'a' });
-    expect(next.find(n => n.id === 'a2')!.text).toBe('A2');
+    expect(must(next.find(n => n.id === 'a2')).text).toBe('A2');
   });
 
   it('moves an idea with its branch under another, and refuses a move into itself, its own branch, its parent, or the central idea', () => {
     const moved = moveNode(tree(), 'a', 'b');
-    expect(moved.find(n => n.id === 'a')!.parentId).toBe('b');
-    expect(moved.find(n => n.id === 'a1')!.parentId).toBe('a'); // the branch went along
+    expect(must(moved.find(n => n.id === 'a')).parentId).toBe('b');
+    expect(must(moved.find(n => n.id === 'a1')).parentId).toBe('a'); // the branch went along
     for (const [id, to] of [['a', 'a'], ['a', 'a1'], ['a1', 'a'], ['r', 'b'], ['a', 'missing'], ['missing', 'b']] as const) expect(moveNode(tree(), id, to), `${id} -> ${to}`).toEqual(tree());
   });
 
@@ -61,7 +62,7 @@ describe('changing a storyboard', () => {
     expect(ids(visibleNodes(folded))).toEqual(['r', 'a', 'b']);
     expect(ids(visibleNodes(setAllCollapsed(tree(), true)))).toEqual(['r', 'a', 'b']);
     expect(ids(visibleNodes(setAllCollapsed(setAllCollapsed(tree(), true), false)))).toEqual(ids(tree()));
-    expect(setAllCollapsed(tree(), true).find(n => n.id === 'b')!.collapsed).toBeUndefined(); // a leaf has nothing to fold
+    expect(must(setAllCollapsed(tree(), true).find(n => n.id === 'b')).collapsed).toBeUndefined(); // a leaf has nothing to fold
   });
 
   it('finds a branch', () => {
@@ -76,12 +77,12 @@ describe('arranging ideas by hand', () => {
     const twice = moveIdea(once, 'a', 5, 5);
     expect(once.find(n => n.id === 'a')).toMatchObject({ dx: 10, dy: -20 });
     expect(twice.find(n => n.id === 'a')).toMatchObject({ dx: 15, dy: -15 });
-    expect(twice.find(n => n.id === 'b')!.dx).toBeUndefined();
+    expect(must(twice.find(n => n.id === 'b')).dx).toBeUndefined();
   });
   it('gives an idea a width of its own within limits', () => {
-    expect(resizeIdea(tree(), 'a', 200).find(n => n.id === 'a')!.w).toBe(200);
-    expect(resizeIdea(tree(), 'a', 5).find(n => n.id === 'a')!.w).toBe(MIN_IDEA_W);
-    expect(resizeIdea(tree(), 'a', 5000).find(n => n.id === 'a')!.w).toBe(MAX_IDEA_W);
+    expect(must(resizeIdea(tree(), 'a', 200).find(n => n.id === 'a')).w).toBe(200);
+    expect(must(resizeIdea(tree(), 'a', 5).find(n => n.id === 'a')).w).toBe(MIN_IDEA_W);
+    expect(must(resizeIdea(tree(), 'a', 5000).find(n => n.id === 'a')).w).toBe(MAX_IDEA_W);
   });
   it('puts everything back with tidy, and says whether there is anything to put back', () => {
     const messy = resizeIdea(moveIdea(moveIdea(tree(), 'a', 30, 30), 'b', -5, 0), 'a1', 150);

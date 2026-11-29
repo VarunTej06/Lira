@@ -3,6 +3,7 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { byText, cleanup, click, mount, qa } from '../../test/render';
 import { ReportsModal } from './ReportsModal';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -63,7 +64,7 @@ describe('ReportsModal', () => {
   });
   it('lists the five bars with counts and shares, including the blocked flag', () => {
     show([t('done'), t('todo', 'medium', { blocked: true } as never), t('todo')]);
-    const text = document.body.textContent!;
+    const text = must(document.body.textContent);
     expect(text).toContain('Blocked (flagged)');
     expect(text).toMatch(/Blocked \(flagged\)1 \(33%\)/);
     expect(text).toMatch(/To Do2 \(67%\)/);

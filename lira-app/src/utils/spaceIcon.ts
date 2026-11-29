@@ -1,4 +1,5 @@
 import { PALETTE } from '../theme/palette';
+import { must } from './must';
 
 /**
  * The icon of a space. It is saved as a short name ('rocket') and drawn by components/common/SpaceIcon.
@@ -30,7 +31,7 @@ const RENAMED = new Map<string, SpaceIconKey>([['sparkles', 'star']]);
 export function spaceIconKey(saved: string | null | undefined): SpaceIconKey {
   const value = (saved ?? '').replace(/\u{FE0F}/gu, '').trim(); // some emoji carry an invisible "show as picture" mark
   if (KEYS.has(value)) return value as SpaceIconKey;
-  if (RENAMED.has(value)) return RENAMED.get(value)!;
+  if (RENAMED.has(value)) return must(RENAMED.get(value));
   return LEGACY_EMOJI.get(value) ?? DEFAULT_SPACE_ICON;
 }
 

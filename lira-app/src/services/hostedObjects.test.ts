@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { diffCollection, isCollectionKey, loadCollection, resetHostedObjects, syncCollection } from './hostedObjects';
+import { must } from '../utils/must';
 
 const api = vi.hoisted(() => ({ listObjects: vi.fn(), saveObject: vi.fn(), deleteObject: vi.fn() }));
 vi.mock('./workspaceApi', () => api);
@@ -37,9 +38,9 @@ describe('loading one kind', () => {
     api.listObjects.mockResolvedValue(ok([row('p1', { name: 'One' }), row('p2', { name: 'Two' }, 3)]));
     const loaded = await loadCollection('org-1', 'lira_projects');
     expect(api.listObjects).toHaveBeenCalledWith('org-1', 'project');
-    expect(JSON.parse(loaded!.text!)).toEqual([{ id: 'p1', name: 'One' }, { id: 'p2', name: 'Two' }]);
+    expect(JSON.parse(must(must(loaded).text))).toEqual([{ id: 'p1', name: 'One' }, { id: 'p2', name: 'Two' }]);
     api.saveObject.mockResolvedValue(ok({ version: 4 }));
-    expect(await syncCollection('org-1', 'lira_projects', loaded!.text)).toBe('ok');
+    expect(await syncCollection('org-1', 'lira_projects', must(loaded).text)).toBe('ok');
     expect(api.saveObject).not.toHaveBeenCalled(); // nothing changed
   });
 

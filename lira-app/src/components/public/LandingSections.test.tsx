@@ -7,11 +7,12 @@ import { PointerDots } from './PointerDots';
 import { PublicSite } from './PublicSite';
 import { SLIDE_MS, STAGGER_MS } from './DiscoverCards';
 import { DISCOVER_CARDS } from './discoverContent';
+import { must } from '../../utils/must';
 
 type Callback = (entries: { isIntersecting: boolean }[]) => void;
 const watchers = new Map<Element, Callback>();
 /** Tells the page that an element came into view (or left it), as the browser would. */
-const scrollTo = (el: Element, isIntersecting: boolean) => act(() => watchers.get(el)!([{ isIntersecting }]));
+const scrollTo = (el: Element, isIntersecting: boolean) => act(() => must(watchers.get(el))([{ isIntersecting }]));
 
 beforeEach(() => {
   watchers.clear();
@@ -32,7 +33,7 @@ const text = () => document.body.textContent ?? '';
 describe('landing page sections', () => {
   it('has every section of the reference, in order', async () => {
     await landing();
-    const headings = qa('h1, h2').map(h => h.textContent!.replace(/\s+/g, ' ').trim());
+    const headings = qa('h1, h2').map(h => must(h.textContent).replace(/\s+/g, ' ').trim());
     const wanted = ['Everything you are working on', 'What is inside', 'More than project management', 'Liraspaces is better with documents and files',
       'Liraspaces for the AI era', 'Discover the latest', 'Your data', 'Plan, learn and deliver in Liraspaces'];
     const at = wanted.map(w => headings.findIndex(h => h.startsWith(w)));
@@ -42,7 +43,7 @@ describe('landing page sections', () => {
 
   it('shows the three features of "More than project management" as alternating rows with a picture each', async () => {
     await landing();
-    const section = q('[aria-labelledby="more-title"]')!;
+    const section = must(q('[aria-labelledby="more-title"]'));
     expect(qa('h3', section).map(h => h.textContent)).toEqual(['Search', 'Viva', 'Roadmaps and dashboards']);
     expect(qa('[role="img"]', section)).toHaveLength(3);
     expect(section.querySelectorAll('.md\\:order-2')).toHaveLength(1);
@@ -50,26 +51,26 @@ describe('landing page sections', () => {
 
   it('lists what a space includes, and has no pricing link', async () => {
     await landing();
-    const section = q('[aria-labelledby="files-title"]')!;
-    expect(qa('li', section).map(li => li.textContent!.slice(1))).toEqual(['Boards', 'Sprints', 'Roadmaps', 'Dashboards', 'Documents', 'Forms', 'Viva']);
-    expect(byText('a', 'Try them all free', section)!.getAttribute('href')).toBe('/signup');
+    const section = must(q('[aria-labelledby="files-title"]'));
+    expect(qa('li', section).map(li => must(li.textContent).slice(1))).toEqual(['Boards', 'Sprints', 'Roadmaps', 'Dashboards', 'Documents', 'Forms', 'Viva']);
+    expect(must(byText('a', 'Try them all free', section)).getAttribute('href')).toBe('/signup');
     expect(text()).not.toMatch(/pricing/i);
   });
 
   it('has a large footer with product, resources and legal links, and only links that lead somewhere', async () => {
     await landing();
-    const footer = q('footer')!;
+    const footer = must(q('footer'));
     expect(qa('nav', footer).map(n => n.getAttribute('aria-label'))).toEqual(['PRODUCT', 'RESOURCES', 'LEGAL']);
-    expect(byText('a', 'Contact us', footer)!.getAttribute('href')).toMatch(/^mailto:/);
+    expect(must(byText('a', 'Contact us', footer)).getAttribute('href')).toMatch(/^mailto:/);
     expect(footer.textContent).not.toMatch(/Careers|Investor|Press kit|Marketplace|Partners/);
-    for (const a of qa<HTMLAnchorElement>('a', footer)) expect(a.getAttribute('href'), a.textContent!).toMatch(/^(\/|mailto:)/);
+    for (const a of qa<HTMLAnchorElement>('a', footer)) expect(a.getAttribute('href'), must(a.textContent)).toMatch(/^(\/|mailto:)/);
   });
 
   it('ends with a black closing band whose button leads to sign-up', async () => {
     await landing();
-    const band = q('[aria-labelledby="closing-title"]')!;
+    const band = must(q('[aria-labelledby="closing-title"]'));
     expect(band.className).toContain('bg-black');
-    expect(byText('a', 'Get Liraspaces free', band)!.getAttribute('href')).toBe('/signup');
+    expect(must(byText('a', 'Get Liraspaces free', band)).getAttribute('href')).toBe('/signup');
     expect(band.textContent).toContain('No credit card required');
   });
 });
@@ -77,33 +78,33 @@ describe('landing page sections', () => {
 describe('black AI and MCP band', () => {
   it('is black in every theme, with the headline, the typing line and its caret', async () => {
     await landing();
-    const band = q('[aria-labelledby="ai-title"]')!;
+    const band = must(q('[aria-labelledby="ai-title"]'));
     expect(band.className).toContain('bg-black');
-    expect(q('#ai-title')!.textContent).toContain('Liraspaces for the AI era');
-    expect(q('#ai-title')!.getAttribute('aria-label')).toContain('connect anywhere');
-    expect(q('#ai-title .animate-caret')!.getAttribute('aria-hidden')).toBe('true');
+    expect(must(q('#ai-title')).textContent).toContain('Liraspaces for the AI era');
+    expect(must(q('#ai-title')).getAttribute('aria-label')).toContain('connect anywhere');
+    expect(must(q('#ai-title .animate-caret')).getAttribute('aria-hidden')).toBe('true');
   });
 
   it('types only the word "anywhere", one letter at a time, and types it again each time the band scrolls into view', async () => {
     await landing();
-    const word = () => q('#ai-title [data-typing]')!.textContent;
-    expect(q('#ai-title')!.textContent).toContain('connect');
+    const word = () => must(q('#ai-title [data-typing]')).textContent;
+    expect(must(q('#ai-title')).textContent).toContain('connect');
     expect(word()).toBe('');
-    scrollTo(q('#ai-title')!, true);
+    scrollTo(must(q('#ai-title')), true);
     expect(word()).toBe('');
-    await vi.waitFor(() => expect(word()!.length).toBeGreaterThan(0), { timeout: 2000 });
-    expect('anywhere'.startsWith(word()!)).toBe(true);
+    await vi.waitFor(() => expect(must(word()).length).toBeGreaterThan(0), { timeout: 2000 });
+    expect('anywhere'.startsWith(must(word()))).toBe(true);
     await vi.waitFor(() => expect(word()).toBe('anywhere'), { timeout: 4000 });
-    scrollTo(q('#ai-title')!, false);
+    scrollTo(must(q('#ai-title')), false);
     expect(word()).toBe('');
-    scrollTo(q('#ai-title')!, true);
+    scrollTo(must(q('#ai-title')), true);
     expect(word()).toBe('');
     await vi.waitFor(() => expect(word()).toBe('anywhere'), { timeout: 4000 });
   });
 
   it('claims only what is true: one MCP chip marked coming soon, no other tool names, two columns marked coming soon', async () => {
     await landing();
-    const band = q('[aria-labelledby="ai-title"]')!;
+    const band = must(q('[aria-labelledby="ai-title"]'));
     expect(band.textContent).toContain('WORKS WITH');
     expect(band.textContent).toContain('Any MCP agent');
     expect(band.textContent).not.toMatch(/Claude|Cursor|Codex|Copilot/);
@@ -113,9 +114,9 @@ describe('black AI and MCP band', () => {
 
   it('draws three dot icons and a pointer canvas that is hidden from screen readers', async () => {
     await landing();
-    const band = q('[aria-labelledby="ai-title"]')!;
+    const band = must(q('[aria-labelledby="ai-title"]'));
     expect(qa('svg[aria-hidden="true"]', band).filter(s => s.querySelectorAll('circle').length > 5)).toHaveLength(3);
-    expect(q('canvas', band)!.getAttribute('aria-hidden')).toBe('true');
+    expect(must(q('canvas', band)).getAttribute('aria-hidden')).toBe('true');
   });
 });
 
@@ -136,7 +137,7 @@ describe('PointerDots', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 110 });
     const view = mount(<div id="host"><PointerDots /></div>);
     const flush = () => act(() => { frames.splice(0).forEach(f => { f(); }); });
-    return { alphas, host: q('#host')!, view, flush };
+    return { alphas, host: must(q('#host')), view, flush };
   }
 
   it('rests faint, and lights the dots next to the mouse', () => {
@@ -163,13 +164,13 @@ describe('PointerDots', () => {
 });
 
 describe('Discover the latest', () => {
-  const list = () => q<HTMLUListElement>('[aria-labelledby="discover-title"] ul')!;
+  const list = () => must(q<HTMLUListElement>('[aria-labelledby="discover-title"] ul'));
 
   it('has one card for each real change, with the unbuilt ones marked coming soon', async () => {
     await landing();
     const cards = qa('li', list());
     expect(cards).toHaveLength(DISCOVER_CARDS.length);
-    expect(cards.filter(c => c.textContent!.includes('COMING SOON'))).toHaveLength(2);
+    expect(cards.filter(c => must(c.textContent).includes('COMING SOON'))).toHaveLength(2);
     expect(list().textContent).not.toMatch(/VIDEO|EBOOK|REPORT/);
   });
 
@@ -178,20 +179,20 @@ describe('Discover the latest', () => {
     const cards = () => qa('li', list());
     const delays = () => cards().map(c => c.style.animationDelay);
     expect(cards().every(c => c.className.includes('opacity-0') && !c.className.includes('animate-card-in'))).toBe(true);
-    scrollTo(list().parentElement!, true);
+    scrollTo(must(list().parentElement), true);
     expect(cards().every(c => c.className.includes('animate-card-in') && !c.className.includes('opacity-0'))).toBe(true);
     expect(delays()).toEqual(DISCOVER_CARDS.map((_, i) => `${i * STAGGER_MS}ms`)); // each starts a moment after the one before
-    scrollTo(list().parentElement!, false);
+    scrollTo(must(list().parentElement), false);
     expect(cards().every(c => c.className.includes('opacity-0') && !c.className.includes('animate-card-in'))).toBe(true);
     expect(delays().every(d => d === '0ms')).toBe(true);
-    scrollTo(list().parentElement!, true);
+    scrollTo(must(list().parentElement), true);
     expect(cards()[0].className).toContain('animate-card-in');
   });
 
   it('cannot be scrolled sideways while the cards are still travelling, and can once they have arrived', async () => {
     await landing();
     expect(list().className).toContain('overflow-x-hidden');
-    scrollTo(list().parentElement!, true);
+    scrollTo(must(list().parentElement), true);
     expect(list().className).toContain('overflow-x-hidden');
     await vi.waitFor(() => expect(list().className).toContain('overflow-x-auto'), { timeout: (DISCOVER_CARDS.length - 1) * STAGGER_MS + SLIDE_MS + 1500 });
   });
@@ -200,8 +201,8 @@ describe('Discover the latest', () => {
     await landing();
     const scrollBy = vi.fn();
     list().scrollBy = scrollBy;
-    const prev = () => q<HTMLButtonElement>('button[aria-label="Previous cards"]')!;
-    const next = () => q<HTMLButtonElement>('button[aria-label="Next cards"]')!;
+    const prev = () => must(q<HTMLButtonElement>('button[aria-label="Previous cards"]'));
+    const next = () => must(q<HTMLButtonElement>('button[aria-label="Next cards"]'));
     expect(prev().disabled).toBe(true);
     expect(next().disabled).toBe(false);
     await click(next());
@@ -227,9 +228,9 @@ describe('Discover the latest', () => {
 describe('email bar focus', () => {
   it('puts the focus ring around the whole bar, so it never touches the button', async () => {
     await landing();
-    const input = q<HTMLInputElement>('#hero-email')!;
+    const input = must(q<HTMLInputElement>('#hero-email'));
     expect(input.className).toContain('outline-none');
-    expect(input.parentElement!.className).toContain('focus-within:outline');
-    expect(input.parentElement!.className).toContain('gap-2');
+    expect(must(input.parentElement).className).toContain('focus-within:outline');
+    expect(must(input.parentElement).className).toContain('gap-2');
   });
 });

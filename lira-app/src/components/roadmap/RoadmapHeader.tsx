@@ -58,7 +58,7 @@ function OptionsMenu({ roadmap, onChange, onDelete }: Pick<Props, 'roadmap' | 'o
     <div className="relative">
       <button type="button" onClick={() => setOpen(o => !o)} className="p-1.5 rounded-lg border border-lira-border bg-lira-surface text-lira-muted hover:text-lira-text cursor-pointer" aria-label="Roadmap options"><MoreHorizontal className="w-4 h-4" /></button>
       {open && (
-        <div className="absolute right-0 mt-1 w-48 rounded-lg border border-lira-border bg-lira-surface z-40 py-1 text-xs" onMouseLeave={() => setOpen(false)}>
+        <div role="menu" className="absolute right-0 mt-1 w-48 rounded-lg border border-lira-border bg-lira-surface z-40 py-1 text-xs" onMouseLeave={() => setOpen(false)}>
           <button type="button" className={MENU_ITEM} onClick={rename}>Rename roadmap</button>
           <button type="button" className={MENU_ITEM} onClick={describe}>Edit description</button>
           <button type="button" className="w-full text-left px-3 py-2 hover:bg-red-500/10 text-red-500 cursor-pointer" onClick={remove}>Delete roadmap</button>

@@ -22,7 +22,7 @@ describe('IssueCrashFallback', () => {
     mount(<IssueCrashFallback onClose={onClose} />);
     await click(byText('button', 'Close'));
     expect(onClose).toHaveBeenCalled();
-    await click(q('.fixed'));
+    await click(q('button[aria-label="Close"]'));
     expect(onClose.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 });

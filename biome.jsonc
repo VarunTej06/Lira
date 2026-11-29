@@ -9,7 +9,16 @@
   "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
   // index.css uses @tailwind and @apply, which Tailwind's PostCSS plugin expands at build time.
   "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    // This file sits at the root, above the package.json files Biome reads to turn these on, so name them.
+    "domains": { "test": "recommended", "playwright": "recommended" },
+    "rules": {
+      // As React's own rule: a missing dependency is reported; an extra one on an effect is how it is told to run again (a reload counter).
+      "correctness": { "useExhaustiveDependencies": { "level": "error", "options": { "reportUnnecessaryDependencies": false } } }
+    }
+  },
   "overrides": [
+    { "includes": ["lira-app/**"], "linter": { "domains": { "react": "recommended" } } },
     {
       // Biome reports decorated parameter properties (`@Inject(X) private readonly x`) as unused even when used.
       // api/tsconfig.json has noUnusedParameters, so the compiler does this check correctly instead.

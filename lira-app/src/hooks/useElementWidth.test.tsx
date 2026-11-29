@@ -2,6 +2,7 @@ import { act, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q } from '../test/render';
 import { useElementWidth } from './useElementWidth';
+import { must } from '../utils/must';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -27,7 +28,7 @@ describe('useElementWidth', () => {
   it('is 0 where sizes cannot be observed', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     mount(<Probe />);
-    expect(q('[data-testid="box"]')!.textContent).toBe('0');
+    expect(must(q('[data-testid="box"]')).textContent).toBe('0');
   });
 
   it('reports the width it is told, in whole pixels, and follows later changes', () => {
@@ -35,9 +36,9 @@ describe('useElementWidth', () => {
     mount(<Probe />);
     expect(ro.observed).toBe(1);
     act(() => ro.report(812.7));
-    expect(q('[data-testid="box"]')!.textContent).toBe('812');
+    expect(must(q('[data-testid="box"]')).textContent).toBe('812');
     act(() => ro.report(400));
-    expect(q('[data-testid="box"]')!.textContent).toBe('400');
+    expect(must(q('[data-testid="box"]')).textContent).toBe('400');
   });
 
   it('stops observing when the element goes away', () => {

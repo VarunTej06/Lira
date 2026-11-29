@@ -24,6 +24,7 @@ const propagateLabels = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => {}));
 vi.mock('../../services/labelPropagation', () => ({ propagateLabels }));
 
 import { CreateIssueModal } from './CreateIssueModal';
+import { must } from '../../utils/must';
 
 const space = (id: number, key: string, name = key): Space => ({ id, key, name, icon: 'x', color: '#000000', createdAt: new Date(0), updatedAt: new Date(0) });
 const LIRA = space(1, 'LIRA', 'Lira');
@@ -38,11 +39,11 @@ function open(over: Partial<Parameters<typeof CreateIssueModal>[0]> = {}) {
   const view = mount(<CreateIssueModal isOpen onClose={onClose} space={LIRA} {...over} />);
   return { onClose, view };
 }
-const title = () => q<HTMLInputElement>('input[placeholder="What needs to be done?"]')!;
+const title = () => must(q<HTMLInputElement>('input[placeholder="What needs to be done?"]'));
 const submit = () => byText('button', 'Create Issue') as HTMLButtonElement;
-const typeButton = (label: string) => byText('button', label)!;
+const typeButton = (label: string) => must(byText('button', label));
 const selects = () => qa<HTMLSelectElement>('select');
-const parentSelect = () => selects().find(s => s.querySelector('option')?.textContent?.match(/epic|task|space first/i))!;
+const parentSelect = () => must(selects().find(s => s.querySelector('option')?.textContent?.match(/epic|task|space first/i)));
 const created = () => mocks.createIssue.mock.calls[0][0] as Record<string, unknown>;
 
 describe('CreateIssueModal', () => {
@@ -138,7 +139,7 @@ describe('CreateIssueModal', () => {
       mocks.issues = [ticket(10, 'LIRA-10', 'epic')];
       const { onClose } = open({ defaultStatus: 'backlog' });
       await typeInto(title(), 'Build the thing');
-      await choose(selects().find(s => s.textContent?.includes('Highest'))!, 'high');
+      await choose(must(selects().find(s => s.textContent?.includes('Highest'))), 'high');
       await choose(parentSelect(), '10');
       await typeInto(q<HTMLInputElement>('input[placeholder="e.g. certification, aws"]'), 'a, b');
       await click(submit());
@@ -165,19 +166,19 @@ describe('CreateIssueModal', () => {
 
   it('offers only Backlog and To Do for a new ticket', () => {
     open();
-    const status = selects().find(s => s.textContent?.includes('Backlog'))!;
+    const status = must(selects().find(s => s.textContent?.includes('Backlog')));
     expect(Array.from(status.options).map(o => o.textContent)).toEqual(['Backlog', 'To Do']);
   });
 
   it('starts in Backlog when opened from the Backlog column, and in To Do from any other column', () => {
     open({ defaultStatus: 'backlog' });
-    expect(selects().find(s => s.textContent?.includes('Backlog'))!.value).toBe('backlog');
+    expect(must(selects().find(s => s.textContent?.includes('Backlog'))).value).toBe('backlog');
     cleanup();
     open({ defaultStatus: 'inprogress' });
-    expect(selects().find(s => s.textContent?.includes('Backlog'))!.value).toBe('todo');
+    expect(must(selects().find(s => s.textContent?.includes('Backlog'))).value).toBe('todo');
     cleanup();
     open({ defaultStatus: 'done' });
-    expect(selects().find(s => s.textContent?.includes('Backlog'))!.value).toBe('todo');
+    expect(must(selects().find(s => s.textContent?.includes('Backlog'))).value).toBe('todo');
   });
 
   it('cancelling closes and clears what was typed', async () => {

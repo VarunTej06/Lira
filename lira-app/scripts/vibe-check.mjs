@@ -30,7 +30,7 @@ const SIGNALS = [
   ['dangerouslySetInnerHTML / eval', /dangerouslySetInnerHTML|\beval\(|new Function\(/, 0],
   ['raw localStorage', /\blocalStorage\.(getItem|setItem|removeItem)\s*\(/, 0, ['services/kvMirror.ts', 'services/localDiskSync.ts', 'utils/appStorage.ts']],
   ['arbitrary text size', /text-\[\d+(\.\d+)?px\]/, 0],
-  ['lint suppressions', /(eslint|oxlint)-disable/, 10],
+  ['lint suppressions', /(eslint|oxlint)-disable|biome-ignore/, 0],
   ['TODO / FIXME', /\b(TODO|FIXME|HACK)\b/, 0],
 ];
 
@@ -39,7 +39,8 @@ const SIGNALS = [
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)|\{\s*\/\*/;
 const TELLS = [
   [1, 'gradients', /bg-gradient-to|linear-gradient\(|radial-gradient\(/, 0],
-  [2, 'stock icon set (lucide) imports', /from 'lucide-react'/, 138],
+  // Lucide is Lira's icon set (owner's decision, 29 Nov 2026); the tell is now a second icon package beside it.
+  [2, 'second icon package beside Lucide', /from '(react-icons[^']*|@heroicons\/[^']*|@phosphor-icons\/[^']*|@tabler\/icons[^']*|@ant-design\/icons[^']*|@carbon\/icons[^']*|@fluentui\/react-icons|@remixicon\/[^']*|feather-icons|react-feather)'/, 0],
   [3, 'pure white hex', /#[fF]{3}\b|#[fF]{6}\b/, 4, /white: '#ffffff'/],
   [5, 'drop shadows', /\bshadow-(xs|2xs|sm|md|lg|xl|2xl|card|card-hover|modal|dropdown)\b|\bshadow-\[|drop-shadow/, 0],
   [8, 'glass (backdrop blur)', /backdrop-blur/, 0],

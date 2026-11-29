@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Space } from '../../types/space';
+import { must } from '../../utils/must';
 
 interface SprintSpacesPickerProps {
   spaces: Space[];
@@ -16,14 +17,14 @@ export const SprintSpacesPicker: React.FC<SprintSpacesPickerProps> = ({ spaces, 
     <fieldset className="space-y-2">
       <legend className="block text-xs font-semibold text-lira-muted mb-1 uppercase tracking-wide">Spaces in this sprint</legend>
       <label className="flex items-center gap-2 text-sm text-lira-text cursor-pointer">
-        <input type="checkbox" checked={all} onChange={() => onChange(all ? spaces.slice(0, 1).map(s => s.id!) : [])} />
+        <input type="checkbox" checked={all} onChange={() => onChange(all ? spaces.slice(0, 1).map(s => must(s.id)) : [])} />
         All spaces
       </label>
       {!all && (
         <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
           {spaces.map(s => (
-            <label key={s.id} className={`flex items-center gap-2 text-sm rounded-lg border px-2.5 py-1.5 cursor-pointer ${value.includes(s.id!) ? 'border-lira-blue bg-lira-blue-light text-lira-blue' : 'border-lira-border bg-white text-lira-text'}`}>
-              <input type="checkbox" checked={value.includes(s.id!)} onChange={() => toggle(s.id!)} />
+            <label key={s.id} className={`flex items-center gap-2 text-sm rounded-lg border px-2.5 py-1.5 cursor-pointer ${value.includes(must(s.id)) ? 'border-lira-blue bg-lira-blue-light text-lira-blue' : 'border-lira-border bg-white text-lira-text'}`}>
+              <input type="checkbox" checked={value.includes(must(s.id))} onChange={() => toggle(must(s.id))} />
               <span className="truncate">{s.name}</span>
             </label>
           ))}

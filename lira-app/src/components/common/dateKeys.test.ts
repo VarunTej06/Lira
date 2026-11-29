@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayClass, formatPretty, fromKey, monthGrid, outOfRange, toKey } from './dateKeys';
+import { must } from '../../utils/must';
 
 describe('date keys', () => {
   it('writes a date as YYYY-MM-DD with the local calendar day', () => {
@@ -8,7 +9,7 @@ describe('date keys', () => {
   });
 
   it('reads a key back to the same local day', () => {
-    const d = fromKey('2026-11-09')!;
+    const d = must(fromKey('2026-11-09'));
     expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 10, 9]);
     expect(toKey(d)).toBe('2026-11-09');
   });
@@ -30,7 +31,7 @@ describe('date keys', () => {
     expect(grid[0].date.getDay()).toBe(1); // Monday
     expect(toKey(grid[0].date)).toBe('2026-10-26');
     expect(grid.filter(g => g.inMonth)).toHaveLength(30);
-    expect(grid.find(g => g.inMonth)!.date.getDate()).toBe(1);
+    expect(must(grid.find(g => g.inMonth)).date.getDate()).toBe(1);
   });
 });
 

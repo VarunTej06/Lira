@@ -3,13 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cleanup, mount, q, qa } from '../../test/render';
 import { AppSkeleton, Skeleton } from './Skeleton';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
 describe('Skeleton', () => {
   it('is a grey block that screen readers skip', () => {
     mount(<Skeleton className="h-4 w-10" />);
-    const el = q('[data-skeleton]')!;
+    const el = must(q('[data-skeleton]'));
     expect(el.getAttribute('aria-hidden')).toBe('true');
     expect(el.className).toContain('h-4 w-10');
     expect(el.className).toContain('animate-skeleton');
@@ -19,7 +20,7 @@ describe('Skeleton', () => {
 describe('AppSkeleton', () => {
   it('tells screen readers what is loading, as a status, and shows the logo', () => {
     mount(<AppSkeleton label="Loading the workspace" />);
-    const status = q('[role="status"]')!;
+    const status = must(q('[role="status"]'));
     expect(status.textContent).toContain('Loading the workspace');
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(q('svg[aria-label="Liraspaces"]')).not.toBeNull();

@@ -5,6 +5,7 @@ import { cleanup, mount, q, settle } from '../test/render';
 import { setLeaveGuard } from '../utils/leaveGuard';
 import { useGuardedNavigate } from './useGuardedNavigate';
 import { useLeaveGuard } from './useLeaveGuard';
+import { must } from '../utils/must';
 
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
 vi.mock('../components/common/dialogStore', () => dialog);
@@ -17,13 +18,13 @@ function Probe({ guard }: { guard: string | null }) {
   return <div><p id="at">{useLocation().pathname}</p><button type="button" id="go" onClick={() => go('/mindmaps')} /><button type="button" id="back" onClick={() => go(-1)} /></div>;
 }
 const show = (guard: string | null) => mount(<MemoryRouter initialEntries={['/a', '/storyboxes/b1']} initialIndex={1}><Probe guard={guard} /></MemoryRouter>);
-const press = async (id: string) => { await act(async () => { q<HTMLButtonElement>(`#${id}`)!.click(); }); await settle(10); };
+const press = async (id: string) => { await act(async () => { must(q<HTMLButtonElement>(`#${id}`)).click(); }); await settle(10); };
 
 describe('going to another page', () => {
   it('goes at once, in the same moment, when nothing is guarded', async () => {
     show(null);
-    await act(async () => { q<HTMLButtonElement>('#go')!.click(); });
-    expect(q('#at')!.textContent).toBe('/mindmaps');
+    await act(async () => { must(q<HTMLButtonElement>('#go')).click(); });
+    expect(must(q('#at')).textContent).toBe('/mindmaps');
     expect(dialog.confirmDialog).not.toHaveBeenCalled();
   });
 
@@ -31,9 +32,9 @@ describe('going to another page', () => {
     show('A ticket is being voted on.');
     dialog.confirmDialog.mockResolvedValueOnce(false);
     await press('go');
-    expect(q('#at')!.textContent).toBe('/storyboxes/b1');
+    expect(must(q('#at')).textContent).toBe('/storyboxes/b1');
     await press('go');
-    expect(q('#at')!.textContent).toBe('/mindmaps');
+    expect(must(q('#at')).textContent).toBe('/mindmaps');
     expect(dialog.confirmDialog).toHaveBeenCalledTimes(2);
   });
 
@@ -41,9 +42,9 @@ describe('going to another page', () => {
     show('x');
     dialog.confirmDialog.mockResolvedValueOnce(false);
     await press('back');
-    expect(q('#at')!.textContent).toBe('/storyboxes/b1');
+    expect(must(q('#at')).textContent).toBe('/storyboxes/b1');
     await press('back');
-    expect(q('#at')!.textContent).toBe('/a');
+    expect(must(q('#at')).textContent).toBe('/a');
   });
 
   it('stops guarding when the page lets go of the guard, and warns on closing the tab only while it holds one', () => {
@@ -54,6 +55,6 @@ describe('going to another page', () => {
     expect(remove).toHaveBeenCalledWith('beforeunload', expect.any(Function));
     add.mockRestore(); remove.mockRestore();
     show(null);
-    return act(async () => { q<HTMLButtonElement>('#go')!.click(); }).then(() => expect(dialog.confirmDialog).not.toHaveBeenCalled());
+    return act(async () => { must(q<HTMLButtonElement>('#go')).click(); }).then(() => expect(dialog.confirmDialog).not.toHaveBeenCalled());
   });
 });

@@ -86,6 +86,7 @@ vi.mock('./RoadmapModals', () => ({
 }));
 
 import { RoadmapDetail } from './RoadmapDetail';
+import { must } from '../../utils/must';
 
 const item = (over: Partial<RoadmapItem> = {}): RoadmapItem => ({ id: 'i1', title: 'Epic one', lane: 'Core', status: 'planned', start: '2026-11-01', end: '2026-11-10', progress: 0, owner: 'VY', deps: [], children: [], ...over }) as RoadmapItem;
 const roadmap = (over: Partial<Roadmap> = {}): Roadmap => ({
@@ -96,14 +97,14 @@ const SPACES = [{ id: 1, key: 'AAA', name: 'Alpha' }] as unknown as Space[];
 const ISSUES = [{ id: 1, key: 'AAA-1' }, { id: 2, key: 'AAA-2' }] as unknown as Issue[];
 
 /** What the last update() call did to the roadmap. */
-const after = (): Roadmap => h.state.last as Roadmap;
+const savedRoadmap = (): Roadmap => h.state.last as Roadmap;
 function show(r: Roadmap | null = roadmap(), spaces = SPACES) {
   h.state.roadmap = r ?? undefined;
   const onBack = vi.fn();
   mount(<RoadmapDetail roadmapId="r1" issues={ISSUES} spaces={spaces} onBack={onBack} />);
   return { onBack };
 }
-const btn = (t: string | RegExp) => byText('button', t)!;
+const btn = (t: string | RegExp) => must(byText('button', t));
 
 beforeEach(() => {
   localStorage.clear();
@@ -127,8 +128,8 @@ describe('RoadmapDetail', () => {
   describe('header', () => {
     it('shows the name, the epics space and the default description', () => {
       show();
-      expect(q('h1')!.textContent).toContain('My Plan');
-      expect(q('h1')!.textContent).toContain('Epics in Alpha');
+      expect(must(q('h1')).textContent).toContain('My Plan');
+      expect(must(q('h1')).textContent).toContain('Epics in Alpha');
       expect(document.body.textContent).toContain('Plan work over time, track progress and keep dependencies visible.');
     });
     it('shows its own description when it has one', () => {
@@ -142,14 +143,14 @@ describe('RoadmapDetail', () => {
     });
     it('asks for a space when the roadmap has none, and saves the choice', async () => {
       show(roadmap({ spaceKey: undefined }));
-      const sel = q<HTMLSelectElement>('select[aria-label="Choose the space for this roadmap\'s epics"]')!;
+      const sel = must(q<HTMLSelectElement>('select[aria-label="Choose the space for this roadmap\'s epics"]'));
       expect([...sel.options].map(o => o.textContent)).toEqual(['Choose a space for the epics…', 'Alpha (AAA)']);
       await choose(sel, 'AAA');
-      expect(after().spaceKey).toBe('AAA');
+      expect(savedRoadmap().spaceKey).toBe('AAA');
     });
     it('lists the owners to the toolbar without repeats', () => {
       show();
-      expect(q('[data-testid="owners"]')!.textContent).toBe('VY,AB');
+      expect(must(q('[data-testid="owners"]')).textContent).toBe('VY,AB');
     });
   });
 
@@ -166,7 +167,7 @@ describe('RoadmapDetail', () => {
       h.prompt.mockResolvedValueOnce('New name');
       await open(); await click(btn('Rename roadmap'));
       expect(h.prompt).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rename roadmap', defaultValue: 'My Plan' }));
-      expect(after().name).toBe('New name');
+      expect(savedRoadmap().name).toBe('New name');
       h.update.mockClear();
       h.prompt.mockResolvedValueOnce(null);
       await open(); await click(btn('Rename roadmap'));
@@ -177,7 +178,7 @@ describe('RoadmapDetail', () => {
       h.prompt.mockResolvedValueOnce('');
       await open(); await click(btn('Edit description'));
       expect(h.prompt).toHaveBeenCalledWith(expect.objectContaining({ title: 'Edit description', required: false }));
-      expect(after().description).toBe('');
+      expect(savedRoadmap().description).toBe('');
     });
     it('deletes only after a yes, then goes back', async () => {
       const { onBack } = show();
@@ -195,7 +196,7 @@ describe('RoadmapDetail', () => {
     it('starts on the timeline with the saved preference', () => {
       show();
       expect(q('[data-testid="timeline"]')).not.toBeNull();
-      expect(q('[data-testid="view"]')!.textContent).toBe('timeline');
+      expect(must(q('[data-testid="view"]')).textContent).toBe('timeline');
     });
     it('switches to planner, horizon and table and remembers the choice', async () => {
       show();
@@ -213,19 +214,19 @@ describe('RoadmapDetail', () => {
     });
     it('narrows the items by the filter', async () => {
       show();
-      expect(q('[data-testid="shown"]')!.textContent).toBe('2');
+      expect(must(q('[data-testid="shown"]')).textContent).toBe('2');
       await click(btn('filter-none'));
-      expect(q('[data-testid="shown"]')!.textContent).toBe('0');
+      expect(must(q('[data-testid="shown"]')).textContent).toBe('0');
     });
     it('collapses and expands a lane', async () => {
       show();
-      await click(btn('toggle-lane')); expect(q('[data-testid="collapsed"]')!.textContent).toBe('Core');
-      await click(btn('toggle-lane')); expect(q('[data-testid="collapsed"]')!.textContent).toBe('');
+      await click(btn('toggle-lane')); expect(must(q('[data-testid="collapsed"]')).textContent).toBe('Core');
+      await click(btn('toggle-lane')); expect(must(q('[data-testid="collapsed"]')).textContent).toBe('');
     });
     it('scrolls to today when asked', async () => {
       show();
       await click(btn('today'));
-      expect(q('[data-testid="todaykey"]')!.textContent).toBe('1');
+      expect(must(q('[data-testid="todaykey"]')).textContent).toBe('1');
     });
     it('shows the summary', () => {
       show();
@@ -253,14 +254,14 @@ describe('RoadmapDetail', () => {
       await click(btn('open-missing'));
       expect(q('[data-testid="item-modal"]')).toBeNull();
       await click(btn('open-item'));
-      expect(q('[data-testid="item-title"]')!.textContent).toBe('Epic one');
-      expect(q('[data-testid="item-new"]')!.textContent).toBe('false');
+      expect(must(q('[data-testid="item-title"]')).textContent).toBe('Epic one');
+      expect(must(q('[data-testid="item-new"]')).textContent).toBe('false');
     });
     it('starts a new epic from the Add epic button', async () => {
       show();
       await click(btn(/Add epic/));
-      expect(q('[data-testid="item-new"]')!.textContent).toBe('true');
-      expect(q('[data-testid="item-title"]')!.textContent).toBe('');
+      expect(must(q('[data-testid="item-new"]')).textContent).toBe('true');
+      expect(must(q('[data-testid="item-title"]')).textContent).toBe('');
     });
     it('closes without saving', async () => {
       show();
@@ -271,7 +272,7 @@ describe('RoadmapDetail', () => {
     it('saves dates changed by dragging and pushes them to the epic', async () => {
       show();
       await click(btn('drag'));
-      expect(after().items[0].end).toBe('2026-11-30');
+      expect(savedRoadmap().items[0].end).toBe('2026-11-30');
       expect(h.svc.syncEpicFromItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'i1', end: '2026-11-30' }));
     });
     it('creates a new epic in the space, adds a new lane, shows a notice and a saved card', async () => {
@@ -279,9 +280,9 @@ describe('RoadmapDetail', () => {
       await click(btn('open-item')); await click(btn('save-new-epic'));
       expect(h.svc.createEpicForItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'i1' }), SPACES[0], 'My Plan');
       expect(h.svc.syncEpicFromItem).not.toHaveBeenCalled();
-      const r = after();
+      const r = savedRoadmap();
       expect(r.lanes).toEqual(['Core', 'Fresh']);
-      expect(r.items.find(i => i.id === 'i1')!.epicKey).toBe('AAA-9');
+      expect(must(r.items.find(i => i.id === 'i1')).epicKey).toBe('AAA-9');
       expect(document.body.textContent).toContain('Created epic AAA-9 in Alpha. It is in the Backlog.');
       expect(h.saved).toHaveBeenCalledWith('Roadmap item saved');
       expect(q('[data-testid="item-modal"]')).toBeNull();
@@ -289,21 +290,21 @@ describe('RoadmapDetail', () => {
     it('links an existing epic and tells the epic if the status changed', async () => {
       show();
       await click(btn('open-item')); await click(btn('save-existing'));
-      expect(after().items[0].epicKey).toBe('AAA-5');
+      expect(savedRoadmap().items[0].epicKey).toBe('AAA-5');
       expect(h.svc.syncEpicFromItem).toHaveBeenCalledWith(expect.objectContaining({ epicKey: 'AAA-5' }), { status: true });
       expect(document.body.textContent).toContain('Linked epic AAA-5.');
     });
     it('adds a brand-new item to the list', async () => {
       show();
       await click(btn(/Add epic/)); await click(btn('save-keep'));
-      expect(after().items).toHaveLength(3);
+      expect(savedRoadmap().items).toHaveLength(3);
     });
     it('keeps the checklist on one task under the epic', async () => {
       show(roadmap({ items: [item({ epicKey: 'AAA-1' })] }));
       await click(btn('open-item')); await click(btn('save-with-checklist'));
       expect(h.svc.ensureTaskForItem).toHaveBeenCalled();
       expect(h.svc.syncTaskFromItem).toHaveBeenCalledWith(expect.objectContaining({ taskKey: 'AAA-10' }));
-      expect(after().items[0].taskKey).toBe('AAA-10');
+      expect(savedRoadmap().items[0].taskKey).toBe('AAA-10');
     });
     it('keeps an existing task in step when there is no checklist', async () => {
       show();
@@ -330,7 +331,7 @@ describe('RoadmapDetail', () => {
     it('removes an item and every dependency on it', async () => {
       show();
       await click(btn('open-item')); await click(btn('delete-item'));
-      const r = after();
+      const r = savedRoadmap();
       expect(r.items.map(i => i.id)).toEqual(['i2']);
       expect(r.items[0].deps).toEqual([]);
       expect(q('[data-testid="item-modal"]')).toBeNull();
@@ -352,29 +353,29 @@ describe('RoadmapDetail', () => {
     it('adds one from the Milestone button', async () => {
       show();
       await click(btn(/^\s*Milestone/));
-      expect(q('[data-testid="ms-new"]')!.textContent).toBe('true');
+      expect(must(q('[data-testid="ms-new"]')).textContent).toBe('true');
     });
     it('opens an existing one and ignores a missing one', async () => {
       show();
       await click(btn('open-ms-missing'));
       expect(q('[data-testid="ms-modal"]')).toBeNull();
       await click(btn('open-ms'));
-      expect(q('[data-testid="ms-new"]')!.textContent).toBe('false');
+      expect(must(q('[data-testid="ms-new"]')).textContent).toBe('false');
     });
     it('saves a changed milestone, and gives a new one an id', async () => {
       show();
       await click(btn('open-ms')); await click(btn('save-ms'));
-      expect(after().milestones).toEqual([expect.objectContaining({ id: 'm1', title: 'Launch' })]);
+      expect(savedRoadmap().milestones).toEqual([expect.objectContaining({ id: 'm1', title: 'Launch' })]);
       expect(h.saved).toHaveBeenCalledWith('Milestone saved');
       await click(btn(/^\s*Milestone/)); await click(btn('save-ms-blank-id'));
-      const added = after().milestones.at(-1)!;
+      const added = must(savedRoadmap().milestones.at(-1));
       expect(added.title).toBe('Fresh');
       expect(added.id).toMatch(/^ms/);
     });
     it('deletes a milestone', async () => {
       show();
       await click(btn('open-ms')); await click(btn('delete-ms'));
-      expect(after().milestones).toEqual([]);
+      expect(savedRoadmap().milestones).toEqual([]);
       expect(q('[data-testid="ms-modal"]')).toBeNull();
     });
     it('closes without saving', async () => {

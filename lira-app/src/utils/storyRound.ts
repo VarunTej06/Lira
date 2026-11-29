@@ -1,5 +1,6 @@
 import type { Issue } from '../types/issue';
 import { ticketsInScope, type LocalRound, type StoryBox, type Vote } from './storybox';
+import { must } from './must';
 
 /** Where a ticket's voting is: voting while the time runs, "timeup" when it ran out, then revealed, then confirmed (sized). */
 export type Phase = 'voting' | 'timeup' | 'revealed' | 'confirmed';
@@ -16,7 +17,7 @@ export const DEFAULT_MINUTES = 5;
 /** The minutes a box gives for voting; a box made before the setting existed gets 5. */
 export const minutesOf = (box: StoryBox): number => {
   const m = box.votingMinutes;
-  return Number.isInteger(m) && m! >= MIN_MINUTES && m! <= MAX_MINUTES ? m! : DEFAULT_MINUTES;
+  return Number.isInteger(m) && must(m) >= MIN_MINUTES && must(m) <= MAX_MINUTES ? must(m) : DEFAULT_MINUTES;
 };
 
 /** Milliseconds of voting left, never below zero. */

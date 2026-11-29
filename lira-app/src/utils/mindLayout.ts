@@ -1,5 +1,6 @@
 import { MIND_COLORS } from '../theme/palette';
 import { childrenOf, rootOf, visibleNodes, widthOf, type MindNode } from './mindmap';
+import { must } from './must';
 
 export type Side = 'left' | 'right' | 'root';
 /** Where an idea sits. The centre of the map is (0, 0); `branch` is which main branch it belongs to (-1 for the central idea). */
@@ -30,27 +31,27 @@ export function layoutMap(nodes: readonly MindNode[]): Map<string, Placed> {
     const list = kids(n.id);
     const h = list.length ? list.reduce((sum, c) => sum + measure(c), 0) + ROW_GAP * (list.length - 1) : ROW_H;
     height.set(n.id, Math.max(h, ROW_H));
-    return height.get(n.id)!;
+    return must(height.get(n.id));
   };
   const rw = root.w ?? rootWidth(root.text);
   boxes.set(root.id, { x: -rw / 2, y: -ROOT_H / 2, w: rw, h: ROOT_H, side: 'root', depth: 0, branch: -1 });
 
   const place = (n: MindNode, x: number, top: number, side: 'left' | 'right', depth: number, branch: number) => {
     const w = widthFor(n);
-    boxes.set(n.id, { x: side === 'right' ? x : x - w, y: top + height.get(n.id)! / 2 - ROW_H / 2, w, h: ROW_H, side, depth, branch });
+    boxes.set(n.id, { x: side === 'right' ? x : x - w, y: top + must(height.get(n.id)) / 2 - ROW_H / 2, w, h: ROW_H, side, depth, branch });
     let y = top;
     for (const c of kids(n.id)) {
       place(c, side === 'right' ? x + w + COL_GAP : x - w - COL_GAP, y, side, depth + 1, branch);
-      y += height.get(c.id)! + ROW_GAP;
+      y += must(height.get(c.id)) + ROW_GAP;
     }
   };
   const main = kids(root.id);
   main.forEach(m => { measure(m); });
   for (const side of ['right', 'left'] as const) {
     const mine = main.map((m, i) => ({ m, i })).filter(({ i }) => (i % 2 === 0) === (side === 'right'));
-    const total = mine.reduce((sum, { m }) => sum + height.get(m.id)!, 0) + ROW_GAP * Math.max(0, mine.length - 1);
+    const total = mine.reduce((sum, { m }) => sum + must(height.get(m.id)), 0) + ROW_GAP * Math.max(0, mine.length - 1);
     let y = -total / 2;
-    for (const { m, i } of mine) { place(m, side === 'right' ? boxes.get(root.id)!.x + rw + ROOT_GAP : boxes.get(root.id)!.x - ROOT_GAP, y, side, 1, i); y += height.get(m.id)! + ROW_GAP; }
+    for (const { m, i } of mine) { place(m, side === 'right' ? must(boxes.get(root.id)).x + rw + ROOT_GAP : must(boxes.get(root.id)).x - ROOT_GAP, y, side, 1, i); y += must(height.get(m.id)) + ROW_GAP; }
   }
   // Ideas the person moved by hand: the move is kept for the idea and for everything under it.
   const shift = (n: MindNode, ox: number, oy: number) => {
@@ -82,7 +83,7 @@ export function colorOf(nodes: readonly MindNode[], id: string): string | undefi
   let mainIndex = -1;
   while (at && at.parentId !== null) {
     if (at.color) return at.color;
-    if (at.parentId === root?.id) mainIndex = childrenOf(nodes, root.id).findIndex(c => c.id === at!.id);
+    if (at.parentId === root?.id) mainIndex = childrenOf(nodes, root.id).findIndex(c => c.id === must(at).id);
     at = byId.get(at.parentId);
   }
   return mainIndex < 0 ? undefined : MIND_COLORS[mainIndex % MIND_COLORS.length];

@@ -7,6 +7,7 @@ import { logLine } from '../observability/log';
 import { isMeetingLink } from '../standups/schemas';
 import { decryptToken, encryptToken, parseKey, signState, verifyState } from './crypto';
 import { buildRawEmail } from './mime';
+import { must } from '../common/must';
 
 /** How the app reaches Google. A test supplies its own, so nothing real is called. */
 export type Http = (url: string, init?: RequestInit) => Promise<Response>;
@@ -44,7 +45,7 @@ export class GoogleService implements EmailSender {
   ) {}
 
   private get google() { return this.config.google; }
-  private get key() { return parseKey(this.google!.tokenKey); }
+  private get key() { return parseKey(must(this.google).tokenKey); }
 
   async status(orgId: string): Promise<GoogleStatus> {
     if (!this.google) return { configured: false, connected: false, email: null, calendar: false };

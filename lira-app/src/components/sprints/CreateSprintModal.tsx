@@ -42,14 +42,15 @@ function DurationPicker({ kind, onChange }: { kind: SprintKind; onChange: (kind:
   return (
     <div>
       <span className={LABEL}>Sprint duration</span>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Sprint duration">
+      <fieldset className="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Sprint duration">
         {DURATIONS.map(d => (
-          <button key={d.kind} type="button" role="radio" aria-checked={kind === d.kind} onClick={() => onChange(d.kind)} className={`${CHOICE} ${choiceColour(kind === d.kind)}`}>
-            <div className="text-sm font-semibold">{d.label}</div>
-            <div className="text-3xs text-lira-muted">{d.hint}</div>
-          </button>
+          <label key={d.kind} className={`${CHOICE} ${choiceColour(kind === d.kind)} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lira-blue`}>
+            <input type="radio" name="sprint-duration" value={d.kind} checked={kind === d.kind} onChange={() => onChange(d.kind)} className="sr-only" />
+            <span className="block text-sm font-semibold">{d.label}</span>
+            <span className="block text-3xs text-lira-muted">{d.hint}</span>
+          </label>
         ))}
-      </div>
+      </fieldset>
     </div>
   );
 }

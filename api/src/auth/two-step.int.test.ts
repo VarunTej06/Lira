@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeGoogle } from '../testing/fake-google';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
 import { codeFor, stepAt } from './totp';
+import { must } from '../common/must';
 
 const PASSWORD = 'a-long-enough-password';
 
@@ -71,7 +72,7 @@ describe.skipIf(!ADMIN_URL)('two-step sign-in, on a real database', () => {
     expect(good.status).toBe(200);
     expect(good.cookie).toMatch(/^lira_session=/);
     expect(good.body).toMatchObject({ user: { email: p.email } });
-    expect((await db.call('GET', '/api/me', undefined, { Cookie: good.cookie!.split(';')[0] })).status).toBe(200);
+    expect((await db.call('GET', '/api/me', undefined, { Cookie: must(good.cookie).split(';')[0] })).status).toBe(200);
     expect((await answer(challenge, codeAt(secret, 1))).status).toBe(401); // the challenge is used up
   });
 

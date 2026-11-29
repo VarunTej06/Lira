@@ -4,6 +4,7 @@ import { Plus, Trash2, Check } from 'lucide-react';
 import type { Subtask } from '../../types/issue';
 import { v4 as uuidv4 } from 'uuid';
 import { PALETTE } from '../../theme/palette';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface IssueSubtasksProps {
   subtasks: Subtask[];
@@ -11,6 +12,7 @@ interface IssueSubtasksProps {
 }
 
 export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
 
@@ -107,7 +109,7 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
         <div className="flex items-center gap-2">
           <input
             type="text"
-            autoFocus
+            ref={focusRef}
             value={newTitle}
             onChange={e => setNewTitle(e.target.value)}
             onKeyDown={e => {

@@ -1,4 +1,5 @@
 import type { MindComment, Link, Shape, TextStyle } from './mindFree';
+import { must } from './must';
 
 /** One idea in a storyboard. The first node (no parent) is the central idea. */
 export interface MindNode extends TextStyle {
@@ -138,7 +139,7 @@ export function fromOutline(text: string, nextId: () => string): MindNode[] {
   for (const raw of text.split(/\r?\n/)) {
     const content = clean(raw.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ''));
     if (!content) continue;
-    const level = nodes.length === 0 ? 0 : Math.max(1, Math.floor(raw.match(/^[\t ]*/)![0].replace(/\t/g, '  ').length / 2));
+    const level = nodes.length === 0 ? 0 : Math.max(1, Math.floor(must(raw.match(/^[\t ]*/))[0].replace(/\t/g, '  ').length / 2));
     while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
     const id = nextId();
     nodes.push({ id, parentId: stack.length ? stack[stack.length - 1].id : null, text: content.slice(0, 200) });

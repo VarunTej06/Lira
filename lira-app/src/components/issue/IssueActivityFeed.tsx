@@ -140,8 +140,8 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
 
       {/* Feed */}
       <div className="space-y-4">
-        {filtered.map((entry, idx) => (
-          <div key={idx} className="flex gap-3">
+        {filtered.map(entry => (
+          <div key={`${entry.type}-${entry.data.id}`} className="flex gap-3">
             <Avatar initials={entry.data.authorInitials || (entry.data as ActivityEntry).author?.slice(0, 2) || 'VY'} size="sm" className="flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               {entry.type === 'comment' ? (

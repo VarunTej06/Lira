@@ -5,6 +5,7 @@ import { byText, cleanup, click, mount, q, qa, settle } from '../../test/render'
 import { setActiveOrg, setOrganisations } from '../../utils/hostedOrg';
 import { appStorage } from '../../utils/appStorage';
 import { SettingsRoutes } from './SettingsRoutes';
+import { must } from '../../utils/must';
 
 const api = vi.hoisted(() => ({
   myAccess: vi.fn(), listMembers: vi.fn(), listTeams: vi.fn(), listInvitations: vi.fn(), listAllGrants: vi.fn(), setGrant: vi.fn(), revokeGrant: vi.fn(),
@@ -45,7 +46,7 @@ const open = async (path: string) => {
 };
 const pick = async (el: HTMLSelectElement, value: string) => {
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(el, value);
+    must(must(Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')).set).call(el, value);
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
 };
@@ -55,32 +56,32 @@ describe('the Settings rail', () => {
   it('lists every page, in groups, for a person who may manage access, and opens Account settings first', async () => {
     await open('/settings');
     expect(railLabels()).toEqual(['Users', 'Teams', 'Access', 'Account settings', 'Security', 'Calls', 'Notifications', 'Import']);
-    expect(q('main h2')!.textContent).toBe('Account settings');
+    expect(must(q('main h2')).textContent).toBe('Account settings');
   });
 
   it('leaves out the people and access pages for everyone else, and says so on the page if they type its address', async () => {
     api.myAccess.mockResolvedValue(ok({ role: 'member', canManageAccess: false }));
     await open('/settings/users');
     expect(railLabels()).toEqual(['Account settings', 'Security', 'Calls', 'Notifications']);
-    expect(q('main')!.textContent).toContain('You do not have access to manage people and teams here.');
+    expect(must(q('main')).textContent).toContain('You do not have access to manage people and teams here.');
     expect(api.listMembers).not.toHaveBeenCalled();
   });
 
   it('shows the Calls page and the Security page inside Settings', async () => {
     await open('/settings/calls');
-    expect(q('main')!.textContent).toContain('Calls page');
+    expect(must(q('main')).textContent).toContain('Calls page');
     await click(byText('nav a', 'Security'));
     await settle(10);
-    expect(q('main')!.textContent).toContain('Two-step sign-in is not set up on this server.');
+    expect(must(q('main')).textContent).toContain('Two-step sign-in is not set up on this server.');
   });
 
   it('shows who is signed in and where on the Account settings page', async () => {
     appStorage.set('lira_user_name', 'Test Admin'); appStorage.set('lira_user_email', 'test@x.co');
     setOrganisations([{ orgId: 'org-1', orgName: 'Acme', role: 'owner' }]);
     await open('/settings/account');
-    expect(q('main dl')!.textContent).toContain('Test Admin');
-    expect(q('main dl')!.textContent).toContain('Acme');
-    expect(q('main dl')!.textContent).toContain('owner');
+    expect(must(q('main dl')).textContent).toContain('Test Admin');
+    expect(must(q('main dl')).textContent).toContain('Acme');
+    expect(must(q('main dl')).textContent).toContain('owner');
   });
 });
 
@@ -89,9 +90,9 @@ describe('a person\'s page', () => {
 
   it('opens from the list and shows the role, the teams and what they can reach, with the team it comes through', async () => {
     await openAsha();
-    expect(q('section[aria-label="Person"] h2')!.textContent).toBe('Asha');
-    expect(q('main dl')!.textContent).toContain('Member');
-    expect(q('main dl')!.textContent).toContain('QA');
+    expect(must(q('section[aria-label="Person"] h2')).textContent).toBe('Asha');
+    expect(must(q('main dl')).textContent).toContain('Member');
+    expect(must(q('main dl')).textContent).toContain('QA');
     const rows = qa('section[aria-label="Access"] li').map(r => r.textContent);
     expect(rows[0]).toContain('Lira (LIRA)'); expect(rows[0]).toContain('Directly');
     expect(rows[1]).toContain('Alpha'); expect(rows[1]).toContain('Team QA');
@@ -99,42 +100,42 @@ describe('a person\'s page', () => {
 
   it('changes the level of a direct grant, takes one away, and leaves a grant that comes through a team to the team\'s page', async () => {
     await openAsha();
-    await pick(q<HTMLSelectElement>('select[aria-label="Level for Lira (LIRA)"]')!, 'manage');
+    await pick(must(q<HTMLSelectElement>('select[aria-label="Level for Lira (LIRA)"]')), 'manage');
     expect(api.setGrant).toHaveBeenCalledWith('org-1', { subjectType: 'user', subjectId: 'u1', kind: 'space', objectId: '4', level: 'manage' });
     const rows = qa('section[aria-label="Access"] li');
     expect(byText('button', 'Remove', rows[1])).toBeUndefined();
     expect(q('select[aria-label="Level for Alpha"]')).toBeNull();
-    await click(byText('button', 'Remove', rows[0])!);
+    await click(must(byText('button', 'Remove', rows[0])));
     expect(api.revokeGrant).toHaveBeenCalledWith('org-1', 'g1');
   });
 
   it('gives more access by kind, thing and level', async () => {
     await openAsha();
-    const form = q('form[aria-label="Give access"]')!;
-    await pick(q<HTMLSelectElement>('select[aria-label="Kind"]', form)!, 'project');
-    await pick(q<HTMLSelectElement>('select[aria-label="Level"]', form)!, 'edit');
-    await click(byText('button', 'Give access', form)!);
+    const form = must(q('form[aria-label="Give access"]'));
+    await pick(must(q<HTMLSelectElement>('select[aria-label="Kind"]', form)), 'project');
+    await pick(must(q<HTMLSelectElement>('select[aria-label="Level"]', form)), 'edit');
+    await click(must(byText('button', 'Give access', form)));
     expect(api.setGrant).toHaveBeenCalledWith('org-1', { subjectType: 'user', subjectId: 'u1', kind: 'project', objectId: 'p1', level: 'edit' });
   });
 
   it('shows the server\'s refusal when access cannot be given', async () => {
     api.setGrant.mockResolvedValue({ ok: false, status: 403, message: 'Only the owner can do that.' });
     await openAsha();
-    await click(byText('button', 'Give access')!);
-    expect(q('[role="alert"]')!.textContent).toContain('Only the owner can do that.');
+    await click(must(byText('button', 'Give access')));
+    expect(must(q('[role="alert"]')).textContent).toContain('Only the owner can do that.');
   });
 
   it('lists nothing for the Owner, who reaches everything, and says why', async () => {
     await open('/settings/users');
     await click(byText('button', 'Olive Owner'));
     await settle(10);
-    expect(q('main')!.textContent).toContain('can always reach and do everything');
+    expect(must(q('main')).textContent).toContain('can always reach and do everything');
     expect(q('section[aria-label="Access"]')).toBeNull();
   });
 
   it('says so when the person is not in the organisation', async () => {
     await open('/settings/users/not-here');
-    expect(q('main')!.textContent).toContain('That person is not in this organisation.');
+    expect(must(q('main')).textContent).toContain('That person is not in this organisation.');
   });
 });
 
@@ -143,18 +144,18 @@ describe('a team\'s page', () => {
     await open('/settings/teams');
     await click(byText('button', 'QA'));
     await settle(40);
-    expect(q('main h2')!.textContent).toBe('QA');
+    expect(must(q('main h2')).textContent).toBe('QA');
     expect(qa('ul[aria-label="Members"] li').map(li => li.textContent)).toEqual([expect.stringContaining('Asha')]);
     const rows = qa('section[aria-label="Access"] li');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Alpha');
-    await click(byText('button', 'Remove', rows[0])!);
+    await click(must(byText('button', 'Remove', rows[0])));
     expect(api.revokeGrant).toHaveBeenCalledWith('org-1', 'g2');
   });
 
   it('says so when the team does not exist', async () => {
     await open('/settings/teams/gone');
-    expect(q('main')!.textContent).toContain('That team does not exist.');
+    expect(must(q('main')).textContent).toContain('That team does not exist.');
   });
 });
 
@@ -173,14 +174,14 @@ describe('the Users page', () => {
 
   it('closes the panel and returns to the list', async () => {
     await open('/settings/users/u1');
-    await click(byText('button', 'Close')!);
+    await click(must(byText('button', 'Close')));
     await settle(10);
     expect(q('section[aria-label="Person"]')).toBeNull();
   });
 });
 
 describe('the Access matrix', () => {
-  const cell = (label: string) => q<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+  const cell = (label: string) => must(q<HTMLSelectElement>(`select[aria-label="${label}"]`));
 
   it('puts teams and people in rows and the things of one kind in columns, with the Owner as one line', async () => {
     await open('/settings/access');
@@ -195,7 +196,7 @@ describe('the Access matrix', () => {
 
   it('shows another kind, and the level a person gets through a team beside their own cell', async () => {
     await open('/settings/access');
-    await click(byText('button', 'Projects')!);
+    await click(must(byText('button', 'Projects')));
     expect(qa('section[aria-label="Who can reach what"] thead th').map(th => th.textContent)).toEqual(['Person or team', 'Alpha']);
     expect(cell('QA on Alpha').value).toBe('edit');
     expect(cell('Asha on Alpha').value).toBe('none');
@@ -218,6 +219,6 @@ describe('the Access matrix', () => {
     api.setGrant.mockResolvedValue({ ok: false, status: 403, message: 'Only the owner can do that.' });
     await open('/settings/access');
     await pick(cell('QA on Lira (LIRA)'), 'edit');
-    expect(q('[role="alert"]')!.textContent).toContain('Only the owner can do that.');
+    expect(must(q('[role="alert"]')).textContent).toContain('Only the owner can do that.');
   });
 });

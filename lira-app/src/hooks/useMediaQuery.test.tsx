@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { cleanup, mount, q } from '../test/render';
 import { useMediaQuery } from './useMediaQuery';
+import { must } from '../utils/must';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -20,18 +21,18 @@ describe('asking whether the screen matches a query', () => {
   it('starts with the answer of the screen, for the query it was given', () => {
     const s = fakeScreen(true);
     mount(<Probe query="(max-width: 767px)" />);
-    expect(q('#out')!.textContent).toBe('true');
+    expect(must(q('#out')).textContent).toBe('true');
     expect(s.matchMedia).toHaveBeenCalledWith('(max-width: 767px)');
   });
 
   it('changes when the screen does, for example when the phone is turned', async () => {
     const s = fakeScreen(false);
     mount(<Probe query="(max-width: 767px)" />);
-    expect(q('#out')!.textContent).toBe('false');
+    expect(must(q('#out')).textContent).toBe('false');
     await act(async () => { s.set(true); });
-    expect(q('#out')!.textContent).toBe('true');
+    expect(must(q('#out')).textContent).toBe('true');
     await act(async () => { s.set(false); });
-    expect(q('#out')!.textContent).toBe('false');
+    expect(must(q('#out')).textContent).toBe('false');
   });
 
   it('stops listening when the page goes away', () => {
@@ -45,6 +46,6 @@ describe('asking whether the screen matches a query', () => {
   it('says no where the browser cannot answer', () => {
     vi.stubGlobal('matchMedia', undefined);
     mount(<Probe query="(max-width: 767px)" />);
-    expect(q('#out')!.textContent).toBe('false');
+    expect(must(q('#out')).textContent).toBe('false');
   });
 });

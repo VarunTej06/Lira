@@ -14,6 +14,7 @@ import { newId } from '../../utils/dashboards/catalog';
 import { linkProps } from '../../utils/links';
 import { ScenarioIcon } from './scenarioIcons';
 import { useDashboardData } from './useDashboardData';
+import { withKeys } from '../../utils/listKeys';
 
 const EXAMPLES = [
   'What is blocked in the current sprint and who is overloaded',
@@ -86,7 +87,7 @@ export const DashboardsHome: React.FC<{ issues: Issue[]; spaces: Space[] }> = ({
           {plan && (
             <div className="mt-4 rounded-xl border border-lira-border bg-lira-blue-light/50 p-4" data-testid="plan-card">
               <h3 className="text-sm font-bold text-lira-text">{plan.name}</h3>
-              <ul className="mt-1 text-xs text-lira-muted space-y-0.5">{plan.understood.map((u, i) => <li key={i}>{u}</li>)}</ul>
+              <ul className="mt-1 text-xs text-lira-muted space-y-0.5">{withKeys(plan.understood).map(({ key, item: u }) => <li key={key}>{u}</li>)}</ul>
               <p className="mt-2 text-xs text-lira-text"><span className="font-semibold">Widgets:</span> {plan.entries.map(id => entryById(id)?.title).filter(Boolean).join(', ')}</p>
               <div className="flex gap-2 mt-3">
                 <button type="button" onClick={() => make(plan)} data-testid="plan-create" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Create dashboard</button>

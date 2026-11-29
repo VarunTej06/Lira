@@ -3,6 +3,7 @@ import type { Issue } from '../../../types/issue';
 import type { FiltersState } from './useFiltersState';
 import { byText, cleanup, click, mount, q, qa } from '../../../test/render';
 import { ResultsTable } from './ResultsTable';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -84,7 +85,7 @@ describe('ResultsTable', () => {
 
     it('shows up to three labels and counts the rest', () => {
       show([issue({ labels: ['a', 'b', 'c', 'd', 'e'] })]);
-      const text = rows()[0].textContent!;
+      const text = must(rows()[0].textContent);
       expect(text).toContain('#a');
       expect(text).toContain('#c');
       expect(text).not.toContain('#d');
@@ -100,7 +101,7 @@ describe('ResultsTable', () => {
       ['done', 'emerald'], ['inprogress', 'amber'], ['todo', 'blue'], ['backlog', 'slate'],
     ])('colours the %s status %s', (status, colour) => {
       show([issue({ status })]);
-      const badge = qa('span', cells(rows()[0])[4]).find(s => s.className.includes('rounded-full'))!;
+      const badge = must(qa('span', cells(rows()[0])[4]).find(s => s.className.includes('rounded-full')));
       expect(badge.className).toContain(`bg-${colour}-100`);
     });
 

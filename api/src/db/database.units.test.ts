@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyMigrations, applyRepeatables, MIGRATIONS_DIR, readMigrations, readRepeatables, type Repeatable, type SqlClient } from './migrate';
 import { parseMigrations } from './schemaDoc';
+import { must } from '../common/must';
 
 /**
  * The real migrations, views and procedures, run in PGlite (PostgreSQL compiled to run inside Node), so the database itself is tested
@@ -48,7 +49,7 @@ describe('setting up the database', () => {
   });
 
   it('re-creates an object whose file changed, and names the file when one cannot be applied', async () => {
-    const view = readRepeatables().find(r => r.name.startsWith('views/'))!;
+    const view = must(readRepeatables().find(r => r.name.startsWith('views/')));
     const changed: Repeatable = { ...view, sql: `${view.sql}\n-- a comment changes the checksum`, checksum: 'changed' };
     expect(await applyRepeatables(admin, [changed])).toEqual([view.name]);
     await expect(applyRepeatables(admin, [{ name: 'views/broken.sql', sql: 'CREATE VIEW broken AS SELECT * FROM no_such_table', checksum: 'x' }])).rejects.toThrow(/views\/broken\.sql/);

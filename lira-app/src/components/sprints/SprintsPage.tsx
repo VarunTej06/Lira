@@ -28,6 +28,7 @@ import { slide } from '../common/motionPresets';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { useFlash } from '../../hooks/useFlash';
 import { sprintVelocity } from '../../utils/sprintVelocity';
+import { must } from '../../utils/must';
 
 type View = 'sprint' | 'planning' | 'reports' | 'epics';
 const VIEWS: { id: View; label: string }[] = [
@@ -123,7 +124,7 @@ function SpaceShortcuts({ spaces, list, onOpenSpace }: { spaces: Space[]; list: 
     <div className="flex flex-wrap gap-2 text-xs text-lira-muted items-center">
       Jump to a space:
       {spaces.filter(s => list.some(i => i.spaceId === s.id)).map(s => (
-        <button type="button" key={s.id} onClick={() => onOpenSpace(s.id!)} className="px-2 py-1 rounded border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
+        <button type="button" key={s.id} onClick={() => onOpenSpace(must(s.id))} className="px-2 py-1 rounded border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
           {s.name} ({list.filter(i => i.spaceId === s.id).length})
         </button>
       ))}
@@ -173,7 +174,7 @@ export const SprintsPage: React.FC<SprintsPageProps> = ({
   useResetWhen([focusSprint], () => { if (focusSprint) setSprint(focusSprint); });
   useResetWhen([sprint, scope], () => { setSelected(new Set()); setFilter(EMPTY_FILTER); });
 
-  const spaceById = useMemo(() => new Map(spaces.map(s => [s.id!, s])), [spaces]);
+  const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
 
   // Everything below is limited to the chosen space (or all spaces)
   const scoped = useMemo(() => issues.filter(i => isSprintWork(i) && (scope === 'all' || i.spaceId === scope)), [issues, scope]);
@@ -182,7 +183,7 @@ export const SprintsPage: React.FC<SprintsPageProps> = ({
   const phase = sprintPhase(sprint);
   const meta = getSprintMeta(scope, sprint);
   const unfinished = list.filter(i => !isDone(i));
-  const selectedIssues = list.filter(i => selected.has(i.id!));
+  const selectedIssues = list.filter(i => selected.has(must(i.id)));
 
   // Open tickets stranded in sprints that already ended
   const stranded = useMemo(() => scoped.filter(i => !isDone(i) && sprintPhase(getIssueSprint(i)) === 'past'), [scoped]);
@@ -191,7 +192,7 @@ export const SprintsPage: React.FC<SprintsPageProps> = ({
   const burn = useMemo(() => burndown(list, sprint), [list, sprint]);
 
   const involved = getSprintSpaces(sprint);
-  const involvedSpaces = involved ? spaces.filter(s => involved.includes(s.id!)) : null;
+  const involvedSpaces = involved ? spaces.filter(s => involved.includes(must(s.id))) : null;
 
   const rescueStranded = async () => {
     const moved = await moveIssuesToSprint(stranded, currentSprintKey());

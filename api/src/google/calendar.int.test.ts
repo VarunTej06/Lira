@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeGoogle } from '../testing/fake-google';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
+import { must } from '../common/must';
 
 const CALENDAR = 'https://www.googleapis.com/auth/calendar.events';
 const LINK = 'https://meet.google.com/abc-defg-hij';
@@ -19,7 +20,7 @@ describe.skipIf(!ADMIN_URL)('calls in the Google calendar, on a real database', 
   const connect = async (owner: Person, withCalendar: boolean) => {
     google.grantedScope = withCalendar ? `${plain} ${CALENDAR}` : plain;
     const started = await db.call('POST', `${base(owner)}/connect`, undefined, owner.session);
-    const state = new URL((started.body as { url: string }).url).searchParams.get('state')!;
+    const state = must(new URL((started.body as { url: string }).url).searchParams.get('state'));
     await db.call('GET', `/api/google/callback?code=abc&state=${encodeURIComponent(state)}`, undefined, owner.session);
   };
   const setup = async (withCalendar = true) => {
@@ -48,7 +49,7 @@ describe.skipIf(!ADMIN_URL)('calls in the Google calendar, on a real database', 
     expect(made.status).toBe(201);
     expect((made.body as { emailed: { sent: number; total: number } }).emailed).toEqual({ sent: 1, total: 1 });
     expect(google.sentEmails().length).toBe(before); // no second email from Gmail
-    const post = calendarCalls().at(-1)!;
+    const post = must(calendarCalls().at(-1));
     expect(post.method).toBe('POST');
     expect(post.url).toContain('sendUpdates=all');
     const event = JSON.parse(post.body) as { summary: string; location: string; attendees: { email: string }[]; start: { dateTime: string; timeZone: string }; end: { dateTime: string }; recurrence?: string[] };
@@ -61,7 +62,7 @@ describe.skipIf(!ADMIN_URL)('calls in the Google calendar, on a real database', 
   it('sends a repeating call as one repeating event that ends with its last start', async () => {
     const { owner, member } = await setup();
     await make(owner, member, { repeat: 'weekdays', repeatUntil: '2026-12-11' });
-    const event = JSON.parse(calendarCalls().at(-1)!.body) as { recurrence: string[] };
+    const event = JSON.parse(must(calendarCalls().at(-1)).body) as { recurrence: string[] };
     expect(event.recurrence).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20261211T090000Z']);
   });
 
@@ -105,7 +106,7 @@ describe.skipIf(!ADMIN_URL)('calls in the Google calendar, on a real database', 
     await connect(owner, true);
     const made = await make(owner, member, { invitees: [{ type: 'user', id: member.userId }, { type: 'user', id: owner.userId }] });
     expect(made.status).toBe(201);
-    const event = JSON.parse(calendarCalls().at(-1)!.body) as { attendees: { email: string }[] };
+    const event = JSON.parse(must(calendarCalls().at(-1)).body) as { attendees: { email: string }[] };
     expect(event.attendees.map(a => a.email)).toEqual([`cal-owner${n}@example.com`]);
     google.email = 'owner@gmail.com';
   });

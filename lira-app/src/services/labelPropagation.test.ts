@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../db/db';
 import { makeIssue } from '../test/factories';
 import { labelsUnder, propagateLabels } from './labelPropagation';
+import { must } from '../utils/must';
 
 beforeEach(async () => {
   vi.stubGlobal('fetch', async () => new Response('{}'));
@@ -10,7 +11,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const labelsOf = async (id: number) => { const t = await db.issues.get(id); return { labels: t!.labels, inherited: t!.inheritedLabels ?? [] }; };
+const labelsOf = async (id: number) => { const t = await db.issues.get(id); return { labels: must(t).labels, inherited: must(t).inheritedLabels ?? [] }; };
 
 /** Epic 1 -> task 2 (-> subtask 3, bug 5) and bug 4. Ticket 9 is unrelated. */
 async function tree(epicLabels: string[]) {
@@ -64,9 +65,9 @@ describe('propagateLabels', () => {
   it('writes only the tickets whose labels change', async () => {
     await tree(['aws']);
     await propagateLabels(1);
-    const before = (await db.issues.get(2))!.updatedAt;
+    const before = must((await db.issues.get(2))).updatedAt;
     await propagateLabels(1);
-    expect((await db.issues.get(2))!.updatedAt).toEqual(before);
+    expect(must((await db.issues.get(2))).updatedAt).toEqual(before);
   });
 
   it('stops on a parent loop in damaged data, and does nothing for a missing ticket', async () => {

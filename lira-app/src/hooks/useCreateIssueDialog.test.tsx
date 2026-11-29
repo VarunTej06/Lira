@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, click, mount, q } from '../test/render';
 import { useCreateIssueDialog } from './useCreateIssueDialog';
+import { must } from '../utils/must';
 
 afterEach(cleanup);
 
@@ -15,7 +16,7 @@ function Probe() {
     </div>
   );
 }
-const state = () => JSON.parse(q('[data-testid="state"]')!.textContent!);
+const state = () => JSON.parse(must(must(q('[data-testid="state"]')).textContent));
 
 describe('useCreateIssueDialog', () => {
   it('starts closed with To Do', () => {

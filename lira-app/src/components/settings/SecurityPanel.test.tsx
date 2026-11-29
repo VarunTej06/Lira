@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { byText, cleanup, click, mount, q, qa, settle, typeInto } from '../../test/render';
 import { SecurityPanel } from './SecurityPanel';
+import { must } from '../../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -33,7 +34,7 @@ describe('the security dialog', () => {
     await open();
     await click(byText('button', 'Turn on'));
     await settle(30);
-    expect(q('code#setup-key')!.textContent).toBe('ABCDEFGHIJKLMNOP');
+    expect(must(q('code#setup-key')).textContent).toBe('ABCDEFGHIJKLMNOP');
     expect(q('a[href^="otpauth://"]')).not.toBeNull();
     await typeInto(q<HTMLInputElement>('input[aria-label="Code"]'), '123456');
     await click(byText('section[aria-label="Set up two-step sign-in"] button', 'Turn on'));
@@ -54,7 +55,7 @@ describe('the security dialog', () => {
     await typeInto(q<HTMLInputElement>('input[aria-label="Code"]'), '000000');
     await click(byText('section[aria-label="Set up two-step sign-in"] button', 'Turn on'));
     await settle(30);
-    expect(q('[role="alert"]')!.textContent).toContain('not correct');
+    expect(must(q('[role="alert"]')).textContent).toContain('not correct');
     expect(q('section[aria-label="Recovery codes"]')).toBeNull();
   });
 
@@ -64,7 +65,7 @@ describe('the security dialog', () => {
     await open();
     expect(document.body.textContent).toContain('On. After your password');
     await click(byText('button', 'Turn off'));
-    expect(byText('section[aria-label="Turn off two-step sign-in"] button', 'Turn off')!.hasAttribute('disabled')).toBe(true); // nothing typed yet
+    expect(must(byText('section[aria-label="Turn off two-step sign-in"] button', 'Turn off')).hasAttribute('disabled')).toBe(true); // nothing typed yet
     await typeInto(q<HTMLInputElement>('input[aria-label="Code"]'), '654321');
     await click(byText('section[aria-label="Turn off two-step sign-in"] button', 'Turn off'));
     await settle(30);

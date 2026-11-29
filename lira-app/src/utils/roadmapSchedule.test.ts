@@ -8,6 +8,7 @@ import { allSprintKeys } from './sprintUtils'
 import {
   LIRA_SCHEDULE_VERSION, daysBetween, dependencyIssues, migrateLiraSchedule, parseDay, seedLiraRoadmap, type Roadmap,
 } from './roadmapUtils'
+import { must } from './must'
 
 describe('the November plan (built-in Lira roadmap)', () => {
   const rm = seedLiraRoadmap()
@@ -55,8 +56,8 @@ describe('upgrading a roadmap saved with the old long schedule', () => {
     expect(up.pendingTicketSync).toBe(true)
     expect(up.items.find(i => i.id === 'p4')).toMatchObject({ start: '2026-11-17', end: '2026-11-18' })
     expect(up.items.find(i => i.id === 'p2')).toMatchObject({ start: '2026-11-07', end: '2026-11-08' })
-    expect(up.milestones.find(m => m.id === 'ms-v33')!.date).toBe('2026-11-18')
-    expect(up.milestones.find(m => m.id === 'mine')!.date).toBe('2026-12-24')
+    expect(must(up.milestones.find(m => m.id === 'ms-v33')).date).toBe('2026-11-18')
+    expect(must(up.milestones.find(m => m.id === 'mine')).date).toBe('2026-12-24')
     expect(up.milestones.some(m => m.id === 'ms-dec')).toBe(true)
   })
 
@@ -92,8 +93,8 @@ describe('epics and tasks follow the new schedule', () => {
     const longAgo = '2027-04-15'
     // make the stored tasks look like the old version: dated and filed far away
     for (const i of created.items.filter(i => i.taskKey)) {
-      const t = (await db.issues.where('key').equals(i.taskKey!).first())!
-      await db.issues.update(t.id!, { dueDate: parseDay(longAgo), sprint: '2027-04' })
+      const t = must((await db.issues.where('key').equals(must(i.taskKey)).first()))
+      await db.issues.update(must(t.id), { dueDate: parseDay(longAgo), sprint: '2027-04' })
     }
     const stored = { ...base, items: created.items, scheduleVersion: undefined, pendingTicketSync: undefined } as Roadmap
     localStorage.setItem('lira_roadmaps', JSON.stringify([stored]))
@@ -105,11 +106,11 @@ describe('epics and tasks follow the new schedule', () => {
     expect(tasks.length).toBeGreaterThan(0)
     for (const t of tasks) {
       expect(t.sprint).toBe('2026-11')
-      expect(new Date(t.dueDate!).getMonth()).toBe(10)
+      expect(new Date(must(t.dueDate)).getMonth()).toBe(10)
     }
-    const p6 = created.items.find(i => i.id === 'p6')!
-    const epic = all.find(i => i.key === p6.epicKey)!
-    expect(new Date(epic.dueDate!).toDateString()).toBe(new Date(2026, 10, 22).toDateString())
+    const p6 = must(created.items.find(i => i.id === 'p6'))
+    const epic = must(all.find(i => i.key === p6.epicKey))
+    expect(new Date(must(epic.dueDate)).toDateString()).toBe(new Date(2026, 10, 22).toDateString())
     expect(allSprintKeys(all).filter(k => k > '2026-12')).toEqual([])
 
     // flagged only once: the flag is cleared and a second start-up does nothing

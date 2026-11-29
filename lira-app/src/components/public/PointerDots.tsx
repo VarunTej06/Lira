@@ -61,5 +61,6 @@ export function PointerDots() {
     };
   }, []);
 
-  return <canvas ref={canvas} aria-hidden="true" data-base-alpha={BASE_ALPHA} className="absolute inset-0 w-full h-full text-white pointer-events-none" />;
+  // Decoration only: hidden from screen readers and never a focus target
+  return <canvas ref={canvas} aria-hidden="true" tabIndex={-1} data-base-alpha={BASE_ALPHA} className="absolute inset-0 w-full h-full text-white pointer-events-none" />;
 }

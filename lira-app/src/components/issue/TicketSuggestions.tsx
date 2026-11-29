@@ -5,6 +5,7 @@ import { Lightbulb } from 'lucide-react';
 import type { Issue, Priority } from '../../types/issue';
 import { suggestForTicket } from '../../services/ai/suggest';
 import { visibleHints } from './suggestionRules';
+import { must } from '../../utils/must';
 
 interface TicketSuggestionsProps {
   title: string;
@@ -70,8 +71,8 @@ export const TicketSuggestions: React.FC<TicketSuggestionsProps> = ({
       {s.duplicates.length > 0 && <DuplicatesBox duplicates={s.duplicates} onOpenIssue={onOpenIssue} />}
       <div className="flex flex-wrap items-center gap-1.5">
         {hints.labelChips.map(l => <button key={l} type="button" className={CHIP} onClick={() => onAddLabel(l)}>+ {l}</button>)}
-        {hints.showPriority && <button type="button" className={CHIP} onClick={() => onPriority(s.priority!)} title={s.priorityReason}>Priority: {s.priority} ({s.priorityReason})</button>}
-        {hints.showEpic && <button type="button" className={CHIP} onClick={() => onEpic(s.epic!.id!)}>Epic: {s.epic!.key} {s.epic!.title}</button>}
+        {hints.showPriority && <button type="button" className={CHIP} onClick={() => onPriority(must(s.priority))} title={s.priorityReason}>Priority: {s.priority} ({s.priorityReason})</button>}
+        {hints.showEpic && <button type="button" className={CHIP} onClick={() => onEpic(must(must(s.epic).id))}>Epic: {must(s.epic).key} {must(s.epic).title}</button>}
       </div>
     </div>
   );

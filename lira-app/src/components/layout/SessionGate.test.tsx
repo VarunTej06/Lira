@@ -3,6 +3,7 @@ import { byText, cleanup, click, mount, q, settle } from '../../test/render';
 import { resetHostedKv } from '../../services/kvMirror';
 import { loadProfile } from '../../utils/userPrefs';
 import { SessionGate } from './SessionGate';
+import { must } from '../../utils/must';
 
 function ProfileProbe({ onRender }: { onRender: (name: string) => void }) {
   onRender(loadProfile().name);
@@ -31,7 +32,7 @@ describe('SessionGate', () => {
     gate();
     await settle(20);
     expect(q('#secret')).toBeNull();
-    expect(q('[role="status"]')!.textContent).toContain('Checking your session');
+    expect(must(q('[role="status"]')).textContent).toContain('Checking your session');
   });
 
   it('shows the app to someone who is signed in, asking the server with the session cookie', async () => {
@@ -88,7 +89,7 @@ describe('SessionGate', () => {
     gate();
     await settle(50);
     expect(q('#secret')).toBeNull();
-    expect(q('[role="alert"]')!.textContent).toContain('could not check your session');
+    expect(must(q('[role="alert"]')).textContent).toContain('could not check your session');
     expect(go).not.toHaveBeenCalled();
     serve(() => json(200, ME));
     await click(byText('button', 'Try again'));

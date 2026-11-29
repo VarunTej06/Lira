@@ -1,4 +1,5 @@
 import type { Migration } from './migrate';
+import { must } from '../common/must';
 
 export interface Column { name: string; type: string; required: boolean; default: string | null; unique: boolean; primary: boolean; check: string | null; references: { table: string; column: string } | null }
 export interface Table { name: string; schema: string; since: number; purpose: string; columns: Column[]; constraints: string[]; indexes: string[]; privileges: Record<string, string> }
@@ -89,9 +90,9 @@ export function parseMigrations(migrations: readonly Pick<Migration, 'version' |
         continue;
       }
       const alter = /^ALTER TABLE (\w+)\s+([\s\S]+)$/i.exec(text);
-      if (alter && tables.has(alter[1])) { for (const a of splitTop(alter[2])) addAction(tables.get(alter[1])!, a); continue; }
+      if (alter && tables.has(alter[1])) { for (const a of splitTop(alter[2])) addAction(must(tables.get(alter[1])), a); continue; }
       const index = /^CREATE (UNIQUE )?INDEX (\w+) ON (\w+)\s*(?:USING \w+\s*)?\(([\s\S]+)\)/i.exec(text);
-      if (index && tables.has(index[3])) { tables.get(index[3])!.indexes.push(`${index[1] ? 'unique ' : ''}${index[2]} (${index[4].replace(/\s+/g, ' ').trim()})`); continue; }
+      if (index && tables.has(index[3])) { must(tables.get(index[3])).indexes.push(`${index[1] ? 'unique ' : ''}${index[2]} (${index[4].replace(/\s+/g, ' ').trim()})`); continue; }
       const grant = /^GRANT ([\s\S]+?) ON ([\s\S]+?) TO (\w+)$/i.exec(text);
       if (grant) for (const name of grant[2].split(',').map(x => x.trim())) { const t = tables.get(name); if (t) t.privileges[grant[3]] = [t.privileges[grant[3]], grant[1].replace(/\s+/g, ' ')].filter(Boolean).join(', '); }
     }

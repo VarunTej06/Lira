@@ -7,6 +7,7 @@ import { IssueMain } from './detail/IssueMain';
 import { IssueSidebar } from './detail/IssueSidebar';
 import { motion } from '../common/motionPresets';
 import { dialogBackdrop, dialogPanel } from '../common/motionPresets';
+import { toneBackground } from '../../utils/tone';
 
 /** The ticket popup: header, description / child work / activity on the left, details on the right. */
 export const IssueDetailModal: React.FC<IssueDetailModalProps> = (props) => {
@@ -27,7 +28,7 @@ export const IssueDetailModal: React.FC<IssueDetailModalProps> = (props) => {
         onClick={e => e.stopPropagation()}
       >
         {/* Status colour banner */}
-        <div className="h-1.5 w-full flex-shrink-0" style={{ backgroundColor: s.bannerColor }} />
+        <div className="h-1.5 w-full flex-shrink-0" style={{ backgroundColor: toneBackground(s.bannerColor) }} />
         <IssueHeader {...s} />
         <div className="flex flex-col md:flex-row flex-1 overflow-y-auto md:overflow-hidden min-h-0">
           <IssueMain {...s} />

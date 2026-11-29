@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 export { useClickOutside } from '../../../hooks/useClickOutside';
 
 /** Small helpers shared by the top bar menus. */
@@ -31,8 +31,8 @@ export const canHoverDevice = () => typeof window !== 'undefined' && !!window.ma
 /** Opens a dropdown shortly after the pointer enters it and closes it after the pointer leaves. */
 export function useHoverMenu(setOpen: (v: boolean) => void) {
   const timer = useRef<number | undefined>(undefined);
-  const clear = () => { if (timer.current) window.clearTimeout(timer.current); };
-  useEffect(() => clear, []);
+  const clear = useCallback(() => { if (timer.current) window.clearTimeout(timer.current); }, []);
+  useEffect(() => clear, [clear]);
   return {
     onMouseEnter: () => {
       if (!canHoverDevice()) return;

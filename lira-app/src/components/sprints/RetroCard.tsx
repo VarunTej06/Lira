@@ -1,6 +1,7 @@
 import type React from 'react';
 import { ListChecks, MessageSquareText } from 'lucide-react';
 import { getSprintMeta, setSprintMeta } from '../../utils/sprintUtils';
+import { withKeys } from '../../utils/listKeys';
 
 interface RetroCardProps {
   sprint: string;
@@ -24,7 +25,7 @@ export const RetroCard: React.FC<RetroCardProps> = ({ sprint, scope, onEdit, onC
   const col = (title: string, items: string[], tone: string) => (
     <div>
       <h4 className={`text-xs font-semibold uppercase tracking-wide mb-1.5 ${tone}`}>{title}</h4>
-      {items.length ? <ul className="space-y-1 list-disc pl-4 text-sm text-lira-text">{items.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p className="text-xs text-lira-muted">Nothing recorded.</p>}
+      {items.length ? <ul className="space-y-1 list-disc pl-4 text-sm text-lira-text">{withKeys(items).map(({ key, item: t }) => <li key={key}>{t}</li>)}</ul> : <p className="text-xs text-lira-muted">Nothing recorded.</p>}
     </div>
   );
 
@@ -44,8 +45,8 @@ export const RetroCard: React.FC<RetroCardProps> = ({ sprint, scope, onEdit, onC
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-wide mb-1.5 text-lira-muted flex items-center gap-1"><ListChecks className="w-3.5 h-3.5" aria-hidden /> Actions</h4>
           <ul className="space-y-1">
-            {retro.actions.map((a, i) => (
-              <li key={i}>
+            {withKeys(retro.actions, a => a.text).map(({ key, item: a, index: i }) => (
+              <li key={key}>
                 <label className="flex items-center gap-2 text-sm text-lira-text cursor-pointer">
                   <input type="checkbox" checked={a.done} onChange={() => toggle(i)} />
                   <span className={a.done ? 'line-through text-lira-muted' : ''}>{a.text}</span>

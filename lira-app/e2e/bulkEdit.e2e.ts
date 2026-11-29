@@ -6,9 +6,9 @@ test('bulk edit: tick tickets, change their priority, then undo', async ({ page 
   await expect(page.getByRole('region', { name: 'Change the selected tickets' })).toHaveCount(0);
 
   const rows = page.locator('tbody tr');
-  const key = (await rows.nth(0).locator('td').nth(1).innerText()).trim();
+  const key = ((await rows.nth(0).locator('td').nth(1).textContent()) ?? '').trim();
   const mine = page.locator('tbody tr', { hasText: key }).first(); // the table is sorted by update time, so a ticket moves when it changes
-  const before = await mine.locator('td').nth(5).innerText();
+  const before = ((await mine.locator('td').nth(5).textContent()) ?? '').trim();
   await page.getByRole('checkbox', { name: 'Select all shown' }).check();
   const bar = page.getByRole('region', { name: 'Change the selected tickets' });
   await expect(bar).toContainText('selected');

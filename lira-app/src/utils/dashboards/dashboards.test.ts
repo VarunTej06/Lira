@@ -11,6 +11,7 @@ import { isDashboardRequest, planFromPrompt } from './promptBuilder';
 import { lastScheduledMoment, nextScheduledMoment, snapshotDue, snapshotFileName, snapshotMarkdown } from './snapshot';
 import { addDashboard, buildDashboard, duplicateDashboard, normalizeDashboard, readDashboards, removeDashboard, updateDashboard } from './store';
 import { widgetData } from './data';
+import { must } from '../must';
 
 const NOW = new Date(2026, 10, 9, 12, 0, 0); // Mon 9 Nov 2026
 const day = (n: number) => new Date(2026, 10, 9 + n, 12, 0, 0);
@@ -130,7 +131,7 @@ describe('charts and lists', () => {
 
   it('shows blocked tickets with their blockers and how long', () => {
     const a = issue({ title: 'blocker' });
-    const b = issue({ blocked: true, blockedByIds: [a.id!], blockedAt: day(-4).toISOString() });
+    const b = issue({ blocked: true, blockedByIds: [must(a.id)], blockedAt: day(-4).toISOString() });
     const rows = blockedRows([a, b], ctx([a, b]));
     expect(rows).toHaveLength(1);
     expect(rows[0].blockers[0].key).toBe(a.key);
@@ -176,7 +177,7 @@ describe('catalog and scenarios', () => {
     const d = buildDashboard({ name: 'x', scenario: 'custom', filters: DEFAULT_FILTERS, entryIds: [] });
     const some = [issue({ status: 'inprogress', assignee: 'Ann' }), issue({ blocked: true })];
     for (const items of [[], some]) {
-      CATALOG.forEach(c => { expect(() => widgetData(d, widgetFromEntry(c.id)!, ctx(items)), c.id).not.toThrow(); });
+      CATALOG.forEach(c => { expect(() => widgetData(d, must(widgetFromEntry(c.id)), ctx(items)), c.id).not.toThrow(); });
     }
   });
 });
@@ -243,7 +244,7 @@ describe('saved dashboards', () => {
     expect(readDashboards()).toHaveLength(1);
     updateDashboard(d.id, x => ({ ...x, name: 'Renamed' }));
     expect(readDashboards()[0].name).toBe('Renamed');
-    const copy = duplicateDashboard(d.id)!;
+    const copy = must(duplicateDashboard(d.id));
     expect(copy.widgets[0].id).not.toBe(d.widgets[0].id);
     expect(readDashboards()).toHaveLength(2);
     removeDashboard(d.id);

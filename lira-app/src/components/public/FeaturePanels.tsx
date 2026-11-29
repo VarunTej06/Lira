@@ -1,3 +1,4 @@
+import { withKeys } from '../../utils/listKeys';
 /** The three pictures of "More than project management", drawn in the theme's colours. They show the product; they are not the live app. */
 const CARD = 'bg-lira-surface border border-lira-border rounded-lg';
 
@@ -47,7 +48,7 @@ export function PlanPanel() {
           </div>
         ))}
         <div className="flex items-end gap-2 h-16 mt-3 border-b border-white/25" aria-hidden="true">
-          {BARS.map((h, i) => <div key={i} className={`flex-1 ${h} ${i === 3 ? 'bg-logo-gold' : 'bg-white/40'} rounded-t`} />)}
+          {withKeys(BARS).map(({ key, item: h, index: i }) => <div key={key} className={`flex-1 ${h} ${i === 3 ? 'bg-logo-gold' : 'bg-white/40'} rounded-t`} />)}
         </div>
         <span className="text-xs text-white/70">Weekly dashboard snapshot</span>
       </div>

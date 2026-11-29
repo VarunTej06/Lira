@@ -9,6 +9,7 @@ vi.mock('../common/dialogStore', () => ({ confirmDialog: h.confirm }));
 vi.mock('../common/savedToastStore', () => ({ notifySaved: h.saved }));
 
 import { DocumentsModal } from './DocumentsModal';
+import { must } from '../../utils/must';
 
 beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); h.confirm.mockResolvedValue(true); });
 afterEach(cleanup);
@@ -21,8 +22,8 @@ function show(over: Record<string, unknown> = {}) {
   mount(<DocumentsModal isOpen onClose={onClose} space={space} {...over} />);
   return onClose;
 }
-const area = () => q<HTMLTextAreaElement>('#docs-textarea')!;
-const btn = (t: string | RegExp) => byText('button', t)!;
+const area = () => must(q<HTMLTextAreaElement>('#docs-textarea'));
+const btn = (t: string | RegExp) => must(byText('button', t));
 const saveButtons = () => qa('button').filter(b => b.textContent === 'Save');
 
 describe('DocumentsModal', () => {
@@ -184,12 +185,12 @@ describe('DocumentsModal', () => {
       await preview('# One\n## Two\n### Three\n- bullet\n* star\n1. first\n- [x] done\n- [ ] todo\nplain\n');
       expect(qa('h1').map(h => h.textContent)).toContain('One');
       expect(qa('h2').map(h => h.textContent)).toContain('Two');
-      expect(q('h3')!.textContent).toBe('Three');
+      expect(must(q('h3')).textContent).toBe('Three');
       expect(qa('li.list-disc').map(l => l.textContent)).toEqual(['bullet', 'star']);
-      expect(q('li.list-decimal')!.textContent).toBe('first');
+      expect(must(q('li.list-decimal')).textContent).toBe('first');
       const boxes = qa<HTMLInputElement>('input[type="checkbox"]');
       expect(boxes.map(b => b.checked)).toEqual([true, false]);
-      expect(q('div.line-through')!.textContent).toBe('done');
+      expect(must(q('div.line-through')).textContent).toBe('done');
       expect(byText('p', 'plain')).toBeDefined();
     });
     it('says so when the document is empty', async () => {

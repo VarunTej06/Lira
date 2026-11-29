@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Issue } from '../../../types/issue';
 import { cleanup, click, mount, q } from '../../../test/render';
 import { useIssueDraft } from './useIssueDraft';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -16,7 +17,7 @@ function Probe({ issue }: { issue: Issue | null }) {
     </div>
   );
 }
-const state = () => JSON.parse(q('[data-testid="s"]')!.textContent!);
+const state = () => JSON.parse(must(must(q('[data-testid="s"]')).textContent));
 const edit = () => click(q('[data-testid="edit"]'));
 
 describe('useIssueDraft', () => {

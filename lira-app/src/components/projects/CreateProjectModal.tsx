@@ -12,6 +12,7 @@ import { createSpace } from '../../hooks/useSpaces';
 import { cleanProjectKey, suggestProjectKey } from '../../utils/projectKey';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { appStorage } from '../../utils/appStorage';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface CreateProjectModalProps {
   isOpen: boolean;
@@ -36,14 +37,14 @@ const Field = ({ label, required, children }: { label: string; required?: boolea
 /** A selectable card for the two ways of choosing a space. */
 function ChoiceCard({ selected, onSelect, icon, title, text }: { selected: boolean; onSelect: () => void; icon: ReactNode; title: string; text: string }) {
   return (
-    <div onClick={onSelect} className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${selected ? 'border-lira-blue bg-lira-blue-light/40' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
+    <label className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${selected ? 'border-lira-blue bg-lira-blue-light/40' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
       <div className="flex items-center gap-2.5">
         <input type="radio" name="spaceAssociation" checked={selected} onChange={onSelect} className="w-4 h-4 text-lira-blue focus:ring-lira-blue cursor-pointer" />
         {icon}
         <span className="text-sm font-semibold text-lira-text">{title}</span>
       </div>
       <p className="text-xs text-lira-muted mt-1.5 pl-6">{text}</p>
-    </div>
+    </label>
   );
 }
 
@@ -53,6 +54,7 @@ function savedProjects(): Project[] {
 }
 
 export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, onClose, spaces, onProjectCreated }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [keyEdited, setKeyEdited] = useState(false);
@@ -134,7 +136,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
             <Field label="Project Name" required>
-              <input type="text" required autoFocus value={name} onChange={e => changeName(e.target.value)} placeholder="e.g. MLOps Automated Pipeline" className={INPUT} />
+              <input type="text" required ref={focusRef} value={name} onChange={e => changeName(e.target.value)} placeholder="e.g. MLOps Automated Pipeline" className={INPUT} />
             </Field>
           </div>
           <Field label="Key / Prefix" required>

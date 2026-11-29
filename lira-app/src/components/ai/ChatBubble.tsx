@@ -4,6 +4,8 @@ import type { Issue } from '../../types/issue';
 import { LiraAIAvatar } from './LiraAIAvatar';
 import { ChatMarkdown } from './ChatMarkdown';
 import { motion } from '../common/motionPresets';
+import { must } from '../../utils/must';
+import { withKeys } from '../../utils/listKeys';
 
 const SMALL_BUTTON = 'px-3 py-1 rounded-lg text-2xs font-semibold cursor-pointer';
 const OPEN_BUTTON = 'px-2 py-0.5 bg-white border rounded-lg text-3xs-plus font-semibold flex items-center gap-1 transition-all flex-shrink-0 cursor-pointer';
@@ -94,9 +96,9 @@ function IssueCard({ issue, onOpen }: { issue: Issue; onOpen: () => void }) {
 function SuggestedActions({ actions, onSend }: { actions: string[]; onSend: (text: string) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5 mt-2 ml-8">
-      {actions.map((action, i) => (
+      {withKeys(actions).map(({ key, item: action, index: i }) => (
         <motion.button
-          key={i}
+          key={key}
           type="button"
           onClick={() => onSend(action)}
           initial={{ opacity: 0, y: 10, scale: 0.9 }}
@@ -122,7 +124,7 @@ function Attachments({ msg, onResolve, onUndo, onOpenDashboard, onSelectIssue }:
     <>
       {msg.pending && <ConfirmRow pending={msg.pending} onResolve={confirm => onResolve(msg, confirm)} />}
       {msg.undo && <UndoRow undo={msg.undo} onUndo={() => onUndo(msg)} />}
-      {dashboardId && <DashboardCard details={msg.actionTaken!.details} onOpen={() => onOpenDashboard(dashboardId)} />}
+      {dashboardId && <DashboardCard details={must(msg.actionTaken).details} onOpen={() => onOpenDashboard(dashboardId)} />}
       {issue && onSelectIssue && <IssueCard issue={issue} onOpen={() => onSelectIssue(issue)} />}
     </>
   );

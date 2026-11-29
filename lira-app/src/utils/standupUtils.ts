@@ -1,6 +1,7 @@
 import type { Issue } from '../types/issue';
 import { isDone, getIssueSprint } from './sprintUtils';
 import { appStorage } from './appStorage';
+import { must } from './must';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -162,7 +163,7 @@ interface Agenda {
 }
 
 export function buildAgenda(scoped: Issue[], everything: Issue[], now = Date.now()): Agenda {
-  const byId = new Map(everything.map(i => [i.id!, i]));
+  const byId = new Map(everything.map(i => [must(i.id), i]));
   const open = scoped.filter(i => !isDone(i));
   const status = (i: Issue) => i.status?.toLowerCase();
   const touched = (i: Issue) => new Date(i.updatedAt || i.createdAt).getTime();

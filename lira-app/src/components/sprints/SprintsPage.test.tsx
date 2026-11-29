@@ -3,6 +3,7 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { byText, cleanup, click, mount, q, qa, settle } from '../../test/render';
 import { SprintsPage } from './SprintsPage';
+import { must } from '../../utils/must';
 
 /** The fake browser has no IntersectionObserver; this one says everything is already on screen. */
 class AlwaysVisible {
@@ -38,7 +39,7 @@ function show(issues: Issue[], over: Partial<Parameters<typeof SprintsPage>[0]> 
   return h;
 }
 const tabs = () => qa('[role="tab"]');
-const tab = (label: string) => tabs().find(t => t.textContent === label)!;
+const tab = (label: string) => must(tabs().find(t => t.textContent === label));
 
 describe('SprintsPage', () => {
   describe('views', () => {
@@ -71,7 +72,7 @@ describe('SprintsPage', () => {
     it('offers to carry the unfinished tickets over', async () => {
       show(stuck(), { focusSprint: past });
       await settle();
-      const prompt = q('[data-testid="rollover-prompt"]')!;
+      const prompt = must(q('[data-testid="rollover-prompt"]'));
       expect(prompt.textContent).toContain('ended with 1 unfinished ticket');
       await click(byText('button', 'Carry over and close'));
       await settle();

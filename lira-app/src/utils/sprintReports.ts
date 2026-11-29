@@ -1,5 +1,6 @@
 import type { Issue } from '../types/issue';
 import { daysElapsed, getSprintMeta, isDone, issuesInSprint, sprintDays, sprintEnd, sprintKindLabel, sprintName, sprintPhase, sprintStart, sprintStats, type SprintMeta } from './sprintUtils';
+import { must } from './must';
 
 /**
  * Sprint reports: burnup, cumulative flow, scope changes, cycle and lead time, and a Markdown / print export.
@@ -220,7 +221,7 @@ export function reportMarkdown(r: SprintReport): string {
   return `${L.join('\n')}\n`;
 }
 
-const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (t: string) => t.replace(/[&<>"]/g, c => must(({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]));
 
 /** A self-contained printable page (the browser's "Save as PDF" turns it into a PDF). */
 export function reportHtml(r: SprintReport): string {

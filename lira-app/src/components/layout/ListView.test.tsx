@@ -3,6 +3,7 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { byText, choose, cleanup, click, mount, q, qa, typeInto } from '../../test/render';
 import { ListView } from './ListView';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -16,8 +17,8 @@ function show(issues: Issue[], over: Record<string, unknown> = {}) {
   return onSelectIssue;
 }
 const rows = () => qa('tbody tr');
-const keys = () => rows().map(r => r.querySelector('td:nth-child(2)')!.textContent);
-const heading = (label: string) => byText('th', new RegExp(`^${label}`))!;
+const keys = () => rows().map(r => must(r.querySelector('td:nth-child(2)')).textContent);
+const heading = (label: string) => must(byText('th', new RegExp(`^${label}`)));
 const many = (count: number) => Array.from({ length: count }, () => t());
 
 describe('ListView', () => {
@@ -28,7 +29,7 @@ describe('ListView', () => {
     });
     it('shows key, title, status, priority and a fallback assignee and due date', () => {
       show([t({ key: 'AAA-1', title: 'Fix login', status: 'inprogress', priority: 'high' })]);
-      const row = rows()[0].textContent!;
+      const row = must(rows()[0].textContent);
       expect(row).toContain('AAA-1');
       expect(row).toContain('Fix login');
       expect(row).toContain('In Progress');
@@ -55,7 +56,7 @@ describe('ListView', () => {
     });
     it('shows an unknown priority as plain text', () => {
       show([t({ priority: 'weird' as never })]);
-      expect(rows()[0].querySelector('.capitalize.text-gray-500')!.textContent).toBe('weird');
+      expect(must(rows()[0].querySelector('.capitalize.text-gray-500')).textContent).toBe('weird');
     });
     it('opens a ticket on click', async () => {
       const a = t();
@@ -163,7 +164,7 @@ describe('ListView', () => {
       await choose(q<HTMLSelectElement>('select'), '25');
       expect(rows()).toHaveLength(25);
       expect(document.body.textContent).toContain('Page 1 of 2');
-      expect([...q<HTMLSelectElement>('select')!.options].map(o => o.value)).toEqual(['10', '15', '25', '50']);
+      expect([...must(q<HTMLSelectElement>('select')).options].map(o => o.value)).toEqual(['10', '15', '25', '50']);
     });
     it('says 0 issues with nothing to page', () => {
       show([]);

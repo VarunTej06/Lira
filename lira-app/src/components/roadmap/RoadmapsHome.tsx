@@ -1,7 +1,7 @@
 import { AnimatedValue } from '../common/motion';
 import { confirmDialog, promptDialog } from '../common/dialogStore';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Layers, Map as MapIcon, Plus, Search, Target } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
@@ -62,6 +62,13 @@ export const RoadmapsHome: React.FC<Props> = ({ issues, spaces, onOpen }) => {
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // An open card menu closes on the next click anywhere (a choice in it runs first).
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = () => setMenuFor(null);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [menuFor]);
   const today = useMemo(() => currentTime(), []);
 
   const cards = useMemo(() => roadmaps.map(rm => ({ rm, summary: summarize(rm, issues, today), span: roadmapSpan(rm) })), [roadmaps, issues, today]);
@@ -80,7 +87,7 @@ export const RoadmapsHome: React.FC<Props> = ({ issues, spaces, onOpen }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-lira-bg" onClick={() => setMenuFor(null)}>
+    <div className="flex-1 overflow-y-auto bg-lira-bg">
       <div className="max-w-[1400px] mx-auto p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

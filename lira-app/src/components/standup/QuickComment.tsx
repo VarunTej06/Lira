@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Issue } from '../../types/issue';
 import { updateIssue } from '../../hooks/useIssues';
 import { newComment, plainToCommentHtml } from '../issue/commentUtils';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 /** Shown only while the row is hovered or focused (a touch screen has no hover, so there it is always shown). */
 const SHOW_ON_HOVER = 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
@@ -21,6 +22,7 @@ export function CommentIcon({ open, onToggle }: { open: boolean; onToggle: () =>
 
 /** Writes a comment on the ticket without leaving the call. Ctrl+Enter posts, Escape closes. */
 export function CommentBox({ issue, onClose }: { issue: Issue; onClose: () => void }) {
+  const focusRef = useFocusOnMount<HTMLTextAreaElement>();
   const [text, setText] = useState('');
   const post = async () => {
     if (!text.trim() || !issue.id) return;
@@ -28,8 +30,8 @@ export function CommentBox({ issue, onClose }: { issue: Issue; onClose: () => vo
     onClose();
   };
   return (
-    <div className="px-3 pb-2 pt-1 flex flex-col gap-1.5 bg-gray-50 border-b border-lira-border last:border-0" onClick={e => e.stopPropagation()}>
-      <textarea autoFocus rows={2} value={text} aria-label={`Comment on ${issue.key}`} placeholder="Write a comment"
+    <div className="px-3 pb-2 pt-1 flex flex-col gap-1.5 bg-gray-50 border-b border-lira-border last:border-0">
+      <textarea ref={focusRef} rows={2} value={text} aria-label={`Comment on ${issue.key}`} placeholder="Write a comment"
         onChange={e => setText(e.target.value)}
         onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void post(); }}
         className="w-full text-xs border border-lira-border rounded-lg px-2 py-1.5 bg-white text-lira-text focus:outline-none focus:border-lira-blue" />

@@ -1,5 +1,21 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-06T02:47:40.400Z",
-  "entries": {}
+  "updatedAt": "2026-11-29T02:46:54.456Z",
+  "entries": {
+    "lira_scope_team:space:6": [
+      "varuntej1045@gmail.com"
+    ],
+    "lira_team_directory": {
+      "VY": {
+        "email": "worldxadmintest@gmail.com",
+        "key": "VY",
+        "name": "Varun Tej"
+      },
+      "varuntej1045@gmail.com": {
+        "email": "varuntej1045@gmail.com",
+        "key": "varuntej1045@gmail.com",
+        "name": "Sai"
+      }
+    }
+  }
 }

@@ -7,6 +7,8 @@ import { TypeIcon } from './Icons';
 import { AnimatePresence, motion, dialogBackdrop, dialogPanel } from './motionPresets';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { statusLabel } from '../../utils/status';
+import { must } from '../../utils/must';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 export interface PickedTicket { issue: Issue; relation?: string }
 
@@ -67,6 +69,7 @@ function CreateRow({ create }: { create: NonNullable<TicketPickerProps['create']
 
 /** A dialog to choose one or several tickets: search, filter by type, tick. Used for blockers, links and child tickets. */
 export const TicketPicker: React.FC<TicketPickerProps> = (p) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>(!p.create);
   const { open, onClose, candidates, homeSpaceId, relations, testId } = p;
   const [query, setQuery] = useState('');
   const [type, setType] = useState<IssueType | 'all'>('all');
@@ -119,28 +122,28 @@ export const TicketPicker: React.FC<TicketPickerProps> = (p) => {
               {p.create && <CreateRow create={p.create} />}
               <div className="relative">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-lira-muted" />
-                <input autoFocus={!p.create} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by key or title" aria-label="Search tickets" className={`${INPUT} pl-9 pr-3`} />
+                <input ref={focusRef} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by key or title" aria-label="Search tickets" className={`${INPUT} pl-9 pr-3`} />
               </div>
               {p.typeFilter && (
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ticket type">
+                <fieldset className="flex flex-wrap gap-1.5" aria-label="Ticket type">
                   {TYPES.map(t => (
                     <button key={t.id} type="button" aria-pressed={type === t.id} onClick={() => setType(t.id)}
                       className={`px-2.5 py-1 text-xs font-medium rounded-full border cursor-pointer transition-colors ${type === t.id ? 'bg-lira-blue text-lira-on-blue border-lira-blue' : 'border-lira-border text-lira-muted hover:bg-gray-50'}`}>
                       {t.label}
                     </button>
                   ))}
-                </div>
+                </fieldset>
               )}
             </div>
 
             <ul className="flex-1 min-h-[160px] overflow-y-auto px-3 py-3" aria-label="Tickets">
               {shown.length === 0 && <li className="text-sm text-lira-muted text-center py-8">{p.emptyText}</li>}
               {shown.map(i => {
-                const on = i.id! in chosen;
+                const on = must(i.id) in chosen;
                 return (
                   <li key={i.id} className={`flex items-center gap-2 rounded-lg transition-colors ${on ? 'bg-lira-blue-light ring-1 ring-lira-blue' : 'hover:bg-gray-50'}`}>
                     <label data-testid={`${testId}-${i.key}`} className="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 cursor-pointer">
-                      <input type="checkbox" className="sr-only peer" checked={on} onChange={() => toggle(i.id!)} />
+                      <input type="checkbox" className="sr-only peer" checked={on} onChange={() => toggle(must(i.id))} />
                       <span className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 peer-focus-visible:ring-2 peer-focus-visible:ring-lira-blue ${on ? 'bg-lira-blue border-lira-blue text-lira-on-blue' : 'border-gray-300 bg-white'}`}>{on && <Tick />}</span>
                       <TypeIcon type={i.type} className="w-4 h-4 flex-shrink-0" />
                       <span className="font-mono text-xs font-semibold text-lira-muted w-20 flex-shrink-0">{i.key}</span>
@@ -148,7 +151,7 @@ export const TicketPicker: React.FC<TicketPickerProps> = (p) => {
                       <span className="text-3xs text-lira-muted flex-shrink-0">{statusLabel(i.status)}</span>
                     </label>
                     {on && relations && (
-                      <select value={chosen[i.id!]} onChange={e => setChosen(c => ({ ...c, [i.id!]: e.target.value }))} aria-label={`How ${i.key} is linked`} data-testid={`${testId}-relation-${i.key}`}
+                      <select value={chosen[must(i.id)]} onChange={e => setChosen(c => ({ ...c, [must(i.id)]: e.target.value }))} aria-label={`How ${i.key} is linked`} data-testid={`${testId}-relation-${i.key}`}
                         className="mr-2 text-xs border border-lira-border rounded-md px-1.5 py-1 bg-white text-lira-text cursor-pointer flex-shrink-0">
                         {relations.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                       </select>
@@ -162,7 +165,7 @@ export const TicketPicker: React.FC<TicketPickerProps> = (p) => {
               <span className="text-xs text-lira-muted truncate">{picked.length === 0 ? 'Select one or more tickets' : `${picked.length} selected: ${picked.map(c => c.key).join(', ')}`}</span>
               <div className="flex gap-2 flex-shrink-0">
                 <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-                <button type="button" disabled={picked.length === 0} data-testid={`${testId}-confirm`} onClick={() => p.onPick(picked.map(issue => ({ issue, relation: chosen[issue.id!] || undefined })))}
+                <button type="button" disabled={picked.length === 0} data-testid={`${testId}-confirm`} onClick={() => p.onPick(picked.map(issue => ({ issue, relation: chosen[must(issue.id)] || undefined })))}
                   className={`px-4 py-2 text-sm font-semibold rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${tone.confirm}`}>
                   {p.confirmLabel}
                 </button>

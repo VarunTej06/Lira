@@ -3,7 +3,7 @@ import { runInScope, scopeForPath } from './db/scope';
 import { NestFactory } from '@nestjs/core';
 import { json, type NextFunction, type Request, type Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { AppModule } from './app.module';
+import { appModule } from './app.module';
 import type { AppOverrides } from './app.module';
 import type { Config } from './config';
 import { ErrorsFilter } from './observability/errors.filter';
@@ -17,7 +17,7 @@ const LARGE_BODY_ROUTES = /^\/api\/orgs\/[^/]+\/((spaces\/[^/]+\/)?tickets(\/|$)
 
 /** Builds the API. The tests use the same function, so they exercise the settings the real server runs with. */
 export async function createApp(config: Config, overrides: AppOverrides = {}): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config, overrides), { logger: ['error', 'warn'], bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(appModule(config, overrides), { logger: ['error', 'warn'], bodyParser: false });
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxyHops);
   // Chosen by the full path here, not by a mount path, so the address is never trimmed before the parser sees it.

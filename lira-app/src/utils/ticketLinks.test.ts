@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Issue, LinkedIssue } from '../types/issue';
 import { LINK_CHOICES, LINK_LABEL, linkCandidates, linkChanges, reverseLink, withLink, withoutLink } from './ticketLinks';
+import { must } from './must';
 
 const link = (issueId: number, linkType: LinkedIssue['linkType'], id = `${issueId}-${linkType}`): LinkedIssue => ({ id, issueId, linkType });
 
@@ -20,7 +21,7 @@ describe('ticket links', () => {
   });
 
   it('every relation that can be chosen has an other end, and reversing twice comes back', () => {
-    for (const { value } of LINK_CHOICES) expect(reverseLink(reverseLink(value)!)).toBe(value);
+    for (const { value } of LINK_CHOICES) expect(reverseLink(must(reverseLink(value)))).toBe(value);
   });
 
   it('adds a link once', () => {

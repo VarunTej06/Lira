@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG, CATEGORY_ORDER, SCENARIOS, entryById, newId, scenarioById, scenarioFilters, widgetFromEntry } from './catalog';
 import { DEFAULT_FILTERS } from './types';
+import { must } from '../must';
 
 describe('the widget catalog', () => {
   it('has unique ids and puts every entry in a known category', () => {
@@ -13,8 +14,8 @@ describe('the widget catalog', () => {
     expect(entryById('nope')).toBeUndefined();
   });
   it('makes a widget with its own fresh id, and lets the caller override fields', () => {
-    const a = widgetFromEntry('stat-open')!;
-    const b = widgetFromEntry('stat-open', { title: 'Mine' })!;
+    const a = must(widgetFromEntry('stat-open'));
+    const b = must(widgetFromEntry('stat-open', { title: 'Mine' }));
     expect(a.id).not.toBe(b.id);
     expect(b.title).toBe('Mine');
     expect(widgetFromEntry('nope')).toBeUndefined();

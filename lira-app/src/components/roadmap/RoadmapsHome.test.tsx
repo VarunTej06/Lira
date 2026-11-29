@@ -11,6 +11,7 @@ vi.mock('../common/dialogStore', () => ({ promptDialog: h.prompt, confirmDialog:
 vi.mock('./RoadmapModals', () => ({ NewRoadmapModal: ({ onClose, onCreate }: { onClose: () => void; onCreate: (r: unknown) => void }) => <div data-testid="new-modal"><button type="button" onClick={() => onCreate({ id: 'fresh' })}>make</button><button type="button" onClick={onClose}>close-new</button></div> }));
 
 import { RoadmapsHome } from './RoadmapsHome';
+import { must } from '../../utils/must';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -33,8 +34,8 @@ function show(list: Roadmap[]) {
   return onOpen;
 }
 const cards = () => qa('[data-href]').filter(c => q('h3', c)); // a card is a plain box that holds buttons; its name is the button for the keyboard
-const names = () => cards().map(c => q('h3', c)!.textContent);
-const tab = (t: string) => byText('button', new RegExp(`^${t}`))!;
+const names = () => cards().map(c => must(q('h3', c)).textContent);
+const tab = (t: string) => must(byText('button', new RegExp(`^${t}`)));
 
 describe('RoadmapsHome', () => {
   describe('summary tiles', () => {
@@ -44,7 +45,7 @@ describe('RoadmapsHome', () => {
         rm('b', { items: [item('i3', 'blocked')] as never }),
         rm('c', { archived: true, items: [item('i4', 'blocked')] as never }),
       ]);
-      const text = document.body.textContent!;
+      const text = must(document.body.textContent);
       expect(text).toContain('Roadmaps');
       expect(text).toContain('1 archived');
       expect(text).toContain('Epics planned');
@@ -62,14 +63,14 @@ describe('RoadmapsHome', () => {
     it('says so when there are no roadmaps and offers to create one', async () => {
       show([]);
       expect(document.body.textContent).toContain('No roadmaps yet');
-      await click(qa('button').filter(b => b.textContent!.trim() === 'Create roadmap').at(-1));
+      await click(qa('button').filter(b => must(b.textContent).trim() === 'Create roadmap').at(-1));
       expect(q('[data-testid="new-modal"]')).not.toBeNull();
     });
     it('says "No roadmaps match" when the search finds nothing, without a create button', async () => {
       show([rm('a')]);
       await typeInto(q<HTMLInputElement>('input[placeholder="Search roadmaps"]'), 'zzz');
       expect(document.body.textContent).toContain('No roadmaps match');
-      expect(qa('button').filter(b => b.textContent!.trim() === 'Create roadmap')).toHaveLength(1);
+      expect(qa('button').filter(b => must(b.textContent).trim() === 'Create roadmap')).toHaveLength(1);
     });
     it('searches name, description and space key', async () => {
       show([rm('a', { name: 'Alpha plan' }), rm('b', { name: 'Beta', description: 'launch stuff', spaceKey: 'ZZZ' })]);
@@ -107,7 +108,7 @@ describe('RoadmapsHome', () => {
   describe('card', () => {
     it('shows the space or "No space", the description or a placeholder, lanes and dates', () => {
       show([rm('a', { description: 'About it', items: [item('i1', 'planned', '2026-11-01', '2026-11-20')] as never }), rm('b', { spaceKey: undefined })]);
-      const text = document.body.textContent!;
+      const text = must(document.body.textContent);
       expect(text).toContain('Alpha');
       expect(text).toContain('No space');
       expect(text).toContain('About it');
@@ -125,13 +126,13 @@ describe('RoadmapsHome', () => {
       show([rm('a', { milestones: [{ id: 'm', title: 'Launch', date: '2026-11-15', kind: 'milestone' }] as never })]);
       expect(document.body.textContent).toContain('5d: Launch');
     });
-    it('opens on a click on the card, and from the keyboard by its name, which is a button', async () => {
+    it('opens from its name, a button stretched over the whole card, once per click', async () => {
       const onOpen = show([rm('a')]);
-      await click(cards()[0]);
+      const name = must(q('h3 button', cards()[0]));
+      expect(name.className).toContain('after:inset-0');
+      await click(name);
+      expect(onOpen).toHaveBeenCalledTimes(1);
       expect(onOpen).toHaveBeenCalledWith('a');
-      onOpen.mockClear();
-      await click(q('h3 button', cards()[0]));
-      expect(onOpen).toHaveBeenCalledTimes(1); // once, not once for the name and once for the card
     });
     it('is not itself a button, because it holds buttons (a button inside a button cannot be used with a keyboard or a screen reader)', () => {
       show([rm('a')]);

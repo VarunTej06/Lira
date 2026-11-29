@@ -1,6 +1,8 @@
 import { useElementWidth } from '../../hooks/useElementWidth';
 import type React from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLatest } from '../../hooks/useLatest';
+import { currentTime } from '../../utils/clock';
 import { TimelineHeader } from './TimelineHeader';
 import { PlannerLabels } from './PlannerLabels';
 import { EpicBar, TicketBar } from './PlannerBars';
@@ -35,13 +37,12 @@ interface PlannerViewProps {
 export const PlannerView: React.FC<PlannerViewProps> = ({
   roadmap, items, issues, collapsedLanes, onToggleLane, onChangeItem, onMoveTicket, onOpenItem, onOpenIssue, onAddTicket, scrollToTodayKey,
 }) => {
-  const today = useMemo(() => new Date(), []);
+  const [today] = useState(currentTime);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [collapsedEpics, setCollapsedEpics] = useState<string[]>([]);
   const [adding, setAdding] = useState<{ id: string; text: string } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const dragRef = useRef<Drag | null>(null);
-  dragRef.current = drag;
+  const dragRef = useLatest(drag);
 
   const { rows, height } = useMemo(
     () => buildPlannerRows(items, roadmap.lanes, issues, collapsedLanes, collapsedEpics),
@@ -58,16 +59,19 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const header = useMemo(() => buildHeader(range, 'months', ppd), [range, ppd]);
   const width = range.days * ppd;
   const todayX = xOf(range, today, ppd) + ppd / 2;
+  const latestTodayX = useLatest(todayX);
 
+  // Runs only when the Today button asks, not on every redraw
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = Math.max(0, todayX - el.clientWidth * 0.25);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollToTodayKey]);
+    if (el) el.scrollLeft = Math.max(0, latestTodayX.current - el.clientWidth * 0.25);
+  }, [scrollToTodayKey, latestTodayX]);
 
   // Pointer drag (window level, so the pointer may leave the element), with edge auto-scroll
+  const dropTo = useLatest({ items, issues, ppd, onOpenItem, onOpenIssue, onChangeItem, onMoveTicket });
+  const dragging = drag !== null;
   useEffect(() => {
-    if (!drag) return;
+    if (!dragging) return;
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
       const sc = scrollRef.current;
@@ -75,25 +79,25 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       const r = sc.getBoundingClientRect();
       if (e.clientX > r.right - 70) sc.scrollLeft += 26;
       else if (e.clientX < r.left + LABEL_W + 40) sc.scrollLeft -= 26;
-      const delta = Math.round(((e.clientX - d.originX) + (sc.scrollLeft - d.originScroll)) / ppd);
+      const delta = Math.round(((e.clientX - d.originX) + (sc.scrollLeft - d.originScroll)) / dropTo.current.ppd);
       setDrag({ ...d, delta, moved: d.moved || delta !== 0, x: e.clientX, y: e.clientY });
     };
     const onUp = () => {
       const d = dragRef.current;
       setDrag(null);
       if (!d) return;
-      const action = dropAction(d, items, issues);
+      const to = dropTo.current;
+      const action = dropAction(d, to.items, to.issues);
       if (!action) return;
-      if (action.type === 'openItem') onOpenItem(action.id);
-      else if (action.type === 'openIssue') onOpenIssue(action.issue);
-      else if (action.type === 'changeItem') onChangeItem(action.item);
-      else onMoveTicket(action.issue, action.date);
+      if (action.type === 'openItem') to.onOpenItem(action.id);
+      else if (action.type === 'openIssue') to.onOpenIssue(action.issue);
+      else if (action.type === 'changeItem') to.onChangeItem(action.item);
+      else to.onMoveTicket(action.issue, action.date);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     return () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!drag, items, issues, ppd]);
+  }, [dragging, dropTo, dragRef]);
 
   const start = (e: React.PointerEvent, kind: Drag['kind'], id: string | number, mode: Drag['mode']) => {
     if (e.button !== 0) return;
@@ -136,7 +140,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
             {/* canvas */}
             <div className="relative" style={{ width, height }}>
-              {header.bottom.map((c, i) => <div key={i} className="absolute top-0 bottom-0 border-r border-lira-border/40" style={{ left: c.x + c.width - 1 }} />)}
+              {header.bottom.map(c => <div key={c.x} className="absolute top-0 bottom-0 border-r border-lira-border/40" style={{ left: c.x + c.width - 1 }} />)}
               {rows.map(r => (
                 <div
                   key={`bg-${r.kind}-${r.kind === 'lane' ? r.lane : r.kind === 'epic' ? r.item.id : r.issue.id}`}

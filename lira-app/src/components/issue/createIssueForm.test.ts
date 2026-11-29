@@ -3,6 +3,7 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { addCustomSprint, currentSprintKey, setSprintSpaces, shiftSprint } from '../../utils/sprintUtils';
 import { effectiveSprint, missingForTicket, parentCandidates, parentPlaceholder, sprintChoices, sprintsOpenTo, appendLabel } from './createIssueForm';
+import { must } from '../../utils/must';
 
 beforeEach(() => localStorage.clear());
 
@@ -47,7 +48,7 @@ describe('sprints', () => {
   it('adds the sprint the dialog was opened for, and custom sprints', () => {
     const far = shiftSprint(currentSprintKey(), 8);
     expect(sprintChoices(far)).toContain(far);
-    const custom = addCustomSprint({ start: '2031-01-05', kind: 'weekly', days: 7, name: '' })!;
+    const custom = must(addCustomSprint({ start: '2031-01-05', kind: 'weekly', days: 7, name: '' }));
     expect(sprintChoices()).toContain(custom);
   });
 

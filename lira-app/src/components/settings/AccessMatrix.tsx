@@ -3,6 +3,7 @@ import { listAllGrants, revokeGrant, setGrant, type Grant, type Level, type Memb
 import { useObjectChoices } from '../../hooks/useObjectChoices';
 import { cellFor, KIND_LABEL, LEVEL_LABEL, type Subject } from '../../utils/accessRows';
 import { FIELD } from '../teams/teamsUi';
+import { must } from '../../utils/must';
 
 const KINDS = Object.keys(KIND_LABEL) as ObjectKind[];
 const NONE = 'none';
@@ -40,12 +41,12 @@ export function AccessMatrix({ org, members, teams }: { org: string; members: Me
 
   return (
     <section aria-label="Who can reach what" className="space-y-3">
-      <div role="group" aria-label="Kind of thing" className="flex flex-wrap gap-1.5">
+      <fieldset aria-label="Kind of thing" className="flex flex-wrap gap-1.5">
         {KINDS.map(k => (
           <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}
             className={`rounded-lg border px-3 py-1 text-ui ${k === kind ? 'bg-lira-blue text-lira-on-blue border-lira-blue font-bold' : 'bg-white border-lira-border text-lira-text'}`}>{KIND_LABEL[k]}s</button>
         ))}
-      </div>
+      </fieldset>
       {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
       {things.length === 0 ? <p className="text-ui text-lira-muted">There is no {KIND_LABEL[kind].toLowerCase()} to share yet.</p> : (
         <div className="overflow-x-auto bg-white border border-lira-border rounded-xl">
@@ -58,7 +59,7 @@ export function AccessMatrix({ org, members, teams }: { org: string; members: Me
                   {row.subject === null
                     ? <td colSpan={things.length} className="p-2 border-t border-lira-border text-lira-muted text-center">Reaches everything</td>
                     : things.map(t => {
-                      const subject = row.subject!;
+                      const subject = must(row.subject);
                       const cell = cellFor(subject, kind, t.id, grants, teams);
                       return (
                         <td key={t.id} className="p-1.5 border-t border-lira-border text-center">

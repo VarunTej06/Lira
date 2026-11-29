@@ -28,6 +28,8 @@ const schema = z.object({
   REMINDERS: z.enum(['true', 'false']).default('true'),
   // Refuse a password found in a list of leaked passwords (asks api.pwnedpasswords.com with five characters of its hash, never the password).
   BREACH_CHECK: z.enum(['true', 'false']).default('false'),
+  // Bearer token a metrics scraper must send to read /metrics. Without it /metrics answers 404.
+  METRICS_TOKEN: z.string().min(32, 'METRICS_TOKEN must be at least 32 characters').optional(),
   // Viva on the server. The administrator lists which model providers may be used; each listed one needs its key. Keys come from the secret store, never from the repository.
   AI_PROVIDERS: z.string().default(''),
   AI_PER_USER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
@@ -57,6 +59,8 @@ export interface Config {
   trustProxyHops: number;
   sessionHours: number;
   rememberDays: number;
+  /** What a scraper sends as `Authorization: Bearer ...` to read /metrics; absent: /metrics is off. */
+  metricsToken?: string;
   /** Where attachments are kept; absent when no storage account is configured. */
   storage?: { account: string; key: string; container: string };
   /** The Google client of this product and the key that protects the tokens it is given; absent when Google is not set up. */
@@ -112,6 +116,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     trustProxyHops: v.TRUST_PROXY_HOPS,
     sessionHours: v.SESSION_HOURS,
     rememberDays: v.REMEMBER_DAYS,
+    ...(v.METRICS_TOKEN ? { metricsToken: v.METRICS_TOKEN } : {}),
     ...(v.GOOGLE_CLIENT_ID && v.GOOGLE_CLIENT_SECRET && v.GOOGLE_REDIRECT_URI && v.TOKEN_ENCRYPTION_KEY
       ? { google: { clientId: v.GOOGLE_CLIENT_ID, clientSecret: v.GOOGLE_CLIENT_SECRET, redirectUri: v.GOOGLE_REDIRECT_URI, tokenKey: v.TOKEN_ENCRYPTION_KEY } } : {}),
     reminders: v.REMINDERS === 'true',

@@ -7,6 +7,7 @@ import type { Space } from '../../types/space';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { SpaceIcon, SpaceIconPicker } from '../common/SpaceIcon';
 import { DEFAULT_SPACE_ICON, SPACE_COLOR, spaceIconKey } from '../../utils/spaceIcon';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface CreateSpaceModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
   editingSpace,
   onUpdated,
 }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [icon, setIcon] = useState<string>(DEFAULT_SPACE_ICON);
@@ -122,7 +124,7 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
             Name <span className="text-red-500">*</span>
           </label>
           <input id="create-space-modal-name"
-            autoFocus
+            ref={focusRef}
             value={name}
             onChange={e => handleNameChange(e.target.value)}
             placeholder="e.g. Python Mastery"

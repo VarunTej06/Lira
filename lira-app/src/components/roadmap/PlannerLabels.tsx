@@ -3,6 +3,8 @@ import { ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import { STATUS_META, laneColor, resolveItem, type Roadmap, type buildPlannerRows } from '../../utils/roadmapUtils';
 import { PALETTE } from '../../theme/palette';
+import { must } from '../../utils/must';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 type Rows = ReturnType<typeof buildPlannerRows>['rows'];
 type Row = Rows[number];
@@ -43,9 +45,10 @@ function LaneRow({ row: r, roadmap, collapsed, onToggle }: { row: LaneRowData; r
 
 /** The box that takes the title of a new task for an epic: Enter adds, Escape or leaving the box cancels. */
 function AddTaskInput({ epicKey, text, onText, onSubmit, onCancel }: { epicKey?: string; text: string; onText: (text: string) => void; onSubmit: () => void; onCancel: () => void }) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   return (
     <input
-      autoFocus
+      ref={focusRef}
       value={text}
       onChange={e => onText(e.target.value)}
       onKeyDown={e => { if (e.key === 'Enter') onSubmit(); if (e.key === 'Escape') onCancel(); }}
@@ -77,7 +80,7 @@ function EpicRow({ row: r, issues, today, adding, setAdding, submitAdd, toggleEp
       </button>
       <span className="w-4 h-4 rounded flex items-center justify-center text-4xs bg-lira-blue-light text-lira-blue flex-shrink-0" title="Epic"><Zap className="w-3 h-3" /></span>
       {isAdding ? (
-        <AddTaskInput epicKey={r.epic?.key} text={adding!.text} onText={text => setAdding({ id: r.item.id, text })} onSubmit={submitAdd} onCancel={() => setAdding(null)} />
+        <AddTaskInput epicKey={r.epic?.key} text={must(adding).text} onText={text => setAdding({ id: r.item.id, text })} onSubmit={submitAdd} onCancel={() => setAdding(null)} />
       ) : (
         <>
           <button type="button" onClick={() => onOpenItem(r.item.id)} className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer" title={r.item.title}>

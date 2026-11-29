@@ -16,6 +16,7 @@ import { newId } from '../../utils/dashboards/catalog';
 import { FilterControls } from './FilterControls';
 import { currentTime } from '../../utils/clock';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 const input = 'w-full text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue';
 const label = 'block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide';
@@ -43,7 +44,10 @@ const matchesGallerySearch = (c: CatalogEntry, query: string): boolean => {
   return !q || `${c.title} ${c.description} ${c.category}`.toLowerCase().includes(q);
 };
 
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
 export const WidgetGallery: React.FC<{ open: boolean; onClose: () => void; onAdd: (entryId: string) => void }> = ({ open, onClose, onAdd }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [q, setQ] = useState('');
   const [added, setAdded] = useState<string[]>([]);
   useResetWhen([open], () => { if (open) { setQ(''); setAdded([]); } });
@@ -53,7 +57,7 @@ export const WidgetGallery: React.FC<{ open: boolean; onClose: () => void; onAdd
       <div className="p-5 space-y-4" data-testid="widget-gallery">
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-lira-muted" />
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search widgets: blocked, burndown, workload..." aria-label="Search widgets" className={`${input} pl-9`} />
+          <input ref={focusRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Search widgets: blocked, burndown, workload..." aria-label="Search widgets" className={`${input} pl-9`} />
         </div>
         <div className="max-h-[60vh] overflow-y-auto space-y-5 pr-1">
           {CATEGORY_ORDER.map(cat => {
@@ -221,7 +225,7 @@ function SchedulePicker({ s, onSchedule }: { s: SnapshotSchedule; onSchedule: (s
       <span className="text-sm text-lira-muted">Every</span>
       <select aria-label="Day" value={s.day} onChange={e => onSchedule({ ...s, day: Number(e.target.value) })} className={`${input} w-auto`}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
       <span className="text-sm text-lira-muted">at</span>
-      <select aria-label="Hour" value={s.hour} onChange={e => onSchedule({ ...s, hour: Number(e.target.value) })} className={`${input} w-auto`}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select>
+      <select aria-label="Hour" value={s.hour} onChange={e => onSchedule({ ...s, hour: Number(e.target.value) })} className={`${input} w-auto`}>{HOURS.map(h => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select>
     </div>
   );
 }

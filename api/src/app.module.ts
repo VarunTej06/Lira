@@ -50,19 +50,19 @@ import { SpacesService } from './spaces/spaces.service';
 export interface AppOverrides { blobStore?: BlobStore; emailSender?: EmailSender; systemMailer?: SystemMailer; googleHttp?: Http; breachHttp?: BreachHttp; aiHttp?: AiHttp }
 
 @Module({})
-export class AppModule {
-  /** `blobStore` lets a test supply file storage in memory; the real server builds Azure Blob Storage from its settings, or none. */
-  static forRoot(config: Config, overrides: AppOverrides = {}): DynamicModule {
-    const blobStore = overrides.blobStore ?? (config.storage ? new AzureBlobStore(config.storage.account, config.storage.key, config.storage.container) : null);
-    return {
-      module: AppModule,
-      controllers: [AiController, VotesController, AuthController, RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, GoogleController, HealthController],
-      providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, AiService,
-        { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
-        { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },
-        { provide: BREACH_HTTP, useValue: overrides.breachHttp ?? fetch },
-        { provide: SYSTEM_MAILER, useValue: overrides.systemMailer ?? (config.mail ? new AcsMailer(config.mail.connectionString, config.mail.from) : new NoSystemMailer()) },
-        { provide: EMAIL_SENDER, useFactory: (google: GoogleService) => overrides.emailSender ?? (config.google ? google : new NoEmailSender()), inject: [GoogleService] }],
-    };
-  }
+export class AppModule {}
+
+/** The whole API wired for these settings. `blobStore` and the others let a test supply fakes; the real server builds them from its settings. */
+export function appModule(config: Config, overrides: AppOverrides = {}): DynamicModule {
+  const blobStore = overrides.blobStore ?? (config.storage ? new AzureBlobStore(config.storage.account, config.storage.key, config.storage.container) : null);
+  return {
+    module: AppModule,
+    controllers: [AiController, VotesController, AuthController, RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, GoogleController, HealthController],
+    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, AiService,
+      { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
+      { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },
+      { provide: BREACH_HTTP, useValue: overrides.breachHttp ?? fetch },
+      { provide: SYSTEM_MAILER, useValue: overrides.systemMailer ?? (config.mail ? new AcsMailer(config.mail.connectionString, config.mail.from) : new NoSystemMailer()) },
+      { provide: EMAIL_SENDER, useFactory: (google: GoogleService) => overrides.emailSender ?? (config.google ? google : new NoEmailSender()), inject: [GoogleService] }],
+  };
 }

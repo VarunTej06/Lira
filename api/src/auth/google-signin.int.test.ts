@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeGoogle } from '../testing/fake-google';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
+import { must } from '../common/must';
 
 describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database', () => {
   const google = new FakeGoogle();
@@ -15,13 +16,13 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
   /** The person presses the Google button, and is sent to Google. */
   const start = async (intent?: 'signup') => {
     const r = await db.call('GET', `/api/auth/google/start${intent ? `?intent=${intent}` : ''}`);
-    return { r, url: r.location!, cookie: cookieOf(r.cookie), p: params(r.location!) };
+    return { r, url: must(r.location), cookie: cookieOf(r.cookie), p: params(must(r.location)) };
   };
   /** Google sends the person back. `token` is what Google will give in exchange for the code. */
   const comeBack = async (s: Awaited<ReturnType<typeof start>>, token: (nonce: string) => string | null, extra: { state?: string; cookie?: string; code?: string | null } = {}) => {
-    google.idToken = token(s.p.get('nonce')!);
+    google.idToken = token(must(s.p.get('nonce')));
     const code = extra.code === null ? '' : `code=${extra.code ?? 'abc'}&`;
-    return db.call('GET', `/api/auth/google/callback?${code}state=${encodeURIComponent(extra.state ?? s.p.get('state')!)}`, undefined, { Cookie: `lira_oauth=${extra.cookie ?? s.cookie}` });
+    return db.call('GET', `/api/auth/google/callback?${code}state=${encodeURIComponent(extra.state ?? must(s.p.get('state')))}`, undefined, { Cookie: `lira_oauth=${extra.cookie ?? s.cookie}` });
   };
   const signIn = (claims: Record<string, unknown> = {}) => async (nonce: string) => google.signIdToken({ nonce, ...claims });
   const asToken = (claims: Record<string, unknown>, options?: { withOtherKey?: boolean; alg?: string }) => (nonce: string) => google.signIdToken({ nonce, ...claims }, options);
@@ -37,7 +38,7 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
     expect(s.p.get('code_challenge_method')).toBe('S256');
     expect(s.p.get('redirect_uri')).toBe('https://test.liraspaces.com/api/auth/google/callback');
     expect(s.p.get('client_id')).toBe('client-id-123456');
-    for (const name of ['state', 'nonce', 'code_challenge']) expect(s.p.get(name)!.length, name).toBeGreaterThanOrEqual(30);
+    for (const name of ['state', 'nonce', 'code_challenge']) expect(must(s.p.get(name)).length, name).toBeGreaterThanOrEqual(30);
     expect(s.url).not.toContain('client-secret');
     expect(s.r.cookie).toMatch(/^lira_oauth=.+; Max-Age=600; Path=\/api\/auth\/google; HttpOnly; SameSite=Lax; Secure$/);
     const again = await start();
@@ -55,8 +56,8 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
     expect(me.organisations.map(o => o.role)).toEqual(['owner']);
     const [row] = await db.rows<{ password_hash: string | null; google_sub: string; email_verified: boolean }>("SELECT password_hash, google_sub, email_verified FROM users WHERE email = 'new.person@gmail.com'");
     expect(row).toEqual({ password_hash: null, google_sub: 'sub-new', email_verified: true });
-    const exchange = google.requests.filter(r => r.body.includes('grant_type=authorization_code')).at(-1)!;
-    const verifier = new URLSearchParams(exchange.body).get('code_verifier')!;
+    const exchange = must(google.requests.filter(r => r.body.includes('grant_type=authorization_code')).at(-1));
+    const verifier = must(new URLSearchParams(exchange.body).get('code_verifier'));
     expect(createHash('sha256').update(verifier).digest('base64url')).toBe(s.p.get('code_challenge'));
     expect(new URLSearchParams(exchange.body).get('redirect_uri')).toBe('https://test.liraspaces.com/api/auth/google/callback');
     expect(back.cookie).toMatch(/lira_session=[A-Za-z0-9_-]{43}; Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax; Secure/);
@@ -139,6 +140,15 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
       google.failExchange = false;
     });
 
+    it('Google cannot be reached: the person lands on the log-in page with the sign-in cookie cleared, not on an error page', async () => {
+      const s = await start();
+      google.unreachable = true;
+      const r = await comeBack(s, signIn());
+      google.unreachable = false;
+      expect(r.cookie ?? '').toMatch(/lira_oauth=;/);
+      await refuses('unreachable', async () => { google.unreachable = true; try { return await comeBack(await start(), signIn()); } finally { google.unreachable = false; } });
+    });
+
     it('and records each refusal, without the token, the code or the address', async () => {
       const rows = await db.rows<{ detail: Record<string, string> }>("SELECT detail FROM audit_log WHERE action = 'auth.google' AND outcome = 'denied'");
       expect(rows.length).toBeGreaterThan(10);
@@ -155,7 +165,7 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
 
     it('asks for the Meet and email permissions, and offline access, only on the sign-up button; the log-in button asks only who the person is', async () => {
       const signup = await start('signup');
-      expect(signup.p.get('scope')!.split(' ').sort()).toEqual(['email', 'https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/meetings.space.created', 'openid', 'profile']);
+      expect(must(signup.p.get('scope')).split(' ').sort()).toEqual(['email', 'https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/meetings.space.created', 'openid', 'profile']);
       expect(signup.p.get('access_type')).toBe('offline');
       expect(signup.p.get('prompt')).toBe('consent select_account');
       const login = await start();

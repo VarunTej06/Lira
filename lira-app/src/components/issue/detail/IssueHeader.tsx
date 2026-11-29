@@ -3,6 +3,7 @@ import { X, Share2, MoreHorizontal, Eye, ChevronDown, ChevronRight, Trash2, Exte
 import type {  IssueType } from '../../../types/issue';
 import { ISSUE_TYPE_OPTIONS, safeArr } from './issueOptions';
 import type { IssueDetailState } from './useIssueDetail';
+import { toneStyle } from '../../../utils/tone';
 
 /** Breadcrumb, type selector and the action buttons. */
 export function IssueHeader(s: IssueDetailState) {
@@ -31,7 +32,7 @@ export function IssueHeader(s: IssueDetailState) {
                 type="button"
                 onClick={() => setShowTypeMenu(v => !v)}
                 className="flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer group"
-                style={{ color: typeConfig.color, backgroundColor: typeConfig.bg }}
+                style={toneStyle(typeConfig.color, typeConfig.bg)}
                 title="Click to convert/change issue type"
               >
                 <TypeIcon type={local.type} />

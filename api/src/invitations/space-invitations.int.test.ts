@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
+import { must } from '../common/must';
 
 const ticket = {
   title: 'Fix the board', type: 'task', status: 'todo', priority: 'medium', rank: 1000, description: '<p>text</p>',
@@ -33,7 +34,7 @@ describe.skipIf(!ADMIN_URL)('inviting someone to one space', () => {
     expect(accepted.status).toBe(200);
     const me = (await db.call('GET', '/api/me', undefined, person.session)).body as { organisations: { orgId: string; role: string; hideSprints: boolean }[] };
     expect(me.organisations[0].orgId).toBe(person.orgId);
-    const shared = me.organisations.find(o => o.orgId === owner.orgId)!;
+    const shared = must(me.organisations.find(o => o.orgId === owner.orgId));
     return { person, orgId: owner.orgId, role: shared.role, hideSprints: shared.hideSprints };
   }
 

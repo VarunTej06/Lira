@@ -5,6 +5,7 @@ import {
   sprintDays, sprintIncludesSpace, sprintName, sprintPhase, sprintStats,
 } from '../../utils/sprintUtils';
 import { startedAt, suggestedCapacity } from '../../utils/sprintReports';
+import { must } from '../../utils/must';
 
 /** Pure helpers behind Viva's sprint answers: planning, summary, standup digest and the risk radar. */
 
@@ -120,7 +121,7 @@ const line = (i: Issue, spaces: Map<number, Space>, extra = '') => `- **${i.key}
 
 /** Markdown risk radar across the active sprints plus idle tickets. */
 export function riskRadarText(issues: Issue[], keys: string[], spaces: Space[], now: Date): string {
-  const sm = new Map(spaces.filter(s => s.id).map(s => [s.id!, s]));
+  const sm = new Map(spaces.filter(s => s.id).map(s => [must(s.id), s]));
   const rows = keys.filter(k => sprintPhase(k) !== 'upcoming').map(k => ({ k, r: sprintRisk(issuesInSprint(issues, k), k) }))
     .filter(({ r, k }) => r.level !== 'ok' && (sprintPhase(k) === 'active' || !getSprintMeta('all', k).completedAt));
   const idle = idleTickets(issues, now);
@@ -132,7 +133,7 @@ export function riskRadarText(issues: Issue[], keys: string[], spaces: Space[], 
   const overdue = issues.filter(i => isSprintWork(i) && !isDone(i) && i.dueDate && new Date(i.dueDate) < now);
   if (overdue.length) {
     out.push('', `**Overdue** (${overdue.length}):`);
-    overdue.slice(0, 8).forEach(i => { out.push(line(i, sm, ` (due ${new Date(i.dueDate!).toLocaleDateString()})`)); });
+    overdue.slice(0, 8).forEach(i => { out.push(line(i, sm, ` (due ${new Date(must(i.dueDate)).toLocaleDateString()})`)); });
   }
   return out.join('\n');
 }
@@ -143,7 +144,7 @@ export function sprintSummaryText(issues: Issue[], key: string, spaces: Space[])
   const s = sprintStats(list);
   const risk = sprintRisk(list, key);
   const meta = getSprintMeta('all', key);
-  const sm = new Map(spaces.filter(x => x.id).map(x => [x.id!, x]));
+  const sm = new Map(spaces.filter(x => x.id).map(x => [must(x.id), x]));
   const out = [`### ${sprintName(key)}`, ''];
   if (meta.goal) out.push(`**Goal:** ${meta.goal}`, '');
   out.push(`- **${s.done} of ${s.total}** tickets done (${s.percent}%), ${s.donePoints} of ${s.points} points`);
@@ -171,7 +172,7 @@ export function standupSince(now: Date): Date {
 
 /** "Yesterday / Today / Blockers", written from what changed. */
 export function standupDigestText(issues: Issue[], spaces: Space[], now: Date, assignee?: string): string {
-  const sm = new Map(spaces.filter(s => s.id).map(s => [s.id!, s]));
+  const sm = new Map(spaces.filter(s => s.id).map(s => [must(s.id), s]));
   const since = standupSince(now);
   const mine = (i: Issue) => !assignee || !i.assignee || i.assignee === assignee;
   const work = issues.filter(i => isSprintWork(i) && mine(i));

@@ -37,7 +37,7 @@ export const STATUS_BUTTON_STYLE: Record<string, { bg: string; text: string; hov
   backlog: { bg: PALETTE.surfaceMuted, text: PALETTE.textMuted, hover: '#E4E6EA' },
   todo: { bg: PALETTE.border, text: PALETTE.textStrong, hover: '#C1C7D0' },
   inprogress: { bg: PALETTE.brandBg, text: PALETTE.brand, hover: '#B3D4FF' },
-  done: { bg: '#E3FCEF', text: '#006644', hover: '#ABF5D1' },
+  done: { bg: PALETTE.successBg, text: PALETTE.successText, hover: '#ABF5D1' },
 };
 
 // Safe accessor helpers

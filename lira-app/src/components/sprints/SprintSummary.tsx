@@ -11,6 +11,7 @@ import { CountUp, GrowBar } from '../common/motion';
 import { PhaseBadge } from './sprintParts';
 import { STATUS_META } from '../../utils/status';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { toneColor } from '../../utils/tone';
 
 interface Props {
   sprint: string;
@@ -149,7 +150,7 @@ function StatTiles({ stats }: { stats: Stats }) {
     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
       {tiles.map(t => (
         <div key={t.label} className="border border-lira-border rounded-md px-2.5 py-1.5 min-w-0">
-          <div className="text-lg font-semibold leading-tight" style={{ color: t.color }}><CountUp value={t.value} /></div>
+          <div className="text-lg font-semibold leading-tight" style={{ color: toneColor(t.color) }}><CountUp value={t.value} /></div>
           <div className="text-2xs text-lira-muted truncate">{t.label}</div>
         </div>
       ))}

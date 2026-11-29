@@ -12,11 +12,11 @@ export function TicketRow({ issue, note, tone, onOpen }: { issue: Issue; note?: 
   const [commenting, setCommenting] = useState(false);
   return (
     <div className="border-b border-lira-border last:border-0">
-      <div onClick={() => onOpen(issue)} className="group w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-gray-50 transition-colors cursor-pointer">
+      <div className="group relative w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-gray-50 transition-colors cursor-pointer">
         <TypeIcon type={issue.type} className="w-4 h-4" />
         <span className="font-mono text-2xs text-lira-muted w-20 flex-shrink-0">{issue.key}</span>
-        <button type="button" className="flex-1 min-w-0 text-sm text-lira-text truncate text-left cursor-pointer">{issue.title}</button>
-        <CommentIcon open={commenting} onToggle={() => setCommenting(o => !o)} />
+        <button type="button" onClick={() => onOpen(issue)} className="flex-1 min-w-0 text-sm text-lira-text truncate text-left cursor-pointer after:absolute after:inset-0 after:content-['']">{issue.title}</button>
+        <span className="relative z-10 flex"><CommentIcon open={commenting} onToggle={() => setCommenting(o => !o)} /></span>
         {note && <span className={`text-3xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${tone || 'bg-gray-100 text-gray-600'}`}>{note}</span>}
         <Avatar initials={issue.assigneeInitials} size="xs" />
       </div>

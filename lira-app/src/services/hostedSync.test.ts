@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import { makeIssue, makeSpace } from '../test/factories';
 import { setActiveOrg } from '../utils/hostedOrg';
 import { createIssueHosted, createSpaceHosted, flushHostedSync, initHostedSync, resetHostedSync } from './hostedSync';
+import { must } from '../utils/must';
 
 const api = vi.hoisted(() => ({
   listSpaces: vi.fn(), listTickets: vi.fn(), createSpaceOnServer: vi.fn(), createTicketOnServer: vi.fn(),
@@ -63,7 +64,7 @@ describe('sending changes', () => {
     expect(api.updateTicketOnServer).toHaveBeenCalledTimes(1);
     const [org, id, version, body] = api.updateTicketOnServer.mock.calls[0];
     expect([org, id, version, body.status]).toEqual(['org-1', 10, 1, 'done']);
-    expect((await db.issues.get(10))!.version).toBe(2);
+    expect(must((await db.issues.get(10))).version).toBe(2);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(api.updateTicketOnServer).toHaveBeenCalledTimes(1);
   });
@@ -82,7 +83,7 @@ describe('sending changes', () => {
     await db.spaces.update(1, { name: 'New name' });
     await delayPasses();
     expect(api.updateSpaceOnServer).toHaveBeenCalledWith('org-1', 1, 1, expect.objectContaining({ name: 'New name' }));
-    expect((await db.spaces.get(1))!.version).toBe(2);
+    expect(must((await db.spaces.get(1))).version).toBe(2);
   });
 
   it('takes the server\'s copy when someone else changed the ticket first', async () => {
@@ -90,7 +91,7 @@ describe('sending changes', () => {
     api.listTickets.mockResolvedValue(ok([{ ...serverTicket, title: 'Their change', version: 5 }]));
     await db.issues.update(10, { title: 'My change' });
     await delayPasses();
-    const row = (await db.issues.get(10))!;
+    const row = must((await db.issues.get(10)));
     expect([row.title, row.version]).toEqual(['Their change', 5]);
   });
 
@@ -99,10 +100,10 @@ describe('sending changes', () => {
     await db.issues.update(10, { status: 'done' });
     await vi.advanceTimersByTimeAsync(400);
     await vi.waitFor(() => expect(api.updateTicketOnServer).toHaveBeenCalledTimes(1));
-    expect((await db.issues.get(10))!.version).toBe(1);
+    expect(must((await db.issues.get(10))).version).toBe(1);
     await vi.advanceTimersByTimeAsync(6000);
     await vi.waitFor(() => expect(api.updateTicketOnServer).toHaveBeenCalledTimes(2));
-    await vi.waitFor(async () => expect((await db.issues.get(10))!.version).toBe(2));
+    await vi.waitFor(async () => expect(must((await db.issues.get(10))).version).toBe(2));
   });
 
   it('sends a delete with the version, and does not mind that the server no longer has it', async () => {
@@ -137,7 +138,7 @@ describe('creating', () => {
     const { id: _id, ...draft } = makeIssue({ spaceId: 1, key: 'LIRA-LOCAL' });
     const id = await createIssueHosted(draft);
     expect(id).toBe(77);
-    expect((await db.issues.get(77))!.key).toBe('LIRA-9');
+    expect(must((await db.issues.get(77))).key).toBe('LIRA-9');
     expect(api.createTicketOnServer).toHaveBeenCalledWith('org-1', 1, expect.objectContaining({ spaceId: 1 }));
   });
 
@@ -145,7 +146,7 @@ describe('creating', () => {
     api.createSpaceOnServer.mockResolvedValue(ok({ ...serverSpace, id: 5 }));
     const { id: _id, ...draft } = makeSpace({ key: 'NEW' });
     expect(await createSpaceHosted(draft)).toBe(5);
-    expect((await db.spaces.get(5))!.key).toBe('LIRA');
+    expect(must((await db.spaces.get(5))).key).toBe('LIRA');
   });
 
   it('stores nothing and says why when the server refuses', async () => {

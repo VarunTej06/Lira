@@ -11,6 +11,8 @@ import type { DashboardWidget } from '../../utils/dashboards/types';
 import { METRICS, type Group } from '../../utils/dashboards/metrics';
 import { AreaStack, BarRows, Columns, Donut, Empty, LineChart } from './charts';
 import { PALETTE } from '../../theme/palette';
+import { withKeys } from '../../utils/listKeys';
+import { toneColor } from '../../utils/tone';
 
 export interface WidgetActions {
   /** Open a list of tickets (the ones behind a bar, a slice, a number). */
@@ -236,12 +238,12 @@ const BODIES: { [K in WidgetData['kind']]: (props: BodyProps<K>) => React.ReactE
   roadmap: ({ data, navigate }) => {
     return data.rows.length === 0 ? <Empty text="No roadmap items yet." /> : (
       <ul className="space-y-1.5" data-testid="roadmap-list">
-        {data.rows.map((r, i) => {
+        {withKeys(data.rows, r => `${r.roadmapId}:${r.title}`).map(({ key, item: r }) => {
           const st = ROADMAP_STATUS[r.status as keyof typeof ROADMAP_STATUS];
           return (
-            <li key={`${r.roadmapId}-${i}`}>
+            <li key={key}>
               <button type="button" onClick={() => navigate(`/roadmaps/${encodeURIComponent(r.roadmapId)}`)} className="w-full flex items-center gap-2 text-left px-1.5 py-1.5 rounded-md hover:bg-gray-50 cursor-pointer" title={r.roadmap}>
-                <span className="px-1.5 py-0.5 rounded text-3xs font-semibold flex-shrink-0" style={{ color: st?.color, backgroundColor: `${st?.color}1A` }}>{st?.label ?? r.status}</span>
+                <span className="px-1.5 py-0.5 rounded text-3xs font-semibold flex-shrink-0" style={{ color: toneColor(st?.color), backgroundColor: `${st?.color}1A` }}>{st?.label ?? r.status}</span>
                 <span className="flex-1 min-w-0 text-xs text-lira-text truncate">{r.title}</span>
                 <span className="w-16 h-1.5 rounded-full bg-gray-100 overflow-hidden flex-shrink-0"><span className="block h-full rounded-full bg-lira-blue" style={{ width: `${r.progress}%` }} /></span>
                 <span className="text-3xs tabular-nums text-lira-muted w-8 text-right flex-shrink-0">{r.progress}%</span>
@@ -255,7 +257,7 @@ const BODIES: { [K in WidgetData['kind']]: (props: BodyProps<K>) => React.ReactE
   summary: ({ data }) => {
     return (
       <ul className="space-y-1.5 text-sm text-lira-text leading-relaxed" data-testid="summary-lines">
-        {data.lines.map((l, i) => <li key={i} className="flex gap-2"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-lira-blue flex-shrink-0" />{l}</li>)}
+        {withKeys(data.lines).map(({ key, item: l }) => <li key={key} className="flex gap-2"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-lira-blue flex-shrink-0" />{l}</li>)}
       </ul>
     );
   },

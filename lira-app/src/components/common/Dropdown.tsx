@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { toneStyle } from '../../utils/tone';
 
 interface SelectDropdownProps {
   value: string;
@@ -36,7 +37,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
       <button type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-sm font-medium border border-transparent hover:border-lira-border hover:bg-gray-50 transition-all w-full"
-        style={selected ? { color: selected.color, backgroundColor: selected.bgColor } : {}}
+        style={selected ? toneStyle(selected.color, selected.bgColor) : {}}
       >
         {selected?.icon}
         <span className="flex-1 text-left">{selected?.label || placeholder}</span>
@@ -53,7 +54,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
               {opt.icon && <span>{opt.icon}</span>}
               <span
                 className="px-2 py-0.5 rounded-full text-xs font-semibold"
-                style={opt.color ? { color: opt.color, backgroundColor: opt.bgColor } : {}}
+                style={opt.color ? toneStyle(opt.color, opt.bgColor) : {}}
               >
                 {opt.label}
               </span>

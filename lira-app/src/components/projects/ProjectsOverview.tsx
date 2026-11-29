@@ -1,19 +1,12 @@
-import { isHosted } from '../../utils/edition';
-import { filterProjects, type ProjectSort } from '../../utils/projectFilter';
 import type React from 'react';
-import { useState, useMemo, useCallback } from 'react';
-import {
-  FolderKanban, Plus, Search, Layers, SlidersHorizontal
-} from 'lucide-react';
-import { Button } from '../common/Button';
+import { ProjectsHeader, ProjectsToolbar, ProjectsEmpty } from './ProjectsOverviewParts';
 import { CreateProjectModal } from './CreateProjectModal';
 import { ProjectCard } from './ProjectCard';
-import { DEFAULT_PROJECTS, writeProjects } from '../../hooks/useProjects';
+import { useProjectList } from './useProjectList';
 import { ProjectDetailView } from './ProjectDetailView';
 import type { Space } from '../../types/space';
 import type { Issue } from '../../types/issue';
 import type { Project } from '../../types/project';
-import { appStorage } from '../../utils/appStorage';
 
 interface ProjectsOverviewProps {
   spaces: Space[];
@@ -34,70 +27,12 @@ export const ProjectsOverview: React.FC<ProjectsOverviewProps> = ({
   onIssueClick,
   onAddIssue,
 }) => {
-  const [internalSelectedProject, setInternalSelectedProject] = useState<Project | null>(null);
-
-  // Load projects from localStorage `lira_projects`
-  const [projects, setProjects] = useState<Project[]>(() => {
-    try {
-      const raw = appStorage.get('lira_projects');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {
-      console.error('Failed to parse lira_projects from localStorage', e);
-    }
-    if (isHosted()) return []; // a new hosted account starts with no sample projects
-    const def = DEFAULT_PROJECTS(spaces);
-    try { appStorage.set('lira_projects', JSON.stringify(def)); } catch { /* storage unavailable */ }
-    return def;
-  });
-
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSpaceFilter, setSelectedSpaceFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<ProjectSort>('recent');
-
-  // Sync to localStorage whenever projects state changes
-  const saveProjects = useCallback((updated: Project[]) => {
-    setProjects(updated);
-    try {
-      writeProjects(updated);
-    } catch (e) {
-      console.error('Failed to save lira_projects', e);
-    }
-  }, []);
-
-  const handleSelectProject = useCallback((project: Project) => {
-    if (onSelectProject) {
-      onSelectProject(project);
-    } else {
-      setInternalSelectedProject(project);
-    }
-  }, [onSelectProject]);
-
-  const handleProjectCreated = (newProject: Project) => {
-    const updated = [newProject, ...projects.filter(p => p.id !== newProject.id)];
-    saveProjects(updated);
-    handleSelectProject(newProject);
-  };
-
-  const handleProjectUpdated = (updated: Project) => {
-    const next = projects.map(p => p.id === updated.id ? updated : p);
-    saveProjects(next);
-    if (internalSelectedProject?.id === updated.id) {
-      setInternalSelectedProject(updated);
-    }
-  };
-
-  const handleProjectDeleted = (projectId: string) => {
-    const next = projects.filter(p => p.id !== projectId);
-    saveProjects(next);
-    setInternalSelectedProject(null);
-  };
-
-  // Filtered & sorted projects list for the overview grid
-  const filteredProjects = useMemo(() => filterProjects(projects, searchQuery, selectedSpaceFilter, sortBy), [projects, searchQuery, selectedSpaceFilter, sortBy]);
+  const {
+    projects, filteredProjects, internalSelectedProject, setInternalSelectedProject,
+    showCreateModal, setShowCreateModal, searchQuery, setSearchQuery,
+    selectedSpaceFilter, setSelectedSpaceFilter, sortBy, setSortBy,
+    handleSelectProject, handleProjectCreated, handleProjectUpdated, handleProjectDeleted,
+  } = useProjectList(spaces, onSelectProject);
 
   // If no external onSelectProject is provided and a project is selected internally, render ProjectDetailView
   if (!onSelectProject && internalSelectedProject) {
@@ -119,126 +54,26 @@ export const ProjectsOverview: React.FC<ProjectsOverviewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto bg-lira-bg font-sans">
-      {/* ── Page Header ── */}
-      <div className="bg-white border-b border-lira-border px-8 py-6 flex-shrink-0">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-lira-blue-light text-lira-blue flex items-center justify-center">
-                <FolderKanban className="w-5 h-5" />
-              </div>
-              <h1 className="text-xl font-bold text-lira-text tracking-tight">Projects</h1>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
-                {projects.length} Total
-              </span>
-            </div>
-            <p className="text-xs text-lira-muted mt-1 max-w-xl">
-              Directory of software engineering initiatives, technical architectures, environments, and Space associations.
-            </p>
-          </div>
+      <ProjectsHeader total={projects.length} onCreate={() => setShowCreateModal(true)} />
 
-          <div className="flex items-center gap-3">
-            <Button
-              variant="primary"
-              onClick={() => setShowCreateModal(true)}
-              icon={<Plus className="w-4 h-4" />}
-            >
-              Create Project
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Filter Toolbar ── */}
-      <div className="bg-white/60 border-b border-lira-border px-8 py-3.5 flex-shrink-0">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Search Input */}
-          <div className="flex items-center gap-3 flex-1 min-w-[260px] max-w-md">
-            <div className="relative w-full">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search projects by name, key, lead, or description..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-lira-border rounded-lg focus:outline-none focus:border-lira-blue transition-all"
-              />
-            </div>
-          </div>
-
-          {/* Controls: Space filter & sorting */}
-          <div className="flex items-center gap-3 text-xs">
-            {/* Space Filter */}
-            <div className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-lira-muted" />
-              <select
-                aria-label="Filter by space"
-                value={selectedSpaceFilter}
-                onChange={e => setSelectedSpaceFilter(e.target.value)}
-                className="px-2.5 py-1.5 bg-white border border-lira-border rounded-lg text-lira-text cursor-pointer focus:outline-none focus:border-lira-blue"
-              >
-                <option value="all">All Spaces ({spaces.length})</option>
-                {spaces.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.key})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Sort Dropdown */}
-            <div className="flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-lira-muted" />
-              <select
-                aria-label="Sort projects"
-                value={sortBy}
-                onChange={e => setSortBy(e.target.value as ProjectSort)}
-                className="px-2.5 py-1.5 bg-white border border-lira-border rounded-lg text-lira-text cursor-pointer focus:outline-none focus:border-lira-blue"
-              >
-                <option value="recent">Recently Updated</option>
-                <option value="name">Project Name (A-Z)</option>
-                <option value="key">Key (Prefix)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ProjectsToolbar
+        spaces={spaces}
+        searchQuery={searchQuery}
+        onSearch={setSearchQuery}
+        spaceFilter={selectedSpaceFilter}
+        onSpaceFilter={setSelectedSpaceFilter}
+        sortBy={sortBy}
+        onSort={setSortBy}
+      />
 
       {/* ── Main Projects Grid ── */}
       <div className="p-8 max-w-7xl mx-auto w-full flex-1">
         {filteredProjects.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-lira-border p-12 text-center max-w-md mx-auto my-8 space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-lira-blue-light text-lira-blue mx-auto flex items-center justify-center text-2xl">
-              <FolderKanban className="w-7 h-7" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-lira-text">No projects found</h3>
-              <p className="text-xs text-lira-muted mt-1 leading-relaxed">
-                {searchQuery || selectedSpaceFilter !== 'all'
-                  ? 'No projects match your search criteria. Try clearing active filters.'
-                  : 'Get started by creating your first technical project.'}
-              </p>
-            </div>
-            <div className="pt-2 flex justify-center gap-3">
-              {(searchQuery || selectedSpaceFilter !== 'all') && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => { setSearchQuery(''); setSelectedSpaceFilter('all'); }}
-                >
-                  Clear Filters
-                </Button>
-              )}
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setShowCreateModal(true)}
-                icon={<Plus className="w-4 h-4" />}
-              >
-                Create Project
-              </Button>
-            </div>
-          </div>
+          <ProjectsEmpty
+            filtered={Boolean(searchQuery || selectedSpaceFilter !== 'all')}
+            onClear={() => { setSearchQuery(''); setSelectedSpaceFilter('all'); }}
+            onCreate={() => setShowCreateModal(true)}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProjects.map(project => <ProjectCard key={project.id} project={project} spaces={spaces} issues={issues} onOpen={handleSelectProject} />)}

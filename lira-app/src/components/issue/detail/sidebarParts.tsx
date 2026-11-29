@@ -57,7 +57,7 @@ export function ParentRow(s: IssueDetailState) {
           {eligibleParents.map(p => <option key={p.id} value={p.id}>[{p.key}] {p.title} ({p.type})</option>)}
         </select>
         {resolvedParent && (
-          <button type="button" onClick={() => onNavigateToIssue?.(resolvedParent)} className="p-1 hover:bg-gray-100 rounded text-lira-muted hover:text-lira-blue transition-colors flex-shrink-0" title={`Go to parent ${resolvedParent.key}`}>
+          <button aria-label={`Go to parent ${resolvedParent.key}`} type="button" onClick={() => onNavigateToIssue?.(resolvedParent)} className="p-1 hover:bg-gray-100 rounded text-lira-muted hover:text-lira-blue transition-colors flex-shrink-0" title={`Go to parent ${resolvedParent.key}`}>
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
         )}

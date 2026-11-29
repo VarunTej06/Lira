@@ -148,5 +148,23 @@ describe('FilterControls', () => {
       expect(must(byText('button', '#bug')).className).toContain('bg-lira-blue-light');
     });
   });
-});
 
+  describe('edge cases', () => {
+    it('shows 0 of 0 and no Reset for an empty workspace', () => {
+      show({ issues: [], filteredIssues: [] });
+      expect(document.body.textContent).toContain('0 of 0');
+      expect(byText('button', /Reset/)).toBeUndefined();
+    });
+    it('passes a very long search text through whole, and the clear button is named for screen readers', async () => {
+      const long = 'x'.repeat(5000);
+      const h = show({ searchQuery: long });
+      expect(must(q<HTMLInputElement>('input[type="text"]')).value).toHaveLength(5000);
+      await click(q('button[aria-label="Clear search"]'));
+      expect(h.setSearchQuery).toHaveBeenCalledWith('');
+    });
+    it('lists no spaces in the space panel when the workspace has none', () => {
+      show({ openDropdown: 'space', spaces: [] });
+      expect(q('.top-full')?.querySelectorAll('button')).toHaveLength(0);
+    });
+  });
+});

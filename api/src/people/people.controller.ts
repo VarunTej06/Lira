@@ -20,7 +20,13 @@ const KINDS = ['space', 'project', 'roadmap', 'dashboard', 'storybox', 'mindmap'
 @Controller('orgs/:orgId')
 @UseGuards(ClientGuard, SessionGuard)
 export class PeopleController {
-  constructor(@Inject(PeopleService) private readonly people: PeopleService, @Inject(AccessService) private readonly access: AccessService) {}
+  private readonly people: PeopleService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(PeopleService) people: PeopleService, @Inject(AccessService) access: AccessService) {
+    this.people = people;
+    this.access = access;
+  }
 
   /** Whether the caller may manage access in this organisation, as the page uses to decide what to show. The server checks again on every call. */
   @Get('access')

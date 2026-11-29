@@ -7,6 +7,7 @@ import { PeopleTab } from '../teams/PeopleTab';
 import { ROLES } from '../teams/teamsUi';
 import { AccessSection } from './AccessSection';
 import { IdentityGate, type ReadyData } from './IdentityGate';
+import { reportError } from '../../utils/reportError';
 
 const roleLabel = (role: string): string => (role === 'owner' ? 'Owner' : ROLES.find(r => r.value === role)?.label ?? role);
 const reaches = (m: Member): boolean => m.role === 'owner' || m.role === 'admin';
@@ -36,7 +37,7 @@ function UsersBody({ r, selected }: { r: ReadyData; selected: string | undefined
   const [grants, setGrants] = useState<Grant[]>([]);
   useEffect(() => {
     let current = true;
-    void listAllGrants(r.org).then(g => { if (current && g.ok) setGrants(g.data); });
+    void listAllGrants(r.org).then(g => { if (current && g.ok) setGrants(g.data); }).catch(reportError('list the grants'));
     return () => { current = false; };
   }, [r.org, r.members]);
   const reach = Object.fromEntries(r.members.map(m => [m.userId, reaches(m) ? 'Everything' : reachSummary(accessFor({ type: 'user', id: m.userId, teamIds: m.teamIds }, grants, r.teams))]));

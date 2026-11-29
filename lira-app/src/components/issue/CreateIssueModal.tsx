@@ -1,24 +1,18 @@
-import { propagateLabels } from '../../services/labelPropagation';
 import { endLabel } from '../../utils/labels';
 import { RichTextEditor } from '../common/richtext/RichTextEditor';
 import { DatePicker } from '../common/DatePicker';
 import { Zap } from 'lucide-react';
 import { TypeIcon } from '../common/Icons';
 import type React from 'react';
-import { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TicketSuggestions } from './TicketSuggestions';
 import type { Space } from '../../types/space';
-import { createIssue, getNextIssueKey, useIssuesBySpace } from '../../hooks/useIssues';
 import type { Priority, IssueType, Issue } from '../../types/issue';
-import { buildNewIssue, NEW_TICKET_STATUSES, newTicketStatus } from '../../utils/newIssue';
+import { NEW_TICKET_STATUSES } from '../../utils/newIssue';
 import { currentSprintKey, sprintName } from '../../utils/sprintUtils';
-import { NO_ISSUES } from '../../utils/emptyLists';
-import { useResetWhen } from '../../hooks/useResetWhen';
-import { useCreateIssueFields } from './useCreateIssueFields';
-import { appendLabel, effectiveSprint, missingForTicket, parentCandidates, parentPlaceholder, sprintChoices, sprintsOpenTo } from './createIssueForm';
-import { must } from '../../utils/must';
+import { useCreateIssueModal } from './useCreateIssueModal';
+import { appendLabel, parentCandidates, parentPlaceholder } from './createIssueForm';
 import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface CreateIssueModalProps {
@@ -133,6 +127,30 @@ function ParentPicker({ type, space, candidates, value, onChange }: { type: Issu
   );
 }
 
+function SprintField({ value, choices, onChange }: { value: string; choices: string[]; onChange: (key: string) => void }) {
+  return (
+    <Field label="Sprint">
+      <select value={value} onChange={e => onChange(e.target.value)} className={`${INPUT} py-2.5 bg-white cursor-pointer`}>
+        {choices.map(k => <option key={k} value={k}>{sprintName(k)}{k === currentSprintKey() ? ' (current)' : ''}</option>)}
+      </select>
+    </Field>
+  );
+}
+
+interface DueDateAndLabelsProps { dueDate: string; onDueDate: (v: string) => void; labels: string; onLabels: (v: string) => void }
+
+function DueDateAndLabels({ dueDate, onDueDate, labels, onLabels }: DueDateAndLabelsProps) {
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <Field label="Due Date"><DatePicker value={dueDate} onChange={onDueDate} placeholder="No due date" aria-label="Due date" /></Field>
+      <Field label="Labels">
+        <input type="text" value={labels} onChange={e => onLabels(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onLabels(endLabel(labels)); } }} placeholder="e.g. certification, aws" aria-label="Labels" className={`${INPUT} py-2.5`} />
+        <p className="text-3xs text-lira-muted mt-1">Comma-separated</p>
+      </Field>
+    </div>
+  );
+}
+
 export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   isOpen,
   onClose,
@@ -143,64 +161,15 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   defaultSprint,
 }) => {
   const focusRef = useFocusOnMount<HTMLInputElement>();
-  // When opened from a cross-space page (e.g. Sprints), the user picks which space gets the ticket
-  const [pickedSpaceId, setPickedSpaceId] = useState<number | undefined>(undefined);
-  // The space is always chosen explicitly; it is pre-selected when the caller already has a space in context.
-  const space = spaces.length > 0 ? spaces.find(s => s.id === pickedSpaceId) : spaceProp;
   const { title, setTitle, description, setDescription, attachments, setAttachments, type, setType, status, setStatus, parentId, setParentId,
-    priority, setPriority, dueDate, setDueDate, labels, setLabels, sprint, setSprint, error, setError, clearFields } = useCreateIssueFields(newTicketStatus(defaultStatus));
-  const openSprints = sprintsOpenTo(sprintChoices(defaultSprint), space?.id);
-  const sprintValue = effectiveSprint(sprint, openSprints);
-  const [loading, setLoading] = useState(false);
-
-  const spaceIssues = useIssuesBySpace(space?.id) ?? NO_ISSUES;
-
-  // Sync status when defaultStatus changes
-  useResetWhen([isOpen, defaultStatus, defaultSprint, chooseSpace, spaceProp?.id], () => {
-    if (isOpen) {
-      setStatus(newTicketStatus(defaultStatus));
-      setSprint(defaultSprint || currentSprintKey());
-      setPickedSpaceId(chooseSpace ? undefined : spaceProp?.id);
-      setParentId(undefined);
-    }
-  });
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const missing = missingForTicket({ title, hasSpace: !!space?.id, type, parentId });
-    if (missing) { setError(missing); return; }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const newIssue = buildNewIssue({
-        spaceId: must(must(space).id), key: await getNextIssueKey(must(space).key), title, description, type, status, priority, dueDate, labels,
-        sprint: sprintValue, parentId, attachments, spaceIssues,
-      });
-      await createIssue(newIssue);
-      if (parentId) await propagateLabels(parentId);
-      onClose();
-      resetForm();
-    } catch {
-      setError('Failed to create issue. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const resetForm = clearFields;
-
-  const handleClose = () => {
-    resetForm();
-    onClose();
-  };
+    priority, setPriority, dueDate, setDueDate, labels, setLabels, setSprint, error, space, pickedSpaceId, pickSpace, openSprints, sprintValue,
+    loading, spaceIssues, handleSubmit, handleClose } = useCreateIssueModal({ isOpen, onClose, space: spaceProp, defaultStatus, spaces, chooseSpace, defaultSprint });
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={space ? `Create Issue in ${space.name}` : 'Create Issue'} size="lg">
       <form onSubmit={handleSubmit} className="p-6 space-y-5">
         {spaces.length > 0 && (
-          <SpacePicker spaces={spaces} value={pickedSpaceId} onChange={id => { setPickedSpaceId(id); setParentId(undefined); setError(''); }} />
+          <SpacePicker spaces={spaces} value={pickedSpaceId} onChange={pickSpace} />
         )}
 
         <TypePicker type={type} onChange={t => { setType(t); setParentId(undefined); }} />
@@ -238,21 +207,9 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
         </div>
 
         {/* Epics live outside sprints */}
-        {type !== 'epic' && (
-          <Field label="Sprint">
-            <select value={sprintValue} onChange={e => setSprint(e.target.value)} className={`${INPUT} py-2.5 bg-white cursor-pointer`}>
-              {openSprints.map(k => <option key={k} value={k}>{sprintName(k)}{k === currentSprintKey() ? ' (current)' : ''}</option>)}
-            </select>
-          </Field>
-        )}
+        {type !== 'epic' && <SprintField value={sprintValue} choices={openSprints} onChange={setSprint} />}
 
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Due Date"><DatePicker value={dueDate} onChange={setDueDate} placeholder="No due date" aria-label="Due date" /></Field>
-          <Field label="Labels">
-            <input type="text" value={labels} onChange={e => setLabels(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setLabels(endLabel(labels)); } }} placeholder="e.g. certification, aws" aria-label="Labels" className={`${INPUT} py-2.5`} />
-            <p className="text-3xs text-lira-muted mt-1">Comma-separated</p>
-          </Field>
-        </div>
+        <DueDateAndLabels dueDate={dueDate} onDueDate={setDueDate} labels={labels} onLabels={setLabels} />
 
         <div className="flex justify-end gap-3 pt-2 border-t border-lira-border">
           <Button type="button" variant="ghost" onClick={handleClose}>Cancel</Button>

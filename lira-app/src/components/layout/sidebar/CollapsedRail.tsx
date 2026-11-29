@@ -3,6 +3,24 @@ import { pageLink, spaceLink } from '../../../utils/links';
 import { ChevronRight, Plus } from 'lucide-react';
 import type { SidebarState } from './useSidebarState';
 import { must } from '../../../utils/must';
+import type { Space } from '../../../types/space';
+
+/** One space as an icon button in the rail; a hidden space is dimmer, ringed amber and carries a dot. */
+function RailSpaceButton({ space, active, hidden = false, onClick }: { space: Space; active: boolean; hidden?: boolean; onClick: (id: number) => void }) {
+  const tone = hidden
+    ? (active ? 'ring-2 ring-amber-400 bg-white/20 text-white' : 'text-white/40 hover:text-white hover:bg-white/10')
+    : (active ? 'ring-2 ring-white/60 bg-white/20 text-white' : 'text-white/60 hover:text-white hover:bg-white/10');
+  return (
+    <button
+      onClick={() => onClick(must(space.id))} {...spaceLink(space.key)}
+      className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm transition-all cursor-pointer flex-shrink-0 ${hidden ? 'relative ' : ''}${tone}`}
+      title={hidden ? `[Hidden] ${space.name}` : space.name}
+    >
+      <SpaceIcon icon={space.icon} />
+      {hidden && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400" />}
+    </button>
+  );
+}
 
 /** The narrow icon-only version of the sidebar. */
 export function CollapsedRail(s: SidebarState) {
@@ -44,7 +62,7 @@ export function CollapsedRail(s: SidebarState) {
           <div className="w-8 h-px bg-white/20 mx-auto" />
 
           {/* + New space button */}
-          <button type="button"
+          <button aria-label="New space" type="button"
             onClick={onCreateSpace}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="New space"
@@ -55,35 +73,14 @@ export function CollapsedRail(s: SidebarState) {
           {/* Space icon buttons */}
           <div className="flex flex-col gap-1.5 w-full items-center overflow-y-auto flex-1 mt-1">
             {visibleSpaces.map(space => (
-              <button
-                key={space.id}
-                onClick={() => handleSpaceClick(must(space.id))} {...spaceLink(space.key)}
-                className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm transition-all cursor-pointer flex-shrink-0 ${
-                  activeSpaceId === space.id
-                    ? 'ring-2 ring-white/60 bg-white/20 text-white'
-                    : 'text-white/60 hover:text-white hover:bg-white/10'
-                }`}                title={space.name}
-              >
-                <SpaceIcon icon={space.icon} />
-              </button>
+              <RailSpaceButton key={space.id} space={space} active={activeSpaceId === space.id} onClick={handleSpaceClick} />
             ))}
 
             {hiddenSpaces.length > 0 && (
               <>
                 <div className="w-6 h-px bg-amber-400/40 my-1" title="Hidden spaces divider" />
                 {hiddenSpaces.map(space => (
-                  <button
-                    key={space.id}
-                    onClick={() => handleSpaceClick(must(space.id))} {...spaceLink(space.key)}
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm transition-all cursor-pointer flex-shrink-0 relative ${
-                      activeSpaceId === space.id
-                        ? 'ring-2 ring-amber-400 bg-white/20 text-white'
-                        : 'text-white/40 hover:text-white hover:bg-white/10'
-                    }`}                    title={`[Hidden] ${space.name}`}
-                  >
-                    <SpaceIcon icon={space.icon} />
-                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400" />
-                  </button>
+                  <RailSpaceButton key={space.id} space={space} active={activeSpaceId === space.id} onClick={handleSpaceClick} hidden />
                 ))}
               </>
             )}

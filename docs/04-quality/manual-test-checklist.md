@@ -818,3 +818,28 @@ Both editions. Use the mouse first, then only the keyboard.
 - [ ] Attach a file from a ticket: click the dashed area (the picker opens) and drop a file on it. Paste a link (the link box takes the cursor).
 - [ ] Print a sprint report (Ctrl+P). Expect: only the report prints, as before.
 - [ ] Switch to dark mode and look at status, priority and type badges on the board, in a ticket, in sprint planning and on a dashboard. Expect: the same soft tints as before, never a pale light-mode badge; in light mode, unchanged.
+
+### A67. After the sixth code-health pass: same screens, smaller parts (29 Nov 2026)  ◐
+Both editions. Nothing should look or behave differently; this is a quick pass over the screens whose code was split.
+- [ ] Board: open a ticket, drag a card, use the card menu and WIP limits, open Board settings, Bulk actions, Attachments and Documents. Expect: as before.
+- [ ] Filters page, For You, a space's Summary and Capacity, Projects (overview, a project's tabs, create a project), Sprints (overview, planning, reports, all tickets), Stand-ups (schedule, team, agenda), Settings (users, teams, access, security, devices). Expect: as before.
+- [ ] Roadmaps (timeline drag, planner, item and milestone dialogs), Storyboards (draw, edit, comment), Dashboards (wizard, home, a dashboard), Story boxes, Viva chat and its settings, the top bar (search, notifications, your work, account menu), the sidebar (sections, customise). Expect: as before.
+- [ ] With a screen reader or the browser's accessibility panel: icon-only buttons (close, clear search, remove attachment, card menu) are read with a name; the account button is read starting with your initials.
+- [ ] Local edition: save tickets, settings and a snapshot, then reload. Expect: everything is kept; the terminal shows the LAN address through Vite when started with `dev:lan`.
+
+### A68. Ticket rows line up on every page (29 Nov 2026)  ◐
+Both editions. Use tickets with different statuses (Backlog, To Do, In Progress, Done), some with and some without story points, a sprint, a carried-over mark or a Blocked flag. Check at full width and again with the window about 720 px wide.
+- [ ] For You, "Assigned to me" and "Overdue & due soon". Expect: on every row the space key, sprint chip, priority, status, story points, avatar and the sprint select sit in the same column; a ticket with no points leaves an empty gap instead of moving the rest; a long status is cut with "..." and shows in full on hover.
+- [ ] Sprints, a sprint's ticket list and All tickets (with and without grouping by sprint). Expect: the same columns on every row; the Blocked tag sits before the title and does not move the columns.
+- [ ] Sprint planning, both lists (Backlog and Sprint). Expect: status, points and avatar line up on every card; the + and - button is at the right edge.
+- [ ] A space's List view, a project's Tickets tab and the Filters results. Expect: type, key, status, priority, assignee and dates are in one column each, as they come from a table.
+- [ ] Stand-ups, Agenda tab, "Needs an update", "Blocked" and "In progress". Expect: the note pill and the avatar are in the same place on every row; a long note is cut with "..." and shows in full on hover.
+- [ ] At about 720 px on each page above. Expect: no sideways scroll of the page; the space key and sprint chip are hidden below about 1024 px and the story points below about 768 px, on every row alike, and the other columns stay lined up; the title takes what is left (up to two lines, full text on hover); no column overlaps another.
+
+
+### A69. Progress rings and recent activity line up (29 Nov 2026)  ◐
+Both editions. Check in light and dark mode, at a normal width and on a very wide screen (about 2560 px).
+- [ ] A space's Capacity tab, header card on the right. Expect: "Sprint progress", then "92 of 104 done" and "3 in progress" in small grey text; the ring beside it shows the percent (88%) in its centre, clear of the arc; at 100% the three digits still do not touch the ring; with a sprint of no tickets it reads "0 of 0 done" and "0 in progress" with 0% in an empty ring.
+- [ ] A space's Summary tab, header card on the right. Expect: "Completion rate" with "92 of 104 done" under it; the percent (88%) is shown once, in the centre of the ring, clear of the arc, also at 100%; a space with no tickets reads "0 of 0 done" and 0%.
+- [ ] Projects, open a project, Overview, "Recent Activity". Expect: on every row the status pill (In Progress, Done, Backlog) starts at the same place and the date (Today, Yesterday, 4 days ago) lines up on the right edge; the title takes the space between and is cut with "..." when long; a long status or date is cut and shows in full on hover.
+- [ ] With a screen reader or the accessibility panel: each ring is read as a picture with a name such as "88% done".

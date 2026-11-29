@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, Check, Smartphone } from 'lucide-react';
 import QRCode from 'qrcode';
+import { reportError } from '../../../utils/reportError';
 import type { SettingsState } from './useSettingsState';
 
 interface LanInfo { lan: boolean; urls: string[] }
@@ -20,7 +21,7 @@ export function DevicesSection(s: SettingsState) {
       .then((j: LanInfo) => {
         if (cancelled) return;
         setInfo(j);
-        j.urls.forEach(u => { QRCode.toDataURL(u, { margin: 1, width: 220 }).then(d => { if (!cancelled) setQr(q => ({ ...q, [u]: d })); }).catch(() => {}); });
+        j.urls.forEach(u => { QRCode.toDataURL(u, { margin: 1, width: 220 }).then(d => { if (!cancelled) setQr(q => ({ ...q, [u]: d })); }).catch(reportError('make the QR code for a LAN address')); });
       })
       .catch(() => { if (!cancelled) setInfo('error'); });
     return () => { cancelled = true; };

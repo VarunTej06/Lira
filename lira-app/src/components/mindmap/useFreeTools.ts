@@ -1,8 +1,10 @@
 import { useMemo, useState, type PointerEvent } from 'react';
+import { liveLinks, liveShapes, type LinkDrag, type ShapeDrag } from '../../utils/mindLive';
+import { followPointer, type Step } from './followPointer';
 import { currentTime } from '../../utils/clock';
 import {
   addComment, addLink, addShape, bendFor, FREE, moveShape, newShape, resizeFrom, setLinkEnd, updateLink, updateShape,
-  type FreeDoc, type Handle, type Item, type Link, type MindComment, type Pt, type Shape, type ShapeKind,
+  type FreeDoc, type Handle, type Item, type Link, type MindComment, type Pt, type ShapeKind,
 } from '../../utils/mindFree';
 
 /** What the pointer does on the drawing: select and move, put a shape down, draw a line, or leave a comment. */
@@ -27,8 +29,6 @@ interface Args {
   readOnly: boolean;
 }
 
-type ShapeDrag = { kind: 'shape'; id: string; handle: Handle | null; dx: number; dy: number };
-type LinkDrag = { kind: 'link'; id: string; part: LinkPart; at: Pt };
 export interface Composer { targetId: string | null; x: number; y: number }
 /** The start of a line being drawn: an item, or a place on the board. */
 export type LinkStart = { id: string } | { at: Pt };
@@ -51,19 +51,8 @@ export function useFreeTools({ free, onFree, tool, onTool, onSelect, onEditing, 
   const [drag, setDrag] = useState<ShapeDrag | LinkDrag | null>(null);
   const [composer, setComposer] = useState<Composer | null>(null);
 
-  /** The shapes as they look right now, with the one being dragged or resized where the pointer has taken it. */
-  const live = useMemo<Shape[]>(() => free.shapes.map(s => {
-    if (drag?.kind !== 'shape' || drag.id !== s.id) return s;
-    return drag.handle ? { ...s, ...resizeFrom(s, drag.handle, drag.dx, drag.dy) } : { ...s, x: s.x + drag.dx, y: s.y + drag.dy };
-  }), [free.shapes, drag]);
-
-  /** The lines as they look right now: the one being bent or having an end moved follows the pointer. */
-  const liveLinks = useMemo<Link[]>(() => free.links.map(l => {
-    if (drag?.kind !== 'link' || drag.id !== l.id) return l;
-    if (drag.part === 'bend') return { ...l, bend: bendFor(l, items, drag.at) };
-    return drag.part === 'from' ? { ...l, from: FREE, fromAt: drag.at } : { ...l, to: FREE, toAt: drag.at };
-  }), [free.links, drag, items]);
-
+  const live = useMemo(() => liveShapes(free.shapes, drag), [free.shapes, drag]);
+  const liveLinksNow = useMemo(() => liveLinks(free.links, drag, items), [free.links, drag, items]);
   function reset() { setStart(null); setComposer(null); onTool('select'); }
 
   function draw(from: LinkStart, to: LinkStart) {
@@ -99,24 +88,10 @@ export function useFreeTools({ free, onFree, tool, onTool, onSelect, onEditing, 
     return true;
   }
 
-  /** Follows the pointer after a press until it is let go, handing each step to `step` and the last one to `done`; a press that does not move is no drag. */
-  function follow(e: PointerEvent, step: (dx: number, dy: number, m: globalThis.PointerEvent) => void, done: (dx: number, dy: number, m: globalThis.PointerEvent) => void) {
-    e.stopPropagation();
-    if (readOnly || tool !== 'select') return;
-    const origin = { x: e.clientX, y: e.clientY };
-    let moved = false;
-    const delta = (m: globalThis.PointerEvent) => [Math.round((m.clientX - origin.x) / scale), Math.round((m.clientY - origin.y) / scale)] as const;
-    const move = (m: globalThis.PointerEvent) => {
-      if (!moved && Math.hypot(m.clientX - origin.x, m.clientY - origin.y) < 4) return;
-      moved = true; step(...delta(m), m);
-    };
-    const up = (m: globalThis.PointerEvent) => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-      setDrag(null);
-      if (moved) done(...delta(m), m);
-    };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-  }
+  const follow = (e: PointerEvent, step: Step, done: Step) => {
+    if (readOnly || tool !== 'select') { e.stopPropagation(); return; }
+    followPointer(e, scale, step, done, () => setDrag(null));
+  };
 
   const startMove = (e: PointerEvent, id: string) => follow(e, (dx, dy) => setDrag({ kind: 'shape', id, handle: null, dx, dy }), (dx, dy) => onFree(moveShape(free, id, dx, dy)));
   const startResize = (e: PointerEvent, id: string, handle: Handle) => follow(e, (dx, dy) => setDrag({ kind: 'shape', id, handle, dx, dy }), (dx, dy) => {
@@ -144,5 +119,5 @@ export function useFreeTools({ free, onFree, tool, onTool, onSelect, onEditing, 
     reset();
   }
 
-  return { live, liveLinks, linkFrom: start && 'id' in start ? start.id : null, drawing: start !== null, composer, onBackground, onItem, startMove, startResize, startLinkHandle, submitComment, cancel: reset };
+  return { live, liveLinks: liveLinksNow, linkFrom: start && 'id' in start ? start.id : null, drawing: start !== null, composer, onBackground, onItem, startMove, startResize, startLinkHandle, submitComment, cancel: reset };
 }

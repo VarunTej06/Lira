@@ -8,7 +8,11 @@ export interface AuthedRequest extends Request { me: Me }
 /** Every route behind it needs a live session. The server decides who is calling; the page hiding a button is not a control. */
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  private readonly auth: AuthService;
+
+  constructor(@Inject(AuthService) auth: AuthService) {
+    this.auth = auth;
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthedRequest>();

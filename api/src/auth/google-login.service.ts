@@ -42,10 +42,21 @@ export class GoogleLoginService {
   /** One fetch of Google's keys at a time: callbacks that arrive together wait for the same answer. */
   private keysLoading: Promise<Jwk[]> | null = null;
 
-  constructor(
-    @Inject(CONFIG) private readonly config: Config, @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(AuthService) private readonly auth: AuthService, @Inject(GOOGLE_HTTP) private readonly http: Http,
-  ) {}
+  private readonly config: Config;
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly auth: AuthService;
+  private readonly http: Http;
+
+  constructor(@Inject(CONFIG) config: Config, @Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(AuthService) auth: AuthService, @Inject(GOOGLE_HTTP) http: Http) {
+    this.config = config;
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.auth = auth;
+    this.http = http;
+  }
 
   get enabled(): boolean { return this.config.google !== undefined; }
 

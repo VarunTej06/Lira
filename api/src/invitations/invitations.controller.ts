@@ -16,7 +16,13 @@ function parse<T>(schema: ZodType<T>, body: unknown): T {
 @Controller()
 @UseGuards(ClientGuard, SessionGuard)
 export class InvitationsController {
-  constructor(@Inject(InvitationsService) private readonly invitations: InvitationsService, @Inject(AccessService) private readonly access: AccessService) {}
+  private readonly invitations: InvitationsService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(InvitationsService) invitations: InvitationsService, @Inject(AccessService) access: AccessService) {
+    this.invitations = invitations;
+    this.access = access;
+  }
 
   @Get('orgs/:orgId/invitations')
   async list(@Param('orgId') orgId: string, @Req() req: AuthedRequest) {

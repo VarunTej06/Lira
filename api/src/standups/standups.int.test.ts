@@ -31,9 +31,11 @@ describe.skipIf(!ADMIN_URL)('stand-up calls on a real database', () => {
 
   it('shows a member only the calls they are invited to, directly or through a team, without the guest list, and lets them open the link', async () => {
     const owner = await db.signUp('su-vis@example.com');
-    const direct = await db.addMember(owner, 'su-vis-d@example.com', 'member');
-    const viaTeam = await db.addMember(owner, 'su-vis-t@example.com', 'viewer');
-    const left = await db.addMember(owner, 'su-vis-x@example.com', 'guest');
+    const [direct, viaTeam, left] = await Promise.all([
+      db.addMember(owner, 'su-vis-d@example.com', 'member'),
+      db.addMember(owner, 'su-vis-t@example.com', 'viewer'),
+      db.addMember(owner, 'su-vis-x@example.com', 'guest'),
+    ]);
     const team = ((await db.call('POST', `/api/orgs/${owner.orgId}/teams`, { name: 'T' }, owner.session)).body as { id: string }).id;
     await db.call('PUT', `/api/orgs/${owner.orgId}/teams/${team}/members`, { userIds: [viaTeam.userId] }, owner.session);
     await create(owner, [{ type: 'user', id: direct.userId }], { title: 'For direct' });

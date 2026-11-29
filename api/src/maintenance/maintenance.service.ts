@@ -14,7 +14,13 @@ const CLEAN = ['sessions', 'login_attempts', 'email_tokens', 'reminders_sent', '
 export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: NodeJS.Timeout | undefined;
 
-  constructor(@Inject(DbService) private readonly db: DbService, @Inject(MetricsService) private readonly metrics: MetricsService) {}
+  private readonly db: DbService;
+  private readonly metrics: MetricsService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService) {
+    this.db = db;
+    this.metrics = metrics;
+  }
 
   onApplicationBootstrap(): void {
     this.timer = setInterval(() => { void this.runOnce().catch(() => undefined); }, EVERY_MS);

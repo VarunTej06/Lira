@@ -48,4 +48,21 @@ describe.skipIf(!ADMIN_URL)('clearing out what has expired, on a real database',
     expect((await db.rows('SELECT 1 FROM users WHERE id = $1', [p.userId])).length).toBe(1);
     expect((await db.rows('SELECT 1 FROM audit_log WHERE actor = $1', [p.userId])).length).toBeGreaterThan(0); // and so does the record of who did it
   });
+
+  it('refuses a table it does not clear, so the procedure cannot be used to empty users or tickets', async () => {
+    const people = await count('users');
+    await expect(db.admin.query("CALL purge_expired('users', NULL)")).rejects.toThrow(/not a table it clears/);
+    await expect(db.admin.query("CALL purge_expired('', NULL)")).rejects.toThrow(/not a table it clears/);
+    expect(await count('users')).toBe(people);
+  });
+
+  it('removes nothing the second time it runs, and keeps an accepted invitation however old it is', async () => {
+    const owner = await db.signUp('edge-m@example.com');
+    await db.admin.query("INSERT INTO invitations (org_id, email, role, token_hash, expires_at, accepted_at) VALUES ($1, 'joined@x.co', 'member', 'i-acc', now() - interval '90 days', now() - interval '91 days')", [owner.orgId]);
+    const service = db.app.get(MaintenanceService);
+    await service.runOnce();
+    const again = await service.runOnce();
+    expect(Object.values(again).every(n => n === 0)).toBe(true);
+    expect((await db.rows('SELECT email FROM invitations WHERE org_id = $1', [owner.orgId])).map(r => (r as { email: string }).email)).toEqual(['joined@x.co']);
+  });
 });

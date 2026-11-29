@@ -30,3 +30,28 @@ describe('panelStyle', () => {
     expect(s.top).toBeUndefined();
   });
 });
+
+describe('narrowOptions with unusual input', () => {
+  it('with no options gives nothing, however much is typed', () => {
+    expect(narrowOptions([], 'a')).toEqual([]);
+  });
+  it('treats typed symbols as plain text, not as a pattern', () => {
+    const odd = [{ label: 'a.b' }, { label: 'axb' }, { label: '(x)' }];
+    expect(narrowOptions(odd, '.').map(o => o.label)).toEqual(['a.b']);
+    expect(narrowOptions(odd, '(').map(o => o.label)).toEqual(['(x)']);
+    expect(narrowOptions(odd, '.*')).toEqual([]);
+  });
+  it('finds a very long label by a small part of it', () => {
+    const long = { label: `${'x'.repeat(5000)}needle` };
+    expect(narrowOptions([long, { label: 'short' }], 'NEEDLE')).toEqual([long]);
+  });
+});
+
+describe('panelStyle with no position', () => {
+  it('leaves out the height limit and both edges, so nothing is clipped before it is placed', () => {
+    const s = panelStyle(null);
+    expect(s.maxHeight).toBeUndefined();
+    expect(s.top).toBeUndefined();
+    expect(s.bottom).toBeUndefined();
+  });
+});

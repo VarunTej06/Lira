@@ -24,7 +24,7 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
     const code = extra.code === null ? '' : `code=${extra.code ?? 'abc'}&`;
     return db.call('GET', `/api/auth/google/callback?${code}state=${encodeURIComponent(extra.state ?? must(s.p.get('state')))}`, undefined, { Cookie: `lira_oauth=${extra.cookie ?? s.cookie}` });
   };
-  const signIn = (claims: Record<string, unknown> = {}) => async (nonce: string) => google.signIdToken({ nonce, ...claims });
+  const signIn = (claims: Record<string, unknown> = {}) => (nonce: string) => google.signIdToken({ nonce, ...claims });
   const asToken = (claims: Record<string, unknown>, options?: { withOtherKey?: boolean; alg?: string }) => (nonce: string) => google.signIdToken({ nonce, ...claims }, options);
   const session = (setCookie: string | undefined) => ({ Cookie: `lira_session=${/lira_session=([^;]*)/.exec(setCookie ?? '')?.[1] ?? ''}` });
 
@@ -110,11 +110,13 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
       expect(r.cookie ?? '', label).not.toContain('lira_session');
       expect((await db.rows('SELECT 1 FROM users')).length, label).toBe(users);
       expect((await db.rows('SELECT 1 FROM sessions')).length, label).toBe(sessions);
+      return r;
     };
 
     it('a callback this browser did not start: no cookie, a cookie that was changed, another state, no code, no state', async () => {
       const s = await start();
-      await refuses('no cookie', () => db.call('GET', `/api/auth/google/callback?code=abc&state=${s.p.get('state')}`));
+      const noCookie = await refuses('no cookie', () => db.call('GET', `/api/auth/google/callback?code=abc&state=${s.p.get('state')}`));
+      expect(noCookie.location).toBe('https://test.liraspaces.com/login?error=google');
       await refuses('altered cookie', () => comeBack(s, signIn(), { cookie: `${s.cookie.slice(0, -3)}AAA` }));
       await refuses('other cookie', async () => comeBack(s, signIn(), { cookie: (await start()).cookie }));
       await refuses('other state', () => comeBack(s, signIn(), { state: 'some-other-state-value' }));
@@ -124,7 +126,8 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
     });
 
     it('a token that is not right: another nonce, another app, another issuer, expired, an email Google has not verified, signed by another key, or with no signature algorithm', async () => {
-      await refuses('nonce', async () => comeBack(await start(), () => google.signIdToken({ nonce: 'a-different-nonce' })));
+      const wrongNonce = await refuses('nonce', async () => comeBack(await start(), () => google.signIdToken({ nonce: 'a-different-nonce' })));
+      expect(wrongNonce.status).toBe(302);
       await refuses('audience', async () => comeBack(await start(), asToken({ aud: 'another-apps-client' })));
       await refuses('issuer', async () => comeBack(await start(), asToken({ iss: 'https://evil.example' })));
       await refuses('expired', async () => comeBack(await start(), asToken({ exp: Math.floor(Date.now() / 1000) - 10 })));
@@ -136,8 +139,9 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
 
     it('a code Google will not exchange', async () => {
       google.failExchange = true;
-      await refuses('exchange', async () => comeBack(await start(), signIn()));
+      const refused = await refuses('exchange', async () => comeBack(await start(), signIn()));
       google.failExchange = false;
+      expect(refused.location).toBe('https://test.liraspaces.com/login?error=google');
     });
 
     it('Google cannot be reached: the person lands on the log-in page with the sign-in cookie cleared, not on an error page', async () => {
@@ -189,7 +193,7 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
       const call = await db.call('POST', `/api/orgs/${orgId}/standups`, { title: 'Daily', startsAt: '2026-11-23T04:30:00Z', durationMinutes: 15, timeZone: 'UTC', invitees: [{ type: 'user', id: ((await db.call('GET', '/api/me', undefined, session(back.cookie))).body as { user: { id: string } }).user.id }] }, session(back.cookie));
       expect(call.status).toBe(201);
       expect(call.body).toMatchObject({ linkSource: 'meet' });
-      expect((await db.rows("SELECT detail FROM audit_log WHERE action = 'google.connect' AND org_id = $1", [orgId]))[0].detail).toEqual({ via: 'sign-up' });
+      expect((await db.rows<{ detail: unknown }>("SELECT detail FROM audit_log WHERE action = 'google.connect' AND org_id = $1", [orgId]))[0]?.detail).toEqual({ via: 'sign-up' });
     });
 
     it('keeps nothing when the person did not agree to every permission, or Google gave no refresh token', async () => {

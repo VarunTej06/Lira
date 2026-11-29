@@ -6,18 +6,17 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { AnimatePresence, motion } from '../common/motionPresets';
 import { menuPop } from '../common/motionPresets';
-import { confirmDialog } from '../common/dialogStore';
-import { copyText } from '../common/copyText';
 import { notifySaved } from '../common/savedToastStore';
-import { duplicateDashboard, removeDashboard, updateDashboard, useDashboards } from '../../utils/dashboards/store';
+import { updateDashboard, useDashboards } from '../../utils/dashboards/store';
 import { scenarioById, widgetFromEntry } from '../../utils/dashboards/catalog';
 import { evaluateGoal, scopeIssues } from '../../utils/dashboards/metrics';
-import { dashboardJsonName, downloadText, saveSnapshotFile, snapshotFileName, snapshotMarkdown } from '../../utils/dashboards/snapshot';
+import { dashboardJsonName, downloadText } from '../../utils/dashboards/snapshot';
 import type { Dashboard, DashboardWidget } from '../../utils/dashboards/types';
 import { FilterControls } from './FilterControls';
 import { DashboardGrid } from './DashboardGrid';
 import { DrillModal, GoalsModal, SnapshotModal, WidgetGallery, WidgetSettings } from './DashboardModals';
 import { useDashboardData } from './useDashboardData';
+import { useDashboardActions } from './useDashboardActions';
 import { currentTime } from '../../utils/clock';
 import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
@@ -119,25 +118,12 @@ function GoalChips({ goals }: { goals: ReturnType<typeof evaluateGoal>[] }) {
   );
 }
 
-/** Saves the dashboard area as a PNG picture. Says whether it worked. */
-async function savePicture(node: HTMLElement, fileName: string): Promise<boolean> {
-  try {
-    const { toPng } = await import('html-to-image');
-    const bg = getComputedStyle(document.body).backgroundColor || '#ffffff';
-    const url = await toPng(node, { pixelRatio: 2, backgroundColor: bg, filter: n => !(n as HTMLElement).classList?.contains('no-print') });
-    const a = document.createElement('a');
-    a.href = url; a.download = fileName;
-    document.body.appendChild(a); a.click(); a.remove();
-    return true;
-  } catch {
-    return false;
-  }
-}
+interface OpenProps { dashboard: Dashboard; issues: Issue[]; spaces: Space[]; onOpenIssue: (issue: Issue) => void }
 
-export const DashboardView: React.FC<Props> = ({ dashboardId, issues, spaces, onOpenIssue }) => {
+/** A dashboard that exists: its toolbar, filters, alert chips and widgets, with the windows that open from them. */
+function OpenDashboard({ dashboard, issues, spaces, onOpenIssue }: OpenProps) {
   const navigate = useNavigate();
-  const { dashboards } = useDashboards();
-  const dashboard = dashboards.find(d => d.id === dashboardId);
+  const dashboardId = dashboard.id;
   const ctx = useDashboardData(issues, spaces);
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -150,38 +136,11 @@ export const DashboardView: React.FC<Props> = ({ dashboardId, issues, spaces, on
   const [menu, setMenu] = useState<'export' | 'more' | null>(null);
 
   const change = useCallback((fn: (d: Dashboard) => Dashboard) => updateDashboard(dashboardId, fn), [dashboardId]);
-  const goals = useMemo(() => (dashboard ? dashboard.goals.map(g => evaluateGoal(g, scopeIssues(issues, dashboard.filters, ctx), ctx.now)) : []), [dashboard, issues, ctx]);
-
-  if (!dashboard) return <MissingDashboard onBack={() => navigate('/dashboards')} />;
+  const goals = useMemo(() => dashboard.goals.map(g => evaluateGoal(g, scopeIssues(issues, dashboard.filters, ctx), ctx.now)), [dashboard, issues, ctx]);
 
   const openIssue = (i: Issue) => { setDrill(null); onOpenIssue(i); };
-  const markdown = () => downloadText(snapshotFileName(dashboard, new Date()), snapshotMarkdown(dashboard, ctx));
+  const { markdown, takeSnapshot, exportPng, share, deleteDashboard, duplicate } = useDashboardActions({ dashboard, ctx, printRef, change, closeMenu: () => setMenu(null) });
   const toggle = (which: 'export' | 'more') => setMenu(m => (m === which ? null : which));
-
-  const takeSnapshot = async (): Promise<string | undefined> => {
-    const r = await saveSnapshotFile(snapshotFileName(dashboard, new Date()), snapshotMarkdown(dashboard, ctx));
-    if (r.ok) change(d => ({ ...d, snapshot: { ...(d.snapshot ?? { enabled: false, day: 1, hour: 9 }), lastRun: new Date().toISOString() } }));
-    return r.ok ? r.file : undefined;
-  };
-  const exportPng = async () => {
-    setMenu(null);
-    if (!printRef.current) return;
-    const ok = await savePicture(printRef.current, `${snapshotFileName(dashboard, new Date()).replace(/\.md$/, '')}.png`);
-    notifySaved(ok ? 'Picture saved' : 'Could not make the picture');
-  };
-  const share = async () => {
-    if (await copyText(`${window.location.origin}/dashboards/${dashboard.id}`)) notifySaved('Link copied');
-  };
-  const deleteDashboard = async () => {
-    setMenu(null);
-    const ok = await confirmDialog({ title: 'Delete dashboard', message: `Delete "${dashboard.name}"? The widgets and alerts on it are removed. Your tickets are not touched.`, confirmLabel: 'Delete dashboard', tone: 'danger' });
-    if (ok) { removeDashboard(dashboard.id); navigate('/dashboards'); }
-  };
-  const duplicate = () => {
-    setMenu(null);
-    const c = duplicateDashboard(dashboard.id);
-    if (c) navigate(`/dashboards/${c.id}`);
-  };
 
   return (
     <div className="flex-1 min-w-0 overflow-y-auto bg-lira-bg" data-testid="dashboard-view">
@@ -227,4 +186,14 @@ export const DashboardView: React.FC<Props> = ({ dashboardId, issues, spaces, on
       <DrillModal drill={drill} onClose={() => setDrill(null)} onOpen={openIssue} />
     </div>
   );
+}
+
+/** The dashboard with this id, or a page saying it does not exist. */
+export const DashboardView: React.FC<Props> = ({ dashboardId, issues, spaces, onOpenIssue }) => {
+  const navigate = useNavigate();
+  const { dashboards } = useDashboards();
+  const dashboard = dashboards.find(d => d.id === dashboardId);
+  if (!dashboard) return <MissingDashboard onBack={() => navigate('/dashboards')} />;
+  return <OpenDashboard dashboard={dashboard} issues={issues} spaces={spaces} onOpenIssue={onOpenIssue} />;
 };
+

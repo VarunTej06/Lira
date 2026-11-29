@@ -1,7 +1,6 @@
-import { Controller, Get, Header, Headers, Inject, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { CONFIG, type Config } from '../config';
+import { Controller, Get, Header, Inject, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { DbService } from '../db/db.service';
-import { bearerMatches } from './metrics-auth';
+import { MetricsGuard } from './metrics.guard';
 import { MetricsService } from '../observability/metrics.service';
 
 /**
@@ -10,17 +9,21 @@ import { MetricsService } from '../observability/metrics.service';
  */
 @Controller()
 export class HealthController {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(CONFIG) private readonly config: Config,
-  ) {}
+  private readonly db: DbService;
+  private readonly metrics: MetricsService;
 
-  /** The process is up. It checks nothing else, so a database outage does not make the platform restart a healthy process. */
+  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService) {
+    this.db = db;
+    this.metrics = metrics;
+  }
+
+  /** Public on purpose: the platform's liveness probe has no session. The process is up. It checks nothing else, so a database outage does not make the platform restart a healthy process. */
   @Get('health')
   health() {
     return { status: 'ok' };
   }
 
-  /** Ready to take traffic: the database answers. */
+  /** Public on purpose, like /health: the platform's readiness probe has no session, and the answer only says whether the database responds. */
   @Get('ready')
   async ready() {
     const up = await this.db.ping();
@@ -29,12 +32,11 @@ export class HealthController {
     return { status: 'ready', database: 'up' };
   }
 
-  /** Counters for a scraper that sends the metrics token; a second lock behind the web server not forwarding it. */
+  /** Counters for a scraper that sends the metrics token (MetricsGuard); a second lock behind the web server not forwarding it. */
   @Get('metrics')
+  @UseGuards(MetricsGuard)
   @Header('Content-Type', 'text/plain; version=0.0.4')
-  counters(@Headers('authorization') authorization: string | undefined) {
-    if (!this.config.metricsToken) throw new NotFoundException();
-    if (!bearerMatches(authorization, this.config.metricsToken)) throw new UnauthorizedException('The metrics token is missing or wrong.');
+  counters() {
     return this.metrics.render();
   }
 }

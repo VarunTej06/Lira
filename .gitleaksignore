@@ -1,0 +1,7 @@
+# Gitleaks findings that are known not to be secrets. Each line is one finding in Git history: commit:file:rule:line.
+# Only exact past findings are listed; a new secret in the same files is still reported.
+
+# A made-up provider key in the AI tests (sk-test-key-0123456789), replaced by 'fake-provider-key-for-tests' on 29 Nov 2026.
+# It was never a real key; it stays in the history of these two files.
+3022b3e33dc9e240a4900d93e7b1cfe296ef11d3:api/src/ai/ai.int.test.ts:generic-api-key:5
+3022b3e33dc9e240a4900d93e7b1cfe296ef11d3:api/src/ai/ai.units.test.ts:generic-api-key:8

@@ -6,6 +6,7 @@ import { isHosted } from '../utils/edition';
 import { initialsOf } from '../utils/hostedProfile';
 import { activeOrg } from '../utils/hostedOrg';
 import { loadProfile } from '../utils/userPrefs';
+import { reportError } from '../utils/reportError';
 
 export interface AssigneeOption { value: string; label: string; initials: string }
 
@@ -20,7 +21,7 @@ function peopleOf(org: string, spaceId: number): Promise<AssigneeOption[]> {
   const key = `${org}/${spaceId}`;
   const hit = known.get(key);
   if (hit && currentTimeMs() - hit.at < KEEP_MS) return hit.people;
-  const people = listAssignable(org, spaceId).then(r => (r.ok ? r.data.map(p => fromName(p.name)) : []));
+  const people = (async () => { const r = await listAssignable(org, spaceId); return r.ok ? r.data.map(p => fromName(p.name)) : []; })();
   known.set(key, { at: currentTimeMs(), people });
   return people;
 }
@@ -39,7 +40,7 @@ export function useAssignees(spaceId: number | undefined): AssigneeOption[] {
   useEffect(() => {
     if (!hosted || !org || spaceId === undefined) return;
     let current = true;
-    void peopleOf(org, spaceId).then(list => { if (current) setPeople(list); });
+    void peopleOf(org, spaceId).then(list => { if (current) setPeople(list); }).catch(reportError('list the assignable people'));
     return () => { current = false; };
   }, [hosted, org, spaceId]);
   if (hosted) return [NONE, ...people];

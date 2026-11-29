@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import fs from 'node:fs'
+import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -84,15 +84,15 @@ export function checkApiRequest(req: { method?: string; headers: Headers }, opts
 const ACCESS_COOKIE = 'lira_access'
 
 /** The secret in the link you open on a tablet or phone. Kept in data/private/ (git-ignored) so the link keeps working after a restart. */
-export function loadLanToken(dataDir: string): string {
+export async function loadLanToken(dataDir: string): Promise<string> {
   const file = path.join(dataDir, 'private', 'lan-token')
   try {
-    const existing = fs.readFileSync(file, 'utf-8').trim()
+    const existing = (await fs.readFile(file, 'utf-8')).trim()
     if (/^[a-f0-9]{32}$/.test(existing)) return existing
   } catch { /* first run */ }
   const token = crypto.randomBytes(16).toString('hex')
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, `${token}\n`)
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.writeFile(file, `${token}\n`)
   return token
 }
 
@@ -162,12 +162,12 @@ export function securityHeaders(dev: boolean): Record<string, string> {
  * An append-only record of what was written to disk and when (names of files only, never their content).
  * Kept in data/private/audit.log, which is git-ignored.
  */
-export function writeAudit(dataDir: string, action: string, files: string[]): void {
+export async function writeAudit(dataDir: string, action: string, files: string[]): Promise<void> {
   if (!files.length) return
   try {
     const dir = path.join(dataDir, 'private')
-    fs.mkdirSync(dir, { recursive: true })
-    fs.appendFileSync(path.join(dir, 'audit.log'), `${new Date().toISOString()} ${action} ${files.join(',')}\n`)
+    await fs.mkdir(dir, { recursive: true })
+    await fs.appendFile(path.join(dir, 'audit.log'), `${new Date().toISOString()} ${action} ${files.join(',')}\n`)
   } catch { /* the log must never break saving */ }
 }
 

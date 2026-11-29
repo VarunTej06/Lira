@@ -102,3 +102,37 @@ describe('FilterMultiSelect', () => {
     expect(must(q('[data-testid=filter-period]')).className).not.toContain('border-lira-blue');
   });
 });
+
+describe('FilterMultiSelect with nothing chosen or nothing to choose', () => {
+  it('offers no clear button while nothing is chosen, or when the caller gave no way to clear', async () => {
+    await open();
+    expect(byText('button', /Clear priority/i)).toBeUndefined();
+    cleanup();
+    await open({ selected: ['low'], onClear: undefined });
+    expect(byText('button', /Clear priority/i)).toBeUndefined();
+  });
+
+  it('says "No match" rather than the empty text when a search finds nothing in a list that has values', async () => {
+    await open({ searchable: true, emptyText: 'No labels yet' });
+    await typeInto(q<HTMLInputElement>('[aria-label="Search"]'), 'zzz');
+    const text = must(q('[aria-label="Priority filter"]')).textContent;
+    expect(text).toContain('No match');
+    expect(text).not.toContain('No labels yet');
+  });
+
+  it('starts a new search from empty after it was closed and opened again', async () => {
+    await open({ searchable: true });
+    await typeInto(q<HTMLInputElement>('[aria-label="Search"]'), 'low');
+    await press('Escape');
+    await settle(250);
+    await click(q('[data-testid=filter-priority]'));
+    await settle();
+    expect(must(q<HTMLInputElement>('[aria-label="Search"]')).value).toBe('');
+    expect(qa('[aria-label="Priority filter"] label')).toHaveLength(3);
+  });
+
+  it('single choice never shows a count, even with a value chosen', () => {
+    mount(<FilterMultiSelect single label="Sprint" options={OPTIONS} selected={['low']} onToggle={() => {}} />);
+    expect(must(q('[data-testid=filter-sprint]')).textContent).toBe('Sprint');
+  });
+});

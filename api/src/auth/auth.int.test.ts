@@ -207,7 +207,7 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
 
   it('keeps counts of what matters, at /metrics, for a scraper with the token only', async () => {
     expect((await call('GET', '/metrics')).status).toBe(401);
-    expect((await call('GET', '/metrics', undefined, { Authorization: 'Bearer wrong-token' })).status).toBe(401);
+    expect((await call('GET', '/metrics', undefined, { Authorization: `Bearer ${METRICS_TOKEN}-wrong` })).status).toBe(401);
     const r = await call('GET', '/metrics', undefined, { Authorization: `Bearer ${METRICS_TOKEN}` });
     expect(r.status).toBe(200);
     expect(String(r.body)).toMatch(/auth_signup_total\{outcome="ok"\} \d+/);

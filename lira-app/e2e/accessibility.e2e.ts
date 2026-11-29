@@ -17,8 +17,8 @@ for (const path of PAGES) {
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     const summary = result.violations.map(v => `${v.impact} ${v.id} (${v.nodes.length})`);
     await info.attach('violations', { body: summary.join('\n') || 'none', contentType: 'text/plain' });
-    console.log(`${path}: ${summary.join(', ') || 'none'}`);
-    for (const v of result.violations.filter(x => x.impact === 'serious')) for (const n of v.nodes) console.log(`  serious ${v.id}: ${n.target.join(' ')} ${n.html.slice(0, 140).replace(/\s+/g, ' ')}`); // where to look when a limit is to be lowered
+    const where = result.violations.filter(x => x.impact === 'serious').flatMap(v => v.nodes.map(n => `serious ${v.id}: ${n.target.join(' ')} ${n.html.slice(0, 140).replace(/\s+/g, ' ')}`)); // where to look when a limit is to be lowered
+    await info.attach('serious-nodes', { body: where.join('\n') || 'none', contentType: 'text/plain' });
     expect(result.violations.filter(v => v.impact === 'critical').map(v => v.id), 'critical').toEqual([]);
     const serious = result.violations.filter(v => v.impact === 'serious').length;
     expect(serious, `serious problems (limit ${SERIOUS_LIMIT[path] ?? 0})`).toBeLessThanOrEqual(SERIOUS_LIMIT[path] ?? 0);

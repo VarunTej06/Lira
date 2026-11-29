@@ -16,7 +16,15 @@ const invalid = (field: string, message: string) => new BadRequestException({ co
 /** People, teams and grants of one organisation. Every query carries the organisation, so one organisation never reaches another's. */
 @Injectable()
 export class PeopleService {
-  constructor(@Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService, @Inject(ChangesService) private readonly changes: ChangesService) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly changes: ChangesService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(ChangesService) changes: ChangesService) {
+    this.db = db;
+    this.audit = audit;
+    this.changes = changes;
+  }
 
   async members(orgId: string): Promise<MemberOut[]> {
     const rows = await this.db.query<{ user_id: string; name: string; email: string; role: string; manage_access: boolean; team_ids: string[] }>(

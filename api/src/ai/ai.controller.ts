@@ -9,7 +9,13 @@ import { askSchema } from './schemas';
 @Controller('orgs/:orgId/ai')
 @UseGuards(ClientGuard, SessionGuard)
 export class AiController {
-  constructor(@Inject(AiService) private readonly ai: AiService, @Inject(AccessService) private readonly access: AccessService) {}
+  private readonly ai: AiService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(AiService) ai: AiService, @Inject(AccessService) access: AccessService) {
+    this.ai = ai;
+    this.access = access;
+  }
 
   /** Which model providers the administrator allowed. Any member may ask; a stranger to the organisation gets "not found". */
   @Get('providers')

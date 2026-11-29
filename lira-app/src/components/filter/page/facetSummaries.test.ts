@@ -25,4 +25,18 @@ describe('facet summaries', () => {
     expect(tagCount(['a'], 'Core')).toBe(2);
     expect(tagSummary(2)).toBe('2 Active');
   });
+
+  describe('edge cases', () => {
+    it('falls back to "1 Space" when the chosen space is not in the list', () => {
+      expect(spaceSummary([42], {})).toBe('1 Space');
+      expect(spaceSummary([1], { 1: undefined })).toBe('1 Space');
+    });
+    it('counts no tags and no team as nothing active', () => {
+      expect(tagCount([], 'all')).toBe(0);
+      expect(tagSummary(tagCount([], 'all'))).toBe('Tags & Team');
+    });
+    it('counts a very long selection', () => {
+      expect(typeSummary(Array.from({ length: 5000 }, (_, i) => String(i)))).toBe('5000 Types');
+    });
+  });
 });

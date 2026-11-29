@@ -6,7 +6,11 @@ import { checkRequest } from './csrf';
 /** Refuses a call that changes something unless it comes from one of our own pages. See csrf.ts. */
 @Injectable()
 export class ClientGuard implements CanActivate {
-  constructor(@Inject(CONFIG) private readonly config: Config) {}
+  private readonly config: Config;
+
+  constructor(@Inject(CONFIG) config: Config) {
+    this.config = config;
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();

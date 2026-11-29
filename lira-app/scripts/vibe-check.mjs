@@ -2,23 +2,24 @@
 // Complexity is measured separately (see docs/04-quality/vibe-check.md); this covers what a text scan can see.
 // Part 1 is code hygiene. Part 2 is the 30 "looks vibe-coded" design tells (docs/04-quality/vibe-check.md section 4):
 // the ones a text scan can see are counted here, with the limit set to today's count so it may fall and never rise.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const isTest = f => /\.test\.tsx?$|[\\/]test[\\/]/.test(f);
 
-function walk(dir, ext = /\.tsx?$/) {
-  return readdirSync(dir).flatMap(name => {
+async function walk(dir, ext = /\.tsx?$/) {
+  const nested = await Promise.all((await readdir(dir)).map(async name => {
     const p = join(dir, name);
     if (name === 'node_modules' || name === 'dist') return [];
-    return statSync(p).isDirectory() ? walk(p, ext) : ext.test(name) ? [p] : [];
-  });
+    return (await stat(p)).isDirectory() ? walk(p, ext) : ext.test(name) ? [p] : [];
+  }));
+  return nested.flat();
 }
 
-const files = ['src', 'server'].flatMap(d => walk(join(root, d))).filter(f => !isTest(f));
+const files = (await Promise.all(['src', 'server'].map(d => walk(join(root, d))))).flat().filter(f => !isTest(f));
 // The design tells also live in the styles and the Tailwind config, so those are read too.
-const designFiles = [...walk(join(root, 'src'), /\.(tsx?|css)$/).filter(f => !isTest(f)), join(root, 'tailwind.config.js')];
+const designFiles = [...(await walk(join(root, 'src'), /\.(tsx?|css)$/)).filter(f => !isTest(f)), join(root, 'tailwind.config.js')];
 
 // Each signal: name, pattern run on every non-test line, and a limit (0 = none allowed).
 // A fourth entry lists files that are allowed to break the rule (the seams themselves).
@@ -66,20 +67,20 @@ const found = Object.fromEntries(SIGNALS.map(([n]) => [n, []]));
 const foundTells = Object.fromEntries(TELLS.map(([, n]) => [n, []]));
 const big = [];
 for (const f of files) {
-  const lines = readFileSync(f, 'utf8').split(/\r?\n/);
+  const lines = (await readFile(f, 'utf8')).split(/\r?\n/);
   if (lines.length > 400) big.push(`${relative(root, f)} (${lines.length})`);
   lines.forEach((l, i) => {
     for (const [name, re, , ok = []] of SIGNALS) if (re.test(l) && !ok.some(a => f.replaceAll('\\', '/').endsWith(a))) found[name].push(`${relative(root, f)}:${i + 1}`);
   });
 }
 for (const f of designFiles) {
-  readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
+  (await readFile(f, 'utf8')).split(/\r?\n/).forEach((l, i) => {
     for (const [, name, re, , skip] of TELLS) if (re.test(l) && !(skip?.test(l))) foundTells[name].push(`${relative(root, f)}:${i + 1}`);
   });
 }
 
 // A logic file without a test next to it is a signal too.
-const names = new Set(walk(join(root, 'src')).concat(walk(join(root, 'server'))));
+const names = new Set((await walk(join(root, 'src'))).concat(await walk(join(root, 'server'))));
 const untested = files.filter(f => /[\\/](utils|hooks)[\\/]/.test(f) && !names.has(f.replace(/\.tsx?$/, '.test$&')) && !names.has(f.replace(/\.tsx?$/, '.test.tsx')));
 
 let bad = 0;
@@ -98,14 +99,14 @@ for (const [no, name, , limit] of TELLS) {
 }
 // Tells #4 (rainbow) and #30 (basic pastels): Tailwind's own palette must not be used. The colour names stay, but they resolve
 // to the four status scales of src/theme/colorScales.json (contrast tested in src/theme/colorScales.test.ts).
-const tailwindConfig = readFileSync(join(root, 'tailwind.config.js'), 'utf8');
+const tailwindConfig = await readFile(join(root, 'tailwind.config.js'), 'utf8');
 const stockPalette = /tailwindcss\/colors/.test(tailwindConfig) || /extend:\s*\{\s*colors/.test(tailwindConfig);
 if (stockPalette) bad++;
 console.log(`${stockPalette ? 'FAIL' : 'ok  '} #4 and #30 Tailwind's stock colour palette is replaced by the four status scales: ${stockPalette ? 'no' : 'yes'}`);
 
 // Tell #19 is measured from the corner radius scale of the Tailwind config: no step may be larger than 12px.
 const MAX_RADIUS_PX = 12;
-const radiusBlock = /borderRadius:\s*\{([^}]*)\}/.exec(readFileSync(join(root, 'tailwind.config.js'), 'utf8'))?.[1] ?? '';
+const radiusBlock = /borderRadius:\s*\{([^}]*)\}/.exec(tailwindConfig)?.[1] ?? '';
 const radii = [...radiusBlock.matchAll(/([\d.]+)rem/g)].map(m => Number(m[1]) * 16);
 const biggest = Math.max(0, ...radii);
 const radiusBad = biggest > MAX_RADIUS_PX || radii.length === 0;

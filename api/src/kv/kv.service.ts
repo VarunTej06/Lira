@@ -12,7 +12,15 @@ type Entries = Record<string, string | null>;
 /** The app's settings-style data of one organisation: what everyone in it shares, and each person's own preferences. */
 @Injectable()
 export class KvService {
-  constructor(@Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService, @Inject(MetricsService) private readonly metrics: MetricsService) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+  }
 
   /** `shared` is null for a person who may not see the shared data, so they can tell "no access" from "nothing saved". */
   async read(orgId: string, userId: string, canShared: boolean): Promise<KvOut> {

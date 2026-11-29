@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { must } from '../src/utils/must';
 
@@ -44,7 +44,7 @@ test('a storyboard: make one, add ideas with the keyboard, undo, reload, and exp
   await page.getByRole('button', { name: 'Export' }).click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Outline (Markdown)' }).click()]);
   expect(download.suggestedFilename()).toBe('new-storyboard.md');
-  const text = readFileSync(await download.path(), 'utf8');
+  const text = await readFile(await download.path(), 'utf8');
   expect(text).toContain('- Research');
   expect(text).toContain('- Design');
 });
@@ -82,7 +82,7 @@ test('a storyboard: an idea dragged onto another moves with its branch, and the 
   await page.keyboard.up('Shift');
   await page.getByRole('button', { name: 'Export' }).click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Outline (Markdown)' }).click()]);
-  const outline = readFileSync(await download.path(), 'utf8');
+  const outline = await readFile(await download.path(), 'utf8');
   expect(outline).toMatch(/- Two\n {4}- One/); // One now sits under Two
   await canvas.locator('g[data-node-id]').first().click();
   await page.keyboard.press('Delete');

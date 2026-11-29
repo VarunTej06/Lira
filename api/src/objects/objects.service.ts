@@ -27,11 +27,19 @@ const OWN = new Set<ObjectType>(['dashboard', 'mindmap']);
  */
 @Injectable()
 export class ObjectsService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(AccessService) private readonly access: AccessService,
-    @Inject(ChangesService) private readonly changes: ChangesService,
-  ) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly access: AccessService;
+  private readonly changes: ChangesService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(AccessService) access: AccessService, @Inject(ChangesService) changes: ChangesService) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.access = access;
+    this.changes = changes;
+  }
 
   /** What the person has on one object: their grants, full access to a dashboard they made, and what the space it is tied to gives them. */
   private async level(me: Me, orgId: string, kind: ObjectType, row: Pick<Row, 'id' | 'created_by' | 'doc'>): Promise<Level> {
@@ -53,9 +61,11 @@ export class ObjectsService {
   private async spaceContext(me: Me, orgId: string): Promise<SpaceContext | null> {
     const visible = await this.access.visible(me, orgId, 'space');
     if (visible === 'all') return null;
-    const spaces = await this.db.query<{ id: string; key: string }>('SELECT id, key FROM spaces WHERE org_id = $1', [orgId]);
-    const shares = await this.db.query<{ space_id: string; projects: boolean; roadmaps: boolean; dashboards: boolean }>(
-      'SELECT space_id, projects, roadmaps, dashboards FROM space_shares WHERE org_id = $1 AND user_id = $2', [orgId, me.user.id]);
+    const [spaces, shares] = await Promise.all([
+      this.db.query<{ id: string; key: string }>('SELECT id, key FROM spaces WHERE org_id = $1', [orgId]),
+      this.db.query<{ space_id: string; projects: boolean; roadmaps: boolean; dashboards: boolean }>(
+        'SELECT space_id, projects, roadmaps, dashboards FROM space_shares WHERE org_id = $1 AND user_id = $2', [orgId, me.user.id]),
+    ]);
     const off = new Map<string, Set<ObjectType>>();
     for (const s of shares.rows) off.set(String(s.space_id), new Set((['project', 'roadmap', 'dashboard'] as const).filter(k => !s[SWITCH[k]])));
     return { levels: visible, ids: new Map(spaces.rows.map(s => [s.key, String(s.id)])), off };
@@ -72,9 +82,11 @@ export class ObjectsService {
   }
 
   async list(me: Me, orgId: string, kind: ObjectType): Promise<ObjectOut[]> {
-    const visible = await this.access.visible(me, orgId, kind);
-    const spaces = await this.spaceContext(me, orgId);
-    const rows = await this.db.query<Row>(`SELECT ${COLUMNS} FROM objects WHERE org_id = $1 AND kind = $2 ORDER BY position, created_at, id`, [orgId, kind]);
+    const [visible, spaces, rows] = await Promise.all([
+      this.access.visible(me, orgId, kind),
+      this.spaceContext(me, orgId),
+      this.db.query<Row>(`SELECT ${COLUMNS} FROM objects WHERE org_id = $1 AND kind = $2 ORDER BY position, created_at, id`, [orgId, kind]),
+    ]);
     const out: ObjectOut[] = [];
     for (const r of rows.rows) {
       const own = OWN.has(kind) && r.created_by === me.user.id;

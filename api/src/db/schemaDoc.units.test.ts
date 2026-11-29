@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readMigrations, readRepeatables, MIGRATIONS_DIR } from './migrate';
 import { parseColumn, parseMigrations, splitStatements, splitTop } from './schemaDoc';
 import { erDiagram, renderSchema } from './schemaRender';
@@ -68,8 +68,8 @@ describe('the tables after every migration', () => {
 });
 
 describe('the real database', () => {
-  const migrations = readMigrations(MIGRATIONS_DIR);
-  const tables = parseMigrations(migrations);
+  let tables: ReturnType<typeof parseMigrations> = [];
+  beforeAll(async () => { tables = parseMigrations(await readMigrations(MIGRATIONS_DIR)); });
   it('is read completely: every table has columns and a way to tell its rows apart (a primary key or a unique index)', () => {
     expect(tables.length).toBeGreaterThanOrEqual(27);
     for (const t of tables) {
@@ -81,8 +81,8 @@ describe('the real database', () => {
     const names = new Set(tables.map(t => t.name));
     for (const t of tables) for (const c of t.columns) if (c.references) expect(names.has(c.references.table), `${t.name}.${c.name}`).toBe(true);
   });
-  it('matches database/SCHEMA.md; run `npm run schema-doc` in api/ when this fails', () => {
-    const saved = readFileSync(join(__dirname, '..', '..', '..', 'database', 'SCHEMA.md'), 'utf-8').replace(/\r\n/g, '\n');
-    expect(saved).toBe(renderSchema(tables, readRepeatables()).replace(/\r\n/g, '\n'));
+  it('matches database/SCHEMA.md; run `npm run schema-doc` in api/ when this fails', async () => {
+    const saved = (await readFile(join(__dirname, '..', '..', '..', 'database', 'SCHEMA.md'), 'utf-8')).replace(/\r\n/g, '\n');
+    expect(saved).toBe(renderSchema(tables, await readRepeatables()).replace(/\r\n/g, '\n'));
   });
 });

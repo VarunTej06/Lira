@@ -20,6 +20,44 @@ function choiceFor(length: Length, days: number, date: string): EndChoice {
   return length === 'days' ? { kind: 'days', count: days } : { kind: 'date', date };
 }
 
+function InviteesFieldset({ audience, chosen, toggle }: { audience: Audience; chosen: Set<string>; toggle: (key: string) => void }) {
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-ui font-bold">Who is invited</legend>
+      <div className="grid sm:grid-cols-2 gap-1 max-h-44 overflow-auto">
+        {audience.teams.map(t => <label key={t.id} className="flex items-center gap-2 text-ui"><input type="checkbox" checked={chosen.has(`team:${t.id}`)} onChange={() => toggle(`team:${t.id}`)} />Team: {t.name}</label>)}
+        {audience.people.map(p => <label key={p.id} className="flex items-center gap-2 text-ui"><input type="checkbox" checked={chosen.has(`user:${p.id}`)} onChange={() => toggle(`user:${p.id}`)} />{p.name}</label>)}
+      </div>
+    </fieldset>
+  );
+}
+
+interface RepeatFieldsProps {
+  repeat: Repeat; setRepeat: (r: Repeat) => void; length: Length; setLength: (l: Length) => void;
+  days: number; setDays: (n: number) => void; until: string; setUntil: (d: string) => void; day: string;
+}
+
+function RepeatFields({ repeat, setRepeat, length, setLength, days, setDays, until, setUntil, day }: RepeatFieldsProps) {
+  return (
+    <div className="flex flex-wrap gap-3 items-end">
+      <label className="flex flex-col gap-1 text-ui">Repeats
+        <select aria-label="Repeats" value={repeat} onChange={e => setRepeat(e.target.value as Repeat)} className={FIELD}>
+          {(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => <option key={r} value={r}>{REPEAT_LABEL[r]}</option>)}
+        </select>
+      </label>
+      {repeat !== 'none' && (
+        <>
+          <label className="flex flex-col gap-1 text-ui">For how long
+            <select aria-label="For how long" value={length} onChange={e => setLength(e.target.value as Length)} className={FIELD}>{LENGTHS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}</select>
+          </label>
+          {length === 'days' && <label className="flex flex-col gap-1 text-ui">Days<input type="number" min={1} max={366} value={days} onChange={e => setDays(Number(e.target.value))} className={`${FIELD} w-24`} aria-label="Number of days" /></label>}
+          {length === 'date' && <div className="flex flex-col gap-1 text-ui"><span>Last day</span><DatePicker aria-label="Last day" value={until} onChange={setUntil} min={day || undefined} clearable={false} placeholder="Choose a day" /></div>}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** `fixedScope`: the call is for this one thing (a popup on a project, say). `scopeChoices`: the person picks what it is for (the Manage calls page). Neither: a call for the whole organisation. */
 interface Props { org: string; audience: Audience; editing: Standup | null; fixedScope?: CallScope; scopeChoices?: CallScope[]; onDone: (message?: string) => void; onCancel: () => void }
 
@@ -83,22 +121,7 @@ export function StandupForm({ org, audience, editing, fixedScope, scopeChoices, 
         <label className="flex flex-col gap-1 text-ui">Minutes<input type="number" min={5} max={240} required value={minutes} onChange={e => setMinutes(Number(e.target.value))} className={`${FIELD} w-24`} /></label>
       </div>
 
-      <div className="flex flex-wrap gap-3 items-end">
-        <label className="flex flex-col gap-1 text-ui">Repeats
-          <select aria-label="Repeats" value={repeat} onChange={e => setRepeat(e.target.value as Repeat)} className={FIELD}>
-            {(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => <option key={r} value={r}>{REPEAT_LABEL[r]}</option>)}
-          </select>
-        </label>
-        {repeat !== 'none' && (
-          <>
-            <label className="flex flex-col gap-1 text-ui">For how long
-              <select aria-label="For how long" value={length} onChange={e => setLength(e.target.value as Length)} className={FIELD}>{LENGTHS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}</select>
-            </label>
-            {length === 'days' && <label className="flex flex-col gap-1 text-ui">Days<input type="number" min={1} max={366} value={days} onChange={e => setDays(Number(e.target.value))} className={`${FIELD} w-24`} aria-label="Number of days" /></label>}
-            {length === 'date' && <div className="flex flex-col gap-1 text-ui"><span>Last day</span><DatePicker aria-label="Last day" value={until} onChange={setUntil} min={day || undefined} clearable={false} placeholder="Choose a day" /></div>}
-          </>
-        )}
-      </div>
+      <RepeatFields repeat={repeat} setRepeat={setRepeat} length={length} setLength={setLength} days={days} setDays={setDays} until={until} setUntil={setUntil} day={day} />
 
       <label className="flex flex-col gap-1 text-ui">Call link {mayLeaveLinkEmpty ? '(leave empty to make a Google Meet link)' : '(Google Meet or Microsoft Teams)'}
         <input type="url" required={!mayLeaveLinkEmpty} value={link} onChange={e => setLink(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" className={FIELD} aria-invalid={!linkOk} />
@@ -106,13 +129,7 @@ export function StandupForm({ org, audience, editing, fixedScope, scopeChoices, 
       {!linkOk && <p role="alert" className="text-ui text-red-600">Use a Google Meet or Microsoft Teams link, starting with https://.</p>}
       {!audience.canMakeMeetLink && !editing && <p className="text-ui text-lira-muted">Google is not connected, so paste a link. The owner can connect Google at the top of this page to have Meet links made for you.</p>}
 
-      <fieldset className="space-y-1">
-        <legend className="text-ui font-bold">Who is invited</legend>
-        <div className="grid sm:grid-cols-2 gap-1 max-h-44 overflow-auto">
-          {audience.teams.map(t => <label key={t.id} className="flex items-center gap-2 text-ui"><input type="checkbox" checked={chosen.has(`team:${t.id}`)} onChange={() => toggle(`team:${t.id}`)} />Team: {t.name}</label>)}
-          {audience.people.map(p => <label key={p.id} className="flex items-center gap-2 text-ui"><input type="checkbox" checked={chosen.has(`user:${p.id}`)} onChange={() => toggle(`user:${p.id}`)} />{p.name}</label>)}
-        </div>
-      </fieldset>
+      <InviteesFieldset audience={audience} chosen={chosen} toggle={toggle} />
       {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={busy || !linkOk} className={BUTTON}>{busy ? 'Saving' : editing ? 'Save changes' : 'Schedule'}</button>

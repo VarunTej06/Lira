@@ -56,3 +56,42 @@ describe('accepting an invitation', () => {
     expect(byText('button', 'Accept invitation')).toBeUndefined();
   });
 });
+
+describe('accepting an invitation when it goes wrong', () => {
+  it('shows the message and keeps the button when the server cannot be reached, and a second try can join', async () => {
+    accept.mockResolvedValueOnce({ ok: false, status: 0, message: 'Could not reach the server. Check your connection and try again.' })
+      .mockResolvedValue({ ok: true, data: { orgId: 'o', orgName: 'Acme' } });
+    open(`?token=${TOKEN}`);
+    await click(byText('button', 'Accept invitation'));
+    expect(must(q('[role="alert"]')).textContent).toContain('Could not reach the server');
+    expect(q('a[href^="/login"]')).toBeNull();
+    await click(byText('button', 'Accept invitation'));
+    expect(must(q('[role="status"]')).textContent).toContain('You have joined Acme');
+    expect(q('[role="alert"]')).toBeNull();
+  });
+
+  it('shows "Joining" and switches the button off while the server is answering, so it cannot be sent twice', async () => {
+    accept.mockReturnValue(new Promise(() => undefined));
+    open(`?token=${TOKEN}`);
+    await click(byText('button', 'Accept invitation'));
+    const button = must(byText<HTMLButtonElement>('button', 'Joining'));
+    expect(button.disabled).toBe(true);
+    expect(accept).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats an empty token like no token, and never calls the server', () => {
+    open('?token=');
+    expect(must(q('[role="alert"]')).textContent).toContain('not complete');
+    expect(byText('button', 'Accept invitation')).toBeUndefined();
+    expect(accept).not.toHaveBeenCalled();
+  });
+
+  it('does not remember a shared workspace when joining failed', async () => {
+    accept.mockResolvedValue({ ok: false, status: 410, message: 'This invitation has expired.' });
+    open(`?token=${TOKEN}`);
+    await click(byText('button', 'Accept invitation'));
+    expect(must(q('[role="alert"]')).textContent).toContain('expired');
+    expect(localStorage.getItem('lira_workspace')).toBeNull();
+    expect(go).not.toHaveBeenCalled();
+  });
+});

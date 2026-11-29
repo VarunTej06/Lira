@@ -1,6 +1,8 @@
 import { createSign, generateKeyPairSync } from 'node:crypto';
 
 const CLIENT_ID = 'client-id-123456';
+/** Fake access tokens, named so tests can compare against them; they are not credentials. */
+export const FAKE_REFRESHED_ACCESS_TOKEN = 'fake-access-token-refreshed';
 
 /** Stands in for Google in tests: answers the few addresses the API uses, and records what it was asked. Nothing real is called. */
 export class FakeGoogle {
@@ -48,7 +50,7 @@ export class FakeGoogle {
         if (this.failExchange) return json({ error: 'invalid_grant' }, 400);
         return json({ access_token: 'access-1', ...(this.omitRefreshToken ? {} : { refresh_token: 'refresh-secret-1' }), scope: this.grantedScope, expires_in: 3600, ...(this.idToken ? { id_token: this.idToken } : {}) });
       }
-      return this.failRefresh ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'access-2', expires_in: 3600 });
+      return this.failRefresh ? json({ error: 'invalid_grant' }, 400) : json({ access_token: FAKE_REFRESHED_ACCESS_TOKEN, expires_in: 3600 });
     }
     if (url === 'https://www.googleapis.com/oauth2/v3/certs') return json({ keys: [{ ...this.pair.publicKey.export({ format: 'jwk' }), kid: this.keyId, alg: 'RS256', use: 'sig' }] });
     if (url === 'https://openidconnect.googleapis.com/v1/userinfo') return json({ email: this.email });

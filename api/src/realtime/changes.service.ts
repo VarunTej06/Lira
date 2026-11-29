@@ -26,7 +26,15 @@ export class ChangesService implements OnApplicationBootstrap, OnModuleDestroy {
   private retry: NodeJS.Timeout | undefined;
   private readonly subscribers = new Set<Subscriber>();
 
-  constructor(@Inject(DbService) private readonly db: DbService, @Inject(CONFIG) private readonly config: Config, @Inject(MetricsService) private readonly metrics: MetricsService) {}
+  private readonly db: DbService;
+  private readonly config: Config;
+  private readonly metrics: MetricsService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(CONFIG) config: Config, @Inject(MetricsService) metrics: MetricsService) {
+    this.db = db;
+    this.config = config;
+    this.metrics = metrics;
+  }
 
   onApplicationBootstrap(): void { void this.listen(); }
 

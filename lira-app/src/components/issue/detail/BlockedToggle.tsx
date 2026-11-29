@@ -52,6 +52,63 @@ const Fire: React.FC = () => (
   </span>
 );
 
+interface BlockedByProps { blockers: Issue[]; ids: number[]; onChange: (ids: number[]) => void; onOpenIssue?: (issue: Issue) => void; onAdd: () => void }
+
+/** The tickets this one waits on, each with a button to open or remove it. */
+const BlockedBy: React.FC<BlockedByProps> = ({ blockers, ids, onChange, onOpenIssue, onAdd }) => (
+  <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs" data-testid="blocked-by">
+    <div className="flex items-center justify-between mb-1.5">
+      <div className="flex items-center gap-1.5 text-3xs font-semibold uppercase tracking-wide text-red-700"><Ban className="w-3.5 h-3.5" /> Blocked by</div>
+      <button type="button" onClick={onAdd} data-testid="blocked-add" className="flex items-center gap-0.5 text-lira-blue font-semibold hover:underline cursor-pointer">
+        <Plus className="w-3 h-3" /> {blockers.length === 1 ? 'Add or change' : 'Add'}
+      </button>
+    </div>
+    {blockers.length === 1 ? (
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={() => onOpenIssue?.(blockers[0])} className="flex items-center gap-1.5 min-w-0 flex-1 text-left text-lira-text hover:text-lira-blue cursor-pointer" title={`Open ${blockers[0].key}`}>
+          <TypeIcon type={blockers[0].type} className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="font-mono font-semibold flex-shrink-0">{blockers[0].key}</span>
+          <span className="truncate">{blockers[0].title}</span>
+        </button>
+        <button type="button" aria-label={`Remove ${blockers[0].key}`} onClick={() => onChange([])} className="p-0.5 rounded hover:bg-red-100 text-red-600 cursor-pointer flex-shrink-0"><X className="w-3 h-3" /></button>
+      </div>
+    ) : (
+      <ul className="flex flex-wrap gap-1.5" data-testid="blocker-chips">
+        {blockers.map(b => (
+          <li key={b.id} className="flex items-center gap-1 max-w-full pl-1.5 pr-1 py-0.5 rounded bg-white border border-red-200 text-lira-text">
+            <button type="button" onClick={() => onOpenIssue?.(b)} title={`${b.key}: ${b.title}`} className="flex items-center gap-1 min-w-0 hover:text-lira-blue cursor-pointer">
+              <TypeIcon type={b.type} className="w-3 h-3 flex-shrink-0" />
+              <span className="font-mono font-semibold">{b.key}</span>
+            </button>
+            <button type="button" aria-label={`Remove ${b.key}`} onClick={() => onChange(ids.filter(x => x !== b.id))} className="p-0.5 rounded hover:bg-red-100 text-red-600 cursor-pointer"><X className="w-3 h-3" /></button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
+
+/** The tickets that wait on this one. */
+const BlockingList: React.FC<{ blocking: Issue[]; onOpenIssue?: (issue: Issue) => void }> = ({ blocking, onOpenIssue }) => {
+  if (blocking.length === 0) return null;
+  return (
+    <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs" data-testid="blocking-list">
+      <div className="text-3xs font-semibold uppercase tracking-wide text-amber-800 mb-1">This ticket is blocking</div>
+      <ul className="space-y-1">
+        {blocking.map(b => (
+          <li key={b.id}>
+            <button type="button" onClick={() => onOpenIssue?.(b)} className="flex items-center gap-1.5 max-w-full text-left text-lira-text hover:text-lira-blue cursor-pointer" title={`Open ${b.key}`}>
+              <TypeIcon type={b.type} className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="font-mono font-semibold flex-shrink-0">{b.key}</span>
+              <span className="truncate">{b.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 export const BlockedToggle: React.FC<ToggleProps> = ({ issue, blocked, blockers, blocking, onChange, onOpenIssue }) => {
   const [picking, setPicking] = useState(false);
   const group = useId(); // one name per switch, so two open tickets never share a radio group
@@ -102,55 +159,9 @@ export const BlockedToggle: React.FC<ToggleProps> = ({ issue, blocked, blockers,
         {option(true, 'Blocked')}
       </fieldset>
 
-      {blocked && blockers.length > 0 && (
-        <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs" data-testid="blocked-by">
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-1.5 text-3xs font-semibold uppercase tracking-wide text-red-700"><Ban className="w-3.5 h-3.5" /> Blocked by</div>
-            <button type="button" onClick={() => setPicking(true)} data-testid="blocked-add" className="flex items-center gap-0.5 text-lira-blue font-semibold hover:underline cursor-pointer">
-              <Plus className="w-3 h-3" /> {blockers.length === 1 ? 'Add or change' : 'Add'}
-            </button>
-          </div>
-          {blockers.length === 1 ? (
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => onOpenIssue?.(blockers[0])} className="flex items-center gap-1.5 min-w-0 flex-1 text-left text-lira-text hover:text-lira-blue cursor-pointer" title={`Open ${blockers[0].key}`}>
-                <TypeIcon type={blockers[0].type} className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="font-mono font-semibold flex-shrink-0">{blockers[0].key}</span>
-                <span className="truncate">{blockers[0].title}</span>
-              </button>
-              <button type="button" aria-label={`Remove ${blockers[0].key}`} onClick={() => onChange([])} className="p-0.5 rounded hover:bg-red-100 text-red-600 cursor-pointer flex-shrink-0"><X className="w-3 h-3" /></button>
-            </div>
-          ) : (
-            <ul className="flex flex-wrap gap-1.5" data-testid="blocker-chips">
-              {blockers.map(b => (
-                <li key={b.id} className="flex items-center gap-1 max-w-full pl-1.5 pr-1 py-0.5 rounded bg-white border border-red-200 text-lira-text">
-                  <button type="button" onClick={() => onOpenIssue?.(b)} title={`${b.key}: ${b.title}`} className="flex items-center gap-1 min-w-0 hover:text-lira-blue cursor-pointer">
-                    <TypeIcon type={b.type} className="w-3 h-3 flex-shrink-0" />
-                    <span className="font-mono font-semibold">{b.key}</span>
-                  </button>
-                  <button type="button" aria-label={`Remove ${b.key}`} onClick={() => onChange(ids.filter(x => x !== b.id))} className="p-0.5 rounded hover:bg-red-100 text-red-600 cursor-pointer"><X className="w-3 h-3" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {blocked && blockers.length > 0 && <BlockedBy blockers={blockers} ids={ids} onChange={onChange} onOpenIssue={onOpenIssue} onAdd={() => setPicking(true)} />}
 
-      {blocking.length > 0 && (
-        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs" data-testid="blocking-list">
-          <div className="text-3xs font-semibold uppercase tracking-wide text-amber-800 mb-1">This ticket is blocking</div>
-          <ul className="space-y-1">
-            {blocking.map(b => (
-              <li key={b.id}>
-                <button type="button" onClick={() => onOpenIssue?.(b)} className="flex items-center gap-1.5 max-w-full text-left text-lira-text hover:text-lira-blue cursor-pointer" title={`Open ${b.key}`}>
-                  <TypeIcon type={b.type} className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="font-mono font-semibold flex-shrink-0">{b.key}</span>
-                  <span className="truncate">{b.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <BlockingList blocking={blocking} onOpenIssue={onOpenIssue} />
 
       <BlockerPicker
         open={picking}

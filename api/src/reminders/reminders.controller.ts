@@ -13,7 +13,11 @@ const prefsSchema = z.strictObject({ calls: z.boolean().optional(), due: z.boole
 @Controller('me/reminders')
 @UseGuards(ClientGuard, SessionGuard)
 export class RemindersController {
-  constructor(@Inject(RemindersService) private readonly reminders: RemindersService) {}
+  private readonly reminders: RemindersService;
+
+  constructor(@Inject(RemindersService) reminders: RemindersService) {
+    this.reminders = reminders;
+  }
 
   @Get()
   async mine(@Req() req: AuthedRequest) {

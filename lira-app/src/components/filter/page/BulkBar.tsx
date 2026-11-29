@@ -4,6 +4,7 @@ import { statusLabel } from '../../../utils/status';
 import { FIELD } from '../../teams/teamsUi';
 import type { Issue } from '../../../types/issue';
 import type { BulkSelection } from './useBulkSelection';
+import { reportError } from '../../../utils/reportError';
 
 /** The bar above the table: appears when tickets are ticked, with the three things that can be set on all of them at once, and says what happened after. */
 export function BulkBar({ bulk, issues }: { bulk: BulkSelection; issues: readonly Issue[] }) {
@@ -25,7 +26,7 @@ export function BulkBar({ bulk, issues }: { bulk: BulkSelection; issues: readonl
           <select aria-label="Set assignee" value={change.assignee ?? ''} onChange={pick('assignee')} className={FIELD}>
             <option value="">Assignee: no change</option><option value={UNASSIGNED}>Unassigned</option>{assigneesOf(issues).map(a => <option key={a} value={a}>{a}</option>)}
           </select>
-          <button type="button" disabled={isEmptyChange(change) || bulk.busy} onClick={() => { void bulk.apply(change).then(() => setChange({})); }} className="rounded px-3 py-1.5 font-bold bg-lira-blue text-lira-on-blue disabled:opacity-50">{bulk.busy ? 'Applying…' : 'Apply'}</button>
+          <button type="button" disabled={isEmptyChange(change) || bulk.busy} onClick={() => { void bulk.apply(change).then(() => setChange({})).catch(reportError('apply the bulk change')); }} className="rounded px-3 py-1.5 font-bold bg-lira-blue text-lira-on-blue disabled:opacity-50">{bulk.busy ? 'Applying…' : 'Apply'}</button>
           <button type="button" onClick={bulk.clear} className="rounded px-3 py-1.5 border border-lira-border bg-lira-surface">Clear</button>
         </section>
       )}

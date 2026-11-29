@@ -71,3 +71,27 @@ describe('a call as a calendar rule', () => {
     expect(lastStart(rule({}))).toBeNull();
   });
 });
+
+describe('edge cases of a call rule', () => {
+  it('returns nothing when the window is empty or backwards, whatever the repeat', () => {
+    for (const repeat of ['none', 'daily', 'weekdays', 'weekly'] as const) {
+      const r = rule({ repeat, repeatUntil: '2026-12-31' });
+      expect(startsBetween(r, at('2026-11-09T10:00:00Z'), at('2026-11-09T10:00:00Z')), repeat).toEqual([]);
+      expect(startsBetween(r, at('2026-11-10T10:00:00Z'), at('2026-11-09T10:00:00Z')), repeat).toEqual([]);
+    }
+  });
+
+  it('never starts a series whose last day is before its first day', () => {
+    const r = rule({ repeat: 'daily', repeatUntil: '2026-10-01' });
+    expect(startsBetween(r, at('2026-10-30T00:00:00Z'), at('2026-11-30T00:00:00Z'))).toEqual([]);
+    expect(lastStart(r)).toBeNull();
+    expect(recurrenceOf(r)).toEqual([]);
+  });
+
+  it('keeps a repeating call with no last day going, and gives it no calendar end or last start', () => {
+    const r = rule({ repeat: 'daily', repeatUntil: null });
+    expect(iso(startsBetween(r, at('2027-06-01T08:00:00Z'), at('2027-06-01T10:00:00Z')))).toEqual(['2027-06-01T09:00:00.000Z']);
+    expect(lastStart(r)).toBeNull();
+    expect(recurrenceOf(r)).toEqual([]);
+  });
+});

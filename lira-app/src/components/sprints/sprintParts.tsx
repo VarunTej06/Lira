@@ -1,16 +1,15 @@
 import { issueLink } from '../../utils/links';
 import { BLOCKED_META } from '../../utils/status';
-import { TypeIcon, PriorityIcon } from '../common/Icons';
+import { TypeIcon } from '../common/Icons';
 import type React from 'react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { ISSUE_TYPE_CONFIG } from '../../types/issue';
-import { getPriorityConfig } from '../../utils/priorityUtils';
-import { Avatar } from '../common/Avatar';
 import {
   getIssueSprint, sprintLabel, sprintPhase, sprintName, moveIssuesToSprint, currentSprintKey, nextSprint,
 } from '../../utils/sprintUtils';
-import { statusMeta } from './statusMeta';
+import { ROW_KEY } from './rowSlots';
+import { RowSlot, TicketRowMeta } from './ticketRowMeta';
 import { toneStyle } from '../../utils/tone';
 
 
@@ -78,15 +77,19 @@ export const TicketRow: React.FC<TicketRowProps> = ({
   issue, space, showSpace, sprintOptions, selected, onToggleSelect, onClick, showSprint,
 }) => {
   const type = ISSUE_TYPE_CONFIG[issue.type] ?? ISSUE_TYPE_CONFIG.task;
-  const pri = getPriorityConfig(issue.priority);
-  const st = statusMeta(issue.status);
   const sprint = getIssueSprint(issue);
   const carried = (issue.sprintHistory || []).length > 0;
+  const sprintCell = showSprint ? <SprintChip sprint={sprint} carried={carried} /> : carried && (
+    <span title={`Carried over from ${(issue.sprintHistory || []).map(k => sprintLabel(k, true)).join(', ')}`}
+      className="text-3xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 whitespace-nowrap">
+      ↻ carried
+    </span>
+  );
 
   return (
     <div
       {...issueLink(issue)}
-      className={`relative flex items-center gap-3 px-3 py-2 border-b border-lira-border last:border-0 hover:bg-gray-50 cursor-pointer transition-colors ${
+      className={`relative flex items-center gap-1.5 px-3 py-2 border-b border-lira-border last:border-0 hover:bg-gray-50 cursor-pointer transition-colors ${
         selected ? 'bg-lira-blue-light' : ''
       }`}
     >
@@ -101,44 +104,21 @@ export const TicketRow: React.FC<TicketRowProps> = ({
         />
       )}
       <span title={type.label} className="flex-shrink-0"><TypeIcon type={issue.type} className="w-4 h-4" /></span>
-      <span className="text-xs font-medium text-lira-muted w-20 flex-shrink-0">{issue.key}</span>
-      <button type="button" onClick={() => onClick(issue)} className="flex-1 min-w-0 text-sm text-lira-text truncate text-left cursor-pointer after:absolute after:inset-0 after:content-['']">{issue.title}</button>
-      {issue.blocked && <span className="flex-shrink-0 px-1.5 py-0.5 text-3xs font-bold uppercase rounded" style={toneStyle(BLOCKED_META.color, BLOCKED_META.bg)}>Blocked</span>}
-      {showSpace && space && (
-        <span
-          className="text-3xs font-semibold px-1.5 py-0.5 rounded flex-shrink-0 bg-gray-200 text-gray-800"
-          title={space.name}
-        >
-          {space.key}
-        </span>
-      )}
-      {showSprint && <SprintChip sprint={sprint} carried={carried} />}
-      {!showSprint && carried && (
-        <span title={`Carried over from ${(issue.sprintHistory || []).map(k => sprintLabel(k, true)).join(', ')}`}
-          className="text-3xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 flex-shrink-0">
-          ↻ carried
-        </span>
-      )}
-      <span title={pri.label} className="flex-shrink-0"><PriorityIcon priority={issue.priority} /></span>
-      <span
-        className="text-3xs font-semibold px-2 py-0.5 rounded flex-shrink-0 w-[78px] text-center"
-        style={toneStyle(st.color, st.bg)}
-      >
-        {st.label}
-      </span>
-      {typeof issue.storyPoints === 'number' && (
-        <span className="text-3xs bg-gray-100 text-gray-600 rounded-full px-1.5 py-0.5 flex-shrink-0" title="Story points">
-          {issue.storyPoints}
-        </span>
-      )}
-      <Avatar initials={issue.assigneeInitials} size="xs" />
-      <SprintSelect
-        value={sprint}
-        options={Array.from(new Set([...sprintOptions, sprint])).sort()}
-        onChange={v => moveIssuesToSprint([issue], v)}
-        title="Move to sprint"
-        className="w-[110px] flex-shrink-0"
-      />
+      <span className={`text-xs font-medium text-lira-muted ${ROW_KEY} flex-shrink-0`}>{issue.key}</span>
+      <button type="button" title={issue.title} onClick={() => onClick(issue)} className="flex-1 min-w-32 text-sm text-lira-text line-clamp-2 text-left cursor-pointer after:absolute after:inset-0 after:content-['']">
+        {issue.blocked && <span className="mr-2 px-1.5 py-0.5 text-3xs font-bold uppercase rounded" style={toneStyle(BLOCKED_META.color, BLOCKED_META.bg)}>Blocked</span>}
+        {issue.title}
+      </button>
+      <TicketRowMeta issue={issue} space={space} showSpace={showSpace} sprint={sprintCell} />
+      <RowSlot name="due">
+        <SprintSelect
+          value={sprint}
+          options={Array.from(new Set([...sprintOptions, sprint])).sort()}
+          onChange={v => moveIssuesToSprint([issue], v)}
+          title="Move to sprint"
+          className="w-full"
+        />
+      </RowSlot>
     </div>
   );
 };

@@ -16,11 +16,11 @@ beforeAll(() => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lira-e2e-'))
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url === '/api/kv' && (!init?.method || init.method === 'GET')) {
-      return new Response(JSON.stringify({ files: readStore(dataDir) }), { status: 200 })
+      return new Response(JSON.stringify({ files: await readStore(dataDir) }), { status: 200 })
     }
     if (url === '/api/kv' && init?.method === 'POST') {
       const { files } = JSON.parse(init.body as string)
-      writeStore(dataDir, files)
+      await writeStore(dataDir, files)
       return new Response(JSON.stringify({ success: true }), { status: 200 })
     }
     return new Response('nope', { status: 404 })
@@ -42,8 +42,8 @@ describe('disk mirror end to end', () => {
     await wait(50)
 
     // 1. Pre-existing browser data was migrated to disk
-    expect(readStore(dataDir).projects).toEqual({ lira_projects: [{ id: 'p1', name: 'Old project' }] })
-    expect(readStore(dataDir).sprints).toEqual({ lira_planned_sprints: ['2027-01'] })
+    expect((await readStore(dataDir)).projects).toEqual({ lira_projects: [{ id: 'p1', name: 'Old project' }] })
+    expect((await readStore(dataDir)).sprints).toEqual({ lira_planned_sprints: ['2027-01'] })
 
     // 2. Creating / updating anything is mirrored to the right file
     localStorage.setItem('lira_sprint_meta', JSON.stringify({ '1:2026-11': { goal: 'Ship it' } }))
@@ -53,7 +53,7 @@ describe('disk mirror end to end', () => {
     localStorage.setItem('lira_gemini_api_key', 'sk-test')
     localStorage.setItem('not_lira', 'ignored')
     await wait(700) // debounce
-    const disk = readStore(dataDir)
+    const disk = await readStore(dataDir)
     expect(disk.sprints.lira_sprint_meta).toEqual({ '1:2026-11': { goal: 'Ship it' } })
     expect(disk.teams['lira_scope_team:space:1']).toEqual(['AB'])
     expect(disk.standups.lira_standups).toEqual([{ id: 's1' }])
@@ -66,13 +66,13 @@ describe('disk mirror end to end', () => {
     localStorage.setItem('lira_planned_sprints', '["2027-01","2027-02"]')
     localStorage.removeItem('lira_standups')
     await flushKv()
-    expect(readStore(dataDir).sprints.lira_planned_sprints).toEqual(['2027-01', '2027-02'])
-    expect(readStore(dataDir).standups).toEqual({})
+    expect((await readStore(dataDir)).sprints.lira_planned_sprints).toEqual(['2027-01', '2027-02'])
+    expect((await readStore(dataDir)).standups).toEqual({})
 
     // 4. The user clears browser data. Nothing must be written to disk by the wipe itself.
     localStorage.clear()
     await wait(700)
-    expect(readStore(dataDir).projects).toEqual({ lira_projects: [{ id: 'p1', name: 'Old project' }] })
+    expect((await readStore(dataDir)).projects).toEqual({ lira_projects: [{ id: 'p1', name: 'Old project' }] })
 
     // 5. Next page load restores everything from the files
     vi.resetModules()

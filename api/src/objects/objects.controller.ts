@@ -29,7 +29,11 @@ function idOf(value: string): string {
 @Controller('orgs/:orgId/objects/:kind')
 @UseGuards(ClientGuard, SessionGuard)
 export class ObjectsController {
-  constructor(@Inject(ObjectsService) private readonly objects: ObjectsService) {}
+  private readonly objects: ObjectsService;
+
+  constructor(@Inject(ObjectsService) objects: ObjectsService) {
+    this.objects = objects;
+  }
 
   @Get()
   list(@Param('orgId') orgId: string, @Param('kind') kind: string, @Req() req: AuthedRequest) {

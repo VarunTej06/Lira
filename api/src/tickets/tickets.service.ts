@@ -28,7 +28,19 @@ const out = (r: Row): TicketOut => ({
 /** Tickets of one organisation. Every query carries the organisation, so one organisation can never reach another's tickets. */
 @Injectable()
 export class TicketsService {
-  constructor(@Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService, @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(AttachmentsService) private readonly files: AttachmentsService, @Inject(ChangesService) private readonly changes: ChangesService) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly files: AttachmentsService;
+  private readonly changes: ChangesService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(AttachmentsService) files: AttachmentsService, @Inject(ChangesService) changes: ChangesService) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.files = files;
+    this.changes = changes;
+  }
 
   async list(orgId: string, spaceId: number): Promise<TicketOut[]> {
     if ((await this.db.query('SELECT 1 FROM spaces WHERE org_id = $1 AND id = $2', [orgId, spaceId])).rowCount === 0) throw new NotFoundException('Not found.');

@@ -6,7 +6,7 @@ Run from the repository root, with the workbook closed in Excel:
 
 Each "- [ ] step. Expect: result." line of a section becomes one row (ID A25-01, A25-02 ...), marked "Not run".
 A section that is already in the workbook is skipped, so running it again is safe. Rows that are already there,
-including the results a tester recorded, are never changed. Needs Python with openpyxl (pip install openpyxl).
+including the results a tester recorded, are never changed. Needs Python with openpyxl (pip install -r docs/04-quality/requirements.txt).
 
     python docs/04-quality/sync-manual-cases.py --refresh A62
 
@@ -27,6 +27,10 @@ MD = Path('docs/04-quality/manual-test-checklist.md')
 XLSX = 'docs/04-quality/Lira-manual-test-cases.xlsx'
 THEMES = 'Dark + Sorrel + Fawn'
 HALF_CIRCLE = '◐'  # marks a section to test in all three themes
+
+
+def say(*parts):
+    sys.stdout.write(' '.join(str(p) for p in parts) + '\n')
 
 
 def section(md, sid):
@@ -117,21 +121,21 @@ def main(ids, refreshing=False):
         if sid in have and refreshing:
             n = refresh(ws, sid, section(md, sid))
             touched += n
-            print(sid, 'refreshed,', n, 'rows changed or added')
+            say(sid, 'refreshed,', n, 'rows changed or added')
         elif sid in have:
-            print(sid, 'is already in the workbook')
+            say(sid, 'is already in the workbook')
         else:
             sec = section(md, sid)
             add_rows(ws, sid, sec, 1)
             add_summary_line(summary, sec[0])
-            print(sid, sec[0], len(sec[2]), 'cases')
+            say(sid, sec[0], len(sec[2]), 'cases')
 
     last = ws.max_row
     if last != first_last:
         widen_ranges(ws, summary, str(first_last), str(last))
     if touched or last != first_last:
         wb.save(XLSX)
-    print('rows', first_last, '->', last)
+    say('rows', first_last, '->', last)
 
 
 if __name__ == '__main__':

@@ -24,5 +24,19 @@ describe('wrapSelection', () => {
   it('adds just a prefix', () => {
     expect(wrapSelection('item', 0, 4, '- [ ] ', '').text).toBe('- [ ] item');
   });
-});
 
+  describe('edge cases', () => {
+    it('counts zero words in empty or whitespace-only text', () => {
+      expect([wordCount(''), wordCount('    ')]).toEqual([0, 0]);
+    });
+    it('counts a very long text without trouble', () => {
+      expect(wordCount('word '.repeat(20000))).toBe(20000);
+    });
+    it('inserts the placeholder word when wrapping an empty value', () => {
+      expect(wrapSelection('', 0, 0, '**', '**')).toEqual({ text: '**text**', selectStart: 2, selectEnd: 6 });
+    });
+    it('uses Workspace for a blank space name', () => {
+      expect(templateFor('')).toContain('for **Workspace**');
+    });
+  });
+});

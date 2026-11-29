@@ -14,7 +14,15 @@ function requireOwner(access: AccessService, req: AuthedRequest, orgId: string):
 @Controller()
 @UseGuards(ClientGuard, SessionGuard)
 export class GoogleController {
-  constructor(@Inject(GoogleService) private readonly google: GoogleService, @Inject(AccessService) private readonly access: AccessService, @Inject(CONFIG) private readonly config: Config) {}
+  private readonly google: GoogleService;
+  private readonly access: AccessService;
+  private readonly config: Config;
+
+  constructor(@Inject(GoogleService) google: GoogleService, @Inject(AccessService) access: AccessService, @Inject(CONFIG) config: Config) {
+    this.google = google;
+    this.access = access;
+    this.config = config;
+  }
 
   @Get('orgs/:orgId/google')
   status(@Param('orgId') orgId: string, @Req() req: AuthedRequest) {

@@ -4,6 +4,7 @@ import { useObjectChoices } from '../../hooks/useObjectChoices';
 import { cellFor, KIND_LABEL, LEVEL_LABEL, type Subject } from '../../utils/accessRows';
 import { FIELD } from '../teams/teamsUi';
 import { must } from '../../utils/must';
+import { reportError } from '../../utils/reportError';
 
 const KINDS = Object.keys(KIND_LABEL) as ObjectKind[];
 const NONE = 'none';
@@ -20,7 +21,7 @@ export function AccessMatrix({ org, members, teams }: { org: string; members: Me
 
   useEffect(() => {
     let current = true;
-    void listAllGrants(org).then(r => { if (current) setGrants(r.ok ? r.data : []); });
+    void listAllGrants(org).then(r => { if (current) setGrants(r.ok ? r.data : []); }).catch(reportError('list the grants'));
     return () => { current = false; };
   }, [org, reloads]);
 

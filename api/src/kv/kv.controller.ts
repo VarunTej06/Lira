@@ -12,7 +12,11 @@ const SHARED_ROLES = ['owner', 'admin'];
 @Controller('orgs/:orgId/kv')
 @UseGuards(ClientGuard, SessionGuard)
 export class KvController {
-  constructor(@Inject(KvService) private readonly kv: KvService) {}
+  private readonly kv: KvService;
+
+  constructor(@Inject(KvService) kv: KvService) {
+    this.kv = kv;
+  }
 
   @Get()
   read(@Param('orgId') orgId: string, @Req() req: AuthedRequest) {

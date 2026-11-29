@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useStoredList } from '../../hooks/useStoredList';
 import type { Issue } from '../../types/issue';
@@ -21,6 +21,22 @@ import { must } from '../../utils/must';
 const KEY = 'lira_mindmaps';
 const NO_STYLE: Record<StyleKey, boolean> = { bold: false, italic: false, underline: false };
 
+/** The window for pasting an indented list; `text` is null while it is closed. */
+function ImportOutline({ text, onText, onImport }: { text: string | null; onText: (text: string | null) => void; onImport: (outline: string) => boolean }) {
+  return (
+    <Modal isOpen={text !== null} onClose={() => onText(null)} title="Import an outline" size="md">
+      <div className="p-6 space-y-3 text-sm text-lira-text">
+        <p className="text-lira-muted">Paste an indented list. The first line becomes the central idea and replaces this storyboard's ideas. You can undo it.</p>
+        <textarea aria-label="Outline" rows={8} value={text ?? ''} onChange={e => onText(e.target.value)} className={`${FIELD} font-mono`} />
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => onText(null)} className="px-4 py-2 text-sm rounded-xl border border-lira-border bg-white hover:bg-gray-50 cursor-pointer">Cancel</button>
+          <button type="button" onClick={() => { if (onImport(text ?? '')) onText(null); }} className="px-4 py-2 text-sm font-semibold rounded-xl bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">Replace the storyboard</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 /** The page for one storyboard: a bar on top, the tools on the left, the board in the middle that fills the page, and what can be set on the selected item on the right. */
 export function MindMapEditor({ issues }: { issues: Issue[] }) {
   const { mapId } = useParams();
@@ -30,6 +46,8 @@ export function MindMapEditor({ issues }: { issues: Issue[] }) {
   const [view, setView] = useState<'map' | 'outline'>('map');
   const [tool, setTool] = useState<Tool>('select');
   const [importing, setImporting] = useState<string | null>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const ticketRef = useRef<HTMLInputElement>(null);
   const { map, doc } = ed;
 
   if (!map) {
@@ -64,9 +82,8 @@ export function MindMapEditor({ issues }: { issues: Issue[] }) {
     if (!(await confirmDialog({ title: 'Start from this template?', message: 'Everything on this storyboard is replaced. You can undo it.', confirmLabel: 'Replace' }))) return;
     ed.applyTemplate(id);
   }
-  const focusField = (id: string) => document.getElementById(id)?.focus();
   const panel = node
-    ? <MindMapPanel node={node} nodes={doc.nodes} issues={issues} readOnly={false} onStyle={toggleStyle} onPatch={patch => ed.commit(updateNode(doc.nodes, node.id, patch))} onRemove={remove} />
+    ? <MindMapPanel ref={noteRef} ticketRef={ticketRef} node={node} nodes={doc.nodes} issues={issues} readOnly={false} onStyle={toggleStyle} onPatch={patch => ed.commit(updateNode(doc.nodes, node.id, patch))} onRemove={remove} />
     : shape ? <ShapePanel shape={shape} readOnly={false} onPatch={patch => ed.commitFree(updateShape(doc, shape.id, patch))} onRemove={remove} />
       : link ? <LinkPanel link={link} readOnly={false} onPatch={patch => ed.commitFree(updateLink(doc, link.id, patch))} onRemove={remove} /> : null;
 
@@ -83,22 +100,13 @@ export function MindMapEditor({ issues }: { issues: Issue[] }) {
             <div className="absolute left-4 top-1/2 -translate-y-1/2">
               <MindToolbar readOnly={false} hasSelection={!!node} isRoot={node?.parentId === null} tool={tool} onTool={setTool} style={styled ? style : NO_STYLE} canStyle={!!styled} onStyle={toggleStyle}
                 onAddChild={() => addUnder(addChild)} onAddSibling={() => addUnder(addSibling)} onEdit={() => (node ?? shape) && ed.setEditing(must((node ?? shape)).id)} onColor={color => node && ed.commit(updateNode(doc.nodes, node.id, { color }))}
-                onNote={() => focusField('idea-note')} onTicket={() => focusField('idea-ticket')} onFold={ed.foldAll} canTidy={isArranged(doc.nodes)} onTidy={() => ed.commit(tidy(doc.nodes))} onDelete={remove} onTemplate={id => { void template(id); }} />
+                onNote={() => noteRef.current?.focus()} onTicket={() => ticketRef.current?.focus()} onFold={ed.foldAll} canTidy={isArranged(doc.nodes)} onTidy={() => ed.commit(tidy(doc.nodes))} onDelete={remove} onTemplate={id => { void template(id); }} />
             </div>
           )}
         </div>
         {panel}
       </div>
-      <Modal isOpen={importing !== null} onClose={() => setImporting(null)} title="Import an outline" size="md">
-        <div className="p-6 space-y-3 text-sm text-lira-text">
-          <p className="text-lira-muted">Paste an indented list. The first line becomes the central idea and replaces this storyboard's ideas. You can undo it.</p>
-          <textarea aria-label="Outline" rows={8} value={importing ?? ''} onChange={e => setImporting(e.target.value)} className={`${FIELD} font-mono`} />
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setImporting(null)} className="px-4 py-2 text-sm rounded-xl border border-lira-border bg-white hover:bg-gray-50 cursor-pointer">Cancel</button>
-            <button type="button" onClick={() => { if (ed.importOutline(importing ?? '')) setImporting(null); }} className="px-4 py-2 text-sm font-semibold rounded-xl bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">Replace the storyboard</button>
-          </div>
-        </div>
-      </Modal>
+      <ImportOutline text={importing} onText={setImporting} onImport={ed.importOutline} />
     </div>
   );
 }

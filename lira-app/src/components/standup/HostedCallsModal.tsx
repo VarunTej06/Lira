@@ -17,6 +17,28 @@ type Load = { state: 'loading' } | { state: 'error'; message: string } | { state
 
 interface Props { scope: CallScope; canManage: boolean; onClose: () => void }
 
+interface CallRowProps { call: Standup; now: number; audience: Audience | null; canManage: boolean; onChange: () => void; onDelete: () => void }
+
+function CallRow({ call: c, now, audience, canManage, onChange, onDelete }: CallRowProps) {
+  const next = nextOccurrence(c, now);
+  return (
+    <li className="border border-lira-border rounded-lg p-3 flex flex-wrap items-center gap-3">
+      <div className="flex-1 min-w-48">
+        <p className="font-bold">{c.title}</p>
+        <p className="text-ui text-lira-muted">{next ? `${c.repeat === 'none' ? '' : next.over ? 'Last: ' : 'Next: '}${formatDayDateTime(new Date(next.at))}` : formatDayDateTime(c.startsAt)} · {c.durationMinutes} min</p>
+        {repeatSummary(c) && <p className="text-ui text-lira-muted">{repeatSummary(c)}</p>}
+      </div>
+      {isMeetingLink(c.link) && <a href={c.link} target="_blank" rel="noopener noreferrer" className={BUTTON}>Join call</a>}
+      {canManage && audience && (
+        <>
+          <button type="button" onClick={onChange} className="rounded px-2 py-1 text-ui border border-lira-border">Change</button>
+          <button type="button" onClick={onDelete} className="rounded px-2 py-1 text-ui border border-lira-border text-red-600">Delete</button>
+        </>
+      )}
+    </li>
+  );
+}
+
 /**
  * The popup of a call button (on a space, project or sprint): the calls of that one thing, each with a Join link. Owners and Admins can
  * also schedule a call here, change one that exists, delete it, or go to the Manage calls page for all calls of every kind.
@@ -71,25 +93,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
           <>
             {load.calls.length === 0 && <p className="text-ui text-lira-muted">No {label.toLowerCase()} is scheduled here.</p>}
             <ul className="space-y-2">
-              {load.calls.map(c => {
-                const next = nextOccurrence(c, now);
-                return (
-                  <li key={c.id} className="border border-lira-border rounded-lg p-3 flex flex-wrap items-center gap-3">
-                    <div className="flex-1 min-w-48">
-                      <p className="font-bold">{c.title}</p>
-                      <p className="text-ui text-lira-muted">{next ? `${c.repeat === 'none' ? '' : next.over ? 'Last: ' : 'Next: '}${formatDayDateTime(new Date(next.at))}` : formatDayDateTime(c.startsAt)} · {c.durationMinutes} min</p>
-                      {repeatSummary(c) && <p className="text-ui text-lira-muted">{repeatSummary(c)}</p>}
-                    </div>
-                    {isMeetingLink(c.link) && <a href={c.link} target="_blank" rel="noopener noreferrer" className={BUTTON}>Join call</a>}
-                    {canManage && load.audience && (
-                      <>
-                        <button type="button" onClick={() => { setNotice(''); setForm({ editing: c }); }} className="rounded px-2 py-1 text-ui border border-lira-border">Change</button>
-                        <button type="button" onClick={() => { void remove(c); }} className="rounded px-2 py-1 text-ui border border-lira-border text-red-600">Delete</button>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
+              {load.calls.map(c => <CallRow key={c.id} call={c} now={now} audience={load.audience} canManage={canManage} onChange={() => { setNotice(''); setForm({ editing: c }); }} onDelete={() => { void remove(c); }} />)}
             </ul>
             {canManage && (
               <div className="flex flex-wrap gap-2 pt-1">

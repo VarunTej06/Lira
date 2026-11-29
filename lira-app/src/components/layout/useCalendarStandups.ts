@@ -4,6 +4,7 @@ import { formatDateKey } from '../../utils/calendarGrid';
 import { activeOrg } from '../../utils/hostedOrg';
 import { isHosted } from '../../utils/edition';
 import { occurrences } from '../../utils/standupSchedule';
+import { reportError } from '../../utils/reportError';
 
 export interface CalendarStandup { id: string; title: string; at: number; link: string }
 
@@ -20,7 +21,7 @@ export function useCalendarStandups(firstDay: Date, lastDay: Date): Map<string, 
   useEffect(() => {
     if (!isHosted() || !org) return;
     let current = true;
-    void listStandups(org).then(r => { if (current && r.ok) setCalls(r.data); });
+    void listStandups(org).then(r => { if (current && r.ok) setCalls(r.data); }).catch(reportError('list the stand-ups'));
     return () => { current = false; };
   }, [org]);
 

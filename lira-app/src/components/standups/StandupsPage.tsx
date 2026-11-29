@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { myAccess } from '../../services/accessApi';
-import { deleteStandup, googleStatus, isMeetingLink, listStandups, standupAudience, type Audience, type GoogleStatus, type Standup } from '../../services/standupsApi';
+import { deleteStandup, isMeetingLink, type Audience, type Standup } from '../../services/standupsApi';
 import { currentTimeMs } from '../../utils/clock';
 import { formatDayDateTime } from '../../utils/dateUtils';
 import { activeOrg } from '../../utils/hostedOrg';
@@ -14,9 +13,8 @@ import { GooglePanel } from './GooglePanel';
 import { ReminderSettings } from './ReminderSettings';
 import { StandupForm } from './StandupForm';
 import { useCallScopeChoices } from './useCallScopeChoices';
+import { useStandupsLoad } from './useStandupsLoad';
 import { must } from '../../utils/must';
-
-type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; calls: Standup[]; admin: boolean; owner: boolean; audience: Audience | null; google: GoogleStatus | null };
 
 const GOOGLE_RESULT: Record<string, string> = {
   connected: 'Google is connected.', refused: 'Google was not connected: the sign-in was cancelled or did not give permission.', failed: 'Google could not be connected. Try again.',
@@ -30,7 +28,6 @@ const GOOGLE_RESULT: Record<string, string> = {
 export function StandupsPage() {
   const org = activeOrg();
   const [params] = useSearchParams();
-  const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [reloads, setReloads] = useState(0);
   const [form, setForm] = useState<{ editing: Standup | null } | null>(null);
   const [notice, setNotice] = useState(GOOGLE_RESULT[params.get('google') ?? ''] ?? '');
@@ -39,21 +36,7 @@ export function StandupsPage() {
   const [kind, setKind] = useState<CallScopeType | 'all'>('all');
   const choices = useCallScopeChoices();
 
-  useEffect(() => {
-    if (!org) return;
-    let current = true;
-    void (async () => {
-      const [access, calls] = await Promise.all([myAccess(org), listStandups(org)]);
-      if (!current) return;
-      if (!access.ok) { setLoad({ state: 'error', message: access.message }); return; }
-      if (!calls.ok) { setLoad({ state: 'error', message: calls.message }); return; }
-      const owner = access.data.role === 'owner';
-      const admin = owner || access.data.role === 'admin';
-      const [audience, google] = admin ? await Promise.all([standupAudience(org), googleStatus(org)]) : [null, null];
-      if (current) setLoad({ state: 'ready', calls: calls.data, admin, owner, audience: audience?.ok ? audience.data : null, google: google?.ok ? google.data : null });
-    })();
-    return () => { current = false; };
-  }, [org, reloads]);
+  const { load, setLoad } = useStandupsLoad(org, reloads);
 
   const reload = () => setReloads(n => n + 1);
   const remove = async (call: Standup) => {
@@ -61,6 +44,9 @@ export function StandupsPage() {
     const r = await deleteStandup(must(org), call.id);
     if (r.ok) reload(); else setProblem(r.message);
   };
+
+  const edit = (c: Standup) => { setNotice(''); setForm({ editing: c }); };
+  const removeCall = (c: Standup) => { void remove(c); };
 
   const timed = load.state === 'ready' ? load.calls.filter(c => kind === 'all' || c.scopeType === kind).map(c => ({ call: c, next: nextOccurrence(c, now) })) : [];
   const upcoming = timed.filter(t => t.next && !t.next.over).sort((a, b) => must(a.next).at - must(b.next).at);
@@ -90,21 +76,25 @@ export function StandupsPage() {
         <StandupForm org={must(org)} audience={load.audience} editing={form.editing} scopeChoices={choices} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
       )}
 
-      {load.state === 'ready' && (
-        <fieldset aria-label="Kind of call" className="flex flex-wrap gap-2">
-          {(['all', ...CALL_KINDS] as const).map(k => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full px-3 py-1 text-ui border ${kind === k ? 'bg-lira-text text-lira-bg border-lira-text' : 'border-lira-border text-lira-text hover:bg-gray-50'}`}>{k === 'all' ? 'All calls' : CALL_KIND_PLURAL[k]}</button>
-          ))}
-        </fieldset>
-      )}
+      {load.state === 'ready' && <KindFilter kind={kind} onChange={setKind} />}
 
       {load.state === 'ready' && (
         <>
-          <CallList title="Upcoming" items={upcoming} empty="No calls are scheduled for you." admin={load.admin} audience={load.audience} onEdit={c => { setNotice(''); setForm({ editing: c }); }} onDelete={c => { void remove(c); }} />
-          {past.length > 0 && <CallList title="Earlier" items={past} empty="" admin={load.admin} audience={load.audience} muted onEdit={c => { setNotice(''); setForm({ editing: c }); }} onDelete={c => { void remove(c); }} />}
+          <CallList title="Upcoming" items={upcoming} empty="No calls are scheduled for you." admin={load.admin} audience={load.audience} onEdit={edit} onDelete={removeCall} />
+          {past.length > 0 && <CallList title="Earlier" items={past} empty="" admin={load.admin} audience={load.audience} muted onEdit={edit} onDelete={removeCall} />}
         </>
       )}
     </div>
+  );
+}
+
+function KindFilter({ kind, onChange }: { kind: CallScopeType | 'all'; onChange: (k: CallScopeType | 'all') => void }) {
+  return (
+    <fieldset aria-label="Kind of call" className="flex flex-wrap gap-2">
+      {(['all', ...CALL_KINDS] as const).map(k => (
+        <button key={k} type="button" aria-pressed={kind === k} onClick={() => onChange(k)} className={`rounded-full px-3 py-1 text-ui border ${kind === k ? 'bg-lira-text text-lira-bg border-lira-text' : 'border-lira-border text-lira-text hover:bg-gray-50'}`}>{k === 'all' ? 'All calls' : CALL_KIND_PLURAL[k]}</button>
+      ))}
+    </fieldset>
   );
 }
 

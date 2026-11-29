@@ -15,7 +15,11 @@ export interface AuditEntry {
 /** Who did what, when and from where, in a table the application can add to but never change. */
 @Injectable()
 export class AuditService {
-  constructor(@Inject(DbService) private readonly db: DbService) {}
+  private readonly db: DbService;
+
+  constructor(@Inject(DbService) db: DbService) {
+    this.db = db;
+  }
 
   /** Adds a record. Pass the transaction's connection to make it commit or roll back with the change it describes. */
   async record(entry: AuditEntry, at: Queryable = this.db): Promise<void> {

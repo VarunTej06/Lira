@@ -15,9 +15,9 @@ async function main(): Promise<void> {
   await client.connect();
   try {
     await ensureAppRole(client, password);
-    const applied = await applyMigrations(client, readMigrations(MIGRATIONS_DIR));
+    const applied = await applyMigrations(client, await readMigrations(MIGRATIONS_DIR));
     process.stdout.write(applied.length ? `Applied migrations: ${applied.join(', ')}\n` : 'No new migration.\n');
-    const objects = await applyRepeatables(client, readRepeatables());
+    const objects = await applyRepeatables(client, await readRepeatables());
     process.stdout.write(objects.length ? `Created or replaced: ${objects.join(', ')}\n` : 'No view, function or procedure changed.\n');
   } finally {
     await client.end();

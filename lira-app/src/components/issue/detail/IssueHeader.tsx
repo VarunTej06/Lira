@@ -5,9 +5,87 @@ import { ISSUE_TYPE_OPTIONS, safeArr } from './issueOptions';
 import type { IssueDetailState } from './useIssueDetail';
 import { toneStyle } from '../../../utils/tone';
 
+/** The type chip with the menu for converting to another type. */
+function TypeSelector({ local, showTypeMenu, setShowTypeMenu, typeMenuRef, handleTypeChange, typeConfig }: IssueDetailState) {
+  return (
+    <div className="relative" ref={typeMenuRef}>
+      <button
+        type="button"
+        onClick={() => setShowTypeMenu(v => !v)}
+        className="flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer group"
+        style={toneStyle(typeConfig.color, typeConfig.bg)}
+        title="Click to convert/change issue type"
+      >
+        <TypeIcon type={local.type} />
+        <span>{typeConfig.label}</span>
+        <span className="font-mono">{local.key}</span>
+        <ChevronDown className="w-3 h-3 ml-0.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+      </button>
+      {showTypeMenu && (
+        <div className="absolute left-0 top-8 z-50 bg-white border border-lira-border rounded-lg py-1 min-w-[160px] animate-scale-in">
+          <div className="px-3 py-1 text-3xs font-semibold text-lira-muted uppercase tracking-wider border-b border-gray-100">
+            Change Issue Type
+          </div>
+          {ISSUE_TYPE_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                setShowTypeMenu(false);
+                handleTypeChange(opt.value as IssueType);
+              }}
+              className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-gray-50 transition-colors ${
+                opt.value === local.type ? 'bg-lira-blue-light/70 font-semibold text-lira-blue' : 'text-lira-text'
+              }`}
+            >
+              <span>{opt.icon}</span>
+              <span>{opt.label}</span>
+              {opt.value === local.type && <span className="ml-auto text-lira-blue text-2xs">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The three-dots menu: copy link, open in full page, delete. */
+function MoreMenu({ showMoreMenu, setShowMoreMenu, setShowDeleteConfirm, moreMenuRef }: IssueDetailState) {
+  return (
+    <div ref={moreMenuRef} className="relative">
+      <button aria-label="More actions" title="More actions" type="button"
+        onClick={() => setShowMoreMenu(m => !m)}
+        className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors"
+      >
+        <MoreHorizontal className="w-4 h-4" />
+      </button>
+      {showMoreMenu && (
+        <div className="absolute right-0 top-8 z-50 bg-white border border-lira-border rounded-lg py-1 min-w-[180px] animate-scale-in">
+          <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
+            <Link className="w-3.5 h-3.5 text-lira-muted" /> Copy link
+          </button>
+          <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
+            <ExternalLink className="w-3.5 h-3.5 text-lira-muted" /> Open in full page
+          </button>
+          <div className="border-t border-lira-border my-1" />
+          <button type="button"
+            onClick={() => {
+              setShowMoreMenu(false);
+              setShowDeleteConfirm(true);
+            }}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 flex items-center gap-2 text-red-600"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Delete issue
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Breadcrumb, type selector and the action buttons. */
 export function IssueHeader(s: IssueDetailState) {
-  const {  onClose, onNavigateToIssue, local, showTypeMenu, setShowTypeMenu, showMoreMenu, setShowMoreMenu, setShowDeleteConfirm, typeMenuRef, moreMenuRef, resolvedParent, handleTypeChange, typeConfig } = s;
+  const { onClose, onNavigateToIssue, local, resolvedParent } = s;
   return (
     <>
         {/* ── HEADER ── */}
@@ -26,45 +104,7 @@ export function IssueHeader(s: IssueDetailState) {
                 <ChevronRight className="w-3 h-3 text-lira-muted flex-shrink-0" />
               </>
             )}
-            {/* Type selector dropdown */}
-            <div className="relative" ref={typeMenuRef}>
-              <button
-                type="button"
-                onClick={() => setShowTypeMenu(v => !v)}
-                className="flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer group"
-                style={toneStyle(typeConfig.color, typeConfig.bg)}
-                title="Click to convert/change issue type"
-              >
-                <TypeIcon type={local.type} />
-                <span>{typeConfig.label}</span>
-                <span className="font-mono">{local.key}</span>
-                <ChevronDown className="w-3 h-3 ml-0.5 opacity-60 group-hover:opacity-100 transition-opacity" />
-              </button>
-              {showTypeMenu && (
-                <div className="absolute left-0 top-8 z-50 bg-white border border-lira-border rounded-lg py-1 min-w-[160px] animate-scale-in">
-                  <div className="px-3 py-1 text-3xs font-semibold text-lira-muted uppercase tracking-wider border-b border-gray-100">
-                    Change Issue Type
-                  </div>
-                  {ISSUE_TYPE_OPTIONS.map(opt => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setShowTypeMenu(false);
-                        handleTypeChange(opt.value as IssueType);
-                      }}
-                      className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-gray-50 transition-colors ${
-                        opt.value === local.type ? 'bg-lira-blue-light/70 font-semibold text-lira-blue' : 'text-lira-text'
-                      }`}
-                    >
-                      <span>{opt.icon}</span>
-                      <span>{opt.label}</span>
-                      {opt.value === local.type && <span className="ml-auto text-lira-blue text-2xs">✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <TypeSelector {...s} />
           </div>
 
           {/* Right: utility actions */}
@@ -73,41 +113,13 @@ export function IssueHeader(s: IssueDetailState) {
               <Eye className="w-3.5 h-3.5" />
               <span>{safeArr(local.watchers).length}</span>
             </div>
-            <button type="button" className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="Share">
+            <button aria-label="Share" type="button" className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="Share">
               <Share2 className="w-4 h-4" />
             </button>
 
-            {/* More menu */}
-            <div ref={moreMenuRef} className="relative">
-              <button type="button"
-                onClick={() => setShowMoreMenu(m => !m)}
-                className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors"
-              >
-                <MoreHorizontal className="w-4 h-4" />
-              </button>
-              {showMoreMenu && (
-                <div className="absolute right-0 top-8 z-50 bg-white border border-lira-border rounded-lg py-1 min-w-[180px] animate-scale-in">
-                  <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
-                    <Link className="w-3.5 h-3.5 text-lira-muted" /> Copy link
-                  </button>
-                  <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
-                    <ExternalLink className="w-3.5 h-3.5 text-lira-muted" /> Open in full page
-                  </button>
-                  <div className="border-t border-lira-border my-1" />
-                  <button type="button"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      setShowDeleteConfirm(true);
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 flex items-center gap-2 text-red-600"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete issue
-                  </button>
-                </div>
-              )}
-            </div>
+            <MoreMenu {...s} />
 
-            <button type="button" onClick={onClose} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors">
+            <button aria-label="Close" title="Close" type="button" onClick={onClose} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors">
               <X className="w-4 h-4" />
             </button>
           </div>

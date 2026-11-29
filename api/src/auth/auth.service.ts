@@ -23,13 +23,23 @@ const UNIQUE_VIOLATION = '23505';
 
 @Injectable()
 export class AuthService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService,
-    @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(MetricsService) private readonly metrics: MetricsService,
-    @Inject(CONFIG) private readonly config: Config, @Inject(RecoveryService) private readonly recovery: RecoveryService,
-    @Inject(BreachService) private readonly breach: BreachService, @Inject(TwoStepService) private readonly twoStep: TwoStepService,
-  ) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly config: Config;
+  private readonly recovery: RecoveryService;
+  private readonly breach: BreachService;
+  private readonly twoStep: TwoStepService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(CONFIG) config: Config, @Inject(RecoveryService) recovery: RecoveryService, @Inject(BreachService) breach: BreachService, @Inject(TwoStepService) twoStep: TwoStepService) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.config = config;
+    this.recovery = recovery;
+    this.breach = breach;
+    this.twoStep = twoStep;
+  }
 
   /** Creates the account, an organisation of one with the person as its owner, and a first session. */
   async signup(input: SignupInput, ip: string): Promise<SignedIn> {

@@ -18,7 +18,13 @@ const address = (req: AuthedRequest): string => req.ip ?? 'unknown';
 @Controller('orgs/:orgId/spaces')
 @UseGuards(ClientGuard, SessionGuard)
 export class SpacesController {
-  constructor(@Inject(SpacesService) private readonly spaces: SpacesService, @Inject(AccessService) private readonly access: AccessService) {}
+  private readonly spaces: SpacesService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(SpacesService) spaces: SpacesService, @Inject(AccessService) access: AccessService) {
+    this.spaces = spaces;
+    this.access = access;
+  }
 
   /** Only the spaces the person may view; for someone with no access to any, an empty list. */
   @Get()

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Link2 } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -15,6 +15,56 @@ interface Props {
 }
 
 const MENU_HEIGHT = 240;
+
+/** The menu of a parent pill: open the parent, move the ticket under another one, or unlink it. */
+function ParentMenu({ menuRef, coords, parent, eligibleParents, onOpenParent, onChange }: {
+  menuRef: RefObject<HTMLDivElement>;
+  coords: { top: number; left: number; width: number };
+  parent: Issue;
+  eligibleParents: Issue[];
+  onOpenParent: () => void;
+  onChange: (fields: Partial<Issue>) => void;
+}) {
+  return (
+    <div
+      ref={menuRef}
+      style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, zIndex: 9999 }}
+      role="menu"
+      className="bg-white border border-lira-border rounded-xl py-1 max-h-60 overflow-y-auto animate-scale-in"
+    >
+      <div className="px-3 py-1.5 text-3xs font-semibold text-lira-muted uppercase tracking-wider border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+        <span>Linked Parent</span>
+        <span className="font-mono text-4xs bg-gray-200/80 px-1.5 py-0.5 rounded text-lira-text font-semibold">{parent.key}</span>
+      </div>
+
+      <button type="button" onClick={onOpenParent} className="w-full text-left px-3 py-2 text-xs text-lira-blue hover:bg-lira-blue-light font-medium flex items-center gap-2 border-b border-gray-100 transition-colors">
+        <Link2 className="w-3.5 h-3.5 flex-shrink-0" />
+        <span className="truncate">Open {parent.key} ({parent.title})</span>
+      </button>
+
+      {eligibleParents.length > 0 && (
+        <>
+          <div className="px-3 pt-2 pb-1 text-3xs text-lira-muted font-medium bg-gray-50/80">Change parent to:</div>
+          {eligibleParents.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => p.id && onChange({ ...parentFields(p), epicLink: p.title })}
+              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 flex items-center gap-1.5 truncate transition-colors ${p.id === parent.id ? 'bg-lira-blue-light text-lira-blue font-semibold' : 'text-lira-text'}`}
+            >
+              <span className="text-3xs font-mono text-lira-muted flex-shrink-0">{p.key}</span>
+              <span className="truncate">{p.title}</span>
+            </button>
+          ))}
+        </>
+      )}
+
+      <button type="button" onClick={() => onChange({ parentId: undefined, epicId: undefined, epicLink: undefined })} className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 border-t border-gray-100 font-medium transition-colors">
+        Unlink parent
+      </button>
+    </div>
+  );
+}
 
 /** The pill showing a ticket's parent. Its menu opens the parent, moves the ticket under another one, or unlinks it. */
 export function ParentPill({ issue, parent, eligibleParents, onOpen }: Props) {
@@ -64,43 +114,8 @@ export function ParentPill({ issue, parent, eligibleParents, onOpen }: Props) {
       </button>
 
       {open && coords && createPortal(
-        <div
-          ref={menu}
-          style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, zIndex: 9999 }}
-          role="menu"
-          className="bg-white border border-lira-border rounded-xl py-1 max-h-60 overflow-y-auto animate-scale-in"
-        >
-          <div className="px-3 py-1.5 text-3xs font-semibold text-lira-muted uppercase tracking-wider border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
-            <span>Linked Parent</span>
-            <span className="font-mono text-4xs bg-gray-200/80 px-1.5 py-0.5 rounded text-lira-text font-semibold">{parent.key}</span>
-          </div>
-
-          <button type="button" onClick={() => { setOpen(false); onOpen(parent); }} className="w-full text-left px-3 py-2 text-xs text-lira-blue hover:bg-lira-blue-light font-medium flex items-center gap-2 border-b border-gray-100 transition-colors">
-            <Link2 className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate">Open {parent.key} ({parent.title})</span>
-          </button>
-
-          {eligibleParents.length > 0 && (
-            <>
-              <div className="px-3 pt-2 pb-1 text-3xs text-lira-muted font-medium bg-gray-50/80">Change parent to:</div>
-              {eligibleParents.map(p => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => p.id && change({ ...parentFields(p), epicLink: p.title })}
-                  className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 flex items-center gap-1.5 truncate transition-colors ${p.id === parent.id ? 'bg-lira-blue-light text-lira-blue font-semibold' : 'text-lira-text'}`}
-                >
-                  <span className="text-3xs font-mono text-lira-muted flex-shrink-0">{p.key}</span>
-                  <span className="truncate">{p.title}</span>
-                </button>
-              ))}
-            </>
-          )}
-
-          <button type="button" onClick={() => change({ parentId: undefined, epicId: undefined, epicLink: undefined })} className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 border-t border-gray-100 font-medium transition-colors">
-            Unlink parent
-          </button>
-        </div>,
+        <ParentMenu menuRef={menu} coords={coords} parent={parent} eligibleParents={eligibleParents}
+          onOpenParent={() => { setOpen(false); onOpen(parent); }} onChange={change} />,
         document.body,
       )}
     </div>

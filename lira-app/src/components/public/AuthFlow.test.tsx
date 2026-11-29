@@ -7,6 +7,8 @@ import { must } from '../../utils/must';
 const go = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/navigate', () => ({ goTo: go }));
 
+/** These tests wait on real timers (typing, card travel, redirects), so under coverage the default 5 s limit was too tight. */
+const SLOW = 30_000;
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -138,7 +140,7 @@ describe('a person who is already signed in', () => {
     fetchMock.mockResolvedValue(json(200, { user: { id: '1', email: 'asha@example.com', name: 'Asha' }, organisations: [] }));
     for (const path of ['/', '/login']) { go.mockReset(); cleanup(); await visit(path); expect(go, path).toHaveBeenCalledWith('/app'); }
     for (const path of ['/signup', '/terms']) { go.mockReset(); cleanup(); await visit(path); expect(go, path).not.toHaveBeenCalled(); }
-  });
+  }, SLOW);
 });
 
 describe('coming from an invitation', () => {
@@ -156,7 +158,7 @@ describe('coming from an invitation', () => {
       await settle(50);
       expect(go, query).toHaveBeenCalledWith(where);
     }
-  });
+  }, SLOW);
 
   it('sign-up goes back to the invitation after the account is made', async () => {
     answerAs(() => json(201, { user: { id: '1', email: 'asha@example.com', name: 'Asha Rao' }, organisations: [] }));
@@ -167,5 +169,64 @@ describe('coming from an invitation', () => {
     await click(byText('button', 'Create account'));
     await settle(50);
     expect(go).toHaveBeenCalledWith(`/invite?token=${TOKEN}`);
+  });
+});
+
+describe('log in and sign up with bad input or a failing server', () => {
+  it('log in refuses an email that is not an address, and a password over 128 characters, without calling the server', async () => {
+    await visit('/login');
+    await typeInto(q<HTMLInputElement>('#email'), 'asha@');
+    await typeInto(q<HTMLInputElement>('#password'), 'x'.repeat(129));
+    await click(byText('button', 'Log in'));
+    expect(alerts()).toEqual(['Enter an email like you@example.com.', 'Use at most 128 characters.']);
+    expect(logins()).toHaveLength(0);
+  });
+
+  it('log in shows the server message when it is down, keeps the typing and lets the person press the button again', async () => {
+    answerAs(() => json(503, { error: { code: 'unavailable', message: 'The service is busy. Try again in a moment.' } }));
+    await visit('/login');
+    await typeInto(q<HTMLInputElement>('#email'), 'asha@example.com');
+    await typeInto(q<HTMLInputElement>('#password'), 'a-long-enough-password');
+    await click(byText('button', 'Log in'));
+    await settle(50);
+    expect(alerts()).toContain('The service is busy. Try again in a moment.');
+    expect(must(q<HTMLInputElement>('#password')).value).toBe('a-long-enough-password');
+    await click(byText('button', 'Log in'));
+    await settle(50);
+    expect(logins()).toHaveLength(2);
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('sign up shows that the server cannot be reached, stays on the form and keeps what was typed', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    await visit(`/signup?email=${encodeURIComponent('asha@example.com')}`);
+    await click(byText('button', 'Sign up'));
+    await typeInto(q<HTMLInputElement>('#name'), 'Asha Rao');
+    await typeInto(q<HTMLInputElement>('#password'), 'a-long-enough-password');
+    await click(byText('button', 'Create account'));
+    await settle(50);
+    expect(alerts().join(' ')).toMatch(/Could not reach the server/);
+    expect(must(q<HTMLInputElement>('#name')).value).toBe('Asha Rao');
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('sign up refuses a name of more than 100 characters before it calls the server', async () => {
+    await visit(`/signup?email=${encodeURIComponent('asha@example.com')}`);
+    await click(byText('button', 'Sign up'));
+    await typeInto(q<HTMLInputElement>('#name'), 'A'.repeat(101));
+    await typeInto(q<HTMLInputElement>('#password'), 'a-long-enough-password');
+    await click(byText('button', 'Create account'));
+    expect(alerts()).toEqual(['Use at most 100 characters.']);
+    expect(callsTo('/api/auth/signup')).toHaveLength(0);
+  });
+
+  it('log in goes to the app, not to another site, when the next address is a protocol-relative link', async () => {
+    answerAs(() => json(200, { user: { id: '1', email: 'asha@example.com', name: 'Asha' }, organisations: [] }));
+    await visit(`/login?next=${encodeURIComponent('//evil.example/x')}`);
+    await typeInto(q<HTMLInputElement>('#email'), 'asha@example.com');
+    await typeInto(q<HTMLInputElement>('#password'), 'a-long-enough-password');
+    await click(byText('button', 'Log in'));
+    await settle(50);
+    expect(go).toHaveBeenCalledWith('/app');
   });
 });

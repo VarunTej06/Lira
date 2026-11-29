@@ -1,8 +1,39 @@
 import { useEffect, useState } from 'react';
 import { beginTwoStep, confirmTwoStep, disableTwoStep, twoStepStatus, type TwoStepSetup, type TwoStepStatus } from '../../services/twoStepApi';
 import { BUTTON, FIELD } from '../teams/teamsUi';
+import { reportError } from '../../utils/reportError';
 
 type Step = { kind: 'idle' } | { kind: 'setup'; setup: TwoStepSetup } | { kind: 'codes'; codes: string[] } | { kind: 'turning-off' };
+
+interface CodeStepProps { code: string; setCode: (c: string) => void; busy: boolean; onSubmit: () => void; onCancel: () => void }
+
+function SetupStep({ setup, code, setCode, busy, onSubmit, onCancel }: CodeStepProps & { setup: TwoStepSetup }) {
+  return (
+    <section aria-label="Set up two-step sign-in" className="space-y-2">
+      <p>In your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) add an account and type this key:</p>
+      <p><code id="setup-key" className="select-all font-mono text-sm break-all">{setup.secret}</code></p>
+      <p className="text-lira-muted">Or open <a href={setup.uri} className="underline">this link</a> on the phone that has the app. Then type the six digits it shows.</p>
+      <input aria-label="Code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={`${FIELD} w-40`} />
+      <div className="flex gap-2">
+        <button type="button" disabled={busy || !code.trim()} onClick={onSubmit} className={BUTTON}>Turn on</button>
+        <button type="button" onClick={onCancel} className="rounded px-3 py-1.5 border border-lira-border">Cancel</button>
+      </div>
+    </section>
+  );
+}
+
+function TurnOffStep({ code, setCode, busy, onSubmit, onCancel }: CodeStepProps) {
+  return (
+    <section aria-label="Turn off two-step sign-in" className="space-y-2">
+      <p>Type a current code from your app, or a recovery code, to turn it off.</p>
+      <input aria-label="Code" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={`${FIELD} w-40`} />
+      <div className="flex gap-2">
+        <button type="button" disabled={busy || !code.trim()} onClick={onSubmit} className={BUTTON}>Turn off</button>
+        <button type="button" onClick={onCancel} className="rounded px-3 py-1.5 border border-lira-border">Cancel</button>
+      </div>
+    </section>
+  );
+}
 
 /** Account security: two-step sign-in with an authenticator app. Turned on with a first code, and off again only with a current code. */
 export function SecurityPanel() {
@@ -14,7 +45,7 @@ export function SecurityPanel() {
 
   useEffect(() => {
     let current = true;
-    void twoStepStatus().then(r => { if (current && r.ok) setStatus(r.data); });
+    void twoStepStatus().then(r => { if (current && r.ok) setStatus(r.data); }).catch(reportError('read the two-step status'));
     return () => { current = false; };
   }, []);
 
@@ -40,6 +71,8 @@ export function SecurityPanel() {
     return r;
   });
 
+  const cancel = () => { setStep({ kind: 'idle' }); setProblem(''); };
+
   return (
     <div className="space-y-4 text-ui">
         {!status && <p role="status" className="text-lira-muted">Loading</p>}
@@ -53,18 +86,7 @@ export function SecurityPanel() {
               : <button type="button" disabled={busy} onClick={() => { void start(); }} className={BUTTON}>Turn on</button>}
           </section>
         )}
-        {step.kind === 'setup' && (
-          <section aria-label="Set up two-step sign-in" className="space-y-2">
-            <p>In your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) add an account and type this key:</p>
-            <p><code id="setup-key" className="select-all font-mono text-sm break-all">{step.setup.secret}</code></p>
-            <p className="text-lira-muted">Or open <a href={step.setup.uri} className="underline">this link</a> on the phone that has the app. Then type the six digits it shows.</p>
-            <input aria-label="Code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={`${FIELD} w-40`} />
-            <div className="flex gap-2">
-              <button type="button" disabled={busy || !code.trim()} onClick={() => { void confirmCode(); }} className={BUTTON}>Turn on</button>
-              <button type="button" onClick={() => { setStep({ kind: 'idle' }); setProblem(''); }} className="rounded px-3 py-1.5 border border-lira-border">Cancel</button>
-            </div>
-          </section>
-        )}
+        {step.kind === 'setup' && <SetupStep setup={step.setup} code={code} setCode={setCode} busy={busy} onSubmit={() => { void confirmCode(); }} onCancel={cancel} />}
         {step.kind === 'codes' && (
           <section aria-label="Recovery codes" className="space-y-2">
             <p className="font-bold">Two-step sign-in is on.</p>
@@ -73,16 +95,7 @@ export function SecurityPanel() {
             <button type="button" onClick={() => { setStep({ kind: 'idle' }); }} className={BUTTON}>I have saved them</button>
           </section>
         )}
-        {step.kind === 'turning-off' && (
-          <section aria-label="Turn off two-step sign-in" className="space-y-2">
-            <p>Type a current code from your app, or a recovery code, to turn it off.</p>
-            <input aria-label="Code" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={`${FIELD} w-40`} />
-            <div className="flex gap-2">
-              <button type="button" disabled={busy || !code.trim()} onClick={() => { void turnOff(); }} className={BUTTON}>Turn off</button>
-              <button type="button" onClick={() => { setStep({ kind: 'idle' }); setProblem(''); }} className="rounded px-3 py-1.5 border border-lira-border">Cancel</button>
-            </div>
-          </section>
-        )}
+        {step.kind === 'turning-off' && <TurnOffStep code={code} setCode={setCode} busy={busy} onSubmit={() => { void turnOff(); }} onCancel={cancel} />}
         {problem && <p role="alert" className="text-red-600">{problem}</p>}
     </div>
   );

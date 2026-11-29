@@ -34,7 +34,15 @@ export async function isBreached(password: string, http: BreachHttp): Promise<bo
 /** Refuses a password that is known to be leaked. When the list cannot be reached the password is accepted: signing up must not depend on it. */
 @Injectable()
 export class BreachService {
-  constructor(@Inject(CONFIG) private readonly config: Config, @Inject(BREACH_HTTP) private readonly http: BreachHttp, @Inject(MetricsService) private readonly metrics: MetricsService) {}
+  private readonly config: Config;
+  private readonly http: BreachHttp;
+  private readonly metrics: MetricsService;
+
+  constructor(@Inject(CONFIG) config: Config, @Inject(BREACH_HTTP) http: BreachHttp, @Inject(MetricsService) metrics: MetricsService) {
+    this.config = config;
+    this.http = http;
+    this.metrics = metrics;
+  }
 
   async require(password: string): Promise<void> {
     if (!this.config.breachCheck) return;

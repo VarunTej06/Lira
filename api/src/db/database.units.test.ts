@@ -36,20 +36,20 @@ beforeAll(async () => {
   pg = new PGlite();
   admin = runner(pg);
   await pg.exec('CREATE ROLE lira_app NOLOGIN');
-  await applyMigrations(admin, readMigrations(MIGRATIONS_DIR));
-  await applyRepeatables(admin, readRepeatables());
+  await applyMigrations(admin, await readMigrations(MIGRATIONS_DIR));
+  await applyRepeatables(admin, await readRepeatables());
 });
 afterAll(async () => { await pg?.close(); });
 
 describe('setting up the database', () => {
   it('applies every view, function and procedure, and applying again changes nothing', async () => {
-    expect(readRepeatables().map(r => r.name)).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
-    expect(await applyMigrations(admin, readMigrations(MIGRATIONS_DIR))).toEqual([]);
-    expect(await applyRepeatables(admin, readRepeatables())).toEqual([]);
+    expect((await readRepeatables()).map(r => r.name)).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
+    expect(await applyMigrations(admin, await readMigrations(MIGRATIONS_DIR))).toEqual([]);
+    expect(await applyRepeatables(admin, await readRepeatables())).toEqual([]);
   });
 
   it('re-creates an object whose file changed, and names the file when one cannot be applied', async () => {
-    const view = must(readRepeatables().find(r => r.name.startsWith('views/')));
+    const view = must((await readRepeatables()).find(r => r.name.startsWith('views/')));
     const changed: Repeatable = { ...view, sql: `${view.sql}\n-- a comment changes the checksum`, checksum: 'changed' };
     expect(await applyRepeatables(admin, [changed])).toEqual([view.name]);
     await expect(applyRepeatables(admin, [{ name: 'views/broken.sql', sql: 'CREATE VIEW broken AS SELECT * FROM no_such_table', checksum: 'x' }])).rejects.toThrow(/views\/broken\.sql/);
@@ -59,7 +59,7 @@ describe('setting up the database', () => {
   it('builds exactly the tables and columns that database/SCHEMA.md describes', async () => {
     const built = (await pg.query<{ table_name: string; column_name: string }>(
       "SELECT table_schema || '.' || table_name AS table_name, column_name FROM information_schema.columns WHERE table_schema IN ('public', 'identity', 'work', 'calls', 'audit') AND table_name NOT IN ('schema_migrations', 'schema_objects', 'member_organisations') ORDER BY 1, 2")).rows;
-    const described = parseMigrations(readMigrations(MIGRATIONS_DIR)).flatMap(t => t.columns.map(c => ({ table_name: `${t.schema}.${t.name}`, column_name: c.name })))
+    const described = parseMigrations(await readMigrations(MIGRATIONS_DIR)).flatMap(t => t.columns.map(c => ({ table_name: `${t.schema}.${t.name}`, column_name: c.name })))
       .sort((a, b) => a.table_name.localeCompare(b.table_name) || a.column_name.localeCompare(b.column_name));
     expect(described).toEqual(built);
   });
@@ -71,15 +71,15 @@ describe('upgrading a database made before the schemas (V21)', () => {
     try {
       const sql = runner(old);
       await old.exec('CREATE ROLE lira_app NOLOGIN');
-      await applyMigrations(sql, readMigrations(MIGRATIONS_DIR).filter(m => m.version <= 20));
+      await applyMigrations(sql, (await readMigrations(MIGRATIONS_DIR)).filter(m => m.version <= 20));
       // the view and procedure as they were made before V21: in public, named without a schema
-      const before = readRepeatables().filter(r => /^(views|procedures)\//.test(r.name)).map(r => ({ ...r, sql: r.sql.replace(/identity\.|public\./g, '').replace(/^SET search_path.*$/m, ''), checksum: `old-${r.name}` }));
+      const before = (await readRepeatables()).filter(r => /^(views|procedures)\//.test(r.name)).map(r => ({ ...r, sql: r.sql.replace(/identity\.|public\./g, '').replace(/^SET search_path.*$/m, ''), checksum: `old-${r.name}` }));
       await applyRepeatables(sql, before);
       await old.exec("INSERT INTO users (email, name, password_hash) VALUES ('kept@x.co', 'Kept', 'h')");
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS v")).rows[0]).toEqual({ v: 'member_organisations' });
 
-      expect(await applyMigrations(sql, readMigrations(MIGRATIONS_DIR))).toEqual([21]);
-      expect(await applyRepeatables(sql, readRepeatables())).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
+      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21]);
+      expect(await applyRepeatables(sql, await readRepeatables())).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
       expect((await old.query("SELECT email FROM identity.users")).rows).toEqual([{ email: 'kept@x.co' }]);
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS gone, to_regclass('identity.member_organisations') AS here")).rows[0]).toEqual({ gone: null, here: 'member_organisations' });
       expect((await old.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_name NOT IN ('schema_migrations', 'schema_objects')")).rows[0]).toEqual({ n: 0 });
@@ -137,10 +137,10 @@ describe('member_organisations, as the application role', () => {
 describe('row-level security: one organisation never sees another', () => {
   const orgs: Record<string, unknown> = {};
   beforeAll(async () => {
-    for (const name of ['Alpha', 'Beta']) {
+    await Promise.all(['Alpha', 'Beta'].map(async name => {
       orgs[name] = (await one('INSERT INTO organisations (name) VALUES ($1) RETURNING id', [name])).id;
       await pg.query("INSERT INTO spaces (org_id, key, name, icon, color) VALUES ($1, $2, $3, 'rocket', '#336699')", [orgs[name], name.slice(0, 2).toUpperCase(), `${name} space`]);
-    }
+    }));
   });
   const spaceNames = (scope: TestScope) => asApp(async () => (await pg.query<{ name: string }>("SELECT name FROM spaces WHERE name IN ('Alpha space', 'Beta space') ORDER BY name")).rows.map(r => r.name), scope);
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchProviders, resendVerification } from '../../services/authApi';
+import { reportError } from '../../utils/reportError';
 
 /**
  * Hosted edition: a small reminder, shown only to someone whose address is not confirmed yet and only when the server can send email.
@@ -13,7 +14,7 @@ export function VerifyEmailNotice({ email }: { email: string }) {
 
   useEffect(() => {
     let current = true;
-    void fetchProviders().then(r => { if (current && r.ok && r.data.email === true) setCanSend(true); });
+    void fetchProviders().then(r => { if (current && r.ok && r.data.email === true) setCanSend(true); }).catch(reportError('ask the server about email'));
     return () => { current = false; };
   }, []);
 

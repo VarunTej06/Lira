@@ -112,9 +112,9 @@ describe.skipIf(!ADMIN_URL)('two-step sign-in, on a real database', () => {
     await db.admin.query("UPDATE login_challenges SET expires_at = now() - interval '1 minute'");
     expect((await answer(challenge, '123456')).status).toBe(401);
     expect((await answer('A'.repeat(43), '123456')).status).toBe(401);
-    for (const bad of [{ challenge: 'short', code: '123456' }, { challenge, code: '1' }, { challenge, code: '123456', extra: 1 }]) {
-      expect((await db.call('POST', '/api/auth/login/two-step', bad)).status).toBe(400);
-    }
+    const malformed = [{ challenge: 'short', code: '123456' }, { challenge, code: '1' }, { challenge, code: '123456', extra: 1 }];
+    const answers = await Promise.all(malformed.map(bad => db.call('POST', '/api/auth/login/two-step', bad)));
+    expect(answers.map(r => r.status)).toEqual([400, 400, 400]);
   });
 
   it('turns off only with a current code, and then logs in as before; and every change is in the audit log', async () => {

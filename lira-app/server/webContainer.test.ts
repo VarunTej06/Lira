@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { securityHeaders } from './guard.ts';
 import { must } from '../src/utils/must.ts';
 
 const APP = process.cwd();
-const nginx = fs.readFileSync(path.join(APP, 'nginx.conf'), 'utf-8');
-const dockerfile = fs.readFileSync(path.join(APP, 'Dockerfile'), 'utf-8');
-const workflow = fs.readFileSync(path.join(APP, '..', '.github', 'workflows', 'web-image.yml'), 'utf-8');
-const dockerignore = fs.readFileSync(path.join(APP, '.dockerignore'), 'utf-8').split(/\r?\n/);
+const nginx = await fs.readFile(path.join(APP, 'nginx.conf'), 'utf-8');
+const dockerfile = await fs.readFile(path.join(APP, 'Dockerfile'), 'utf-8');
+const workflow = await fs.readFile(path.join(APP, '..', '.github', 'workflows', 'web-image.yml'), 'utf-8');
+const dockerignore = (await fs.readFile(path.join(APP, '.dockerignore'), 'utf-8')).split(/\r?\n/);
 
 const csp = () => must(header('Content-Security-Policy'));
 const header = (name: string) => new RegExp(`add_header ${name} "([^"]*)" always;`).exec(nginx)?.[1];

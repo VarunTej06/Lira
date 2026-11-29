@@ -2,6 +2,8 @@ import { descriptionToText } from '../../utils/richText';
 import { v4 as uuidv4 } from 'uuid';
 import type { ChatMessage } from './types';
 import type { AgentContext } from './context';
+import type { Issue } from '../../types/issue';
+import type { Space } from '../../types/space';
 
 // Handlers that only read: status matrix, priority breakdown, space and epic lists, status queries and keyword search.
 
@@ -90,93 +92,93 @@ export async function handlePriorityBreakdown(c: AgentContext): Promise<ChatMess
   return undefined;
 }
 
+type SpaceReplyArgs = { space: Space; spaceIssues: Issue[]; now: Date; refinedMetadata: ChatMessage['refinedPrompt'] };
+
+function spaceStatusReply({ space, spaceIssues, now, refinedMetadata }: SpaceReplyArgs, status: string): ChatMessage {
+  const filtered = spaceIssues.filter(i => i.status === status);
+  if (filtered.length === 0) {
+    return {
+      id: uuidv4(),
+      sender: 'assistant',
+      text: `In **${space.name}**, there are currently **0 tickets** in **${status.toUpperCase()}**.\n\nTotal tickets in this space: **${spaceIssues.length}**.`,
+      timestamp: now,
+      refinedPrompt: refinedMetadata,
+      suggestedActions: [
+        `Show all tickets in ${space.name}`,
+        `What is in progress in ${space.name}?`,
+        `Workspace overview`,
+      ],
+    };
+  }
+
+  const list = filtered.map(i => `- **${i.key}** [${i.type}]: **${i.title}** (Priority: \`${i.priority}\` | Assignee: ${i.assignee || 'Unassigned'})`).join('\n');
+  return {
+    id: uuidv4(),
+    sender: 'assistant',
+    text: `### **${space.name}**: ${status.toUpperCase()} (${filtered.length} items):\n\n${list}`,
+    timestamp: now,
+    refinedPrompt: refinedMetadata,
+    suggestedActions: [
+      `Show all tickets in ${space.name}`,
+      `Tell me about ${filtered[0].key}`,
+      'What is in progress across all spaces?',
+    ],
+  };
+}
+
+/** The rows of the space overview table, in order. */
+const OVERVIEW_ROWS: { label: string; pick: (i: Issue) => boolean }[] = [
+  { label: 'Backlog', pick: i => i.status === 'backlog' },
+  { label: 'To Do', pick: i => i.status === 'todo' },
+  { label: 'In Progress', pick: i => i.status === 'inprogress' },
+  { label: 'Blocked (flagged)', pick: i => !!i.blocked },
+  { label: 'Done', pick: i => i.status === 'done' },
+];
+
+function spaceOverviewReply({ space, spaceIssues, now, refinedMetadata }: SpaceReplyArgs): ChatMessage {
+  let text = `### **${space.name}** (\`${space.key}\`): ${spaceIssues.length} Total Tickets:\n\n`;
+  text += `| Column | Count | Tickets |\n|---|:---:|---|\n`;
+  for (const { label, pick } of OVERVIEW_ROWS) {
+    const picked = spaceIssues.filter(pick);
+    text += `| **${label}** | ${picked.length} | ${picked.map(i => `\`${i.key}\``).join(', ') || 'None'} |\n`;
+  }
+  text += '\n';
+
+  if (spaceIssues.length > 0) {
+    text += `**Sample tickets in this space:**\n`;
+    spaceIssues.slice(0, 5).forEach(i => {
+      text += `- **${i.key}** [${i.status.toUpperCase()}]: ${i.title}\n`;
+    });
+  }
+
+  return {
+    id: uuidv4(),
+    sender: 'assistant',
+    text,
+    timestamp: now,
+    refinedPrompt: refinedMetadata,
+    actionTaken: {
+      type: 'summary',
+      details: `${space.name} summary`,
+    },
+    suggestedActions: [
+      `What is in progress in ${space.name}?`,
+      `Create task in ${space.name}`,
+      'Show all spaces overview',
+    ],
+  };
+}
+
 /**
  * G. SPECIFIC SPACE QUERY
  */
 export async function handleSpaceQuery(c: AgentContext): Promise<ChatMessage | undefined> {
   const { now, allIssues, refinedGoal, refinedMetadata } = c;
+  if (refinedGoal.intent !== 'space_query' || !refinedGoal.targetSpace) return undefined;
 
-  if (refinedGoal.intent === 'space_query' && refinedGoal.targetSpace) {
-    const spaceToQuery = refinedGoal.targetSpace;
-    const spaceIssues = allIssues.filter(i => i.spaceId === spaceToQuery.id);
-
-    if (refinedGoal.targetStatus) {
-      const statusFilter = refinedGoal.targetStatus;
-      const filtered = spaceIssues.filter(i => i.status === statusFilter);
-      if (filtered.length === 0) {
-        return {
-          id: uuidv4(),
-          sender: 'assistant',
-          text: `In **${spaceToQuery.name}**, there are currently **0 tickets** in **${statusFilter.toUpperCase()}**.\n\nTotal tickets in this space: **${spaceIssues.length}**.`,
-          timestamp: now,
-          refinedPrompt: refinedMetadata,
-          suggestedActions: [
-            `Show all tickets in ${spaceToQuery.name}`,
-            `What is in progress in ${spaceToQuery.name}?`,
-            `Workspace overview`,
-          ],
-        };
-      }
-
-      const list = filtered.map(i => `- **${i.key}** [${i.type}]: **${i.title}** (Priority: \`${i.priority}\` | Assignee: ${i.assignee || 'Unassigned'})`).join('\n');
-      return {
-        id: uuidv4(),
-        sender: 'assistant',
-        text: `### **${spaceToQuery.name}**: ${statusFilter.toUpperCase()} (${filtered.length} items):\n\n${list}`,
-        timestamp: now,
-        refinedPrompt: refinedMetadata,
-        suggestedActions: [
-          `Show all tickets in ${spaceToQuery.name}`,
-          filtered.length > 0 ? `Tell me about ${filtered[0].key}` : 'Workspace overview',
-          'What is in progress across all spaces?',
-        ],
-      };
-    }
-
-    // Full Space Overview
-    const byStatus = {
-      backlog: spaceIssues.filter(i => i.status === 'backlog'),
-      todo: spaceIssues.filter(i => i.status === 'todo'),
-      inprogress: spaceIssues.filter(i => i.status === 'inprogress'),
-      blocked: spaceIssues.filter(i => i.blocked),
-      done: spaceIssues.filter(i => i.status === 'done'),
-    };
-
-    let text = `### **${spaceToQuery.name}** (\`${spaceToQuery.key}\`): ${spaceIssues.length} Total Tickets:\n\n`;
-    text += `| Column | Count | Tickets |\n|---|:---:|---|\n`;
-    text += `| **Backlog** | ${byStatus.backlog.length} | ${byStatus.backlog.map(i => `\`${i.key}\``).join(', ') || 'None'} |\n`;
-    text += `| **To Do** | ${byStatus.todo.length} | ${byStatus.todo.map(i => `\`${i.key}\``).join(', ') || 'None'} |\n`;
-    text += `| **In Progress** | ${byStatus.inprogress.length} | ${byStatus.inprogress.map(i => `\`${i.key}\``).join(', ') || 'None'} |\n`;
-    text += `| **Blocked (flagged)** | ${byStatus.blocked.length} | ${byStatus.blocked.map(i => `\`${i.key}\``).join(', ') || 'None'} |
-`;
-    text += `| **Done** | ${byStatus.done.length} | ${byStatus.done.map(i => `\`${i.key}\``).join(', ') || 'None'} |\n\n`;
-
-    if (spaceIssues.length > 0) {
-      text += `**Sample tickets in this space:**\n`;
-      spaceIssues.slice(0, 5).forEach(i => {
-        text += `- **${i.key}** [${i.status.toUpperCase()}]: ${i.title}\n`;
-      });
-    }
-
-    return {
-      id: uuidv4(),
-      sender: 'assistant',
-      text,
-      timestamp: now,
-      refinedPrompt: refinedMetadata,
-      actionTaken: {
-        type: 'summary',
-        details: `${spaceToQuery.name} summary`,
-      },
-      suggestedActions: [
-        `What is in progress in ${spaceToQuery.name}?`,
-        `Create task in ${spaceToQuery.name}`,
-        'Show all spaces overview',
-      ],
-    };
-  }
-
-  return undefined;
+  const space = refinedGoal.targetSpace;
+  const args: SpaceReplyArgs = { space, spaceIssues: allIssues.filter(i => i.spaceId === space.id), now, refinedMetadata };
+  return refinedGoal.targetStatus ? spaceStatusReply(args, refinedGoal.targetStatus) : spaceOverviewReply(args);
 }
 
 /**
@@ -212,96 +214,92 @@ export async function handleEpicsList(c: AgentContext): Promise<ChatMessage | un
   return undefined;
 }
 
+type ListedStatus = {
+  heading: (count: number) => string;
+  detail: (i: Issue) => string;
+  moreLabel: string;
+  suggestedActions: string[];
+};
+
+const priorityOf = (i: Issue) => `Priority: \`${i.priority}\``;
+
+/** How each of the capped (first ten) status lists reads. */
+const LISTED_STATUSES: Record<string, ListedStatus> = {
+  done: {
+    heading: n => `Completed Deliverables (${n} items in Done):`,
+    detail: () => '',
+    moreLabel: 'completed items across spaces.',
+    suggestedActions: ['What is in progress?', 'Show status breakdown of all spaces'],
+  },
+  todo: {
+    heading: n => `Items in To Do Across All Spaces (${n} items):`,
+    detail: i => ` (${priorityOf(i)} | Assignee: ${i.assignee || 'Unassigned'})`,
+    moreLabel: 'items in To Do.',
+    suggestedActions: ['What is in progress?', 'Show status breakdown of all spaces'],
+  },
+  backlog: {
+    heading: n => `Items in Backlog Across All Spaces (${n} items):`,
+    detail: i => ` (${priorityOf(i)})`,
+    moreLabel: 'items in Backlog.',
+    suggestedActions: ['What is in To Do?', 'What is in progress?'],
+  },
+};
+
+function listedStatusReply(c: AgentContext, status: string, spec: ListedStatus): ChatMessage {
+  const matching = c.allIssues.filter(i => i.status === status);
+  const items = matching.slice(0, 10).map(i => {
+    const space = c.spacesMap.get(i.spaceId);
+    return `- **${i.key}** [${space?.name || 'Workspace'}]: **${i.title}**${spec.detail(i)}`;
+  }).join('\n');
+  const more = matching.length > 10 ? `\n- *...and ${matching.length - 10} more ${spec.moreLabel}*` : '';
+  return {
+    id: uuidv4(),
+    sender: 'assistant',
+    text: `### **${spec.heading(matching.length)}**\n\n${items}${more}`,
+    timestamp: c.now,
+    refinedPrompt: c.refinedMetadata,
+    suggestedActions: spec.suggestedActions,
+  };
+}
+
+function inProgressReply(c: AgentContext): ChatMessage {
+  const { now, allIssues, spacesMap, refinedMetadata } = c;
+  const inProgress = allIssues.filter(i => i.status === 'inprogress');
+  if (inProgress.length === 0) {
+    return {
+      id: uuidv4(),
+      sender: 'assistant',
+      text: `Currently, there are **0 tasks in progress** across the entire workspace.\n\nReady to pull work from **To Do**!`,
+      timestamp: now,
+      refinedPrompt: refinedMetadata,
+      suggestedActions: ['Show tasks in To Do', 'Workspace overview'],
+    };
+  }
+
+  const items = inProgress.map(i => {
+    const space = spacesMap.get(i.spaceId);
+    return `- **${i.key}** [${space?.name || 'Workspace'}]: **${i.title}** (${priorityOf(i)} | Assignee: ${i.assignee || 'Unassigned'})`;
+  }).join('\n');
+
+  return {
+    id: uuidv4(),
+    sender: 'assistant',
+    text: `### **Currently In Progress Across All Spaces (${inProgress.length} items):**\n\n${items}`,
+    timestamp: now,
+    refinedPrompt: refinedMetadata,
+    suggestedActions: inProgress.slice(0, 3).map(i => `Tell me about ${i.key}`),
+  };
+}
+
 /**
  * I. STATUS QUERY ACROSS ALL SPACES (In Progress, Done, To Do, Backlog)
  */
 export async function handleStatusQuery(c: AgentContext): Promise<ChatMessage | undefined> {
-  const { now, allIssues, spacesMap, refinedGoal, refinedMetadata } = c;
-
-  if (refinedGoal.intent === 'status_query') {
-    const targetStatus = refinedGoal.targetStatus || 'inprogress';
-
-    if (targetStatus === 'inprogress') {
-      const inProgress = allIssues.filter(i => i.status === 'inprogress');
-      if (inProgress.length === 0) {
-        return {
-          id: uuidv4(),
-          sender: 'assistant',
-          text: `Currently, there are **0 tasks in progress** across the entire workspace.\n\nReady to pull work from **To Do**!`,
-          timestamp: now,
-          refinedPrompt: refinedMetadata,
-          suggestedActions: ['Show tasks in To Do', 'Workspace overview'],
-        };
-      }
-
-      const items = inProgress.map(i => {
-        const space = spacesMap.get(i.spaceId);
-        return `- **${i.key}** [${space?.name || 'Workspace'}]: **${i.title}** (Priority: \`${i.priority}\` | Assignee: ${i.assignee || 'Unassigned'})`;
-      }).join('\n');
-
-      return {
-        id: uuidv4(),
-        sender: 'assistant',
-        text: `### **Currently In Progress Across All Spaces (${inProgress.length} items):**\n\n${items}`,
-        timestamp: now,
-        refinedPrompt: refinedMetadata,
-        suggestedActions: inProgress.slice(0, 3).map(i => `Tell me about ${i.key}`),
-      };
-    }
-
-    if (targetStatus === 'done') {
-      const doneItems = allIssues.filter(i => i.status === 'done');
-      const items = doneItems.slice(0, 10).map(i => {
-        const space = spacesMap.get(i.spaceId);
-        return `- **${i.key}** [${space?.name || 'Workspace'}]: **${i.title}**`;
-      }).join('\n');
-
-      return {
-        id: uuidv4(),
-        sender: 'assistant',
-        text: `### **Completed Deliverables (${doneItems.length} items in Done):**\n\n${items}${doneItems.length > 10 ? `\n- *...and ${doneItems.length - 10} more completed items across spaces.*` : ''}`,
-        timestamp: now,
-        refinedPrompt: refinedMetadata,
-        suggestedActions: ['What is in progress?', 'Show status breakdown of all spaces'],
-      };
-    }
-
-    if (targetStatus === 'todo') {
-      const todoItems = allIssues.filter(i => i.status === 'todo');
-      const items = todoItems.slice(0, 10).map(i => {
-        const space = spacesMap.get(i.spaceId);
-        return `- **${i.key}** [${space?.name || 'Workspace'}]: **${i.title}** (Priority: \`${i.priority}\` | Assignee: ${i.assignee || 'Unassigned'})`;
-      }).join('\n');
-
-      return {
-        id: uuidv4(),
-        sender: 'assistant',
-        text: `### **Items in To Do Across All Spaces (${todoItems.length} items):**\n\n${items}${todoItems.length > 10 ? `\n- *...and ${todoItems.length - 10} more items in To Do.*` : ''}`,
-        timestamp: now,
-        refinedPrompt: refinedMetadata,
-        suggestedActions: ['What is in progress?', 'Show status breakdown of all spaces'],
-      };
-    }
-
-    if (targetStatus === 'backlog') {
-      const backlogItems = allIssues.filter(i => i.status === 'backlog');
-      const items = backlogItems.slice(0, 10).map(i => {
-        const space = spacesMap.get(i.spaceId);
-        return `- **${i.key}** [${space?.name || 'Workspace'}]: **${i.title}** (Priority: \`${i.priority}\`)`;
-      }).join('\n');
-
-      return {
-        id: uuidv4(),
-        sender: 'assistant',
-        text: `### **Items in Backlog Across All Spaces (${backlogItems.length} items):**\n\n${items}${backlogItems.length > 10 ? `\n- *...and ${backlogItems.length - 10} more items in Backlog.*` : ''}`,
-        timestamp: now,
-        refinedPrompt: refinedMetadata,
-        suggestedActions: ['What is in To Do?', 'What is in progress?'],
-      };
-    }
-  }
-
-  return undefined;
+  if (c.refinedGoal.intent !== 'status_query') return undefined;
+  const targetStatus = c.refinedGoal.targetStatus || 'inprogress';
+  if (targetStatus === 'inprogress') return inProgressReply(c);
+  const spec = LISTED_STATUSES[targetStatus];
+  return spec ? listedStatusReply(c, targetStatus, spec) : undefined;
 }
 
 /**

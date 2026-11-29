@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN_URL, ORIGIN, startRealDb, type RealDb } from '../testing/realDb';
+import { ChangesService } from './changes.service';
 
 const ticket = {
   title: 'Fix the board', type: 'task', status: 'todo', priority: 'medium', rank: 1000, description: '<p>x</p>',
@@ -96,16 +97,28 @@ describe.skipIf(!ADMIN_URL)('live updates over a stream, on a real database', ()
     await nobody.body?.cancel();
   });
 
+  it('refuses a stream for an id that is not an organisation, and one for an organisation that does not exist, as plainly not found', async () => {
+    const p = await owner();
+    const ids = ['nope', '1', "x'; DROP TABLE tickets;--", '00000000-0000-4000-8000-000000000000'];
+    const answers = await Promise.all(ids.map(id => fetch(`${base}/api/orgs/${encodeURIComponent(id)}/events`, { headers: { ...p.session, Origin: ORIGIN } })));
+    for (const [i, r] of answers.entries()) {
+      expect(r.status, ids[i]).toBe(404);
+      await r.body?.cancel();
+    }
+    expect(db.app.get(ChangesService).openFor(p.userId)).toBe(0);
+  });
+
   it('stops telling someone whose session has ended, and limits how many streams one person holds open', async () => {
     const p = await owner();
+    // The space exists before the stream opens, so its creation is never part of what this stream is told.
     const a = await space(p, 'AAA');
-    const live = await listen(p);
-    const colleague = await db.addMember(p, `colleague${++n}@example.com`, 'admin');
+    const [live, colleague] = await Promise.all([listen(p), db.addMember(p, `colleague${++n}@example.com`, 'admin')]);
     await db.admin.query('DELETE FROM sessions WHERE user_id = $1', [p.userId]); // logged out elsewhere
     await db.call('POST', `/api/orgs/${p.orgId}/spaces/${a}/tickets`, ticket, colleague.session);
     await quiet(600);
     expect(live.seen.filter(l => l.startsWith('data:'))).toEqual([]); // told nothing
-    expect(await Promise.race([live.closed.then(() => 'ended'), quiet(500).then(() => 'open')])).toBe('ended');
+    const outcome = await Promise.race([(async () => { await live.closed; return 'ended'; })(), (async () => { await quiet(500); return 'open'; })()]);
+    expect(outcome).toBe('ended');
     await live.close();
 
     const q = await owner();

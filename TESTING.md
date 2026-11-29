@@ -2,7 +2,7 @@
 
 How Lira is tested automatically, what each test protects, how to run them and how to add more.
 
-**Right now:** 2809 automated tests in 297 files, plus a 15-check data health run. All pass. They need **no extra tools or services**: everything runs on what `npm install` already installs (Vitest, a fake browser called jsdom, and a fake database).
+**Right now:** 3802 automated tests in 404 files, plus a 15-check data health run. All pass. They need **no extra tools or services**: everything runs on what `npm install` already installs (Vitest, a fake browser called jsdom, and a fake database).
 
 **Done by hand:** [`docs/04-quality/manual-test-checklist.md`](docs/04-quality/manual-test-checklist.md) lists every screen to click through after the refactor.
 
@@ -16,8 +16,9 @@ Run every command from the `lira-app` folder.
 
 | Command | What it does | Time |
 |---|---|---|
-| `npm test` | All 2809 automated tests (code, screens in a fake browser, server, rules about the source, documents) | about 40 s |
+| `npm test` | All 3802 automated tests (code, screens in a fake browser, server, rules about the source, documents) | about 40 s |
 | `npm run test:watch` | Re-runs the tests that matter each time you save a file | |
+| `npm run test:coverage` | Runs the tests and measures which lines they reach (v8). The report is in `coverage/` (open `coverage/index.html`), git-ignored. Fails below the thresholds in `lira-app/vitest.config.ts` (lines 95%, statements 93%, branches 86%, functions 91%; raise them when coverage rises, never lower). Not part of `test:all` | about 7 min |
 | `npm run test:health` | **Data health check**: reads your real `data/` folder and checks it holds together. Changes nothing | about 3 s |
 | `npm run test:all` | Everything in one go: type check, lint, `npm test`, then the data health check | about 1 min |
 | `npm run lint` | Style and mistake checker (oxlint). It must report **0 warnings** | |
@@ -221,7 +222,7 @@ These click through the real app in a real browser and are the missing layer. Un
 
 - No end-to-end tests yet (section 7).
 - The rich text editor (TipTap) and anything that needs real layout are checked only in a real browser by hand.
-- No coverage percentage is reported yet; it is planned with the DevOps phase.
+- Measured on 29 Nov 2026: lines 95.4%, statements 93.56%, branches 86.89%, functions 91.37% (before the new tests: 80.44%, 78.84%, 74.21%, 74.76%). The thresholds in `lira-app/vitest.config.ts` keep it from falling.
 - The data health check reads your files but cannot tell whether the content is *right*, only that it is consistent.
 
 ## 9. If a test fails

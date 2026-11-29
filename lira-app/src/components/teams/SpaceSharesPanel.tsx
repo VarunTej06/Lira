@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listSpaceShares, setSpaceShares, type Shares, type SpaceShare } from '../../services/accessApi';
+import { reportError } from '../../utils/reportError';
 
 const SWITCHES: readonly [keyof Shares, string][] = [['projects', 'Projects'], ['roadmaps', 'Roadmaps'], ['dashboards', 'Dashboards'], ['sprints', 'Sprints']];
 
@@ -10,7 +11,7 @@ export function SpaceSharesPanel({ org, spaceId }: { org: string; spaceId: strin
 
   useEffect(() => {
     let current = true;
-    void listSpaceShares(org, spaceId).then(r => { if (current) setRows(r.ok ? r.data : []); });
+    void listSpaceShares(org, spaceId).then(r => { if (current) setRows(r.ok ? r.data : []); }).catch(reportError('list the space shares'));
     return () => { current = false; };
   }, [org, spaceId]);
 

@@ -1,6 +1,7 @@
 import { db } from '../../db/db';
 import { v4 as uuidv4 } from 'uuid';
 import type { Space } from '../../types/space';
+import type { Issue } from '../../types/issue';
 import type { ChatMessage } from './types';
 import { getAiProvider } from './settings';
 import { refineUserPrompt } from './intent';
@@ -71,6 +72,39 @@ function readOnlyReply(userPrompt: string, now: Date, refinedMetadata: ChatMessa
   };
 }
 
+/** K. The default conversational reply, when no handler recognised the goal. */
+function defaultReply(mode: 'info' | 'agent', allSpaces: Space[], allIssues: Issue[], now: Date, refinedMetadata: ChatMessage['refinedPrompt']): ChatMessage {
+  if (mode === 'info') {
+    return {
+      id: uuidv4(),
+      sender: 'assistant',
+      text: `I am **Viva AI (Read-Only Assistant)**.\n\nI have active search & analytics visibility into **all ${allSpaces.length} spaces** and **${allIssues.length} tickets**. You can ask me naturally to fetch information:\n\n- *"Show all spaces with number of tickets in each To do, Backlog, In Progress and Done"*\n- *"What tasks are in Atmos?"*\n- *"Tell me about AP-7"*\n- *"What is in progress across all spaces?"*\n- *"Show all Epics across spaces"*\n- *"Search for docker"*\n\n*(To execute write tasks like creating or moving tickets, use the Viva AI Agent in the top bar!)*`,
+      timestamp: now,
+      refinedPrompt: refinedMetadata,
+      suggestedActions: [
+        'Show all spaces with number of tickets in each To do, Backlog, In Progress and Done',
+        'What tasks are in Atmos?',
+        'What is in progress across all spaces?',
+        'Workspace overview',
+      ],
+    };
+  }
+
+  return {
+    id: uuidv4(),
+    sender: 'assistant',
+    text: `I am **Viva AI Autonomous Agent**.\n\nI have full autonomous read and write visibility across **all ${allSpaces.length} spaces** and **${allIssues.length} tickets**. You can command or ask me naturally:\n\n- *"Move AP-10 to in progress"*\n- *"Create task 'Configure Helm' in Atmos"*\n- *"Break down AP-10 into subtasks"*\n- *"Show status breakdown of all spaces"*\n- *"Tell me about AP-7"*`,
+    timestamp: now,
+    refinedPrompt: refinedMetadata,
+    suggestedActions: [
+      'Show all spaces with number of tickets in each To do, Backlog, In Progress and Done',
+      'What is in progress across all spaces?',
+      'Show all Epics across spaces',
+      'Show all spaces overview',
+    ],
+  };
+}
+
 export async function processUserMessage(
   userPrompt: string,
   activeSpace: Space | undefined,
@@ -109,11 +143,6 @@ export async function processUserMessage(
 
   if (mode === 'info' && isWriteIntent) return readOnlyReply(userPrompt, now, refinedMetadata, refinedGoal);
 
-  // ─────────────────────────────────────────────────────────────
-  // 3. AUTONOMOUS TASK EXECUTION BASED ON REFINED GOAL
-  // ─────────────────────────────────────────────────────────────
-
-  // 3. AUTONOMOUS TASK EXECUTION BASED ON REFINED GOAL
   // The first handler that recognises the goal answers; the order matters (a status move is checked before a status query).
   const ctx: AgentContext = { userPrompt, q, now, mode, activeSpace, allSpaces, allIssues, spacesMap, refinedGoal, refinedMetadata };
   if (options.confirmWrites && isWriteIntent) {
@@ -125,34 +154,5 @@ export async function processUserMessage(
     if (answer) return answer;
   }
 
-  // K. DEFAULT CONVERSATIONAL RESPONSE WITH SMART CONTEXT
-  if (mode === 'info') {
-    return {
-      id: uuidv4(),
-      sender: 'assistant',
-      text: `I am **Viva AI (Read-Only Assistant)**.\n\nI have active search & analytics visibility into **all ${allSpaces.length} spaces** and **${allIssues.length} tickets**. You can ask me naturally to fetch information:\n\n- *"Show all spaces with number of tickets in each To do, Backlog, In Progress and Done"*\n- *"What tasks are in Atmos?"*\n- *"Tell me about AP-7"*\n- *"What is in progress across all spaces?"*\n- *"Show all Epics across spaces"*\n- *"Search for docker"*\n\n*(To execute write tasks like creating or moving tickets, use the Viva AI Agent in the top bar!)*`,
-      timestamp: now,
-      refinedPrompt: refinedMetadata,
-      suggestedActions: [
-        'Show all spaces with number of tickets in each To do, Backlog, In Progress and Done',
-        'What tasks are in Atmos?',
-        'What is in progress across all spaces?',
-        'Workspace overview',
-      ],
-    };
-  }
-
-  return {
-    id: uuidv4(),
-    sender: 'assistant',
-    text: `I am **Viva AI Autonomous Agent**.\n\nI have full autonomous read and write visibility across **all ${allSpaces.length} spaces** and **${allIssues.length} tickets**. You can command or ask me naturally:\n\n- *"Move AP-10 to in progress"*\n- *"Create task 'Configure Helm' in Atmos"*\n- *"Break down AP-10 into subtasks"*\n- *"Show status breakdown of all spaces"*\n- *"Tell me about AP-7"*`,
-    timestamp: now,
-    refinedPrompt: refinedMetadata,
-    suggestedActions: [
-      'Show all spaces with number of tickets in each To do, Backlog, In Progress and Done',
-      'What is in progress across all spaces?',
-      'Show all Epics across spaces',
-      'Show all spaces overview',
-    ],
-  };
+  return defaultReply(mode, allSpaces, allIssues, now, refinedMetadata);
 }

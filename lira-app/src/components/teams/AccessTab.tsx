@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { listGrants, revokeGrant, setGrant, type Grant, type Level, type Member, type ObjectKind, type Team } from '../../services/accessApi';
+import { listGrants, setGrant, type Grant, type Level, type Member, type ObjectKind, type Team } from '../../services/accessApi';
 import { listObjects, listSpaces } from '../../services/workspaceApi';
-import { BUTTON, FIELD, LEVELS } from './teamsUi';
+import { FIELD, LEVELS } from './teamsUi';
+import { GrantForm, GrantsList } from './AccessParts';
 import { SpaceSharesPanel } from './SpaceSharesPanel';
+import { reportError } from '../../utils/reportError';
 
 const KINDS: { value: ObjectKind; label: string }[] = [{ value: 'space', label: 'Space' }, { value: 'project', label: 'Project' }, { value: 'roadmap', label: 'Roadmap' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'storybox', label: 'Story box' }, { value: 'mindmap', label: 'Storyboard' }];
 interface Choice { id: string; name: string }
@@ -20,17 +22,22 @@ export function AccessTab({ org, members, teams }: { org: string; members: Membe
 
   useEffect(() => {
     let current = true;
-    const load = kind === 'space'
-      ? listSpaces(org).then(r => (r.ok ? r.data.map(s => ({ id: String(s.id), name: `${s.name} (${s.key})` })) : null))
-      : listObjects(org, kind as Exclude<ObjectKind, 'space'>).then(r => (r.ok ? r.data.map(o => ({ id: o.id, name: typeof o.doc.name === 'string' && o.doc.name ? o.doc.name : o.id })) : null));
-    void load.then(list => { if (current) { setChoices(list ?? []); setObjectId(list?.[0]?.id ?? ''); } });
+    const load = (async () => {
+      if (kind === 'space') {
+        const r = await listSpaces(org);
+        return r.ok ? r.data.map(s => ({ id: String(s.id), name: `${s.name} (${s.key})` })) : null;
+      }
+      const r = await listObjects(org, kind as Exclude<ObjectKind, 'space'>);
+      return r.ok ? r.data.map(o => ({ id: o.id, name: typeof o.doc.name === 'string' && o.doc.name ? o.doc.name : o.id })) : null;
+    })();
+    void load.then(list => { if (current) { setChoices(list ?? []); setObjectId(list?.[0]?.id ?? ''); } }).catch(reportError('list the objects to share'));
     return () => { current = false; };
   }, [org, kind]);
 
   useEffect(() => {
     if (!objectId) return;
     let current = true;
-    void listGrants(org, kind, objectId).then(r => { if (current) setGrants(r.ok ? r.data : []); });
+    void listGrants(org, kind, objectId).then(r => { if (current) setGrants(r.ok ? r.data : []); }).catch(reportError('list the grants'));
     return () => { current = false; };
   }, [org, kind, objectId, reloads]);
 
@@ -59,27 +66,9 @@ export function AccessTab({ org, members, teams }: { org: string; members: Membe
           <p className="text-ui text-lira-muted">The Owner and Admins can always do everything. A Viewer can only ever view, and a Guest can never manage, whatever is given here.</p>
           {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
           {visible === null ? <p role="status" className="text-ui text-lira-muted">Loading</p> : visible.length === 0 ? <p className="text-ui text-lira-muted">Nobody has been given access yet.</p> : (
-            <ul className="divide-y divide-lira-border border border-lira-border rounded-lg" aria-label="Who has access">
-              {visible.map(g => (
-                <li key={g.id} className="flex items-center gap-3 px-3 py-2 text-ui">
-                  <span className="flex-1">{nameOf(g)}</span>
-                  <select aria-label={`Level of ${nameOf(g)}`} value={g.level} onChange={e => { void change(setGrant(org, { ...g, level: e.target.value as Level })); }} className={FIELD}>{LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}</select>
-                  <button type="button" onClick={() => { void change(revokeGrant(org, g.id)); }} className="rounded px-2 py-1 border border-lira-border hover:bg-gray-50">Remove access</button>
-                </li>
-              ))}
-            </ul>
+            <GrantsList org={org} grants={visible} nameOf={nameOf} change={change} />
           )}
-          <form onSubmit={add} className="flex flex-wrap items-end gap-2" aria-label="Give access">
-            <label className="flex flex-col gap-1 text-ui">Person or team
-              <select required value={subject} onChange={e => setSubject(e.target.value)} className={`${FIELD} min-w-56`}>
-                <option value="">Choose</option>
-                <optgroup label="Teams">{teams.map(t => <option key={t.id} value={`team:${t.id}`}>{t.name}</option>)}</optgroup>
-                <optgroup label="People">{members.filter(m => m.role !== 'owner' && m.role !== 'admin').map(m => <option key={m.userId} value={`user:${m.userId}`}>{m.name}</option>)}</optgroup>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-ui">Level<select value={level} onChange={e => setLevel(e.target.value as Level)} className={FIELD}>{LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}</select></label>
-            <button type="submit" className={BUTTON}>Give access</button>
-          </form>
+          <GrantForm teams={teams} members={members} subject={subject} setSubject={setSubject} level={level} setLevel={setLevel} onSubmit={add} />
           <p className="text-ui text-lira-muted">{LEVELS.find(l => l.value === level)?.help}.</p>
         </>
       )}

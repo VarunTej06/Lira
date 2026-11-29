@@ -9,6 +9,9 @@ import { SLIDE_MS, STAGGER_MS } from './DiscoverCards';
 import { DISCOVER_CARDS } from './discoverContent';
 import { must } from '../../utils/must';
 
+/** These tests wait on real timers (typing, card travel), so under coverage the default 5 s limit was too tight. */
+const SLOW = 30_000;
+
 type Callback = (entries: { isIntersecting: boolean }[]) => void;
 const watchers = new Map<Element, Callback>();
 /** Tells the page that an element came into view (or left it), as the browser would. */
@@ -100,7 +103,7 @@ describe('black AI and MCP band', () => {
     scrollTo(must(q('#ai-title')), true);
     expect(word()).toBe('');
     await vi.waitFor(() => expect(word()).toBe('anywhere'), { timeout: 4000 });
-  });
+  }, SLOW);
 
   it('claims only what is true: one MCP chip marked coming soon, no other tool names, two columns marked coming soon', async () => {
     await landing();
@@ -195,7 +198,7 @@ describe('Discover the latest', () => {
     scrollTo(must(list().parentElement), true);
     expect(list().className).toContain('overflow-x-hidden');
     await vi.waitFor(() => expect(list().className).toContain('overflow-x-auto'), { timeout: (DISCOVER_CARDS.length - 1) * STAGGER_MS + SLIDE_MS + 1500 });
-  });
+  }, SLOW);
 
   it('scrolls a card at a time with the arrows, and switches each arrow off at its end', async () => {
     await landing();

@@ -1,7 +1,8 @@
 import { Plus, Trash2, UserRound } from 'lucide-react';
 import { Avatar } from '../common/Avatar';
 import { FIELD, LABEL } from './parts';
-import { EMAIL_RE, type StandupState } from './useStandup';
+import { EMAIL_RE } from './standupShared';
+import type { StandupState } from './useStandup';
 
 const TEAM_NOTE = {
   sprint: 'The sprint team is everyone with a ticket in it, plus anyone added to its space.',
@@ -32,7 +33,7 @@ export function TeamTab(s: StandupState) {
               className={`flex-1 text-sm border rounded-lg px-2 py-1 bg-white text-lira-text outline-none focus:border-lira-blue ${m.email && !EMAIL_RE.test(m.email) ? 'border-red-300' : 'border-lira-border'}`}
               placeholder="email@company.com" value={m.email} onChange={e => s.updateMember(m, { email: e.target.value })}
             />
-            {extras.includes(m.key) && <button type="button" onClick={() => s.removeExtra(m.key)} className="p-1.5 rounded-lg text-lira-muted hover:text-red-600 hover:bg-red-50 cursor-pointer" title="Remove from this team"><Trash2 className="w-3.5 h-3.5" /></button>}
+            {extras.includes(m.key) && <button aria-label={`Remove ${m.name} from this team`} type="button" onClick={() => s.removeExtra(m.key)} className="p-1.5 rounded-lg text-lira-muted hover:text-red-600 hover:bg-red-50 cursor-pointer" title="Remove from this team"><Trash2 className="w-3.5 h-3.5" /></button>}
           </div>
         ))}
       </section>

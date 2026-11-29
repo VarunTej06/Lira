@@ -15,14 +15,15 @@ describe.skipIf(!ADMIN_URL)('spaces on a real database', () => {
     const owner = await db.signUp('assign-owner@example.com');
     const id = ((await db.call('POST', spacesPath(owner.orgId), space, owner.session)).body as { id: number }).id;
     const other = ((await db.call('POST', spacesPath(owner.orgId), { ...space, key: 'OTHR' }, owner.session)).body as { id: number }).id;
-    const asked = async (p: { session: string }, space: number) => db.call('GET', `${spacesPath(owner.orgId, space)}/assignable`, undefined, p.session);
-    const worker = await db.addMember(owner, 'assign-worker@example.com', 'member');
-    const watcher = await db.addMember(owner, 'assign-watcher@example.com', 'viewer');
-    const stranger = await db.addMember(owner, 'assign-stranger@example.com', 'member');
-    const admin = await db.addMember(owner, 'assign-admin@example.com', 'admin');
-    for (const [who, level] of [[worker, 'edit'], [watcher, 'view']] as const) {
-      await db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: who.userId, kind: 'space', objectId: String(id), level }, owner.session);
-    }
+    const asked = async (p: { session: Record<string, string> }, space: number) => db.call('GET', `${spacesPath(owner.orgId, space)}/assignable`, undefined, p.session);
+    const [worker, watcher, stranger, admin] = await Promise.all([
+      db.addMember(owner, 'assign-worker@example.com', 'member'),
+      db.addMember(owner, 'assign-watcher@example.com', 'viewer'),
+      db.addMember(owner, 'assign-stranger@example.com', 'member'),
+      db.addMember(owner, 'assign-admin@example.com', 'admin'),
+    ]);
+    await Promise.all(([[worker, 'edit'], [watcher, 'view']] as const).map(([who, level]) =>
+      db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: who.userId, kind: 'space', objectId: String(id), level }, owner.session)));
     const team = ((await db.call('POST', `/api/orgs/${owner.orgId}/teams`, { name: 'Builders' }, owner.session)).body as { id: string }).id;
     const viaTeam = await db.addMember(owner, 'assign-team@example.com', 'member');
     await db.call('PUT', `/api/orgs/${owner.orgId}/teams/${team}/members`, { userIds: [viaTeam.userId] }, owner.session);
@@ -70,9 +71,9 @@ describe.skipIf(!ADMIN_URL)('spaces on a real database', () => {
     const made = await db.call('POST', spacesPath(b.orgId), { ...space, key: 'SECRET' }, b.session);
     const id = (made.body as { id: number }).id;
 
-    for (const [method, body] of [['GET', undefined], ['POST', space]] as const) {
-      expect((await db.call(method, spacesPath(b.orgId), body, a.session)).status, `${method} B's list as A`).toBe(404);
-    }
+    const crossed = [['GET', undefined], ['POST', space]] as const;
+    const answers = await Promise.all(crossed.map(([method, body]) => db.call(method, spacesPath(b.orgId), body, a.session)));
+    for (const [i, answer] of answers.entries()) expect(answer.status, `${crossed[i][0]} B's list as A`).toBe(404);
     // A addresses its own organisation but names B's space number: it is just not there for A.
     expect((await db.call('PATCH', spacesPath(a.orgId, id), { version: 1, name: 'Mine now' }, a.session)).status).toBe(404);
     expect((await db.call('DELETE', spacesPath(a.orgId, id), { version: 1 }, a.session)).status).toBe(404);
@@ -83,9 +84,8 @@ describe.skipIf(!ADMIN_URL)('spaces on a real database', () => {
   it('answers a made-up organisation and a real stranger organisation the same way', async () => {
     const a = await db.signUp('same@example.com');
     const other = await db.signUp('other@example.com');
-    const real = await db.call('GET', spacesPath(other.orgId), undefined, a.session);
-    const fake = await db.call('GET', spacesPath('00000000-0000-4000-8000-000000000000'), undefined, a.session);
-    const junk = await db.call('GET', spacesPath('not-a-uuid'), undefined, a.session);
+    const [real, fake, junk] = await Promise.all([spacesPath(other.orgId), spacesPath('00000000-0000-4000-8000-000000000000'), spacesPath('not-a-uuid')]
+      .map(path => db.call('GET', path, undefined, a.session)));
     expect([real.status, fake.status, junk.status]).toEqual([404, 404, 404]);
     expect(real.body).toEqual(fake.body);
   });

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/db';
 import { restoringIssuesExactly } from '../../db/db';
 import { CELEBRATE_EVENT, celebrate } from '../../utils/celebrate';
-import { AnimatedValue, CountUp, GrowBar } from './motion';
+import { AnimatedValue, CountUp, GrowBar, GrowColumn, SequenceBar, Toast } from './motion';
 import { Confetti } from './Confetti';
 import { makeIssue } from '../../test/factories';
 import type { Issue } from '../../types/issue';
@@ -120,5 +120,57 @@ describe('when to celebrate', () => {
     celebrate('sprint');
     celebrate('sprint');
     expect(bursts).toBe(2);
+  });
+});
+
+describe('motion with values at the edges', () => {
+  it('count-up of 0 shows 0, and of a negative or fractional value shows the rounded number', async () => {
+    act(() => root.render(<CountUp value={0} />));
+    await act(async () => { await wait(100); });
+    expect(host.textContent).toBe('0');
+    act(() => root.render(<CountUp value={-3} />));
+    await act(async () => { await wait(1300); });
+    expect(host.textContent).toBe('-3');
+    act(() => root.render(<CountUp value={2.6} />));
+    await act(async () => { await wait(1300); });
+    expect(host.textContent).toBe('3');
+  });
+
+  it('shows text as it is when it only looks like a number: decimals, signs, empty, or empty values', () => {
+    for (const v of ['12.5%', '-4', '', '1,000', '45 %']) {
+      act(() => root.render(<AnimatedValue value={v} />));
+      expect(host.textContent).toBe(v);
+    }
+    act(() => root.render(<AnimatedValue value={null} />));
+    expect(host.textContent).toBe('');
+  });
+
+  it('a bar below 0 stays at 0%', async () => {
+    act(() => root.render(<GrowBar percent={-20} className="bar" />));
+    await act(async () => { await wait(1100); });
+    expect((host.querySelector('.bar') as HTMLElement).style.width).toBe('0%');
+  });
+
+  it('a column is held between 0 and 100 percent of its box', async () => {
+    act(() => root.render(<><GrowColumn heightPercent={400} className="tall" /><GrowColumn heightPercent={-5} className="flat" /></>));
+    await act(async () => { await wait(1400); });
+    expect((host.querySelector('.tall') as HTMLElement).style.height).toBe('100%');
+    expect((host.querySelector('.flat') as HTMLElement).style.height).toBe('0%');
+  });
+
+  it('a segmented bar with no segments draws an empty bar, and a negative segment takes no room', async () => {
+    act(() => root.render(<SequenceBar segments={[]} />));
+    expect(host.querySelectorAll('[data-testid=sequence-bar] > div')).toHaveLength(0);
+    act(() => root.render(<SequenceBar segments={[{ percent: -10, className: 'neg' }, { percent: 40, className: 'pos' }]} />));
+    await act(async () => { await wait(1500); });
+    expect((host.querySelector('.neg') as HTMLElement).style.width).toBe('0%');
+    expect((host.querySelector('.pos') as HTMLElement).style.width).toBe('40%');
+  });
+
+  it('a toast with no message shows nothing, and one with a message is announced', async () => {
+    act(() => root.render(<Toast message={null} />));
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    act(() => root.render(<Toast message="Saved" />));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Saved');
   });
 });

@@ -28,7 +28,7 @@ function HostedCallButtons({ scope, className = '', compact, prominent }: Standu
   const size = prominent ? 'px-4 py-2.5 text-sm font-semibold' : 'px-3 py-1.5 text-xs font-medium';
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <button
+      <button aria-label={CALL_TITLE[scope.type]}
         type="button"
         onClick={() => setOpen(true)}
         title={`${CALL_TITLE[scope.type]}: see the calls and join`}

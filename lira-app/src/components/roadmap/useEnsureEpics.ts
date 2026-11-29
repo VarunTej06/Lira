@@ -5,6 +5,7 @@ import type { Space } from '../../types/space';
 import { readRoadmaps } from '../../hooks/useRoadmaps';
 import { ensureEpics } from '../../services/roadmapEpics';
 import type { Roadmap } from '../../utils/roadmapUtils';
+import { reportError } from '../../utils/reportError';
 
 export type Notice = { tone: 'info' | 'error'; text: string } | null;
 
@@ -39,6 +40,9 @@ export function useEnsureEpics(
       if (res.created.length) parts.push(`${res.created.length} ${res.created.length === 1 ? 'epic' : 'epics'} (${res.created[0]}${res.created.length > 1 ? ` to ${res.created[res.created.length - 1]}` : ''})`);
       if (res.tasks.length) parts.push(`${res.tasks.length} checklist ${res.tasks.length === 1 ? 'task' : 'tasks'}`);
       setNotice({ tone: 'info', text: `Created ${parts.join(' and ')} in ${space?.name}. They are in the Backlog.` });
+    }).catch((err: unknown) => {
+      reportError('create the roadmap epics')(err);
+      setNotice({ tone: 'error', text: 'Could not create the epics. Try again.' });
     }).finally(() => { running.current = false; });
   }, [roadmap?.id, roadmap?.spaceKey, roadmap?.items.length, spaces.length, issues.length, now]);
 }

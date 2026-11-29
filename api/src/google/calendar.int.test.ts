@@ -110,4 +110,15 @@ describe.skipIf(!ADMIN_URL)('calls in the Google calendar, on a real database', 
     expect(event.attendees.map(a => a.email)).toEqual([`cal-owner${n}@example.com`]);
     google.email = 'owner@gmail.com';
   });
+
+  it('refuses a call with a link that is not a meeting or a bad time, and never asks Google\'s calendar or stores anything', async () => {
+    const { owner, member } = await setup();
+    const asked = calendarCalls().length;
+    const stored = (await db.rows('SELECT 1 FROM standup_calls')).length;
+    for (const bad of [{ link: 'https://evil.example/meet' }, { link: 'http://meet.google.com/abc-defg-hij' }, { startsAt: 'tomorrow morning' }, { durationMinutes: 0 }, { invitees: [] }]) {
+      expect((await make(owner, member, bad)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect(calendarCalls().length).toBe(asked);
+    expect((await db.rows('SELECT 1 FROM standup_calls')).length).toBe(stored);
+  });
 });

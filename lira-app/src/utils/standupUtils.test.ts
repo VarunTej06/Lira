@@ -181,3 +181,16 @@ describe('invites', () => {
     ])
   })
 })
+
+describe('edge cases', () => {
+  it('edge case: an empty scope gives an empty agenda with nothing flagged', () => {
+    const a = buildAgenda([], [], NOW)
+    expect(a.needsUpdate).toEqual([])
+    expect(a.unassigned).toEqual([])
+    expect(a.doneRecently).toEqual([])
+  })
+
+  it('edge case: a call that does not repeat has no repeat rule', () => {
+    expect(rrule('none', new Date(NOW))).toBeUndefined()
+  })
+})

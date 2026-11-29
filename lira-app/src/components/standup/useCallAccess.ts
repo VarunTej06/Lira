@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { myAccess } from '../../services/accessApi';
 import { activeOrg } from '../../utils/hostedOrg';
+import { reportError } from '../../utils/reportError';
 
 /** The role of the person using the app in their organisation, asked once and kept for the next buttons that need it. */
 const asked = new Map<string, Promise<string | null>>();
@@ -18,8 +19,8 @@ export function useCanManageCalls(): boolean {
     if (!org) return;
     let current = true;
     let pending = asked.get(org);
-    if (!pending) { pending = myAccess(org).then(r => (r.ok ? r.data.role : null)); asked.set(org, pending); }
-    void pending.then(r => { if (current) setRole(r); });
+    if (!pending) { pending = (async () => { const r = await myAccess(org); return r.ok ? r.data.role : null; })(); asked.set(org, pending); }
+    void pending.then(r => { if (current) setRole(r); }).catch(reportError('read the stand-up access'));
     return () => { current = false; };
   }, [org]);
   return role === 'owner' || role === 'admin';

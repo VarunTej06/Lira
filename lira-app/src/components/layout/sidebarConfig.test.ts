@@ -43,3 +43,19 @@ describe('sidebar layout config', () => {
     expect(loadSidebarConfig()).toEqual(DEFAULT_SIDEBAR_CONFIG)
   })
 })
+
+describe('sidebar layout config with unusable saved values', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('falls back to the defaults when the saved value is empty, a number or a list', () => {
+    for (const raw of [undefined, null, 5, 'text', []]) expect(normalizeSidebarConfig(raw)).toEqual(DEFAULT_SIDEBAR_CONFIG)
+  })
+
+  it('ignores an order that is not a list and keeps every default item', () => {
+    const cfg = normalizeSidebarConfig({ version: 2, navOrder: 'projects', sectionOrder: { a: 1 }, visibility: null })
+    expect(cfg.navOrder).toEqual(DEFAULT_NAV_ORDER)
+    expect(cfg.sectionOrder).toEqual(DEFAULT_SECTION_ORDER)
+    expect(cfg.visibility.projects).toBe(true)
+  })
+
+})

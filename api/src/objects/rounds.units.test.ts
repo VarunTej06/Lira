@@ -24,3 +24,21 @@ describe('the minutes a box allows', () => {
     expect(minutesOf({})).toBe(5);
   });
 });
+
+describe('edge cases of a round and its minutes', () => {
+  it('is confirmed even when it has no reveal time recorded, and never goes back to voting once revealed', () => {
+    expect(phaseOf({ endsAt: at('05'), revealedAt: null, confirmedAt: at('06') }, at('01'))).toBe('confirmed');
+    expect(phaseOf({ endsAt: at('05'), revealedAt: at('01'), confirmedAt: null }, at('00'))).toBe('revealed');
+  });
+
+  it('is already over at the very instant the time is up, and not a moment before', () => {
+    const base = { endsAt: at('05'), revealedAt: null, confirmedAt: null };
+    expect(phaseOf(base, new Date(at('05').getTime() - 1))).toBe('voting');
+    expect(phaseOf(base, at('05'))).toBe('timeup');
+  });
+
+  it('falls back to 5 for not-a-number, infinity and a negative number, and keeps the limits 1 and 10', () => {
+    for (const bad of [Number.NaN, Infinity, -Infinity, -3, 0, 10.0001]) expect(minutesOf({ votingMinutes: bad }), String(bad)).toBe(5);
+    expect(minutesOf({ votingMinutes: 10 })).toBe(10);
+  });
+});

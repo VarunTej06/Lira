@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { forwardRef } from 'react';
+import { forwardRef, type Ref } from 'react';
 import { MIND_COLORS } from '../../theme/palette';
 import type { Issue } from '../../types/issue';
 import { colorOf } from '../../utils/mindLayout';
@@ -8,10 +8,10 @@ import { FIELD, LABEL } from '../standup/parts';
 import type { StyleKey } from './MindMapCanvas';
 import { StyleToggles } from './MindShapePanel';
 
-interface Props { node: MindNode; nodes: readonly MindNode[]; issues: Issue[]; onPatch: (patch: Partial<MindNode>) => void; onRemove: () => void; onStyle: (key: StyleKey) => void; readOnly: boolean }
+interface Props { node: MindNode; nodes: readonly MindNode[]; issues: Issue[]; onPatch: (patch: Partial<MindNode>) => void; onRemove: () => void; onStyle: (key: StyleKey) => void; readOnly: boolean; ticketRef?: Ref<HTMLInputElement> }
 
 /** What can be set on the selected idea: its text, colour, a note, and a ticket it stands for. */
-export const MindMapPanel = forwardRef<HTMLTextAreaElement, Props>(function MindMapPanel({ node, nodes, issues, onPatch, onRemove, onStyle, readOnly }, noteRef) {
+export const MindMapPanel = forwardRef<HTMLTextAreaElement, Props>(function MindMapPanel({ node, nodes, issues, onPatch, onRemove, onStyle, readOnly, ticketRef }, noteRef) {
   const linked = node.ticketKey ? issues.find(i => i.key === node.ticketKey) : undefined;
   const root = node.parentId === null;
   const colour = colorOf(nodes, node.id);
@@ -41,7 +41,7 @@ export const MindMapPanel = forwardRef<HTMLTextAreaElement, Props>(function Mind
       </div>
       <div>
         <label className={LABEL} htmlFor="idea-ticket">Ticket</label>
-        <input id="idea-ticket" readOnly={readOnly} list="mind-tickets" value={node.ticketKey ?? ''} placeholder="LIRA-12" onChange={e => onPatch({ ticketKey: e.target.value.trim().toUpperCase().slice(0, 30) || undefined })} className={FIELD} />
+        <input id="idea-ticket" ref={ticketRef} readOnly={readOnly} list="mind-tickets" value={node.ticketKey ?? ''} placeholder="LIRA-12" onChange={e => onPatch({ ticketKey: e.target.value.trim().toUpperCase().slice(0, 30) || undefined })} className={FIELD} />
         <datalist id="mind-tickets">{issues.slice(0, 500).map(i => <option key={i.key} value={i.key}>{i.title}</option>)}</datalist>
         {node.ticketKey && <p className="text-2xs text-lira-muted mt-1">{linked ? `${linked.title} (${linked.status})` : 'No ticket with this key.'}</p>}
       </div>

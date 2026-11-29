@@ -32,7 +32,7 @@ const seed = (over: object = {}) => localStorage.setItem(KEY, JSON.stringify([{ 
 
 beforeEach(async () => {
   localStorage.clear(); hosted.on = false; setActiveOrg(null);
-  Object.values(votesApi).forEach(f => f.mockReset()); votesApi.getSummary.mockResolvedValue({ ok: true, data: [] }); access.listTeams.mockResolvedValue({ ok: true, data: [] }); access.listMembers.mockResolvedValue({ ok: true, data: [] }); dialog.confirmDialog.mockReset(); dialog.confirmDialog.mockResolvedValue(true);
+  Object.values(votesApi).forEach(f => { f.mockReset(); }); votesApi.getSummary.mockResolvedValue({ ok: true, data: [] }); access.listTeams.mockResolvedValue({ ok: true, data: [] }); access.listMembers.mockResolvedValue({ ok: true, data: [] }); dialog.confirmDialog.mockReset(); dialog.confirmDialog.mockResolvedValue(true);
   await db.issues.clear(); await db.issues.bulkPut(issues);
 });
 afterEach(cleanup);

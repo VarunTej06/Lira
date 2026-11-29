@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Download, Flag, Layers, Map, MoreHorizontal, Plus } from 'lucide-react';
+import { ArrowLeft, Download, Flag, Layers, Map as MapIcon, MoreHorizontal, Plus } from 'lucide-react';
 import type { Space } from '../../types/space';
 import type { Roadmap } from '../../utils/roadmapUtils';
 import { confirmDialog, promptDialog } from '../common/dialogStore';
@@ -56,12 +56,12 @@ function OptionsMenu({ roadmap, onChange, onDelete }: Pick<Props, 'roadmap' | 'o
   };
   return (
     <div className="relative">
-      <button onClick={() => setOpen(o => !o)} className="p-1.5 rounded-lg border border-lira-border bg-lira-surface text-lira-muted hover:text-lira-text cursor-pointer" aria-label="Roadmap options"><MoreHorizontal className="w-4 h-4" /></button>
+      <button type="button" onClick={() => setOpen(o => !o)} className="p-1.5 rounded-lg border border-lira-border bg-lira-surface text-lira-muted hover:text-lira-text cursor-pointer" aria-label="Roadmap options"><MoreHorizontal className="w-4 h-4" /></button>
       {open && (
         <div className="absolute right-0 mt-1 w-48 rounded-lg border border-lira-border bg-lira-surface z-40 py-1 text-xs" onMouseLeave={() => setOpen(false)}>
-          <button className={MENU_ITEM} onClick={rename}>Rename roadmap</button>
-          <button className={MENU_ITEM} onClick={describe}>Edit description</button>
-          <button className="w-full text-left px-3 py-2 hover:bg-red-500/10 text-red-500 cursor-pointer" onClick={remove}>Delete roadmap</button>
+          <button type="button" className={MENU_ITEM} onClick={rename}>Rename roadmap</button>
+          <button type="button" className={MENU_ITEM} onClick={describe}>Edit description</button>
+          <button type="button" className="w-full text-left px-3 py-2 hover:bg-red-500/10 text-red-500 cursor-pointer" onClick={remove}>Delete roadmap</button>
         </div>
       )}
     </div>
@@ -73,17 +73,17 @@ export function RoadmapHeader({ roadmap, space, spaces, onBack, onChange, onDele
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <button onClick={onBack} className="flex items-center gap-1.5 text-xs text-lira-muted hover:text-lira-blue cursor-pointer mb-1.5"><ArrowLeft className="w-3.5 h-3.5" /> All roadmaps</button>
+        <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-xs text-lira-muted hover:text-lira-blue cursor-pointer mb-1.5"><ArrowLeft className="w-3.5 h-3.5" /> All roadmaps</button>
         <h1 className="text-xl font-semibold text-lira-text flex items-center gap-2 flex-wrap">
-          <Map className="w-5 h-5 text-orange-500" /> {roadmap.name}
+          <MapIcon className="w-5 h-5 text-orange-500" /> {roadmap.name}
           <SpaceBadge space={space} spaces={spaces} onPick={spaceKey => onChange(r => ({ ...r, spaceKey }))} />
         </h1>
         <p className="text-xs text-lira-muted mt-0.5 max-w-3xl">{roadmap.description || 'Plan work over time, track progress and keep dependencies visible.'}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={onExport} className={BUTTON}><Download className="w-3.5 h-3.5" /> Export CSV</button>
-        <button onClick={onAddMilestone} className={BUTTON}><Flag className="w-3.5 h-3.5" /> Milestone</button>
-        <button onClick={onAddItem} className="text-xs px-3 py-1.5 bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover cursor-pointer flex items-center gap-1.5 font-semibold"><Plus className="w-3.5 h-3.5" /> Add epic</button>
+        <button type="button" onClick={onExport} className={BUTTON}><Download className="w-3.5 h-3.5" /> Export CSV</button>
+        <button type="button" onClick={onAddMilestone} className={BUTTON}><Flag className="w-3.5 h-3.5" /> Milestone</button>
+        <button type="button" onClick={onAddItem} className="text-xs px-3 py-1.5 bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover cursor-pointer flex items-center gap-1.5 font-semibold"><Plus className="w-3.5 h-3.5" /> Add epic</button>
         <OptionsMenu roadmap={roadmap} onChange={onChange} onDelete={onDelete} />
       </div>
     </div>

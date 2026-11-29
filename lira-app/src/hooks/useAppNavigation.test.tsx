@@ -12,11 +12,11 @@ function Probe({ route, spaces = SPACES, activeSpace = SPACES[0], h }: { route: 
   const nav = useAppNavigation({ route, spaces, activeSpace, ...h });
   return (
     <div>
-      <button data-testid="select2" onClick={() => nav.handleSelectSpace(2)} />
-      <button data-testid="select99" onClick={() => nav.handleSelectSpace(99)} />
-      <button data-testid="board2" onClick={() => nav.openSpaceBoard(2)} />
-      <button data-testid="board99" onClick={() => nav.openSpaceBoard(99)} />
-      <button data-testid="tab" onClick={() => nav.goTab('List')} />
+      <button type="button" data-testid="select2" onClick={() => nav.handleSelectSpace(2)} />
+      <button type="button" data-testid="select99" onClick={() => nav.handleSelectSpace(99)} />
+      <button type="button" data-testid="board2" onClick={() => nav.openSpaceBoard(2)} />
+      <button type="button" data-testid="board99" onClick={() => nav.openSpaceBoard(99)} />
+      <button type="button" data-testid="tab" onClick={() => nav.goTab('List')} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Download, FileText, Plus, Search, Trash2 } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
@@ -69,7 +70,7 @@ export const WidgetGallery: React.FC<{ open: boolean; onClose: () => void; onAdd
           })}
           {entries.length === 0 && <p className="text-sm text-lira-muted text-center py-8">No widget matches.</p>}
         </div>
-        <div className="flex justify-end"><button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Done</button></div>
+        <div className="flex justify-end"><button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Done</button></div>
       </div>
     </Modal>
   );
@@ -163,8 +164,8 @@ export const WidgetSettings: React.FC<{
         </div>
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-          <button onClick={() => onSave(w)} data-testid="widget-settings-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+          <button type="button" onClick={() => onSave(w)} data-testid="widget-settings-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save</button>
         </div>
       </div>
     </Modal>
@@ -201,8 +202,8 @@ export const GoalsModal: React.FC<{ open: boolean; goals: DashboardGoal[]; onClo
         </ul>
         <button type="button" onClick={() => setList(l => [...l, { id: newId('goal'), metric: 'blocked', op: 'above', value: 3 }])} data-testid="add-goal" className="flex items-center gap-1.5 text-sm font-semibold text-lira-blue hover:underline cursor-pointer"><Plus className="w-4 h-4" /> Add an alert</button>
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-          <button onClick={() => onSave(list)} data-testid="goals-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save alerts</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+          <button type="button" onClick={() => onSave(list)} data-testid="goals-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save alerts</button>
         </div>
       </div>
     </Modal>
@@ -276,7 +277,7 @@ export const SnapshotModal: React.FC<{
         </div>
         {msg && <p className="text-sm text-emerald-700" role="status" data-testid="snapshot-msg">{msg}</p>}
         <SavedSnapshots files={files} />
-        <div className="flex justify-end"><button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Close</button></div>
+        <div className="flex justify-end"><button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Close</button></div>
       </div>
     </Modal>
   );

@@ -25,7 +25,7 @@ export function MindControls({ zoom, canUndo, canRedo, onUndo, onRedo, onZoom, o
         <button type="button" aria-label="Redo" title="Redo" disabled={!canRedo} onClick={onRedo} className={BTN}><Redo2 className="w-4 h-4" /></button>
         <span className="w-px h-5 bg-lira-border mx-0.5" />
         <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => onZoom(1 / 1.2)} className={BTN}><Minus className="w-4 h-4" /></button>
-        <span aria-label="Zoom" className="w-12 text-center text-xs font-medium text-lira-text">{Math.round(zoom * 100)}%</span>
+        <output aria-label="Zoom" className="w-12 text-center text-xs font-medium text-lira-text">{Math.round(zoom * 100)}%</output>
         <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => onZoom(1.2)} className={BTN}><Plus className="w-4 h-4" /></button>
         <button type="button" aria-label="Fit to screen" title="Fit to screen" onClick={onFit} className={BTN}><Maximize2 className="w-4 h-4" /></button>
         <span className="w-px h-5 bg-lira-border mx-0.5" />

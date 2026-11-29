@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Zap, SquareCheckBig, Bug, CornerDownRight, ChevronsUp, ChevronUp, Equal, ChevronDown, ChevronsDown, type LucideIcon } from 'lucide-react';
 import type { IssueType, Priority } from '../../types/issue';
 import { ISSUE_TYPE_CONFIG } from '../../types/issue';

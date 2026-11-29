@@ -13,7 +13,7 @@ export function NavigationList(s: SidebarState) {
           <div className="py-2.5 px-2 border-b border-white/10 space-y-0.5">
             <div className="px-3 mb-1 text-white/60 text-3xs font-semibold uppercase tracking-wider flex items-center justify-between">
               <span>Navigation</span>
-              <button
+              <button type="button"
                 onClick={collapse}
                 className="p-1 rounded hover:bg-white/10 text-white/40 hover:text-white transition-colors cursor-pointer group"
                 title="Collapse sidebar"

@@ -9,7 +9,7 @@ export function CollapsedRail(s: SidebarState) {
   return (
         <div key="rail" className="relative z-10 flex flex-col items-center w-full gap-2 py-3 animate-sidebar-in">
           {/* Expand button with smooth animated chevron */}
-          <button
+          <button type="button"
             onClick={expand}
             className="p-2 rounded hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer group"
             title="Expand sidebar"
@@ -43,7 +43,7 @@ export function CollapsedRail(s: SidebarState) {
           <div className="w-8 h-px bg-white/20 mx-auto" />
 
           {/* + New space button */}
-          <button
+          <button type="button"
             onClick={onCreateSpace}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="New space"

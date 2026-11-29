@@ -207,17 +207,17 @@ export function reportMarkdown(r: SprintReport): string {
   if (retro) {
     const list = (title: string, xs: string[]) => {
       L.push('', `### ${title}`, '');
-      if (xs.length) xs.forEach(x => L.push(`- ${x}`));
+      if (xs.length) xs.forEach(x => { L.push(`- ${x}`); });
       else L.push('_Nothing recorded._');
     };
     L.push('', '## Retrospective');
     list('What went well', retro.wentWell);
     list("What didn't", retro.didnt);
     L.push('', '### Actions', '');
-    if (retro.actions.length) retro.actions.forEach(a => L.push(`- [${a.done ? 'x' : ' '}] ${a.text}`));
+    if (retro.actions.length) retro.actions.forEach(a => { L.push(`- [${a.done ? 'x' : ' '}] ${a.text}`); });
     else L.push('_No actions._');
   }
-  return L.join('\n') + '\n';
+  return `${L.join('\n')}\n`;
 }
 
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

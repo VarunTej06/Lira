@@ -5,7 +5,7 @@ import type { Space } from '../../types/space';
 import { keepPlace } from '../../utils/keepPlace';
 import { sprintName } from '../../utils/sprintUtils';
 import { SprintFilter } from './SprintFilter';
-import { type SprintFilterValue } from './sprintFilterDefaults';
+import type { SprintFilterValue } from './sprintFilterDefaults';
 import { TicketRow } from './sprintParts';
 import { boxColor, boxTitle, byStatusOrder, toggledId, visibleTickets, withIds } from './ticketBoxRules';
 

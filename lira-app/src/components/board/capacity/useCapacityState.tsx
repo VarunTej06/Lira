@@ -1,4 +1,4 @@
-import { type SpaceFilters } from '../../../utils/spaceFilters';
+import type { SpaceFilters } from '../../../utils/spaceFilters';
 import { useMemo, useState } from 'react';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';

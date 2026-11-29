@@ -24,7 +24,7 @@ let currentSyncState: SyncState = {
 };
 
 function notifyListeners() {
-  syncListeners.forEach(listener => listener({ ...currentSyncState }));
+  syncListeners.forEach(listener => { listener({ ...currentSyncState }); });
 }
 
 export function subscribeToSyncStatus(listener: (state: SyncState) => void): () => void {
@@ -74,7 +74,7 @@ async function startUp(): Promise<void> {
     if (!res.ok) throw new Error('API request failed');
     const diskData = await res.json();
 
-    if (diskData && diskData.spaces && Array.isArray(diskData.spaces) && diskData.spaces.length > 0) {
+    if (diskData?.spaces && Array.isArray(diskData.spaces) && diskData.spaces.length > 0) {
       // Hydrate IndexedDB with disk file data
       await db.transaction('rw', db.spaces, db.issues, async () => {
         await db.spaces.clear();

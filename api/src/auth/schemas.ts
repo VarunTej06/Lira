@@ -41,7 +41,7 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   const add = (field: string, message: string) => { if (!(field in out)) out[field] = message; };
   for (const issue of error.issues) {
-    if (issue.code === 'unrecognized_keys') issue.keys.forEach(key => add(key, 'This field is not accepted.'));
+    if (issue.code === 'unrecognized_keys') issue.keys.forEach(key => { add(key, 'This field is not accepted.'); });
     else add(String(issue.path[0] ?? 'body'), issue.message);
   }
   return out;

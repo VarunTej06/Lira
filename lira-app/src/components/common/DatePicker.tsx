@@ -1,5 +1,6 @@
 
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion } from './motionPresets';

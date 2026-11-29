@@ -1,6 +1,6 @@
 import { issueLink } from '../../utils/links';
 import { TypeIcon, PriorityIcon } from '../common/Icons';
-import React from 'react';
+import type React from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Calendar, Ban } from 'lucide-react';
 import type { Issue } from '../../types/issue';

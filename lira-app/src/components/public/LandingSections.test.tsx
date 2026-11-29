@@ -135,7 +135,7 @@ describe('PointerDots', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 220 });
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 110 });
     const view = mount(<div id="host"><PointerDots /></div>);
-    const flush = () => act(() => { frames.splice(0).forEach(f => f()); });
+    const flush = () => act(() => { frames.splice(0).forEach(f => { f(); }); });
     return { alphas, host: q('#host')!, view, flush };
   }
 

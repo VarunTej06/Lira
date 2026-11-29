@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Video } from 'lucide-react';
 import { isHosted } from '../../utils/edition';
 import { HostedCallsModal } from './HostedCallsModal';

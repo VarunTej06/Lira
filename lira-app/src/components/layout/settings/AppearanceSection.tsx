@@ -72,8 +72,8 @@ export function AppearanceSection(s: SettingsState) {
 
       <div className="flex items-center justify-end gap-2 border-t border-lira-border pt-4">
         {appearanceChanged && <span className="text-2xs text-lira-muted mr-auto">Not saved yet</span>}
-        <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-        <button
+        <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+        <button type="button"
           onClick={handleSaveAppearance}
           disabled={!appearanceChanged}
           className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"

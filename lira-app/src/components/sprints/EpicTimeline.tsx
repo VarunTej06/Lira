@@ -1,5 +1,6 @@
 import { issueLink } from '../../utils/links';
-import React, { useMemo } from 'react';
+import type React from 'react';
+import { useMemo } from 'react';
 import type { Issue } from '../../types/issue';
 import { getIssueSprint, isDone, isSprintWork, sprintLabel, sprintPhase, sprintStart } from '../../utils/sprintUtils';
 
@@ -42,7 +43,7 @@ export const EpicTimeline: React.FC<EpicTimelineProps> = ({ issues, keys, scope,
   const rows = useMemo(() => epicRows(issues, keys, scope), [issues, keys, scope]);
   // only the sprints that matter: those with epic work, plus the one being viewed
   const used = new Set<string>([sprint]);
-  rows.forEach(r => r.cells.forEach((_, k) => used.add(k)));
+  rows.forEach(r => { r.cells.forEach((_, k) => { used.add(k); }); });
   const cols = keys.filter(k => used.has(k)).sort((a, b) => sprintStart(a).getTime() - sprintStart(b).getTime());
 
   if (!rows.length) {
@@ -57,7 +58,7 @@ export const EpicTimeline: React.FC<EpicTimelineProps> = ({ issues, keys, scope,
             <th className="text-left text-xs font-semibold text-lira-muted px-3 py-2 sticky left-0 bg-gray-50 min-w-[220px]">Epic</th>
             {cols.map(k => (
               <th key={k} className="px-2 py-2 min-w-[84px]">
-                <button onClick={() => onPickSprint(k)} className={`text-xs font-semibold cursor-pointer ${k === sprint ? 'text-lira-blue' : 'text-lira-muted hover:text-lira-text'}`}>
+                <button type="button" onClick={() => onPickSprint(k)} className={`text-xs font-semibold cursor-pointer ${k === sprint ? 'text-lira-blue' : 'text-lira-muted hover:text-lira-text'}`}>
                   {sprintLabel(k, true)}
                 </button>
                 <div className="text-4xs text-lira-muted font-normal">{sprintPhase(k) === 'active' ? 'now' : sprintPhase(k)}</div>
@@ -87,7 +88,7 @@ export const EpicTimeline: React.FC<EpicTimelineProps> = ({ issues, keys, scope,
                   return (
                     <td key={k} className="px-1 py-2 text-center">
                       {c ? (
-                        <button
+                        <button type="button"
                           onClick={() => onPickSprint(k)}
                           title={`${c.done} of ${c.total} done in ${sprintLabel(k)}`}
                           className={`w-full rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${c.done === c.total ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}

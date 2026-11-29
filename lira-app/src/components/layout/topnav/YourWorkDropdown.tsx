@@ -1,5 +1,6 @@
 import { issueLink } from '../../../utils/links';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import type React from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { ChevronDown, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
@@ -56,7 +57,7 @@ export const YourWorkDropdown: React.FC<{
 
   return (
     <div ref={ref} className="relative" {...hover}>
-      <button
+      <button type="button"
         onClick={() => setOpen(v => (canHoverDevice() ? true : !v))}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-ui font-medium whitespace-nowrap transition-colors duration-100 cursor-pointer ${
           open ? 'bg-white/15 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'
@@ -73,7 +74,7 @@ export const YourWorkDropdown: React.FC<{
               { id: 'assigned' as const, label: 'Assigned to me' },
               { id: 'starred' as const, label: 'Starred' },
             ].map(t => (
-              <button
+              <button type="button"
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-t-lg transition-colors cursor-pointer ${

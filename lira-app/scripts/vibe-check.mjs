@@ -73,7 +73,7 @@ for (const f of files) {
 }
 for (const f of designFiles) {
   readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
-    for (const [, name, re, , skip] of TELLS) if (re.test(l) && !(skip && skip.test(l))) foundTells[name].push(`${relative(root, f)}:${i + 1}`);
+    for (const [, name, re, , skip] of TELLS) if (re.test(l) && !(skip?.test(l))) foundTells[name].push(`${relative(root, f)}:${i + 1}`);
   });
 }
 
@@ -86,14 +86,14 @@ for (const [name, , limit] of SIGNALS) {
   const n = found[name].length;
   const over = n > limit;
   if (over) bad++;
-  console.log(`${over ? 'FAIL' : 'ok  '} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ' ' + found[name].join(', ') : ''}`);
+  console.log(`${over ? 'FAIL' : 'ok  '} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ` ${found[name].join(', ')}` : ''}`);
 }
 console.log('--- design tells (number = position in the list of 30)');
 for (const [no, name, , limit] of TELLS) {
   const n = foundTells[name].length;
   const over = n > limit;
   if (over) bad++;
-  console.log(`${over ? 'FAIL' : 'ok  '} #${no} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ' ' + foundTells[name].join(', ') : ''}`);
+  console.log(`${over ? 'FAIL' : 'ok  '} #${no} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ` ${foundTells[name].join(', ')}` : ''}`);
 }
 // Tells #4 (rainbow) and #30 (basic pastels): Tailwind's own palette must not be used. The colour names stay, but they resolve
 // to the four status scales of src/theme/colorScales.json (contrast tested in src/theme/colorScales.test.ts).
@@ -111,6 +111,6 @@ const radiusBad = biggest > MAX_RADIUS_PX || radii.length === 0;
 if (radiusBad) bad++;
 console.log(`${radiusBad ? 'FAIL' : 'ok  '} #19 largest step of the corner radius scale: ${biggest}px (limit ${MAX_RADIUS_PX})`);
 console.log('---');
-console.log(`${big.length ? 'WARN' : 'ok  '} files over 400 lines: ${big.length}${big.length ? ' ' + big.join(', ') : ''}`);
-console.log(`${untested.length ? 'WARN' : 'ok  '} utils/hooks without a test next to them: ${untested.length}${untested.length && untested.length <= 8 ? ' ' + untested.map(f => relative(root, f)).join(', ') : ''}`);
+console.log(`${big.length ? 'WARN' : 'ok  '} files over 400 lines: ${big.length}${big.length ? ` ${big.join(', ')}` : ''}`);
+console.log(`${untested.length ? 'WARN' : 'ok  '} utils/hooks without a test next to them: ${untested.length}${untested.length && untested.length <= 8 ? ` ${untested.map(f => relative(root, f)).join(', ')}` : ''}`);
 process.exitCode = bad ? 1 : 0;

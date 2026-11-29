@@ -10,7 +10,7 @@ export function NoSpaces({ onCreate }: { onCreate: () => void }) {
           <span className="text-4xl font-bold tracking-tight">Liraspaces</span>
         </div>
         <p className="text-lira-muted text-sm">Select a space or create one to get started.</p>
-        <button onClick={onCreate} className="px-5 py-2.5 bg-lira-blue text-lira-on-blue rounded-lg text-sm font-medium hover:bg-lira-blue-hover transition-colors cursor-pointer">
+        <button type="button" onClick={onCreate} className="px-5 py-2.5 bg-lira-blue text-lira-on-blue rounded-lg text-sm font-medium hover:bg-lira-blue-hover transition-colors cursor-pointer">
           Create your first space
         </button>
       </div>

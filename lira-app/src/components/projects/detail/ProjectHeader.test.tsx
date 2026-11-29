@@ -3,7 +3,7 @@ import { byText, cleanup, click, mount, q, qa } from '../../../test/render';
 import { appStorage } from '../../../utils/appStorage';
 import type { DetailCtx } from './detailContext';
 
-vi.mock('../../standup/StandupButton', () => ({ StandupButton: () => <button data-testid="standup">Standup</button> }));
+vi.mock('../../standup/StandupButton', () => ({ StandupButton: () => <button type="button" data-testid="standup">Standup</button> }));
 
 import { ProjectHeader } from './ProjectHeader';
 

@@ -17,7 +17,7 @@ export function QuickFilterChips(s: CapacityState) {
             { id: 'high' as const, label: 'High Priority' },
             { id: 'overdue' as const, label: `Overdue (${totalOverdue})` },
           ].map(chip => (
-            <button
+            <button type="button"
               key={chip.id}
               onClick={() => setLocalQuickFilter(chip.id)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
@@ -32,7 +32,7 @@ export function QuickFilterChips(s: CapacityState) {
         </div>
 
         {hasActiveFilters && (
-          <button
+          <button type="button"
             onClick={() => {
               setLocalQuickFilter('all');
               setSelectedAssigneeFilter(null);

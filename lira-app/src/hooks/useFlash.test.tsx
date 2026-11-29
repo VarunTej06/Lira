@@ -11,8 +11,8 @@ function Probe() {
   return (
     <div>
       <span data-testid="msg">{message ?? ''}</span>
-      <button data-testid="a" onClick={() => flash('first')} />
-      <button data-testid="b" onClick={() => flash('second')} />
+      <button type="button" data-testid="a" onClick={() => flash('first')} />
+      <button type="button" data-testid="b" onClick={() => flash('second')} />
     </div>
   );
 }

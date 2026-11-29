@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { motion } from '../common/motionPresets';
 import type { Group } from '../../utils/dashboards/metrics';
 import { PALETTE } from '../../theme/palette';
@@ -94,7 +95,7 @@ const W = 480, H = 200, PAD = { l: 34, r: 12, t: 12, b: 26 };
 
 function niceMax(v: number) {
   if (v <= 5) return Math.max(1, Math.ceil(v));
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const p = 10 ** Math.floor(Math.log10(v));
   return Math.ceil(v / p) * p;
 }
 

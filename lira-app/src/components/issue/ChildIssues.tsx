@@ -1,7 +1,7 @@
 import { issueLink } from '../../utils/links';
 import { STATUS_META } from '../../utils/status';
 import { TypeIcon, PriorityIcon } from '../common/Icons';
-import React from 'react';
+import type React from 'react';
 import type { Issue } from '../../types/issue';
 import { PRIORITY_CONFIG } from '../../utils/priorityUtils';
 import { useLiveQuery } from 'dexie-react-hooks';

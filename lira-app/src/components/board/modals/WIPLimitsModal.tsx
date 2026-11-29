@@ -1,5 +1,6 @@
 import { notifySaved } from '../../common/savedToastStore';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Modal } from '../../common/Modal';
 import type { Space } from '../../../types/space';
 import { appStorage } from '../../../utils/appStorage';
@@ -36,7 +37,7 @@ export const WIPLimitsModal: React.FC<{
     try {
       const savedLimits = appStorage.get('lira_wip_limits');
       const savedConfig = appStorage.get('lira_wip_config');
-      if (savedLimits && savedLimits.startsWith('{')) {
+      if (savedLimits?.startsWith('{')) {
         const parsedLimits = JSON.parse(savedLimits);
         const hasLimits = Object.values(parsedLimits).some((v: unknown) => typeof v === 'number' && v > 0);
         return {
@@ -93,9 +94,9 @@ export const WIPLimitsModal: React.FC<{
 
         {/* Column limit inputs */}
         <div className="space-y-3">
-          <label className="text-xs font-bold text-lira-muted uppercase tracking-wider block">
+          <span className="text-xs font-bold text-lira-muted uppercase tracking-wider block">
             Column Capacity Maximums
-          </label>
+          </span>
 
           <div className="grid grid-cols-2 gap-3">
             {[

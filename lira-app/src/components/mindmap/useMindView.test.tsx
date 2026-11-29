@@ -40,13 +40,13 @@ describe('zooming', () => {
 });
 
 function Probe() {
-  const { view, zoomBy, fit, reset } = useMindView();
+  const { view, zoomBy, fitTo, reset } = useMindView();
   return (
     <div>
       <p id="view">{view.k.toFixed(2)}|{Math.round(view.x)}|{Math.round(view.y)}</p>
-      <button id="in" onClick={() => zoomBy(2)} />
-      <button id="fit" onClick={() => fit({ x: -400, y: -100, w: 800, h: 200 }, { w: 592, h: 400 })} />
-      <button id="reset" onClick={reset} />
+      <button type="button" id="in" onClick={() => zoomBy(2)} />
+      <button type="button" id="fit" onClick={() => fitTo({ x: -400, y: -100, w: 800, h: 200 }, { w: 592, h: 400 })} />
+      <button type="button" id="reset" onClick={reset} />
     </div>
   );
 }

@@ -32,14 +32,14 @@ export function TeamTab(s: StandupState) {
               className={`flex-1 text-sm border rounded-lg px-2 py-1 bg-white text-lira-text outline-none focus:border-lira-blue ${m.email && !EMAIL_RE.test(m.email) ? 'border-red-300' : 'border-lira-border'}`}
               placeholder="email@company.com" value={m.email} onChange={e => s.updateMember(m, { email: e.target.value })}
             />
-            {extras.includes(m.key) && <button onClick={() => s.removeExtra(m.key)} className="p-1.5 rounded-lg text-lira-muted hover:text-red-600 hover:bg-red-50 cursor-pointer" title="Remove from this team"><Trash2 className="w-3.5 h-3.5" /></button>}
+            {extras.includes(m.key) && <button type="button" onClick={() => s.removeExtra(m.key)} className="p-1.5 rounded-lg text-lira-muted hover:text-red-600 hover:bg-red-50 cursor-pointer" title="Remove from this team"><Trash2 className="w-3.5 h-3.5" /></button>}
           </div>
         ))}
       </section>
       <div className="flex gap-2 items-end">
-        <div className="w-44"><label className={LABEL}>Name</label><input className={FIELD} value={newName} onChange={e => setNewName(e.target.value)} placeholder="Teammate" /></div>
-        <div className="flex-1"><label className={LABEL}>Email</label><input className={FIELD} value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="name@company.com" onKeyDown={e => e.key === 'Enter' && s.addExtra()} /></div>
-        <button onClick={s.addExtra} className="flex items-center gap-1 text-sm px-3 py-2 rounded-xl border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer"><Plus className="w-4 h-4" /> Add</button>
+        <div className="w-44"><label htmlFor="team-tab-name" className={LABEL}>Name</label><input id="team-tab-name" className={FIELD} value={newName} onChange={e => setNewName(e.target.value)} placeholder="Teammate" /></div>
+        <div className="flex-1"><label htmlFor="team-tab-email" className={LABEL}>Email</label><input id="team-tab-email" className={FIELD} value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="name@company.com" onKeyDown={e => e.key === 'Enter' && s.addExtra()} /></div>
+        <button type="button" onClick={s.addExtra} className="flex items-center gap-1 text-sm px-3 py-2 rounded-xl border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer"><Plus className="w-4 h-4" /> Add</button>
       </div>
       <p className="text-2xs text-lira-muted flex items-center gap-1"><UserRound className="w-3 h-3" /> Emails are stored only in this browser.</p>
     </>

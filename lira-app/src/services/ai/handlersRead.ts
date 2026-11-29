@@ -315,7 +315,7 @@ export async function handleKeywordSearch(c: AgentContext): Promise<ChatMessage 
     const matches = allIssues.filter(i =>
       i.title.toLowerCase().includes(searchTerm) ||
       descriptionToText(i.description).toLowerCase().includes(searchTerm) ||
-      (i.labels && i.labels.some(l => l.toLowerCase().includes(searchTerm)))
+      (i.labels?.some(l => l.toLowerCase().includes(searchTerm)))
     );
 
     if (matches.length > 0) {

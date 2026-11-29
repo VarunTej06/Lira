@@ -18,7 +18,7 @@ const serverTicket = makeIssue({ id: 10, spaceId: 1, key: 'LIRA-1', title: 'From
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // the fake database schedules with other timers, which must keep running
-  Object.values(api).forEach(f => f.mockReset());
+  Object.values(api).forEach(f => { f.mockReset(); });
   await db.issues.clear(); await db.spaces.clear(); // clearing fires the delete hooks once they are registered, so reset the queue after
   resetHostedSync();
   setActiveOrg('org-1');

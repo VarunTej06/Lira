@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Check } from 'lucide-react';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
 import { useIssueDetail, type IssueDetailModalProps } from './detail/useIssueDetail';

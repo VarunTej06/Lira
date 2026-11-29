@@ -29,13 +29,14 @@ export function TechnicalTab(ctx: DetailCtx) {
               <form onSubmit={handleSaveTechnicalDetails} className="space-y-6">
                 {/* Repository URL */}
                 <div>
-                  <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
+                  <label htmlFor="technical-tab-repo-url" className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
                     Source Code Repository Link (Repo URL)
                   </label>
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <GitBranch className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input
+                        id="technical-tab-repo-url"
                         type="url"
                         value={repoUrl}
                         onChange={e => setRepoUrl(e.target.value)}
@@ -62,10 +63,10 @@ export function TechnicalTab(ctx: DetailCtx) {
 
                 {/* Description */}
                 <div>
-                  <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
+                  <label htmlFor="technical-tab-description-architectural-scope" className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
                     Description & Architectural Scope
                   </label>
-                  <textarea
+                  <textarea id="technical-tab-description-architectural-scope"
                     rows={4}
                     value={description}
                     onChange={e => setDescription(e.target.value)}
@@ -76,10 +77,10 @@ export function TechnicalTab(ctx: DetailCtx) {
 
                 {/* Lead */}
                 <div>
-                  <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
+                  <label htmlFor="technical-tab-technical-lead-owner" className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
                     Technical Lead / Owner
                   </label>
-                  <input
+                  <input id="technical-tab-technical-lead-owner"
                     type="text"
                     value={lead}
                     onChange={e => setLead(e.target.value)}
@@ -89,9 +90,9 @@ export function TechnicalTab(ctx: DetailCtx) {
 
                 {/* Environments Tags */}
                 <div>
-                  <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
+                  <span className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-2">
                     Environments (Tags)
-                  </label>
+                  </span>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {environments.map(env => (
                       <div

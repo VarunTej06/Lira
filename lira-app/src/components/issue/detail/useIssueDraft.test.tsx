@@ -12,7 +12,7 @@ function Probe({ issue }: { issue: Issue | null }) {
   return (
     <div>
       <span data-testid="s">{JSON.stringify({ local: d.local?.title ?? null, title: d.titleVal, desc: d.descVal, editing: d.editingTitle, detach: d.detachChildren, comments: d.local?.comments?.length ?? null, same: d.local === issue })}</span>
-      <button data-testid="edit" onClick={() => { d.setTitleVal('Typed'); d.setEditingTitle(true); d.setDetachChildren(true); }} />
+      <button type="button" data-testid="edit" onClick={() => { d.setTitleVal('Typed'); d.setEditingTitle(true); d.setDetachChildren(true); }} />
     </div>
   );
 }

@@ -29,7 +29,7 @@ function EmptyResults({ onReset }: { onReset: () => void }) {
       <p className="text-xs text-lira-muted mt-1 max-w-sm mx-auto">
         Try widening your search terms or clearing some of your status, priority, or space filters.
       </p>
-      <button
+      <button type="button"
         onClick={onReset}
         className="mt-4 px-4 py-2 bg-lira-blue text-lira-on-blue rounded-lg text-xs font-semibold hover:bg-lira-blue-hover transition-colors cursor-pointer"
       >

@@ -1,5 +1,6 @@
 import { isEditable } from '../../utils/isEditable';
-import React, { useEffect, useState } from 'react';
+import type React from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, Link2 } from 'lucide-react';
 import { AnimatePresence, motion } from './motionPresets';
@@ -92,10 +93,10 @@ export const LinkMenuHost: React.FC = () => {
           style={{ position: 'fixed', top: menu.y, left: menu.x, zIndex: 500, transformOrigin: 'top left' }}
           className="w-52 bg-white border border-lira-border rounded-xl py-1 text-sm text-lira-text"
         >
-          <button role="menuitem" data-testid="open-new-tab" onClick={() => { openTab(menu.href); setMenu(null); }} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 cursor-pointer text-left">
+          <button type="button" role="menuitem" data-testid="open-new-tab" onClick={() => { openTab(menu.href); setMenu(null); }} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 cursor-pointer text-left">
             <ExternalLink className="w-4 h-4 text-lira-muted" /> Open in new tab
           </button>
-          <button role="menuitem" data-testid="copy-link" onClick={async () => { const ok = await copyText(absolute(menu.href)); setMenu(null); if (ok) notifySaved('Link copied'); }} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 cursor-pointer text-left">
+          <button type="button" role="menuitem" data-testid="copy-link" onClick={async () => { const ok = await copyText(absolute(menu.href)); setMenu(null); if (ok) notifySaved('Link copied'); }} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 cursor-pointer text-left">
             <Link2 className="w-4 h-4 text-lira-muted" /> Copy link
           </button>
         </motion.div>

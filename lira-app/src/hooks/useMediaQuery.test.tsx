@@ -13,7 +13,7 @@ function fakeScreen(initial: boolean) {
   const mq = { matches: initial, addEventListener: (_: string, l: () => void) => listeners.add(l), removeEventListener: (_: string, l: () => void) => listeners.delete(l) };
   const matchMedia = vi.fn(() => mq);
   vi.stubGlobal('matchMedia', matchMedia);
-  return { matchMedia, listeners, set: (v: boolean) => { mq.matches = v; listeners.forEach(l => l()); } };
+  return { matchMedia, listeners, set: (v: boolean) => { mq.matches = v; listeners.forEach(l => { l(); }); } };
 }
 
 describe('asking whether the screen matches a query', () => {

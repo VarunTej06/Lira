@@ -44,7 +44,7 @@ describe('FilterControls', () => {
     it('has four presets with counts, the active one filled, and applies one on click', async () => {
       const h = show({ activePreset: 'open' });
       const labels = ['All Issues', 'Open Issues', 'Completed', 'Recently Updated'];
-      labels.forEach(l => expect(byText('button', new RegExp(l))).toBeDefined());
+      labels.forEach(l => { expect(byText('button', new RegExp(l))).toBeDefined(); });
       expect(byText('button', /Open Issues/)!.className).toContain('bg-lira-blue');
       expect(byText('button', /All Issues/)!.className).not.toContain('bg-lira-blue');
       expect(byText('button', /Completed/)!.textContent).toContain('1');

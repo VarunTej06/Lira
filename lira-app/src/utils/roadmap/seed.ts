@@ -1,4 +1,4 @@
-import { type RoadmapChild, type RoadmapItem, type Roadmap } from './types';
+import type { RoadmapChild, RoadmapItem, Roadmap } from './types';
 import { newId } from './dependencies';
 
 /** The built-in Lira roadmap, its one-time schedule upgrade, and creating or copying roadmaps. */
@@ -141,7 +141,7 @@ export function blankRoadmap(o: { name: string; description?: string; spaceKey?:
     description: (o.description || '').trim(),
     spaceKey: o.spaceKey,
     projectKey: o.spaceKey,
-    lanes: o.lanes && o.lanes.length ? o.lanes : ['Product', 'Engineering', 'Design'],
+    lanes: o.lanes?.length ? o.lanes : ['Product', 'Engineering', 'Design'],
     items: [],
     milestones: [],
     createdAt: now.toISOString(),

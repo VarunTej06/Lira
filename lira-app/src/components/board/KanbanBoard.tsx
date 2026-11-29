@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import type React from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd';
 import { BoardColumn } from './BoardColumn';
 import type { Issue } from '../../types/issue';
@@ -66,7 +67,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       });
       if (caughtUp.length === 0) return prev;
       const next = { ...prev };
-      caughtUp.forEach(id => delete next[id]);
+      caughtUp.forEach(id => { delete next[id]; });
       return next;
     });
   });
@@ -95,7 +96,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const handleDragEnd = async ({ destination, source, draggableId }: DropResult) => {
     stopDrag();
     const issueId = parseInt(draggableId, 10);
-    if (!destination || isNaN(issueId)) return;
+    if (!destination || Number.isNaN(issueId)) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
     const columnId = destination.droppableId;

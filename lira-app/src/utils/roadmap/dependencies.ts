@@ -1,4 +1,4 @@
-import { type RoadmapItem } from './types';
+import type { RoadmapItem } from './types';
 import { parseDay, fmtDay, addDays } from './dates';
 
 /** Dependencies between items, and moving or resizing an item. */
@@ -24,7 +24,7 @@ export function dependencyIssues(items: RoadmapItem[]): DepIssue[] {
     for (const d of byId.get(id)?.deps || []) if (byId.has(d)) visit(d, [...path, id]);
     state.set(id, 2);
   };
-  items.forEach(i => visit(i.id, []));
+  items.forEach(i => { visit(i.id, []); });
   return out;
 }
 

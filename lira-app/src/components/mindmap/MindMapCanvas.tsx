@@ -53,7 +53,7 @@ const HINTS: Partial<Record<Tool, string>> = {
 export function MindMapCanvas({ nodes, onChange, free, onFree, tool, onTool, onUndo, onRedo, canUndo, canRedo, selected, onSelect, editing, onEditing, onStyle, author, query, readOnly = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const size = useElementSize(wrap);
-  const { view, startPan, zoomBy, fit } = useMindView();
+  const { view, startPan, zoomBy, fitTo } = useMindView();
   // An idea being dragged or resized shows where it will land while the pointer is still down; it is saved when the pointer is let go.
   const [dragIdea, setDragIdea] = useState<{ id: string; x: number; y: number; dx: number; dy: number; over: string | null; shift: boolean } | null>(null);
   const [sizing, setSizing] = useState<{ id: string; w: number } | null>(null);
@@ -190,6 +190,7 @@ export function MindMapCanvas({ nodes, onChange, free, onFree, tool, onTool, onU
   return (
     <div ref={wrap} tabIndex={0} onKeyDown={key} aria-label="Storyboard" role="application" className={`relative flex-1 min-h-0 bg-lira-bg overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-lira-blue ${tool === 'select' ? '' : 'cursor-crosshair'}`}>
       <svg className="w-full h-full touch-none select-none" onPointerDown={e => { if (e.target === e.currentTarget && tools.onBackground(e.clientX, e.clientY)) return; if (startPan(e)) onSelect(null); }}>
+        <title>Storyboard drawing</title>
         <g transform={`translate(${originX + view.x} ${originY + view.y}) scale(${view.k})`}>
           {shown.map(n => {
             const b = boxes.get(n.id); const p = n.parentId === null ? undefined : boxes.get(n.parentId);
@@ -210,7 +211,7 @@ export function MindMapCanvas({ nodes, onChange, free, onFree, tool, onTool, onU
       {hint && <p role="status" className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 text-xs rounded-full px-3 py-1.5 bg-white border border-lira-border text-lira-text">{hint}</p>}
       <CommentOverlay comments={free.comments} selected={selected} composer={tools.composer} items={items} toScreen={toScreen} onSubmit={tools.submitComment} onCancel={tools.cancel}
         onEdit={(id, text) => onFree(editComment(free, id, text, currentTime().toISOString()))} onResolve={id => onFree(toggleResolved(free, id))} onDelete={id => { onFree(removeItem(free, id)); onSelect(null); }} onClose={() => onSelect(null)} />
-      <MindControls zoom={view.k} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onZoom={f => zoomBy(f)} onFit={() => fit(bounds, size)} />
+      <MindControls zoom={view.k} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onZoom={f => zoomBy(f)} onFit={() => fitTo(bounds, size)} />
       {dragIdea?.shift && <span className="pointer-events-none absolute text-xs rounded-lg px-2 py-1 bg-white border border-lira-border text-lira-text" style={{ left: dragIdea.x + 12, top: dragIdea.y + 12 }}>{dragIdea.over ? `Put under ${byId.get(dragIdea.over)?.text}` : 'Drop onto an idea to put this branch under it'}</span>}
     </div>
   );

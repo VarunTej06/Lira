@@ -63,10 +63,10 @@ function Prefs() {
     <div>
       <span data-testid="hidden">{p.hiddenSpaceIds.join(',')}</span>
       <span data-testid="archived">{p.archivedSpaceIds.join(',')}</span>
-      <button data-testid="hide2" onClick={() => p.toggleHideSpace(2)} />
-      <button data-testid="hide5" onClick={() => p.toggleHideSpace(5)} />
-      <button data-testid="archive2" onClick={() => p.toggleArchiveSpace(2)} />
-      <button data-testid="unhide" onClick={p.unhideAllSpaces} />
+      <button type="button" data-testid="hide2" onClick={() => p.toggleHideSpace(2)} />
+      <button type="button" data-testid="hide5" onClick={() => p.toggleHideSpace(5)} />
+      <button type="button" data-testid="archive2" onClick={() => p.toggleArchiveSpace(2)} />
+      <button type="button" data-testid="unhide" onClick={p.unhideAllSpaces} />
     </div>
   );
 }

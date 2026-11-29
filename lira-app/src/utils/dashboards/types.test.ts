@@ -7,7 +7,7 @@ describe('dashboard defaults', () => {
   });
   it('name every widget size, from smallest to widest', () => {
     expect(SIZE_ORDER).toEqual(['S', 'M', 'L', 'XL']);
-    SIZE_ORDER.forEach(s => expect(SIZE_LABEL[s]).toBeTruthy());
+    SIZE_ORDER.forEach(s => { expect(SIZE_LABEL[s]).toBeTruthy(); });
     expect(SIZE_LABEL.XL).toBe('Full width');
   });
 });

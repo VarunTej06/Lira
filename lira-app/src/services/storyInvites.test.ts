@@ -6,7 +6,7 @@ const notYet = { ok: false as const, status: 404, message: 'Not found.' };
 const refused = { ok: false as const, status: 403, message: 'You do not have access to this.' };
 const wait = async () => undefined;
 type Reply = typeof ok | typeof notYet | typeof refused;
-const fake = (...replies: Reply[]) => { const f = vi.fn<(org: string, g: Record<string, unknown>) => Promise<Reply>>(); replies.forEach((r, i) => (i === replies.length - 1 ? f.mockResolvedValue(r) : f.mockResolvedValueOnce(r))); return f; };
+const fake = (...replies: Reply[]) => { const f = vi.fn<(org: string, g: Record<string, unknown>) => Promise<Reply>>(); for (const r of replies.slice(0, -1)) f.mockResolvedValueOnce(r); f.mockResolvedValue(replies[replies.length - 1]); return f; };
 
 describe('inviting teams and people to a story box', () => {
   it('gives each team and each person a view of the box, teams first', async () => {

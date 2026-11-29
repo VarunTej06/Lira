@@ -192,7 +192,7 @@ export async function handleCreateIssue(c: AgentContext): Promise<ChatMessage | 
     const title = refinedGoal.newIssueTitle;
     const spaceToUse = refinedGoal.targetSpace || activeSpace || allSpaces[0];
 
-    if (spaceToUse && spaceToUse.id) {
+    if (spaceToUse?.id) {
       const key = await getNextIssueKey(spaceToUse.key);
       const priority = priorityFromText(q);
       const status = newTicketStatus(statusFromText(q)); // a new ticket starts in Backlog or To Do, whoever creates it

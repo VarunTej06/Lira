@@ -23,7 +23,7 @@ function TopBar({ project, onBack, onAddIssue }: Pick<DetailCtx, 'project' | 'on
   return (
     <div className="flex items-center justify-between mb-3">
       <div className="flex items-center gap-2">
-        <button
+        <button type="button"
           onClick={onBack}
           className="p-1.5 rounded-lg hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
           title="Return to Projects Overview"
@@ -49,7 +49,7 @@ function TopBar({ project, onBack, onAddIssue }: Pick<DetailCtx, 'project' | 'on
 function SpaceLink({ space, onSwitchToSpace }: Pick<DetailCtx, 'space' | 'onSwitchToSpace'>) {
   if (!space || space.id === undefined) return <span className="text-gray-400 italic">No linked space</span>;
   return (
-    <button
+    <button type="button"
       onClick={() => onSwitchToSpace?.(space.id!)}
       className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gray-50 hover:bg-lira-blue-light border border-lira-border hover:border-lira-blue rounded-md text-lira-text text-xs transition-all cursor-pointer group"
       title={`Switch workspace to space ${space.name}`}
@@ -115,7 +115,7 @@ function Tabs({ stats, activeTab, setActiveTab }: Pick<DetailCtx, 'stats' | 'act
   return (
     <div className="flex items-center gap-6 border-b border-transparent text-sm overflow-x-auto no-scrollbar">
       {TABS.map(({ id, label, Icon, counted }) => (
-        <button
+        <button type="button"
           key={id}
           onClick={() => setActiveTab(id)}
           className={`flex items-center gap-2 pb-3 font-semibold transition-all border-b-2 cursor-pointer whitespace-nowrap ${

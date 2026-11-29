@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useTransform,
   type MotionValue,

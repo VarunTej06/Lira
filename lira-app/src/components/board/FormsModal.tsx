@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useFormsState, type FormsModalProps } from './forms/useFormsState';
 import { FormsTabs } from './forms/FormsTabs';
 import { FormPreview } from './forms/FormPreview';

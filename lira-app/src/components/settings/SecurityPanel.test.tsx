@@ -33,7 +33,7 @@ describe('the security dialog', () => {
     await open();
     await click(byText('button', 'Turn on'));
     await settle(30);
-    expect(q('code[aria-label="Setup key"]')!.textContent).toBe('ABCDEFGHIJKLMNOP');
+    expect(q('code#setup-key')!.textContent).toBe('ABCDEFGHIJKLMNOP');
     expect(q('a[href^="otpauth://"]')).not.toBeNull();
     await typeInto(q<HTMLInputElement>('input[aria-label="Code"]'), '123456');
     await click(byText('section[aria-label="Set up two-step sign-in"] button', 'Turn on'));

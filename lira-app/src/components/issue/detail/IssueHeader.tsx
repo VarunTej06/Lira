@@ -15,7 +15,7 @@ export function IssueHeader(s: IssueDetailState) {
           <div className="flex items-center gap-1.5 min-w-0">
             {resolvedParent && (
               <>
-                <button
+                <button type="button"
                   onClick={() => onNavigateToIssue?.(resolvedParent)}
                   className="flex items-center gap-1 text-xs text-lira-blue hover:underline font-medium"
                 >
@@ -72,13 +72,13 @@ export function IssueHeader(s: IssueDetailState) {
               <Eye className="w-3.5 h-3.5" />
               <span>{safeArr(local.watchers).length}</span>
             </div>
-            <button className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="Share">
+            <button type="button" className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="Share">
               <Share2 className="w-4 h-4" />
             </button>
 
             {/* More menu */}
             <div ref={moreMenuRef} className="relative">
-              <button
+              <button type="button"
                 onClick={() => setShowMoreMenu(m => !m)}
                 className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors"
               >
@@ -86,14 +86,14 @@ export function IssueHeader(s: IssueDetailState) {
               </button>
               {showMoreMenu && (
                 <div className="absolute right-0 top-8 z-50 bg-white border border-lira-border rounded-lg py-1 min-w-[180px] animate-scale-in">
-                  <button className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
+                  <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
                     <Link className="w-3.5 h-3.5 text-lira-muted" /> Copy link
                   </button>
-                  <button className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
+                  <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
                     <ExternalLink className="w-3.5 h-3.5 text-lira-muted" /> Open in full page
                   </button>
                   <div className="border-t border-lira-border my-1" />
-                  <button
+                  <button type="button"
                     onClick={() => {
                       setShowMoreMenu(false);
                       setShowDeleteConfirm(true);
@@ -106,7 +106,7 @@ export function IssueHeader(s: IssueDetailState) {
               )}
             </div>
 
-            <button onClick={onClose} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors">
+            <button type="button" onClick={onClose} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors">
               <X className="w-4 h-4" />
             </button>
           </div>

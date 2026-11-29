@@ -7,7 +7,7 @@ vi.mock('./workspaceApi', () => api);
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 const down = { ok: false as const, status: 0, message: 'Could not reach the server.' };
 
-beforeEach(() => { localStorage.clear(); resetHostedKv(); Object.values(api).forEach(f => f.mockReset()); api.writeKv.mockResolvedValue(ok(undefined)); api.listObjects.mockResolvedValue(ok([])); api.saveObject.mockResolvedValue(ok({ version: 1 })); api.deleteObject.mockResolvedValue(ok(undefined)); });
+beforeEach(() => { localStorage.clear(); resetHostedKv(); Object.values(api).forEach(f => { f.mockReset(); }); api.writeKv.mockResolvedValue(ok(undefined)); api.listObjects.mockResolvedValue(ok([])); api.saveObject.mockResolvedValue(ok({ version: 1 })); api.deleteObject.mockResolvedValue(ok(undefined)); });
 afterEach(() => resetHostedKv());
 
 describe('diffForServer', () => {

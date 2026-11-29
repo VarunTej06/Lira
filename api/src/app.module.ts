@@ -1,4 +1,4 @@
-import { DynamicModule, Module } from '@nestjs/common';
+import { type DynamicModule, Module } from '@nestjs/common';
 import { AccessService } from './access/access.service';
 import { AiController } from './ai/ai.controller';
 import { AiService } from './ai/ai.service';

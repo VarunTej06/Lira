@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { createSpace, updateSpace } from '../../hooks/useSpaces';
@@ -112,15 +113,15 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
     <Modal isOpen={isOpen} onClose={() => { resetForm(); onClose(); }} title={modalTitle} size="md">
       <form onSubmit={handleSubmit} className="p-6 space-y-5">
         <div>
-          <label className="block text-xs font-semibold text-lira-muted mb-2 uppercase tracking-wide">Icon</label>
+          <span className="block text-xs font-semibold text-lira-muted mb-2 uppercase tracking-wide">Icon</span>
           <SpaceIconPicker value={icon} onChange={setIcon} />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">
+          <label htmlFor="create-space-modal-name" className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">
             Name <span className="text-red-500">*</span>
           </label>
-          <input
+          <input id="create-space-modal-name"
             autoFocus
             value={name}
             onChange={e => handleNameChange(e.target.value)}
@@ -130,10 +131,10 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">
+          <label htmlFor="create-space-modal-key" className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">
             Key <span className="text-red-500">*</span>
           </label>
-          <input
+          <input id="create-space-modal-key"
             value={key}
             onChange={e => setKey(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6))}
             placeholder="e.g. PY"
@@ -143,8 +144,8 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">Description</label>
-          <textarea
+          <label htmlFor="create-space-modal-description" className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">Description</label>
+          <textarea id="create-space-modal-description"
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder="Optional description..."

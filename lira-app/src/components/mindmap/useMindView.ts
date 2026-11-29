@@ -35,5 +35,5 @@ export function useMindView() {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     return true;
   }
-  return { view, startPan, zoomBy: (factor: number, cx?: number, cy?: number) => setView(v => zoomView(v, factor, cx, cy)), fit: (bounds: { x: number; y: number; w: number; h: number }, size: Size) => setView(fitView(bounds, size)), reset: () => setView({ x: 0, y: 0, k: 1 }) };
+  return { view, startPan, zoomBy: (factor: number, cx?: number, cy?: number) => setView(v => zoomView(v, factor, cx, cy)), fitTo: (bounds: { x: number; y: number; w: number; h: number }, size: Size) => setView(fitView(bounds, size)), reset: () => setView({ x: 0, y: 0, k: 1 }) };
 }

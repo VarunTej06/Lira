@@ -56,16 +56,16 @@ export const GROUP_OPTIONS: { label: string; value: GroupBy }[] = [
 
 function issuesToCSV(issues: Issue[]): string {
   const header = ['Key', 'Title', 'Type', 'Status', 'Priority', 'Assignee', 'Labels', 'Due Date'];
-  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const quote = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const rows = issues.map(i => [
-    escape(i.key),
-    escape(i.title),
-    escape(i.type),
-    escape(i.status),
-    escape(i.priority),
-    escape(i.assignee ?? ''),
-    escape((i.labels ?? []).join('; ')),
-    escape(i.dueDate ? new Date(i.dueDate).toLocaleDateString() : ''),
+    quote(i.key),
+    quote(i.title),
+    quote(i.type),
+    quote(i.status),
+    quote(i.priority),
+    quote(i.assignee ?? ''),
+    quote((i.labels ?? []).join('; ')),
+    quote(i.dueDate ? new Date(i.dueDate).toLocaleDateString() : ''),
   ].join(','));
   return [header.join(','), ...rows].join('\n');
 }

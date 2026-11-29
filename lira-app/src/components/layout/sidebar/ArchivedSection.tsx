@@ -11,7 +11,7 @@ export function ArchivedSection(s: SidebarState) {
       {archivedSpaces.length > 0 && (
         <div className="py-2 border-b border-white/10">
           <div className="flex items-center justify-between px-3 py-1">
-            <button
+            <button type="button"
               onClick={() => setArchivedSpacesExpanded(!archivedSpacesExpanded)}
               className="flex items-center gap-1.5 text-white/50 hover:text-white/80 text-3xs font-semibold uppercase tracking-wider transition-colors cursor-pointer group"
             >

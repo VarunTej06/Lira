@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('../../hooks/useRoadmaps', () => ({ useRoadmaps: () => ({ roadmaps: h.list, update: h.update, add: h.add, remove: h.remove }) }));
 vi.mock('../common/dialogStore', () => ({ promptDialog: h.prompt, confirmDialog: h.confirm }));
-vi.mock('./RoadmapModals', () => ({ NewRoadmapModal: ({ onClose, onCreate }: { onClose: () => void; onCreate: (r: unknown) => void }) => <div data-testid="new-modal"><button onClick={() => onCreate({ id: 'fresh' })}>make</button><button onClick={onClose}>close-new</button></div> }));
+vi.mock('./RoadmapModals', () => ({ NewRoadmapModal: ({ onClose, onCreate }: { onClose: () => void; onCreate: (r: unknown) => void }) => <div data-testid="new-modal"><button type="button" onClick={() => onCreate({ id: 'fresh' })}>make</button><button type="button" onClick={onClose}>close-new</button></div> }));
 
 import { RoadmapsHome } from './RoadmapsHome';
 

@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRightCircle, AlertTriangle } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
@@ -12,7 +13,7 @@ import { SprintReports } from './SprintReports';
 import { EpicTimeline } from './EpicTimeline';
 import { CloseSprintModal } from './CloseSprintModal';
 import { RetroCard } from './RetroCard';
-import { type SprintFilterValue } from './sprintFilterDefaults';
+import type { SprintFilterValue } from './sprintFilterDefaults';
 import { EMPTY_FILTER } from './sprintFilterDefaults';
 import { SprintSpacesPicker } from './SprintSpacesPicker';
 import { SprintPageHeader } from './SprintPageHeader';
@@ -61,7 +62,7 @@ function RolloverPrompt({ sprint, keys, unfinished, onCarryOver }: { sprint: str
       <p className="text-sm text-lira-text flex-1">
         {sprintName(sprint)} ended with <strong>{unfinished.length}</strong> unfinished ticket{unfinished.length > 1 ? 's' : ''}. Carry {unfinished.length > 1 ? 'them' : 'it'} over to {sprintName(followingSprint(sprint, keys))}?
       </p>
-      <button onClick={onCarryOver} className="text-xs font-medium px-3 py-1.5 rounded bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">Carry over and close</button>
+      <button type="button" onClick={onCarryOver} className="text-xs font-medium px-3 py-1.5 rounded bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">Carry over and close</button>
     </div>
   );
 }
@@ -74,7 +75,7 @@ function StrandedPrompt({ count, onMove }: { count: number; onMove: () => void }
       <p className="text-sm text-amber-800 flex-1">
         <strong>{count}</strong> unfinished ticket{count > 1 ? 's are' : ' is'} still sitting in sprints that have already ended.
       </p>
-      <button onClick={onMove} className="text-xs font-medium px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">
+      <button type="button" onClick={onMove} className="text-xs font-medium px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">
         Move to {sprintLabel(currentSprintKey(), true)}
       </button>
     </div>
@@ -86,7 +87,7 @@ function ViewTabs({ view, onChange }: { view: View; onChange: (view: View) => vo
   return (
   <div className="flex gap-1 border-b border-lira-border" role="tablist" aria-label="Sprint views">
     {VIEWS.map(v => (
-      <button
+      <button type="button"
         key={v.id}
         role="tab"
         aria-selected={view === v.id}
@@ -108,10 +109,10 @@ function BulkMoveBar({ count, sprint, keys, onMove, onClear }: { count: number; 
       <span className="text-sm font-medium">{count} selected</span>
       <span className="text-xs opacity-80">Move to</span>
       <SprintSelect value="all" options={keys} onChange={v => v !== 'all' && onMove(v)} allLabel="Choose sprint…" className="text-lira-text" />
-      <button onClick={() => onMove(followingSprint(sprint, keys))} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-white/20 hover:bg-white/30 cursor-pointer">
+      <button type="button" onClick={() => onMove(followingSprint(sprint, keys))} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-white/20 hover:bg-white/30 cursor-pointer">
         <ArrowRightCircle className="w-3.5 h-3.5" /> Next sprint
       </button>
-      <button onClick={onClear} className="ml-auto text-xs underline cursor-pointer">Clear</button>
+      <button type="button" onClick={onClear} className="ml-auto text-xs underline cursor-pointer">Clear</button>
     </div>
   );
 }
@@ -122,7 +123,7 @@ function SpaceShortcuts({ spaces, list, onOpenSpace }: { spaces: Space[]; list: 
     <div className="flex flex-wrap gap-2 text-xs text-lira-muted items-center">
       Jump to a space:
       {spaces.filter(s => list.some(i => i.spaceId === s.id)).map(s => (
-        <button key={s.id} onClick={() => onOpenSpace(s.id!)} className="px-2 py-1 rounded border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
+        <button type="button" key={s.id} onClick={() => onOpenSpace(s.id!)} className="px-2 py-1 rounded border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
           {s.name} ({list.filter(i => i.spaceId === s.id).length})
         </button>
       ))}
@@ -138,8 +139,8 @@ function SprintSpacesModal({ isOpen, sprint, spaces, draft, onDraft, onClose, on
       <SprintSpacesPicker spaces={spaces} value={draft} onChange={onDraft} />
       <p className="text-2xs text-lira-muted">Tickets already in the sprint stay. This decides which spaces can add tickets from now on.</p>
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="text-sm px-3 py-1.5 rounded-lg border border-lira-border bg-white cursor-pointer">Cancel</button>
-        <button
+        <button type="button" onClick={onClose} className="text-sm px-3 py-1.5 rounded-lg border border-lira-border bg-white cursor-pointer">Cancel</button>
+        <button type="button"
           onClick={() => { setSprintSpaces(sprint, draft.length && draft.length < spaces.length ? draft : null); onClose(); onSaved(); }}
           className="text-sm px-3 py-1.5 rounded-lg bg-lira-blue text-lira-on-blue cursor-pointer"
         >

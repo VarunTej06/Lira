@@ -29,7 +29,7 @@ const finished = { ...series, id: 's2', title: 'Sprint week', repeat: 'daily' as
 const audience = (canMakeMeetLink: boolean) => ({ people: [{ id: 'u1', name: 'Asha', email: 'a@x.co' }], teams: [{ id: 't1', name: 'Dev' }], canMakeMeetLink });
 
 beforeEach(() => {
-  Object.values({ ...access, ...api }).forEach(f => f.mockReset());
+  Object.values({ ...access, ...api }).forEach(f => { f.mockReset(); });
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([series, finished]));

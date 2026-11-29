@@ -1,10 +1,12 @@
-import React, { useState, useCallback } from 'react';
+import type React from 'react';
+import { useState, useCallback } from 'react';
 import { Upload, X, FileText, Download, Plus, ExternalLink, HardDrive, Cloud, Package, Link2 } from 'lucide-react';
 import type { Attachment, AttachmentSource } from '../../types/issue';
 import { readAttachment, formatBytes, SOURCE_LABEL } from '../../utils/attachments';
 import { alertDialog } from '../common/dialogStore';
 import { AttachPicker } from './AttachPicker';
 import { formatDayDateTime } from '../../utils/dateUtils';
+import { pressable } from '../../utils/pressable';
 
 const LINK_ICON: Record<AttachmentSource, React.ReactNode> = {
   file: <FileText className="w-5 h-5 text-lira-blue" />,
@@ -72,7 +74,7 @@ export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments,
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        onClick={() => setPickerOpen(true)}
+        {...pressable(() => setPickerOpen(true))}
         className={`
           border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all
           ${dragging
@@ -124,7 +126,7 @@ export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments,
                     <Download className="w-3 h-3" />
                   </a>
                 )}
-                <button
+                <button type="button"
                   onClick={(e) => { e.stopPropagation(); handleRemove(att.id); }}
                   className="p-1 rounded hover:bg-red-50 text-lira-muted hover:text-red-500"
                 >

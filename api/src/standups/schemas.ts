@@ -42,7 +42,7 @@ function checkSeries(v: { startsAt?: string; repeat?: string; repeatUntil?: stri
   if (repeats && !v.repeatUntil) ctx.addIssue({ code: 'custom', path: ['repeatUntil'], message: 'Say on which day the repeat ends.' });
   if (!repeats && v.repeatUntil && v.repeat !== undefined) ctx.addIssue({ code: 'custom', path: ['repeatUntil'], message: 'A call that does not repeat has no end day.' });
   if (repeats && v.repeatUntil && v.startsAt) {
-    const days = (Date.parse(`${v.repeatUntil}T00:00:00Z`) - Date.parse(v.startsAt.slice(0, 10) + 'T00:00:00Z')) / 86_400_000;
+    const days = (Date.parse(`${v.repeatUntil}T00:00:00Z`) - Date.parse(`${v.startsAt.slice(0, 10)}T00:00:00Z`)) / 86_400_000;
     if (days < -1) ctx.addIssue({ code: 'custom', path: ['repeatUntil'], message: 'The end day cannot be before the first call.' });
     if (days > MAX_SERIES_DAYS) ctx.addIssue({ code: 'custom', path: ['repeatUntil'], message: `A series can run for at most ${MAX_SERIES_DAYS} days.` });
   }

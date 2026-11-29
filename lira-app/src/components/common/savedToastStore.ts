@@ -4,7 +4,7 @@ let current: SavedMessage | null = null;
 let counter = 0;
 let timer: number | undefined;
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach(l => l());
+const emit = () => listeners.forEach(l => { l(); });
 export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const snapshot = () => current;
 

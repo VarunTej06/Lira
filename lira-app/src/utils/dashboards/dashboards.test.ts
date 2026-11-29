@@ -167,8 +167,8 @@ describe('charts and lists', () => {
 
 describe('catalog and scenarios', () => {
   it('every scenario widget exists, and every catalog entry makes a widget', () => {
-    SCENARIOS.forEach(s => s.widgets.forEach(id => expect(entryById(id), `${s.id} -> ${id}`).toBeDefined()));
-    CATALOG.forEach(c => expect(widgetFromEntry(c.id)?.type).toBe(c.type));
+    SCENARIOS.forEach(s => { s.widgets.forEach(id => { expect(entryById(id), `${s.id} -> ${id}`).toBeDefined(); }); });
+    CATALOG.forEach(c => { expect(widgetFromEntry(c.id)?.type).toBe(c.type); });
     expect(new Set(CATALOG.map(c => c.id)).size).toBe(CATALOG.length);
   });
 
@@ -176,7 +176,7 @@ describe('catalog and scenarios', () => {
     const d = buildDashboard({ name: 'x', scenario: 'custom', filters: DEFAULT_FILTERS, entryIds: [] });
     const some = [issue({ status: 'inprogress', assignee: 'Ann' }), issue({ blocked: true })];
     for (const items of [[], some]) {
-      CATALOG.forEach(c => expect(() => widgetData(d, widgetFromEntry(c.id)!, ctx(items)), c.id).not.toThrow());
+      CATALOG.forEach(c => { expect(() => widgetData(d, widgetFromEntry(c.id)!, ctx(items)), c.id).not.toThrow(); });
     }
   });
 });

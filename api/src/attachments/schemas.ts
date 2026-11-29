@@ -16,10 +16,11 @@ export const ALLOWED_TYPES: readonly string[] = [
 export const IMAGE_TYPES: readonly string[] = ALLOWED_TYPES.filter(t => t.startsWith('image/'));
 
 // No path characters, no control characters: the name is shown and downloaded, never used as a path (the stored path is made by the server).
-const FILE_NAME = /^[^\\/\u0000-\u001f\u007f]{1,255}$/;
+const FILE_NAME = /^[^\\/\p{Cc}]+$/u;
+const FILE_NAME_HINT = 'Use a file name of up to 255 characters, without slashes.';
 
 export const requestUploadSchema = z.strictObject({
-  name: z.string().trim().regex(FILE_NAME, 'Use a file name of up to 255 characters, without slashes.'),
+  name: z.string().trim().max(255, FILE_NAME_HINT).regex(FILE_NAME, FILE_NAME_HINT),
   size: z.number().int().min(1, 'The file is empty.').max(MAX_BYTES, 'The file is larger than 25 MB.'),
   type: z.string().refine(t => ALLOWED_TYPES.includes(t), 'This kind of file is not allowed.'),
 });

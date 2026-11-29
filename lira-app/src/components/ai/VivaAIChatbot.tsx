@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import type React from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Send, Trash2, Maximize2, Minimize2, Settings } from 'lucide-react';
 import type { Space } from '../../types/space';

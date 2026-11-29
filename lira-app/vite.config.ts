@@ -1,9 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { createSpaceStore, readStore, writeStore } from './server/diskStore.ts'
-import os from 'os'
+import os from 'node:os'
 import { listSnapshots, readSnapshot, saveSnapshot } from './server/snapshots.ts'
 import { checkApiRequest, hasPrototypePollution, isThisComputer, LOCKED_PAGE, lanGate, loadLanToken, readBody, securityHeaders, writeAudit } from './server/guard.ts'
 
@@ -31,7 +31,7 @@ function localFileDbPlugin(): Plugin {
           const port = (server.httpServer?.address() as { port: number } | null)?.port ?? 5173
           const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i!.address)
           console.log('\n  Lira is open to your network. On the tablet or phone (same Wi-Fi) open:')
-          ips.forEach(ip => console.log(`    http://${ip}:${port}/?key=${lanToken}`))
+          for (const ip of ips) console.log(`    http://${ip}:${port}/?key=${lanToken}`)
           console.log('  Keep this link private: anyone with it can read and change your tickets.\n')
         })
       }

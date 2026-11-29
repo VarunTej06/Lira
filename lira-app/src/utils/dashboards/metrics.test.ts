@@ -21,7 +21,7 @@ describe('merging filters', () => {
 describe('the tables that name things', () => {
   it('has a name and an explanation for every number', () => {
     expect(METRIC_IDS.length).toBeGreaterThan(5);
-    METRIC_IDS.forEach(id => expect(METRICS[id].label, id).toBeTruthy());
+    METRIC_IDS.forEach(id => { expect(METRICS[id].label, id).toBeTruthy(); });
   });
   it('has a name for every kind of list', () => {
     Object.values(LIST_META).forEach(m => { expect(m.label).toBeTruthy(); expect(m.description).toBeTruthy(); });

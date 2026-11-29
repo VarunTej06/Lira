@@ -25,7 +25,7 @@ const grants = [
 ];
 
 beforeEach(() => {
-  Object.values({ ...api, ...work }).forEach(f => f.mockReset());
+  Object.values({ ...api, ...work }).forEach(f => { f.mockReset(); });
   setActiveOrg('org-1');
   api.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listMembers.mockResolvedValue(ok([owner, asha]));

@@ -57,7 +57,7 @@ function Facet({ id, open, onToggle, active, summary, icon, width, align = 'left
 /** One choice in a panel, with a tick when chosen. */
 function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${active ? 'bg-lira-blue-light text-lira-blue font-semibold' : 'hover:bg-gray-50 text-gray-700'}`}
     >
@@ -81,7 +81,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
         onChange={e => onChange(e.target.value)}
         className="w-full pl-9 pr-8 py-2 text-xs bg-gray-50/70 border border-lira-border rounded-lg focus:outline-none focus:bg-white focus:border-lira-blue focus:ring-1 focus:ring-lira-blue transition-all"
       />
-      {value && <button onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>}
+      {value && <button type="button" onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>}
     </div>
   );
 }
@@ -93,7 +93,7 @@ function PresetButtons({ active, counts, onApply }: { active: string; counts: Fi
       {PRESETS.map(preset => {
         const isActive = active === preset.id;
         return (
-          <button
+          <button type="button"
             key={preset.id}
             onClick={() => onApply(preset.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${isActive ? 'bg-lira-blue text-lira-on-blue' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
@@ -114,7 +114,7 @@ function ResultCount({ shown, total, filters, onReset }: { shown: number; total:
     <div className="md:col-span-2 lg:col-span-2 flex items-center justify-end gap-2 text-xs">
       <span className="text-lira-muted text-2xs whitespace-nowrap"><strong className="text-lira-text font-bold">{shown}</strong> of {total}</span>
       {filters > 0 && (
-        <button onClick={onReset} className="flex items-center gap-1 text-red-600 hover:text-red-700 font-semibold px-2 py-1 hover:bg-red-50 rounded transition-colors cursor-pointer text-xs">
+        <button type="button" onClick={onReset} className="flex items-center gap-1 text-red-600 hover:text-red-700 font-semibold px-2 py-1 hover:bg-red-50 rounded transition-colors cursor-pointer text-xs">
           <X className="w-3 h-3" />Reset
         </button>
       )}

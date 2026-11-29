@@ -60,7 +60,7 @@ export class TwoStepService {
       if (step === null) throw new BadRequestException({ code: 'wrong_code', message: WRONG_CODE, fields: { code: WRONG_CODE } });
       await tx.query('UPDATE user_two_step SET confirmed_at = now(), last_step = $2 WHERE user_id = $1', [userId, step]);
       await tx.query('DELETE FROM two_step_recovery WHERE user_id = $1', [userId]);
-      for (const c of recovery) await tx.query('INSERT INTO two_step_recovery (user_id, code_hash) VALUES ($1, $2)', [userId, hashCode(normaliseRecoveryCode(c))]);
+      await tx.query('INSERT INTO two_step_recovery (user_id, code_hash) SELECT $1, unnest($2::text[])', [userId, recovery.map(c => hashCode(normaliseRecoveryCode(c)))]);
       await this.audit.record({ actor: userId, action: 'auth.two_step.enable', outcome: 'ok', sourceIp: ip }, tx);
     });
     this.metrics.inc('auth_two_step_total', { step: 'enabled' });

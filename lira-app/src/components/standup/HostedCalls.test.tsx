@@ -41,7 +41,7 @@ const typeInto = async (el: HTMLInputElement, value: string) => {
 beforeEach(() => {
   edition.hosted = true;
   forgetCallAccess();
-  Object.values({ ...access, ...api, ...dialog }).forEach(f => f.mockClear());
+  Object.values({ ...access, ...api, ...dialog }).forEach(f => { f.mockClear(); });
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([projectCall, otherCall, standup]));

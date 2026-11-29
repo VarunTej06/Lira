@@ -1,5 +1,5 @@
 import { STATUS_META } from '../../utils/status';
-import React from 'react';
+import type React from 'react';
 import { PALETTE } from '../../theme/palette';
 
 interface BadgeProps {

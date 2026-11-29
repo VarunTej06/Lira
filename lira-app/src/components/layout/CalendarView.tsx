@@ -1,5 +1,6 @@
 import { SpaceIcon } from '../common/SpaceIcon';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import type React from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, ChevronDown, ChevronUp, CalendarPlus } from 'lucide-react';
 import { MonthYearGrid } from '../common/MonthYearGrid';
 import type { Issue } from '../../types/issue';
@@ -97,7 +98,7 @@ function UnscheduledTray({ drag, onSelect }: { drag: Drag; onSelect: (issue: Iss
   const [open, setOpen] = useState(true);
   return (
     <div className="border-t border-lira-border bg-white flex-shrink-0">
-      <button
+      <button type="button"
         onClick={() => setOpen(!open)}
         className="w-full px-6 py-2.5 flex items-center justify-between text-xs font-semibold text-lira-muted hover:bg-gray-50 transition-colors cursor-pointer select-none"
         aria-expanded={open}
@@ -171,11 +172,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ issues, space, onSel
               <CalendarPlus className="w-3.5 h-3.5" /> Drop on a day to schedule
             </span>
           )}
-          <button onClick={() => setCurrentDate(new Date())} className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-lira-border bg-white hover:bg-gray-50 text-lira-text transition-colors cursor-pointer">Today</button>
+          <button type="button" onClick={() => setCurrentDate(new Date())} className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-lira-border bg-white hover:bg-gray-50 text-lira-text transition-colors cursor-pointer">Today</button>
           <div className="flex items-center border border-lira-border rounded-lg overflow-hidden bg-white">
-            <button onClick={() => goToMonth(-1)} className="p-2 hover:bg-gray-100 text-lira-muted transition-colors cursor-pointer" title="Previous month" aria-label="Previous month"><ChevronLeft className="w-4 h-4" /></button>
+            <button type="button" onClick={() => goToMonth(-1)} className="p-2 hover:bg-gray-100 text-lira-muted transition-colors cursor-pointer" title="Previous month" aria-label="Previous month"><ChevronLeft className="w-4 h-4" /></button>
             <div className="w-px h-5 bg-lira-border" />
-            <button onClick={() => goToMonth(1)} className="p-2 hover:bg-gray-100 text-lira-muted transition-colors cursor-pointer" title="Next month" aria-label="Next month"><ChevronRight className="w-4 h-4" /></button>
+            <button type="button" onClick={() => goToMonth(1)} className="p-2 hover:bg-gray-100 text-lira-muted transition-colors cursor-pointer" title="Next month" aria-label="Next month"><ChevronRight className="w-4 h-4" /></button>
           </div>
         </div>
       </div>

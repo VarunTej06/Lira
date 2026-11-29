@@ -1,4 +1,5 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import type React from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from './motionPresets';

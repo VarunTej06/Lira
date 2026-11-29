@@ -28,7 +28,7 @@ const INPUT = 'w-full text-sm border border-lira-border rounded-lg px-3.5 py-2.5
 
 const Field = ({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) => (
   <div>
-    <label className={LABEL}>{label}{required && <> <span className="text-red-500">*</span></>}</label>
+    <span className={LABEL}>{label}{required && <> <span className="text-red-500">*</span></>}</span>
     {children}
   </div>
 );
@@ -159,7 +159,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
         </Field>
 
         <div className="space-y-3 pt-2 border-t border-lira-border">
-          <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider">Space Association <span className="text-red-500">*</span></label>
+          <span className="block text-xs font-semibold text-lira-muted uppercase tracking-wider">Space Association <span className="text-red-500">*</span></span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <ChoiceCard selected={associationType === 'existing'} onSelect={() => setAssociationType('existing')} icon={<Layers className="w-4 h-4 text-lira-blue" />} title="Link to existing Space" text="Bind this project to an already established Space and its Kanban board issues." />
             <ChoiceCard selected={associationType === 'new'} onSelect={() => setAssociationType('new')} icon={<PlusCircle className="w-4 h-4 text-emerald-600" />} title="Create new Space" text="Provision a brand new isolated workspace partition and disk shard." />
@@ -167,8 +167,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
 
           {associationType === 'existing' ? (
             <div className="p-3 bg-gray-50 border border-lira-border rounded-xl space-y-2 animate-fade-in">
-              <label className="block text-xs font-medium text-lira-text">Select Space to Link:</label>
-              <select value={selectedSpaceId} onChange={e => setSelectedSpaceId(Number(e.target.value))} className="w-full text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue cursor-pointer">
+              <label htmlFor="create-project-modal-select-space-to-link" className="block text-xs font-medium text-lira-text">Select Space to Link:</label>
+              <select id="create-project-modal-select-space-to-link" value={selectedSpaceId} onChange={e => setSelectedSpaceId(Number(e.target.value))} className="w-full text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue cursor-pointer">
                 {spaces.map(sp => <option key={sp.id} value={sp.id}>{sp.name} ({sp.key})</option>)}
               </select>
             </div>
@@ -179,7 +179,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
                 <span className="text-2xs text-lira-muted font-mono">{key || 'KEY'}.json on disk</span>
               </div>
               <div>
-                <label className="block text-xs text-lira-muted mb-1.5">Space Icon</label>
+                <span className="block text-xs text-lira-muted mb-1.5">Space Icon</span>
                 <SpaceIconPicker value={newSpaceIcon} onChange={setNewSpaceIcon} />
               </div>
             </div>

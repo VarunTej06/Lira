@@ -17,7 +17,9 @@ let onSelect = vi.fn();
 
 function show(filtered: Issue[], spaces: Space[], rerender?: ReturnType<typeof mount>) {
   const state = { issues: filtered, filteredIssues: filtered, spaces, spaceMap: Object.fromEntries(spaces.map(s => [s.id, s])), onSelectIssue: onSelect, onSelectSpace: vi.fn(), clearAllFilters: vi.fn(), toggleSort: vi.fn() } as unknown as FiltersState;
-  return rerender ? (rerender.rerender(<ResultsTable {...state} />), rerender) : mount(<ResultsTable {...state} />);
+  if (!rerender) return mount(<ResultsTable {...state} />);
+  rerender.rerender(<ResultsTable {...state} />);
+  return rerender;
 }
 const tick = (key: string) => q<HTMLInputElement>(`input[aria-label="Select ${key}"]`)!;
 const bar = () => q('[aria-label="Change the selected tickets"]');

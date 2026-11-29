@@ -43,7 +43,7 @@ export function IssueSidebar(s: IssueDetailState) {
               ) : (
                 <span key={label} className="flex items-center gap-1 px-1.5 py-0.5 text-xs bg-lira-blue-light text-lira-text rounded-full font-medium">
                   {label}
-                  <button onClick={() => patch({ labels: local.labels!.filter(l => l !== label) })} aria-label={`Remove ${label}`} className="hover:text-red-500">×</button>
+                  <button type="button" onClick={() => patch({ labels: local.labels!.filter(l => l !== label) })} aria-label={`Remove ${label}`} className="hover:text-red-500">×</button>
                 </span>
               )))}
               <LabelAdder onAdd={typed => patch({ labels: addLabels(local.labels, typed) })} />

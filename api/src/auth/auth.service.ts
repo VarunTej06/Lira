@@ -8,7 +8,7 @@ import { hashPassword, spendCheckTime, verifyPassword } from './password';
 import { BreachService } from './breach.service';
 import { RecoveryService } from './recovery.service';
 import { TwoStepService } from './two-step.service';
-import { WINDOW_MINUTES, attemptKey, isLocked } from './rate-limit';
+import { SIGNUP_ADDRESS_LIMIT, WINDOW_MINUTES, attemptKey, isLocked } from './rate-limit';
 import type { LoginInput, SignupInput } from './schemas';
 import { hashToken, newToken, sessionSeconds } from './session';
 
@@ -33,6 +33,7 @@ export class AuthService {
 
   /** Creates the account, an organisation of one with the person as its owner, and a first session. */
   async signup(input: SignupInput, ip: string): Promise<SignedIn> {
+    await this.limitSignups(ip);
     await this.breach.require(input.password);
     const passwordHash = await hashPassword(input.password);
     const token = newToken();
@@ -143,6 +144,18 @@ export class AuthService {
       [[emailKey, addressKey], WINDOW_MINUTES]);
     const count = (key: string) => Number(counts.rows.find(r => r.key_hash === key)?.n ?? 0);
     return isLocked(count(emailKey), count(addressKey));
+  }
+
+  /** Counts every sign-up from the address, kept or not, so a burst is refused before any password is hashed. */
+  private async limitSignups(ip: string): Promise<void> {
+    const key = attemptKey('signup', ip);
+    const recent = await this.db.query<{ n: string }>('SELECT count(*) AS n FROM login_attempts WHERE key_hash = $1 AND at > now() - make_interval(mins => $2)', [key, WINDOW_MINUTES]);
+    if (Number(recent.rows[0].n) >= SIGNUP_ADDRESS_LIMIT) {
+      this.metrics.inc('auth_signup_total', { outcome: 'limited' });
+      await this.audit.record({ action: 'auth.signup', outcome: 'denied', sourceIp: ip, detail: { reason: 'rate_limited' } });
+      throw new HttpException('Too many new accounts from this network. Wait a few minutes and try again.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    await this.db.query('INSERT INTO login_attempts (key_hash, ok) VALUES ($1, false)', [key]);
   }
 
   private async recordAttempt(emailKey: string, addressKey: string, ok: boolean): Promise<void> {

@@ -9,7 +9,7 @@ export function formatDateKey(date: Date): string {
 export function parseDueDateKey(raw: Date | string | undefined): string | null {
   if (!raw) return null;
   const parsed = raw instanceof Date ? raw : new Date(raw);
-  return isNaN(parsed.getTime()) ? null : formatDateKey(parsed);
+  return Number.isNaN(parsed.getTime()) ? null : formatDateKey(parsed);
 }
 
 /** The days to draw for a month: whole weeks, Monday first, padded with the neighbouring months. */

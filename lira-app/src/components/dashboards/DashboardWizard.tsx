@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Star } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -7,7 +8,7 @@ import { notifySaved } from '../common/savedToastStore';
 import { FilterMultiSelect } from '../common/FilterMultiSelect';
 import { addDashboard, buildDashboard } from '../../utils/dashboards/store';
 import { CATALOG, CATEGORY_ORDER, SCENARIOS, scenarioById, scenarioFilters, widgetFromEntry } from '../../utils/dashboards/catalog';
-import { type DashboardFilters, type DateRange, type ScenarioId } from '../../utils/dashboards/types';
+import type { DashboardFilters, DateRange, ScenarioId } from '../../utils/dashboards/types';
 import type { DashboardPlan } from '../../utils/dashboards/promptBuilder';
 import { allSprintKeys, currentSprintKey, sprintName } from '../../utils/sprintUtils';
 import { DashboardGrid } from './DashboardGrid';

@@ -39,7 +39,7 @@ const hand = (value: number) => q<HTMLButtonElement>(`button[aria-label="Vote ${
 beforeEach(async () => {
   dialog.confirmDialog.mockReset(); dialog.confirmDialog.mockResolvedValue(true);
   hosted.on = false; setActiveOrg(null); localStorage.clear(); current = baseBox();
-  Object.values(api).forEach(f => f.mockReset());
+  Object.values(api).forEach(f => { f.mockReset(); });
   await db.issues.clear(); await db.issues.bulkPut(issues);
 });
 afterEach(cleanup);

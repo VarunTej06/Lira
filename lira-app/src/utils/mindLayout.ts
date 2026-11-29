@@ -45,7 +45,7 @@ export function layoutMap(nodes: readonly MindNode[]): Map<string, Placed> {
     }
   };
   const main = kids(root.id);
-  main.forEach(m => measure(m));
+  main.forEach(m => { measure(m); });
   for (const side of ['right', 'left'] as const) {
     const mine = main.map((m, i) => ({ m, i })).filter(({ i }) => (i % 2 === 0) === (side === 'right'));
     const total = mine.reduce((sum, { m }) => sum + height.get(m.id)!, 0) + ROW_GAP * Math.max(0, mine.length - 1);

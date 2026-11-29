@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Search, X } from 'lucide-react';
 import type { Issue, IssueType } from '../../types/issue';
@@ -43,7 +44,7 @@ const TONE = {
 };
 const INPUT = 'w-full text-sm border border-lira-border rounded-lg py-2 focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue bg-white text-lira-text';
 
-const Tick = () => <svg viewBox="0 0 12 12" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.5l2.2 2.2L9.5 3.5" /></svg>;
+const Tick = () => <svg aria-hidden="true" viewBox="0 0 12 12" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.5l2.2 2.2L9.5 3.5" /></svg>;
 
 /** The box that makes a new ticket from a name. Enter creates it. */
 function CreateRow({ create }: { create: NonNullable<TicketPickerProps['create']> }) {
@@ -111,7 +112,7 @@ export const TicketPicker: React.FC<TicketPickerProps> = (p) => {
                   <p className="text-xs text-lira-muted mt-0.5">{p.hint}</p>
                 </div>
               </div>
-              <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-gray-100 text-lira-muted cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-gray-100 text-lira-muted cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             <div className="px-5 pt-4 space-y-3">
@@ -160,8 +161,8 @@ export const TicketPicker: React.FC<TicketPickerProps> = (p) => {
             <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-lira-border bg-gray-50/60">
               <span className="text-xs text-lira-muted truncate">{picked.length === 0 ? 'Select one or more tickets' : `${picked.length} selected: ${picked.map(c => c.key).join(', ')}`}</span>
               <div className="flex gap-2 flex-shrink-0">
-                <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-                <button disabled={picked.length === 0} data-testid={`${testId}-confirm`} onClick={() => p.onPick(picked.map(issue => ({ issue, relation: chosen[issue.id!] || undefined })))}
+                <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+                <button type="button" disabled={picked.length === 0} data-testid={`${testId}-confirm`} onClick={() => p.onPick(picked.map(issue => ({ issue, relation: chosen[issue.id!] || undefined })))}
                   className={`px-4 py-2 text-sm font-semibold rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${tone.confirm}`}>
                   {p.confirmLabel}
                 </button>

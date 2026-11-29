@@ -56,7 +56,7 @@ export function SecurityPanel() {
         {step.kind === 'setup' && (
           <section aria-label="Set up two-step sign-in" className="space-y-2">
             <p>In your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) add an account and type this key:</p>
-            <p><code aria-label="Setup key" className="select-all font-mono text-sm break-all">{step.setup.secret}</code></p>
+            <p><code id="setup-key" className="select-all font-mono text-sm break-all">{step.setup.secret}</code></p>
             <p className="text-lira-muted">Or open <a href={step.setup.uri} className="underline">this link</a> on the phone that has the app. Then type the six digits it shows.</p>
             <input aria-label="Code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={`${FIELD} w-40`} />
             <div className="flex gap-2">

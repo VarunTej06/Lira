@@ -46,7 +46,7 @@ export const toDateInputValue = (val: Date | string | undefined | null): string 
   if (!val) return '';
   try {
     const d = new Date(val);
-    if (isNaN(d.getTime())) return '';
+    if (Number.isNaN(d.getTime())) return '';
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // the local day
   } catch {
     return '';

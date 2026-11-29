@@ -5,13 +5,15 @@ import { issueLink } from '../../utils/links';
 import { statusLabel } from '../../utils/status';
 import { summaryStats } from '../../utils/summaryStats';
 import { ColorDot } from '../common/Icons';
-import React, { useMemo } from 'react';
+import type React from 'react';
+import { useMemo } from 'react';
 import {
   CheckCircle2, Clock, AlertTriangle, Layers, Tag,
   ArrowUpRight, BarChart2, Zap, TrendingUp
 } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
+import { pressable } from '../../utils/pressable';
 
 interface SummaryViewProps {
   issues: Issue[];
@@ -176,7 +178,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
             {stats.epicProgress.map(({ epic, totalChildren, completedChildren, progress }) => (
               <div
                 key={epic.id}
-                onClick={() => onIssueClick(epic)} {...issueLink(epic)}
+                {...pressable(() => onIssueClick(epic))} {...issueLink(epic)}
                 className="p-3.5 rounded-lg border border-lira-border hover:border-lira-blue hover:bg-lira-blue-light transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between mb-1.5">
@@ -216,7 +218,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
               {stats.highPriorityIssues.map(issue => (
                 <div
                   key={issue.id}
-                  onClick={() => onIssueClick(issue)} {...issueLink(issue)}
+                  {...pressable(() => onIssueClick(issue))} {...issueLink(issue)}
                   className="flex items-center justify-between p-2.5 rounded-lg border border-lira-border hover:bg-gray-50 transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5 truncate pr-2">

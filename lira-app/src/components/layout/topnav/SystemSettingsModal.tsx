@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Download, Upload, HardDrive, Moon, Sun } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { PALETTES, applyTheme, getPalette, getTheme, isThemeChange, type Theme } from '../../../utils/theme';
@@ -39,7 +40,7 @@ export const SystemSettingsModal: React.FC<{
 
         {/* Backup actions */}
         <div className="space-y-3">
-          <button
+          <button type="button"
             onClick={onExport}
             className="w-full flex items-center justify-between px-4 py-3 bg-lira-blue-light text-lira-blue rounded-xl hover:brightness-95 transition-colors text-sm font-semibold cursor-pointer border border-lira-border"
           >
@@ -52,7 +53,7 @@ export const SystemSettingsModal: React.FC<{
             </span>
           </button>
 
-          <button
+          <button type="button"
             onClick={onImportClick}
             disabled={importing}
             className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 text-lira-text rounded-xl hover:bg-gray-100 transition-colors text-sm font-semibold border border-lira-border disabled:opacity-50 cursor-pointer"
@@ -79,7 +80,7 @@ export const SystemSettingsModal: React.FC<{
           </div>
           <div className="flex items-center gap-2">
             {(['dark', 'light'] as const).map(opt => (
-              <button
+              <button type="button"
                 key={opt}
                 onClick={() => setTheme(opt)}
                 aria-pressed={theme === opt}
@@ -89,7 +90,7 @@ export const SystemSettingsModal: React.FC<{
                 {opt === 'dark' ? 'Dark' : 'Light'}
               </button>
             ))}
-            <button
+            <button type="button"
               onClick={handleApply}
               disabled={!changed}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
@@ -103,7 +104,7 @@ export const SystemSettingsModal: React.FC<{
           <p className="text-xs text-lira-muted flex-shrink-0">Which {theme} palette?</p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {PALETTES[theme].map(p => (
-              <button key={p} onClick={() => setPalettes(all => ({ ...all, [theme]: p }))} aria-pressed={palette === p} title={THEMES[p].note} className={pill(palette === p)}>
+              <button type="button" key={p} onClick={() => setPalettes(all => ({ ...all, [theme]: p }))} aria-pressed={palette === p} title={THEMES[p].note} className={pill(palette === p)}>
                 {THEMES[p].label}
               </button>
             ))}

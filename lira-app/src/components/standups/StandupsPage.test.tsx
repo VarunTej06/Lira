@@ -29,7 +29,7 @@ const earlier = { ...once, id: 's0', title: 'Last week', startsAt: '2026-11-16T0
 const audience = { people: [{ id: 'u1', name: 'Asha', email: 'a@x.co' }], teams: [{ id: 't1', name: 'Dev' }], canMakeMeetLink: false };
 
 beforeEach(() => {
-  Object.values({ ...access, ...api, ...dialog }).forEach(f => f.mockClear());
+  Object.values({ ...access, ...api, ...dialog }).forEach(f => { f.mockClear(); });
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([earlier, future]));

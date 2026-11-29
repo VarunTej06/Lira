@@ -1,5 +1,6 @@
 import { notifySaved } from '../../common/savedToastStore';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Layers, User, Tag, Calendar, Eye } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import type { Space } from '../../../types/space';
@@ -61,9 +62,9 @@ export const BoardSettingsModal: React.FC<{
 
         {/* Card Density */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-lira-muted uppercase tracking-wider block">
+          <span className="text-xs font-bold text-lira-muted uppercase tracking-wider block">
             Card Layout &amp; Density
-          </label>
+          </span>
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -94,9 +95,9 @@ export const BoardSettingsModal: React.FC<{
 
         {/* Card Badges & Metadata Visibility */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-lira-muted uppercase tracking-wider block">
+          <span className="text-xs font-bold text-lira-muted uppercase tracking-wider block">
             Card Badges &amp; Details
-          </label>
+          </span>
           <div className="divide-y divide-lira-border border border-lira-border rounded-xl overflow-hidden bg-gray-50/50">
             {[
               { key: 'showStoryPoints' as const, label: 'Story points badge', desc: 'Display estimated points on card footer', icon: <Tag className="w-4 h-4 text-lira-blue" /> },

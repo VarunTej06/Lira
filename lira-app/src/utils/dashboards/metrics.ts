@@ -252,7 +252,7 @@ export function groupIssues(list: Issue[], by: GroupBy, measure: Measure, ctx: G
     g.issues.push(i);
     g.value += measure === 'points' ? points(i) : 1;
   };
-  workItems(list).forEach(i => BUCKETS[by](i, ctx).forEach(b => add(b, i)));
+  workItems(list).forEach(i => { BUCKETS[by](i, ctx).forEach(b => { add(b, i); }); });
 
   const fixedOrder = fixedOrderFor(by);
   let groups = [...map.values()];
@@ -455,10 +455,10 @@ export interface RoadmapRow { roadmap: string; roadmapId: string; title: string;
 export function roadmapRows(ctx: Pick<DataCtx, 'roadmaps' | 'issues' | 'now'>, limit = 8): RoadmapRow[] {
   const rank: Record<string, number> = { blocked: 0, atrisk: 1, inprogress: 2, planned: 3, done: 4 };
   const rows: RoadmapRow[] = [];
-  ctx.roadmaps.filter(r => !r.archived).forEach(r => (r.items || []).forEach(item => {
+  ctx.roadmaps.filter(r => !r.archived).forEach(r => { (r.items || []).forEach(item => {
     const res = resolveItem(item, ctx.issues, ctx.now);
     rows.push({ roadmap: r.name, roadmapId: r.id, title: item.title, status: res.status, progress: Math.round(res.progress), end: item.end });
-  }));
+  }); });
   return rows.sort((a, b) => (rank[a.status] ?? 5) - (rank[b.status] ?? 5) || a.end.localeCompare(b.end)).slice(0, limit);
 }
 

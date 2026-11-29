@@ -6,7 +6,7 @@ describe('the widget catalog', () => {
   it('has unique ids and puts every entry in a known category', () => {
     const ids = CATALOG.map(c => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    CATALOG.forEach(c => expect(CATEGORY_ORDER, c.id).toContain(c.category));
+    CATALOG.forEach(c => { expect(CATEGORY_ORDER, c.id).toContain(c.category); });
   });
   it('finds an entry by id and says nothing for an unknown one', () => {
     expect(entryById('stat-open')?.id).toBe('stat-open');
@@ -27,7 +27,7 @@ describe('scenarios', () => {
     expect(scenarioById('zzz' as never)).toBe(SCENARIOS[SCENARIOS.length - 1]);
   });
   it('gives filters for every scenario, and the plain defaults for custom', () => {
-    SCENARIOS.forEach(s => expect(scenarioFilters(s), s.id).toMatchObject({ spaceIds: [] }));
+    SCENARIOS.forEach(s => { expect(scenarioFilters(s), s.id).toMatchObject({ spaceIds: [] }); });
     expect(scenarioFilters(scenarioById('custom'))).toEqual(DEFAULT_FILTERS);
   });
 });
@@ -36,6 +36,6 @@ describe('new ids', () => {
   it('are prefixed and never repeat', () => {
     const ids = Array.from({ length: 50 }, () => newId('w'));
     expect(new Set(ids).size).toBe(50);
-    ids.forEach(id => expect(id.startsWith('w-')).toBe(true));
+    ids.forEach(id => { expect(id.startsWith('w-')).toBe(true); });
   });
 });

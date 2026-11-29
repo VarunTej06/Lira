@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import type React from 'react';
+import { useState, useMemo } from 'react';
 import { BarChart3, PieChart, CheckCircle2, Clock, TrendingUp, Award, Layers, Flame } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -86,7 +87,7 @@ function BreakdownBars({ rows, counts, total }: { rows: typeof STATUS_BARS; coun
 
 function ChartTab({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${active ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-muted hover:text-lira-text hover:bg-gray-100'}`}
     >
@@ -127,7 +128,7 @@ function DonutPanel({ m, chartType }: { m: Metrics; chartType: 'status' | 'prior
         <div className="py-12 text-center text-lira-muted text-xs">No issues on board</div>
       ) : (
         <div className="relative w-44 h-44 flex items-center justify-center">
-          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r={RADIUS} fill="transparent" stroke="#E2E8F0" strokeWidth="12" />
             {segments.map(seg => (
               <circle

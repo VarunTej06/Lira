@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import type React from 'react';
+import { useState, useEffect } from 'react';
 import { Droppable } from '@hello-pangea/dnd';
 import { Plus, AlertCircle } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -45,7 +46,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
   const [internalLimit, setInternalLimit] = useState<number | undefined>(() => {
     try {
       const raw = appStorage.get('lira_wip_limits');
-      if (raw && raw.startsWith('{')) {
+      if (raw?.startsWith('{')) {
         const parsed = JSON.parse(raw);
         return parsed[id] || parsed[title] || parsed[id.toLowerCase()];
       }
@@ -59,7 +60,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
     const handler = () => {
       try {
         const raw = appStorage.get('lira_wip_limits');
-        if (raw && raw.startsWith('{')) {
+        if (raw?.startsWith('{')) {
           const parsed = JSON.parse(raw);
           setInternalLimit(parsed[id] || parsed[title] || parsed[id.toLowerCase()]);
         } else {

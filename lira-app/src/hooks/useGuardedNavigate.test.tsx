@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); setLeaveGuard(null); dialog.confirmDialog.mockReset
 function Probe({ guard }: { guard: string | null }) {
   const go = useGuardedNavigate();
   useLeaveGuard(guard);
-  return <div><p id="at">{useLocation().pathname}</p><button id="go" onClick={() => go('/mindmaps')} /><button id="back" onClick={() => go(-1)} /></div>;
+  return <div><p id="at">{useLocation().pathname}</p><button type="button" id="go" onClick={() => go('/mindmaps')} /><button type="button" id="back" onClick={() => go(-1)} /></div>;
 }
 const show = (guard: string | null) => mount(<MemoryRouter initialEntries={['/a', '/storyboxes/b1']} initialIndex={1}><Probe guard={guard} /></MemoryRouter>);
 const press = async (id: string) => { await act(async () => { q<HTMLButtonElement>(`#${id}`)!.click(); }); await settle(10); };

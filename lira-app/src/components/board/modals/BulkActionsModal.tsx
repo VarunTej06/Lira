@@ -1,6 +1,7 @@
 import { statusLabel } from '../../../utils/status';
 import { confirmDialog } from '../../common/dialogStore';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Trash2, Check } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { db } from '../../../db/db';
@@ -19,7 +20,7 @@ function ApplyRow({ label, value, onChange, options, disabled, onApply }: {
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-3xs font-bold text-lira-muted uppercase">{label}</label>
+      <span className="text-3xs font-bold text-lira-muted uppercase">{label}</span>
       <div className="flex gap-1.5">
         <select value={value} onChange={e => onChange(e.target.value)} className="flex-1 px-2 py-1.5 text-xs border border-lira-border rounded-lg bg-white">
           {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}

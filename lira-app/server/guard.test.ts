@@ -1,7 +1,7 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { Readable } from 'stream'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { checkApiRequest, hasPrototypePollution, readBody, safeSpaceKey, securityHeaders, writeAudit } from './guard.ts'
 import { createSpaceStore, writeStore } from './diskStore.ts'
@@ -154,7 +154,7 @@ describe('network access (tablet and phone)', () => {
     const own = Object.values(os.networkInterfaces()).flat().find(i => i && i.family === 'IPv4' && !i.internal)?.address
     if (own) {
       expect(lanGate({ url: '/', remoteAddress: own, token }).action).toBe('allow')
-      expect(lanGate({ url: '/', remoteAddress: '::ffff:' + own, token }).action).toBe('allow')
+      expect(lanGate({ url: '/', remoteAddress: `::ffff:${own}`, token }).action).toBe('allow')
     }
   })
   it('the page for a device without the link explains what to do and holds no secret', () => {
@@ -165,7 +165,7 @@ describe('network access (tablet and phone)', () => {
   it('another device without the link is turned away', () => {
     expect(lanGate({ url: '/', remoteAddress: '192.168.0.50', token }).action).toBe('deny')
     expect(lanGate({ url: '/api/data', remoteAddress: '192.168.0.50', token, cookie: 'lira_access=wrong' }).action).toBe('deny')
-    expect(lanGate({ url: '/?key=' + 'b'.repeat(32), remoteAddress: '192.168.0.50', token }).action).toBe('deny')
+    expect(lanGate({ url: `/?key=${'b'.repeat(32)}`, remoteAddress: '192.168.0.50', token }).action).toBe('deny')
     expect(lanGate({ url: '/?key=short', remoteAddress: '192.168.0.50', token }).action).toBe('deny')
   })
   it('the right link logs the device in and removes the secret from the address', () => {

@@ -8,7 +8,7 @@ const ok = <T,>(data: T) => ({ ok: true as const, data });
 const refused = (status: number) => ({ ok: false as const, status, message: 'no' });
 const row = (id: string, doc: object, version = 1) => ({ id, position: 0, doc: { id, ...doc }, version, level: 'manage' });
 
-beforeEach(() => { Object.values(api).forEach(f => f.mockReset()); resetHostedObjects(); });
+beforeEach(() => { Object.values(api).forEach(f => { f.mockReset(); }); resetHostedObjects(); });
 
 describe('which keys are lists of objects', () => {
   it('are projects, roadmaps and dashboards, and nothing else', () => {

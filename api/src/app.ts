@@ -4,7 +4,6 @@ import { NestFactory } from '@nestjs/core';
 import { json, type NextFunction, type Request, type Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import type { BlobStore } from './attachments/blob-store';
 import type { AppOverrides } from './app.module';
 import type { Config } from './config';
 import { ErrorsFilter } from './observability/errors.filter';

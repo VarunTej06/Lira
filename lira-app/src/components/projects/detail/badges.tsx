@@ -9,7 +9,6 @@ export function getStatusBadgeClass(status: string) {
       return 'bg-amber-100 text-amber-800 border-amber-200';
     case 'todo':
       return 'bg-blue-100 text-blue-800 border-blue-200';
-    case 'backlog':
     default:
       return 'bg-slate-100 text-slate-700 border-slate-200';
   }

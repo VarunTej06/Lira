@@ -21,7 +21,7 @@ export function SprintPageHeader({ spaces, scope, onScopeChange, lockedSpaceId, 
   return (
     <div className="flex flex-wrap items-center gap-3 justify-between">
       <div>
-        {onBack && <button onClick={onBack} className="text-xs text-lira-blue hover:underline cursor-pointer mb-1">← All sprints</button>}
+        {onBack && <button type="button" onClick={onBack} className="text-xs text-lira-blue hover:underline cursor-pointer mb-1">← All sprints</button>}
         <h1 className="text-xl font-semibold text-lira-text flex items-center gap-2">
           <CalendarClock className="w-5 h-5 text-lira-blue" />
           {lockedSpaceId ? `${spaceName(lockedSpaceId) ?? 'Space'} sprints` : 'Sprints'}
@@ -44,19 +44,19 @@ export function SprintPageHeader({ spaces, scope, onScopeChange, lockedSpaceId, 
           scope={{
             type: 'sprint',
             id: `sprint:${sprint}:${scope}`,
-            name: `${sprintName(sprint)}${scope !== 'all' ? ' · ' + (spaceName(scope) ?? '') : ''}`,
+            name: `${sprintName(sprint)}${scope !== 'all' ? ` · ${spaceName(scope) ?? ''}` : ''}`,
             sprint,
             spaceId: scope === 'all' ? undefined : scope,
           }}
           className="!py-1.5 !text-sm"
         />
         {onCreateSprint && (
-          <button onClick={onCreateSprint} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">
+          <button type="button" onClick={onCreateSprint} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> New sprint
           </button>
         )}
         {onOpenAllTickets && (
-          <button onClick={onOpenAllTickets} className="text-sm px-3 py-1.5 border border-lira-border rounded-md bg-white text-lira-text hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={onOpenAllTickets} className="text-sm px-3 py-1.5 border border-lira-border rounded-md bg-white text-lira-text hover:bg-gray-50 cursor-pointer">
             All tickets
           </button>
         )}

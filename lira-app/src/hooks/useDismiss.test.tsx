@@ -11,7 +11,7 @@ function Popup({ open, onClose }: { open: boolean; onClose: (v: boolean) => void
   useDismiss(open, onClose, panel, trigger);
   return (
     <div>
-      <button ref={trigger} data-testid="trigger">open</button>
+      <button type="button" ref={trigger} data-testid="trigger">open</button>
       <div ref={panel} data-testid="panel"><div data-testid="list" /></div>
       <div data-testid="outside" />
     </div>

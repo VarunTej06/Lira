@@ -9,7 +9,7 @@ export function FormsTabs(s: FormsState) {
         {/* Top Header Tabs */}
         <div className="flex items-center justify-between px-6 pt-3 pb-2 border-b border-lira-border bg-gray-50/50 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => { setActiveTab('list'); setPreviewForm(null); }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 activeTab === 'list' && !previewForm
@@ -19,7 +19,7 @@ export function FormsTabs(s: FormsState) {
             >
               Saved Forms ({forms.length})
             </button>
-            <button
+            <button type="button"
               onClick={() => { setActiveTab('builder'); setPreviewForm(null); }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'builder'
@@ -33,7 +33,7 @@ export function FormsTabs(s: FormsState) {
           </div>
 
           {previewForm && (
-            <button
+            <button type="button"
               onClick={() => setPreviewForm(null)}
               className="text-xs text-lira-blue hover:underline cursor-pointer flex items-center gap-1"
             >

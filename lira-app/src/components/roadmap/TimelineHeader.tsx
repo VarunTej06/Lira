@@ -1,4 +1,4 @@
-import { buildHeader } from '../../utils/roadmapUtils';
+import type { buildHeader } from '../../utils/roadmapUtils';
 
 /** The sticky top of a timeline: the corner label, the two rows of period cells and the red TODAY marker. */
 export function TimelineHeader({ header, width, labelWidth, height, todayX, corner }: {

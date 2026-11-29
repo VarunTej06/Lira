@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { Monitor, HardDrive, Cloud, Package, Link2, X, UploadCloud, FileText, ExternalLink, Check } from 'lucide-react';
@@ -110,13 +111,13 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
                 <h2 className="text-base font-bold text-lira-text">Add attachment</h2>
                 <p className="text-xs text-lira-muted mt-0.5">Choose where the file is</p>
               </div>
-              <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-gray-100 text-lira-muted cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-gray-100 text-lira-muted cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
 
             <div className="flex flex-col sm:flex-row min-h-0 flex-1">
               <nav className="sm:w-52 flex-shrink-0 flex sm:flex-col gap-1 p-3 sm:border-r border-b sm:border-b-0 border-lira-border overflow-x-auto bg-gray-50/60" aria-label="Sources">
                 {SOURCES.map(s => (
-                  <button
+                  <button type="button"
                     key={s.id}
                     onClick={() => setSource(s.id)}
                     aria-pressed={source === s.id}
@@ -143,7 +144,7 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
                       <span className="mx-auto mb-3 w-12 h-12 rounded-full bg-white ring-1 ring-lira-border flex items-center justify-center text-lira-blue"><UploadCloud className="w-6 h-6" /></span>
                       <p className="text-sm font-medium text-lira-text">Drag files here</p>
                       <p className="text-xs text-lira-muted mt-1">or</p>
-                      <button onClick={() => fileInput.current?.click()} className="mt-2 px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Choose files</button>
+                      <button type="button" onClick={() => fileInput.current?.click()} className="mt-2 px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Choose files</button>
                       <input ref={fileInput} type="file" multiple className="hidden" data-testid="attach-file-input" onChange={e => { stage(e.target.files); e.target.value = ''; }} />
                       <p className="text-2xs text-lira-muted mt-4">Files up to {formatBytes(MAX_EMBED_BYTES)} are stored in Liraspaces. Larger files are listed by name only.</p>
                     </div>
@@ -157,7 +158,7 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
                               <span className="block text-sm text-lira-text truncate">{f.name}</span>
                               <span className="block text-2xs text-lira-muted">{formatBytes(f.size)}{f.size > MAX_EMBED_BYTES ? ' - too large to store, name only' : ''}</span>
                             </span>
-                            <button onClick={() => setStaged(p => p.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`} className="p-1 rounded hover:bg-red-50 text-lira-muted hover:text-red-500 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={() => setStaged(p => p.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`} className="p-1 rounded hover:bg-red-50 text-lira-muted hover:text-red-500 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                           </li>
                         ))}
                       </ul>
@@ -201,8 +202,8 @@ export const AttachPicker: React.FC<Props> = ({ open, onClose, onAdd }) => {
             </div>
 
             <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-lira-border bg-gray-50/60">
-              <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-              <button
+              <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+              <button type="button"
                 onClick={() => void attach()} disabled={!canAttach || busy} data-testid="attach-confirm"
                 className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >

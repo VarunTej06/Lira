@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Client, Pool } from 'pg';
+import { type Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
+import { SIGNUP_ADDRESS_LIMIT, attemptKey } from './rate-limit';
 import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
 
 /**
@@ -141,6 +142,17 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect(locked.cookie).toBeUndefined();
     const denied = await rows<{ detail: { reason?: string } }>("SELECT detail FROM audit_log WHERE action = 'auth.login' AND outcome = 'denied' AND detail->>'reason' = 'locked'");
     expect(denied.length).toBeGreaterThan(0);
+  });
+
+  it('refuses more sign-ups from one address once the limit is reached, creates nothing, and records it', async () => {
+    // Filled in directly, so the rest of this file keeps its own sign-ups; both spellings of the loopback address are covered.
+    const keys = ['127.0.0.1', '::ffff:127.0.0.1'].map(ip => attemptKey('signup', ip));
+    await admin.query('INSERT INTO login_attempts (key_hash, ok) SELECT k, false FROM unnest($1::text[]) k, generate_series(1, $2)', [keys, SIGNUP_ADDRESS_LIMIT]);
+    const refused = await call('POST', '/api/auth/signup', good('burst@example.com'));
+    await admin.query('DELETE FROM login_attempts WHERE key_hash = ANY($1)', [keys]);
+    expect([refused.status, refused.cookie]).toEqual([429, undefined]);
+    expect(await rows("SELECT 1 FROM users WHERE email = 'burst@example.com'")).toHaveLength(0);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'auth.signup' AND detail->>'reason' = 'rate_limited'")).toHaveLength(1);
   });
 
   it('logs out: the cookie is cleared and the old session stops working', async () => {

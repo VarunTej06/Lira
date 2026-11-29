@@ -779,3 +779,13 @@ Hosted edition. The local edition is unchanged (all six palettes, Appearance in 
 - [ ] Press the gear on the top bar. Expect: the dialog opens on General; the list on the left has no **Appearance**, and there is no way to pick another palette anywhere.
 - [ ] If this browser once saved another palette (for example Sorrel), reload. Expect: light is Mossgrove and dark is Pace.
 - [ ] Open the local edition (`npm run dev`). Expect: no button on the bar, the gear opens on Appearance, and all six palettes can still be chosen.
+
+### A64. Keyboard and screen reader basics after the code-health pass (29 Nov 2026)  ◐
+Both editions. Use only the keyboard for the first four steps.
+- [ ] Open a space's Summary, the Capacity view (by assignee and by epic), a project's Overview, the notification bell and the calendar. Press Tab. Expect: each ticket row or card in them gets a visible focus ring, and Enter or Space opens the ticket, as a click does.
+- [ ] On a ticket's attachments area press Tab until it is focused, then Enter. Expect: the attach picker opens.
+- [ ] In Create space, Create project, Create issue, the roadmap item and milestone dialogs, the stand-up Schedule and Team tabs, Profile and General settings and the form builder, click a field's label. Expect: the cursor goes into that field. With a screen reader, each field is read with its label.
+- [ ] Open any dialog and press a button that is not Save or Create (Cancel, Close, Add a field, a chip). Expect: it does only its own job; the dialog is never submitted by it.
+- [ ] Open a storyboard and zoom with the buttons. Expect: the zoom figure (100%) changes as before.
+- [ ] Open Settings, Security, and start two-step sign-in. Expect: the setup key is shown and can be selected as before.
+- [ ] Hosted edition: sign up 21 times from one network within 15 minutes. Expect: the 21st says "Too many new accounts from this network. Wait a few minutes and try again." and no account is made.

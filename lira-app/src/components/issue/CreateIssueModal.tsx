@@ -4,7 +4,8 @@ import { RichTextEditor } from '../common/richtext/RichTextEditor';
 import { DatePicker } from '../common/DatePicker';
 import { Zap } from 'lucide-react';
 import { TypeIcon } from '../common/Icons';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TicketSuggestions } from './TicketSuggestions';
@@ -52,7 +53,7 @@ const LABEL = 'block text-xs font-semibold text-lira-muted mb-1.5 uppercase trac
 
 const Field = ({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) => (
   <div>
-    <label className={LABEL}>{label}{required && <> <span className="text-red-500">*</span></>}</label>
+    <span className={LABEL}>{label}{required && <> <span className="text-red-500">*</span></>}</span>
     {children}
   </div>
 );
@@ -61,8 +62,8 @@ const Field = ({ label, required, children }: { label: string; required?: boolea
 function SpacePicker({ spaces, value, onChange }: { spaces: Space[]; value: number | undefined; onChange: (id: number | undefined) => void }) {
   return (
     <div>
-      <label className={LABEL}>Space <span className="text-red-500">*</span></label>
-      <select
+      <label htmlFor="create-issue-modal-space" className={LABEL}>Space <span className="text-red-500">*</span></label>
+      <select id="create-issue-modal-space"
         value={value ?? ''}
         onChange={e => onChange(e.target.value ? Number(e.target.value) : undefined)}
         autoFocus={!value}
@@ -79,7 +80,7 @@ function SpacePicker({ spaces, value, onChange }: { spaces: Space[]; value: numb
 function TypePicker({ type, onChange }: { type: IssueType; onChange: (type: IssueType) => void }) {
   return (
     <div>
-      <label className="block text-xs font-semibold text-lira-muted mb-2 uppercase tracking-wide">Issue Type</label>
+      <span className="block text-xs font-semibold text-lira-muted mb-2 uppercase tracking-wide">Issue Type</span>
       <div className="flex gap-2">
         {ISSUE_TYPES.map(t => (
           <button
@@ -112,11 +113,11 @@ function ParentPicker({ type, space, candidates, value, onChange }: { type: Issu
   }
   return (
     <div>
-      <label className={LABEL}>
+      <label htmlFor="create-issue-modal-select" className={LABEL}>
         {type === 'subtask' ? 'Parent task' : 'Epic'}{' '}
         {type === 'subtask' ? <span className="text-red-500">*</span> : <span className="normal-case font-normal">(optional)</span>}
       </label>
-      <select
+      <select id="create-issue-modal-select"
         value={value || ''}
         disabled={!space}
         onChange={e => onChange(e.target.value ? Number(e.target.value) : undefined)}

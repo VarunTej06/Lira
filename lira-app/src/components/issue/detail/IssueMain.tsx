@@ -27,7 +27,7 @@ const ADD = 'flex items-center gap-1.5 text-xs text-lira-muted hover:text-lira-b
 /** A section heading that folds its content: a chevron, the title and an optional count. */
 function SectionToggle({ title, collapsed, onToggle, count }: { title: string; collapsed: boolean; onToggle: (el: HTMLElement) => void; count?: string }) {
   return (
-    <button
+    <button type="button"
       onClick={e => onToggle(e.currentTarget)}
       className="flex items-center gap-1.5 w-full text-sm font-semibold text-lira-text mb-2 hover:text-lira-blue transition-colors"
     >
@@ -101,7 +101,7 @@ function DescriptionSection({ s }: { s: IssueDetailState }) {
   return (
     <section>
       <div className="flex items-center mb-2">
-        <button
+        <button type="button"
           onClick={e => keepPlace(e.currentTarget, () => s.setDescCollapsed(c => !c))}
           className="flex items-center gap-1.5 flex-1 text-left text-sm font-semibold text-lira-text hover:text-lira-blue transition-colors group"
         >

@@ -76,7 +76,8 @@ export function groupIntoColumns(columns: BoardColumnDef[], issues: Issue[], gro
   const byColumn: Record<string, Issue[]> = Object.fromEntries(columns.map(c => [c.id, [] as Issue[]]));
   for (const issue of issues) {
     const id = moved[issue.id!] || columnIdFor(issue, groupBy);
-    (byColumn[id] ??= []).push(issue);
+    byColumn[id] ??= [];
+    byColumn[id].push(issue);
   }
   for (const list of Object.values(byColumn)) list.sort((a, b) => a.rank - b.rank);
   return byColumn;

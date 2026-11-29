@@ -78,10 +78,10 @@ export async function moveIssue(id: number, newStatus: string, newRank: number):
 
 export async function getNextIssueKey(spaceKey: string): Promise<string> {
   const all = await db.issues.toArray();
-  const spaceIssues = all.filter(i => i.key.startsWith(spaceKey + '-'));
+  const spaceIssues = all.filter(i => i.key.startsWith(`${spaceKey}-`));
   const numbers = spaceIssues.map(i => {
-    const num = parseInt(i.key.split('-')[1]);
-    return isNaN(num) ? 0 : num;
+    const num = parseInt(i.key.split('-')[1], 10);
+    return Number.isNaN(num) ? 0 : num;
   });
   const max = numbers.length > 0 ? Math.max(...numbers) : 0;
   return `${spaceKey}-${max + 1}`;

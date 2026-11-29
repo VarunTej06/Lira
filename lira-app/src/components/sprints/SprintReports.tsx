@@ -1,5 +1,6 @@
 import { issueLink } from '../../utils/links';
-import React, { useMemo } from 'react';
+import type React from 'react';
+import { useMemo } from 'react';
 import { Download, Printer } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import { CountUp } from '../common/motion';
@@ -125,13 +126,13 @@ export const SprintReports: React.FC<SprintReportsProps> = ({ issues, sprint, sc
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-lira-text">Report · {sprintName(sprint)}</h3>
         <div className="ml-auto flex gap-2">
-          <button
+          <button type="button"
             onClick={() => download(`${file}.md`, reportMarkdown(report), 'text/markdown')}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" /> Markdown
           </button>
-          <button
+          <button type="button"
             onClick={() => printReport(report)}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer"
           >

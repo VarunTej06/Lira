@@ -1,5 +1,5 @@
-import React from 'react';
-import { Archive, ArchiveRestore, CalendarRange, Copy, Flag, Layers, Map, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react';
+import type React from 'react';
+import { Archive, ArchiveRestore, CalendarRange, Copy, Flag, Layers, Map as MapIcon, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react';
 import { CountUp, GrowBar } from '../common/motion';
 import { roadmapLink } from '../../utils/links';
 import type { Space } from '../../types/space';
@@ -7,7 +7,7 @@ import { STATUS_META, fmtShort, laneColor, type RoadmapStatus } from '../../util
 import type { HomeCard } from './roadmapHomeRules';
 
 const MenuItem: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void; danger?: boolean }> = ({ icon, label, onClick, danger }) => (
-  <button onClick={onClick} className={`w-full flex items-center gap-2 px-3 py-2 text-left cursor-pointer ${danger ? 'text-red-500 hover:bg-red-500/10' : 'text-lira-text hover:bg-lira-bg'}`}>{icon}{label}</button>
+  <button type="button" onClick={onClick} className={`w-full flex items-center gap-2 px-3 py-2 text-left cursor-pointer ${danger ? 'text-red-500 hover:bg-red-500/10' : 'text-lira-text hover:bg-lira-bg'}`}>{icon}{label}</button>
 );
 
 interface Props {
@@ -45,7 +45,7 @@ function Progress({ summary }: { summary: HomeCard['summary'] }) {
       </div>
       <div className="flex flex-wrap gap-1.5 mt-3">
         {(Object.keys(STATUS_META) as RoadmapStatus[]).filter(s => summary.byStatus[s] > 0).map(s => (
-          <span key={s} className="text-3xs font-semibold px-1.5 py-0.5 rounded-full text-lira-text inline-flex items-center gap-1" style={{ background: STATUS_META[s].color + '33' }}><span aria-hidden="true" className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_META[s].color }} /><CountUp value={summary.byStatus[s]} suffix={` ${STATUS_META[s].label.toLowerCase()}`} /></span>
+          <span key={s} className="text-3xs font-semibold px-1.5 py-0.5 rounded-full text-lira-text inline-flex items-center gap-1" style={{ background: `${STATUS_META[s].color}33` }}><span aria-hidden="true" className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_META[s].color }} /><CountUp value={summary.byStatus[s]} suffix={` ${STATUS_META[s].label.toLowerCase()}`} /></span>
         ))}
         {summary.total === 0 && <span className="text-3xs text-lira-muted">Empty roadmap</span>}
       </div>
@@ -61,7 +61,7 @@ export function RoadmapCard({ card: { rm, summary, span }, space, menuOpen, onOp
       className={`group relative rounded-2xl border border-lira-border bg-lira-surface p-4 cursor-pointer transition-all ${rm.archived ? 'opacity-75' : ''}`}
     >
       <div className="flex items-start gap-2">
-        <div className="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center flex-shrink-0"><Map className="w-4.5 h-4.5" /></div>
+        <div className="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center flex-shrink-0"><MapIcon className="w-4.5 h-4.5" /></div>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-lira-text truncate"><button type="button" onClick={e => { e.stopPropagation(); onOpen(); }} className="max-w-full truncate text-left cursor-pointer focus-visible:outline-none focus-visible:underline">{rm.name}</button></h3>
           <div className="text-2xs text-lira-muted flex items-center gap-1.5 mt-0.5">
@@ -69,11 +69,11 @@ export function RoadmapCard({ card: { rm, summary, span }, space, menuOpen, onOp
             {rm.archived && <span className="px-1.5 rounded-full bg-lira-border/60">Archived</span>}
           </div>
         </div>
-        <button onClick={e => { e.stopPropagation(); onToggleStar(); }} className={`p-1 rounded-md cursor-pointer ${rm.starred ? 'text-yellow-400' : 'text-lira-muted opacity-0 group-hover:opacity-100'} hover:bg-lira-bg`} aria-label={rm.starred ? 'Remove star' : 'Star roadmap'}>
+        <button type="button" onClick={e => { e.stopPropagation(); onToggleStar(); }} className={`p-1 rounded-md cursor-pointer ${rm.starred ? 'text-yellow-400' : 'text-lira-muted opacity-0 group-hover:opacity-100'} hover:bg-lira-bg`} aria-label={rm.starred ? 'Remove star' : 'Star roadmap'}>
           <Star className={`w-4 h-4 ${rm.starred ? 'fill-yellow-400' : ''}`} />
         </button>
         <div className="relative">
-          <button onClick={e => { e.stopPropagation(); onToggleMenu(); }} className="p-1 rounded-md text-lira-muted hover:text-lira-text hover:bg-lira-bg cursor-pointer" aria-label="Roadmap actions"><MoreHorizontal className="w-4 h-4" /></button>
+          <button type="button" onClick={e => { e.stopPropagation(); onToggleMenu(); }} className="p-1 rounded-md text-lira-muted hover:text-lira-text hover:bg-lira-bg cursor-pointer" aria-label="Roadmap actions"><MoreHorizontal className="w-4 h-4" /></button>
           {menuOpen && <CardMenu archived={!!rm.archived} onRename={onRename} onDuplicate={onDuplicate} onToggleArchive={onToggleArchive} onDelete={onDelete} />}
         </div>
       </div>

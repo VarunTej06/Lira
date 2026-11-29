@@ -8,8 +8,7 @@ export function FormPreview(s: FormsState) {
   const {  previewForm, setPreviewForm } = s;
   if (!previewForm) return null; // only rendered while a form is being previewed
   return (
-    <>
-            <div className="space-y-5 max-w-lg mx-auto">
+    <div className="space-y-5 max-w-lg mx-auto">
               <div className="border-b border-lira-border pb-3">
                 <div className="flex items-center gap-2">
                   <span className="p-1.5 bg-lira-blue-light text-lira-blue rounded-md">
@@ -25,9 +24,9 @@ export function FormPreview(s: FormsState) {
               <div className="space-y-4 bg-gray-50/60 border border-lira-border p-4 rounded-xl">
                 {previewForm.fields.map((f, idx) => (
                   <div key={f.id || idx} className="space-y-1">
-                    <label className="block text-xs font-semibold text-lira-text">
+                    <span className="block text-xs font-semibold text-lira-text">
                       {f.name} {f.required && <span className="text-red-500">*</span>}
-                    </label>
+                    </span>
 
                     {f.type === 'textarea' ? (
                       <textarea
@@ -74,6 +73,5 @@ export function FormPreview(s: FormsState) {
                 </Button>
               </div>
             </div>
-    </>
   );
 }

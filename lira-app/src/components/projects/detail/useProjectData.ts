@@ -116,7 +116,6 @@ export function useProjectData(project: Project, issues: Issue[]) {
           return a.includes('varun') || a.includes('tej') || init === 'VY' || a === 'vy';
         });
         break;
-      case 'all':
       default:
         break;
     }
@@ -130,7 +129,7 @@ export function useProjectData(project: Project, issues: Issue[]) {
       list = list.filter(i =>
         i.key.toLowerCase().includes(q) ||
         i.title.toLowerCase().includes(q) ||
-        (i.assignee && i.assignee.toLowerCase().includes(q))
+        (i.assignee?.toLowerCase().includes(q))
       );
     }
 

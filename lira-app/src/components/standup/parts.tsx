@@ -31,7 +31,7 @@ export function PersonTicket({ issue, onOpen }: { issue: Issue; onOpen: (issue: 
   return (
     <>
       <div className="group flex items-center gap-1">
-        <button onClick={() => onOpen(issue)} className="flex-1 min-w-0 text-left text-xs text-lira-text truncate hover:text-lira-blue cursor-pointer py-0.5">
+        <button type="button" onClick={() => onOpen(issue)} className="flex-1 min-w-0 text-left text-xs text-lira-text truncate hover:text-lira-blue cursor-pointer py-0.5">
           <span className="font-mono text-lira-muted mr-1.5">{issue.key}</span>{issue.title}
         </button>
         <CommentIcon open={commenting} onToggle={() => setCommenting(o => !o)} />

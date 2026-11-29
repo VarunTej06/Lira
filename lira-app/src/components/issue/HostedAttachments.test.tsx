@@ -11,7 +11,7 @@ const ok = <T,>(data: T) => ({ ok: true as const, data });
 const refused = (message: string, fields?: Record<string, string>) => ({ ok: false as const, status: 400, message, fields });
 const file = { id: 'a1', ticketId: 4, name: 'plan.png', size: 2048, type: 'image/png', createdAt: '2026-11-20T10:00:00Z' };
 
-beforeEach(() => { Object.values(api).forEach(f => f.mockReset()); setActiveOrg('org-1'); api.listAttachments.mockResolvedValue(ok([file])); });
+beforeEach(() => { Object.values(api).forEach(f => { f.mockReset(); }); setActiveOrg('org-1'); api.listAttachments.mockResolvedValue(ok([file])); });
 afterEach(() => { cleanup(); setActiveOrg(null); });
 
 const picker = () => q<HTMLInputElement>('input[type="file"]')!;

@@ -23,7 +23,7 @@ export function BoardTab(ctx: DetailCtx) {
                 </div>
 
                 {/* Assignee filter button */}
-                <button
+                <button type="button"
                   onClick={() => setFilterAssignee(v => !v)}
                   className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium transition-all cursor-pointer ${
                     filterAssignee

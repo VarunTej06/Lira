@@ -52,7 +52,7 @@ export function PlanningCard({ issue: i, side, space, showSpace, closed, outSpri
       </span>
       <Avatar initials={i.assigneeInitials} size="xs" />
       {!closed && (
-        <button
+        <button type="button"
           onClick={e => { e.stopPropagation(); onMove(i); }}
           className="p-1 rounded-md border border-lira-border bg-white hover:bg-gray-50 cursor-pointer flex-shrink-0"
           aria-label={side === 'backlog' ? `Add ${i.key} to sprint` : `Move ${i.key} out of sprint`}

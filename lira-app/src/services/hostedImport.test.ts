@@ -12,7 +12,7 @@ const space = (id: number, key: string) => ({ id, key, name: key, icon: 'x', col
 let nextTicket = 100;
 
 beforeEach(() => {
-  Object.values(api).forEach(f => f.mockReset());
+  Object.values(api).forEach(f => { f.mockReset(); });
   nextTicket = 100;
   api.createSpaceOnServer.mockImplementation(async (_o: string, s: { key: string }) => ok({ id: 50 + s.key.length, key: s.key }));
   api.createTicketOnServer.mockImplementation(async () => ok({ id: ++nextTicket, version: 1 }));

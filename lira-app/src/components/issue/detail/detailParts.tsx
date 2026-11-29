@@ -32,7 +32,7 @@ export const LabelAdder: React.FC<{ onAdd: (l: string) => void }> = ({ onAdd }) 
     );
   }
   return (
-    <button onClick={() => setAdding(true)} className="px-1.5 py-0.5 text-xs text-lira-muted hover:text-lira-blue border border-dashed border-lira-border hover:border-lira-blue rounded-full transition-colors">
+    <button type="button" onClick={() => setAdding(true)} className="px-1.5 py-0.5 text-xs text-lira-muted hover:text-lira-blue border border-dashed border-lira-border hover:border-lira-blue rounded-full transition-colors">
       + Add
     </button>
   );

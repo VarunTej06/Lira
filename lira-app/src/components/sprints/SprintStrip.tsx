@@ -27,13 +27,13 @@ export function SprintStrip({ sprint, keys, scoped, onPick }: Props) {
   const current = currentSprintKey();
   return (
     <div className="flex items-center gap-2">
-      <button onClick={() => onPick(neighbourSprint(sprint, keys, -1))} className={ARROW} aria-label="Previous sprint"><ChevronLeft className="w-4 h-4" /></button>
+      <button type="button" onClick={() => onPick(neighbourSprint(sprint, keys, -1))} className={ARROW} aria-label="Previous sprint"><ChevronLeft className="w-4 h-4" /></button>
       <div ref={stripRef} className="relative flex-1 flex gap-1.5 overflow-x-auto py-1">
         {keys.map(k => {
           const s = sprintStats(issuesInSprint(scoped, k));
           const active = k === sprint;
           return (
-            <button
+            <button type="button"
               key={k}
               onClick={() => onPick(k)}
               data-active-sprint={active ? 'true' : undefined}
@@ -48,9 +48,9 @@ export function SprintStrip({ sprint, keys, scoped, onPick }: Props) {
           );
         })}
       </div>
-      <button onClick={() => onPick(neighbourSprint(sprint, keys, 1))} className={ARROW} aria-label="Next sprint"><ChevronRight className="w-4 h-4" /></button>
+      <button type="button" onClick={() => onPick(neighbourSprint(sprint, keys, 1))} className={ARROW} aria-label="Next sprint"><ChevronRight className="w-4 h-4" /></button>
       {sprint !== current && (
-        <button onClick={() => onPick(current)} className="text-xs px-2.5 py-1.5 rounded border border-lira-border bg-white hover:bg-gray-50 cursor-pointer">Current</button>
+        <button type="button" onClick={() => onPick(current)} className="text-xs px-2.5 py-1.5 rounded border border-lira-border bg-white hover:bg-gray-50 cursor-pointer">Current</button>
       )}
     </div>
   );

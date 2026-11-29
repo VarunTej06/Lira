@@ -20,7 +20,7 @@ describe('a comment being written', () => {
     expect(c.id).not.toBe(newComment({ html: 'x', files: [] }).id);
   });
   it('has no length limit', () => {
-    const long = '<p>' + 'word '.repeat(50000) + '</p>';
+    const long = `<p>${'word '.repeat(50000)}</p>`;
     expect(newComment({ html: long, files: [] }).content).toHaveLength(long.length);
   });
 });

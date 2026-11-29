@@ -65,7 +65,7 @@ export async function syncStructured(): Promise<void> {
     const local: Record<string, string> = {}
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k && k.startsWith('lira_') && !k.startsWith('lira__')) local[k] = appStorage.get(k) as string
+      if (k?.startsWith('lira_') && !k.startsWith('lira__')) local[k] = appStorage.get(k) as string
     }
     const s = projectStructured(local)
     await db.transaction('rw', [db.projects, db.sprints, db.teams, db.standups], async () => {

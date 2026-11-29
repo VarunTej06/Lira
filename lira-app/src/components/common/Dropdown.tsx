@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import type React from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 interface SelectDropdownProps {
@@ -32,7 +33,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
 
   return (
     <div ref={ref} className={`relative ${className}`}>
-      <button
+      <button type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-sm font-medium border border-transparent hover:border-lira-border hover:bg-gray-50 transition-all w-full"
         style={selected ? { color: selected.color, backgroundColor: selected.bgColor } : {}}
@@ -44,7 +45,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
       {isOpen && (
         <div className="absolute z-50 mt-1 bg-white rounded-md border border-lira-border min-w-full py-1 animate-scale-in left-0">
           {options.map(opt => (
-            <button
+            <button type="button"
               key={opt.value}
               className="w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors"
               onClick={() => { onChange(opt.value); setIsOpen(false); }}

@@ -25,7 +25,10 @@ export const boxColor = (statuses: string[]): string | undefined => (statuses.le
 /** Adds or removes the given ids: all of them are removed when `remove` is set, otherwise all are added. */
 export function withIds(set: Set<number>, ids: number[], remove: boolean): Set<number> {
   const next = new Set(set);
-  ids.forEach(id => (remove ? next.delete(id) : next.add(id)));
+  for (const id of ids) {
+    if (remove) next.delete(id);
+    else next.add(id);
+  }
   return next;
 }
 

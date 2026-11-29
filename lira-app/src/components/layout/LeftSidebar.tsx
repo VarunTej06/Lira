@@ -43,7 +43,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = (props) => {
 
   if (phone && !drawerOpen) {
     return (
-      <button
+      <button type="button"
         onClick={() => setDrawerOpen(true)}
         aria-label="Open menu"
         data-testid="open-menu"

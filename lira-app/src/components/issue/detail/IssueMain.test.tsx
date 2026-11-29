@@ -3,21 +3,21 @@ import { act } from 'react';
 import { byText, cleanup, click, mount, q, typeInto, wait } from '../../../test/render';
 import type { TicketPickerProps } from '../../common/TicketPicker';
 
-vi.mock('../../common/CopyButton', () => ({ CopyButton: ({ getText }: { getText: () => string }) => <button data-testid="copy" onClick={() => document.body.setAttribute('data-copied', getText())}>copy</button> }));
+vi.mock('../../common/CopyButton', () => ({ CopyButton: ({ getText }: { getText: () => string }) => <button type="button" data-testid="copy" onClick={() => document.body.setAttribute('data-copied', getText())}>copy</button> }));
 vi.mock('../../common/richtext/RichTextEditor', () => ({ RichTextEditor: ({ value }: { value: string }) => <div data-testid="editor">{value}</div> }));
 vi.mock('../IssueSubtasks', () => ({ IssueSubtasks: () => <div data-testid="subtasks" /> }));
 vi.mock('../IssueAttachments', () => ({ IssueAttachments: ({ fromComments }: { fromComments: unknown[] }) => <div data-testid="attachments">{fromComments.length}</div> }));
 vi.mock('../IssueActivityFeed', () => ({ IssueActivityFeed: ({ draft }: { draft: { html: string } }) => <div data-testid="feed">{draft.html}</div> }));
 vi.mock('../ChildIssues', () => ({ ChildIssues: ({ childIssues }: { childIssues: unknown[] }) => <div data-testid="children">{childIssues.length}</div> }));
-vi.mock('../LinkedIssues', () => ({ LinkedIssues: ({ links, onRemove }: { links: unknown[]; onRemove: (l: unknown) => void }) => <button data-testid="links" onClick={() => onRemove(links[0])}>{links.length}</button> }));
+vi.mock('../LinkedIssues', () => ({ LinkedIssues: ({ links, onRemove }: { links: unknown[]; onRemove: (l: unknown) => void }) => <button type="button" data-testid="links" onClick={() => onRemove(links[0])}>{links.length}</button> }));
 // The picker itself is tested in TicketPicker.test.tsx; here it only shows what it was given and passes choices back
 vi.mock('../../common/TicketPicker', () => ({
   TicketPicker: (p: TicketPickerProps) => (p.open ? (
     <div data-testid={`${p.testId}-picker`} data-candidates={p.candidates.map(c => c.key).join(',')} data-relations={(p.relations ?? []).map(r => r.value).join(',')}>
       <span data-testid="picker-title">{p.title}</span>
-      {p.create && <button data-testid="create" onClick={() => p.create!.onCreate('New one')}>{p.create.label}</button>}
-      <button data-testid="pick" onClick={() => p.onPick(p.candidates.slice(0, 2).map(issue => ({ issue, relation: p.relations?.[1]?.value })))}>pick</button>
-      <button data-testid="close" onClick={p.onClose}>close</button>
+      {p.create && <button type="button" data-testid="create" onClick={() => p.create!.onCreate('New one')}>{p.create.label}</button>}
+      <button type="button" data-testid="pick" onClick={() => p.onPick(p.candidates.slice(0, 2).map(issue => ({ issue, relation: p.relations?.[1]?.value })))}>pick</button>
+      <button type="button" data-testid="close" onClick={p.onClose}>close</button>
     </div>
   ) : null),
 }));

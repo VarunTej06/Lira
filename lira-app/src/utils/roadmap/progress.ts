@@ -1,5 +1,5 @@
 import type { Issue } from '../../types/issue';
-import { type RoadmapStatus, type Horizon, type RoadmapChild, type RoadmapItem  } from './types';
+import type { RoadmapStatus, Horizon, RoadmapChild, RoadmapItem  } from './types';
 import { parseDay, daysBetween } from './dates';
 
 /** Progress, status and horizon of an item, from its epic, tickets, checklist task and checklist. */

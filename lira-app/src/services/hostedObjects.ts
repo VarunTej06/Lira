@@ -47,7 +47,8 @@ export async function loadCollection(orgId: string, key: string): Promise<{ text
  */
 export async function syncCollection(orgId: string, key: string, text: string | null): Promise<'ok' | 'reload' | 'retry'> {
   const kind = COLLECTIONS[key];
-  const have = (known[kind] ??= new Map());
+  known[kind] ??= new Map();
+  const have = known[kind];
   let list: unknown[] = [];
   try { const parsed: unknown = text === null ? [] : JSON.parse(text); if (Array.isArray(parsed)) list = parsed; else return 'ok'; } catch { return 'ok'; }
   const changes = diffCollection(list, have);

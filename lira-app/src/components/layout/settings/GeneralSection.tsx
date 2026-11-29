@@ -17,8 +17,8 @@ export function GeneralSection(s: SettingsState) {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Display Language</label>
-                  <select
+                  <label htmlFor="general-section-display-language" className="block text-xs font-bold text-lira-muted uppercase mb-1">Display Language</label>
+                  <select id="general-section-display-language"
                     value={language}
                     onChange={e => setLanguage(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white"
@@ -31,8 +31,8 @@ export function GeneralSection(s: SettingsState) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Time Zone</label>
-                  <select
+                  <label htmlFor="general-section-time-zone" className="block text-xs font-bold text-lira-muted uppercase mb-1">Time Zone</label>
+                  <select id="general-section-time-zone"
                     value={timeZone}
                     onChange={e => setTimeZone(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white"

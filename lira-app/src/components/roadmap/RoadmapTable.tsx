@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, AlertTriangle } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import {
@@ -28,7 +29,7 @@ export const RoadmapTable: React.FC<Props> = ({ roadmap, items, issues, onOpenIt
 
   const th = (key: SortKey, label: string, cls = '') => (
     <th className={`px-3 py-2.5 text-left font-semibold ${cls}`}>
-      <button onClick={() => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }))} className="flex items-center gap-1 cursor-pointer hover:text-lira-text">
+      <button type="button" onClick={() => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }))} className="flex items-center gap-1 cursor-pointer hover:text-lira-text">
         {label}
         {sort.key === key && (sort.dir === 1 ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />)}
       </button>
@@ -53,7 +54,7 @@ export const RoadmapTable: React.FC<Props> = ({ roadmap, items, issues, onOpenIt
                 <tr key={item.id} onClick={() => onOpenItem(item.id)} className="border-b border-lira-border/60 hover:bg-lira-bg/60 cursor-pointer">
                   <td className="px-3 py-2.5 text-lira-text font-medium"><span className="font-mono text-3xs text-lira-muted mr-2">{epic?.key || item.epicKey || 'None'}</span>{item.title}</td>
                   <td className="px-3 py-2.5"><span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ background: laneColor(roadmap, item.lane) }} />{item.lane}</span></td>
-                  <td className="px-3 py-2.5"><span className="px-2 py-0.5 rounded-full font-semibold text-3xs" style={{ background: STATUS_META[status].color + '22', color: STATUS_META[status].color }}>{STATUS_META[status].label}</span></td>
+                  <td className="px-3 py-2.5"><span className="px-2 py-0.5 rounded-full font-semibold text-3xs" style={{ background: `${STATUS_META[status].color}22`, color: STATUS_META[status].color }}>{STATUS_META[status].label}</span></td>
                   <td className="px-3 py-2.5 text-lira-muted whitespace-nowrap">{fmtShort(item.start)}</td>
                   <td className="px-3 py-2.5 text-lira-muted whitespace-nowrap">{fmtShort(item.end)}</td>
                   <td className="px-3 py-2.5">

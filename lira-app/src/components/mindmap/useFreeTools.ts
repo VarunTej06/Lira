@@ -53,13 +53,13 @@ export function useFreeTools({ free, onFree, tool, onTool, onSelect, onEditing, 
 
   /** The shapes as they look right now, with the one being dragged or resized where the pointer has taken it. */
   const live = useMemo<Shape[]>(() => free.shapes.map(s => {
-    if (!drag || drag.kind !== 'shape' || drag.id !== s.id) return s;
+    if (drag?.kind !== 'shape' || drag.id !== s.id) return s;
     return drag.handle ? { ...s, ...resizeFrom(s, drag.handle, drag.dx, drag.dy) } : { ...s, x: s.x + drag.dx, y: s.y + drag.dy };
   }), [free.shapes, drag]);
 
   /** The lines as they look right now: the one being bent or having an end moved follows the pointer. */
   const liveLinks = useMemo<Link[]>(() => free.links.map(l => {
-    if (!drag || drag.kind !== 'link' || drag.id !== l.id) return l;
+    if (drag?.kind !== 'link' || drag.id !== l.id) return l;
     if (drag.part === 'bend') return { ...l, bend: bendFor(l, items, drag.at) };
     return drag.part === 'from' ? { ...l, from: FREE, fromAt: drag.at } : { ...l, to: FREE, toAt: drag.at };
   }), [free.links, drag, items]);

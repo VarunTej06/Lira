@@ -47,7 +47,7 @@ export function SpaceView(p: SpaceViewProps) {
 
   const availableLabels = useMemo(() => {
     const set = new Set<string>();
-    issues.forEach(i => i.labels?.forEach(l => set.add(l)));
+    issues.forEach(i => { i.labels?.forEach(l => { set.add(l); }); });
     return Array.from(set);
   }, [issues]);
 

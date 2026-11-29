@@ -1,6 +1,7 @@
 import { notifySaved } from '../common/savedToastStore';
-import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Layers, Map, X } from 'lucide-react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
+import { AlertTriangle, Layers, Map as MapIcon, X } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { useRoadmaps } from '../../hooks/useRoadmaps';
@@ -30,7 +31,7 @@ function NoticeBar({ notice, onDismiss }: { notice: NonNullable<Notice>; onDismi
   return (
     <div className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${notice.tone === 'error' ? 'border-red-300/60 bg-red-500/10 text-red-600' : 'border-emerald-300/50 bg-emerald-500/10 text-emerald-600'}`}>
       <Layers className="w-4 h-4 mt-0.5 flex-shrink-0" /><span className="flex-1">{notice.text}</span>
-      <button onClick={onDismiss} className="cursor-pointer" aria-label="Dismiss"><X className="w-3.5 h-3.5" /></button>
+      <button type="button" onClick={onDismiss} className="cursor-pointer" aria-label="Dismiss"><X className="w-3.5 h-3.5" /></button>
     </div>
   );
 }
@@ -48,9 +49,9 @@ function RoadmapGone({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex-1 flex items-center justify-center bg-lira-bg">
       <div className="text-center space-y-3">
-        <Map className="w-10 h-10 mx-auto text-lira-muted" />
+        <MapIcon className="w-10 h-10 mx-auto text-lira-muted" />
         <p className="text-lira-muted text-sm">This roadmap no longer exists.</p>
-        <button onClick={onBack} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg cursor-pointer">Back to roadmaps</button>
+        <button type="button" onClick={onBack} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg cursor-pointer">Back to roadmaps</button>
       </div>
     </div>
   );

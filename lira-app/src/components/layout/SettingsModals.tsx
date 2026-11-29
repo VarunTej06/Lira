@@ -2,7 +2,8 @@ import { SpaceIcon } from '../common/SpaceIcon';
 import { notifySaved } from '../common/savedToastStore';
 import { Bot, HardDrive, Zap, Brain } from 'lucide-react';
 import { TypeIcon } from '../common/Icons';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Modal } from '../common/Modal';
 import type { Space } from '../../types/space';
 import { appStorage } from '../../utils/appStorage';
@@ -32,8 +33,8 @@ export const GeneralSettingsModal: React.FC<{
 
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Display Language</label>
-            <select
+            <label htmlFor="settings-modals-display-language" className="block text-xs font-bold text-lira-muted uppercase mb-1">Display Language</label>
+            <select id="settings-modals-display-language"
               value={language}
               onChange={e => setLanguage(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white"
@@ -46,8 +47,8 @@ export const GeneralSettingsModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Time Zone</label>
-            <select
+            <label htmlFor="settings-modals-time-zone" className="block text-xs font-bold text-lira-muted uppercase mb-1">Time Zone</label>
+            <select id="settings-modals-time-zone"
               value={timeZone}
               onChange={e => setTimeZone(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white"
@@ -62,10 +63,10 @@ export const GeneralSettingsModal: React.FC<{
         </div>
 
         <div className="flex justify-end gap-2 border-t border-lira-border pt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-lira-muted hover:text-lira-text rounded-lg hover:bg-gray-100">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-lira-muted hover:text-lira-text rounded-lg hover:bg-gray-100">
             Cancel
           </button>
-          <button onClick={handleSave} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
+          <button type="button" onClick={handleSave} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
             Save Preferences
           </button>
         </div>
@@ -119,10 +120,10 @@ export const NotificationSettingsModal: React.FC<{
         </div>
 
         <div className="flex justify-end gap-2 border-t border-lira-border pt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-lira-muted hover:text-lira-text rounded-lg hover:bg-gray-100">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-lira-muted hover:text-lira-text rounded-lg hover:bg-gray-100">
             Cancel
           </button>
-          <button onClick={handleSave} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
+          <button type="button" onClick={handleSave} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
             Save Settings
           </button>
         </div>
@@ -158,7 +159,7 @@ export const ManageSpacesModal: React.FC<{
                   <p className="text-xs text-lira-muted font-mono">Key: {s.key}</p>
                 </div>
               </div>
-              <button
+              <button type="button"
                 onClick={() => { onSelectSpace(s.id!); onClose(); }}
                 className="px-3 py-1.5 text-xs font-semibold bg-lira-blue-light text-lira-blue hover:brightness-95 rounded-lg transition-colors cursor-pointer"
               >
@@ -203,7 +204,7 @@ export const WorkItemsModal: React.FC<{
         </div>
 
         <div className="flex justify-end border-t border-lira-border pt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
             Close
           </button>
         </div>
@@ -249,7 +250,7 @@ export const MarketplaceModal: React.FC<{
         </div>
 
         <div className="flex justify-end border-t border-lira-border pt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
             Close
           </button>
         </div>
@@ -296,7 +297,7 @@ export const UserManagementModal: React.FC<{
         </div>
 
         <div className="flex justify-end border-t border-lira-border pt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
             Close
           </button>
         </div>
@@ -340,7 +341,7 @@ export const BillingModal: React.FC<{
         </div>
 
         <div className="flex justify-end border-t border-lira-border pt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover">
             Close
           </button>
         </div>

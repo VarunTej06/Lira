@@ -66,7 +66,7 @@ function readRoadmaps(dataDir: string): unknown[] | undefined {
       if (seen.has(file)) return
       seen.add(file)
       const parsed = readJson(path.join(dir, file))
-      if (parsed && parsed.roadmap) out.push(parsed.roadmap)
+      if (parsed?.roadmap) out.push(parsed.roadmap)
     }
     for (const r of index.roadmaps as { file?: string }[]) if (r && typeof r.file === 'string') add(path.basename(r.file))
     try {
@@ -154,7 +154,7 @@ export function writeStore(dataDir: string, files: Record<string, StoreEntries>,
     if (existing && JSON.stringify(existing.entries) === JSON.stringify(sorted)) continue
     fs.mkdirSync(path.dirname(file), { recursive: true })
     const payload = { version: 1, updatedAt: now.toISOString(), entries: sorted }
-    fs.writeFileSync(file, JSON.stringify(payload, null, 2) + '\n', 'utf-8')
+    fs.writeFileSync(file, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
     written.push(name)
   }
   return written
@@ -167,7 +167,7 @@ export function writeStore(dataDir: string, files: Record<string, StoreEntries>,
 export function writeJsonIfChanged(file: string, payload: Record<string, unknown>, tsKeys: string[] = []): boolean {
   const strip = (o: Record<string, unknown>) => {
     const c = { ...o }
-    tsKeys.forEach(k => delete c[k])
+    tsKeys.forEach(k => { delete c[k]; })
     return JSON.stringify(c)
   }
   const existing = readJson(file)

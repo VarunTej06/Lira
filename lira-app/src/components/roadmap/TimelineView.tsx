@@ -1,6 +1,7 @@
 import { stackMilestones } from '../../utils/roadmap/milestoneLabels';
 import { useElementWidth } from '../../hooks/useElementWidth';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimelineHeader } from './TimelineHeader';
 import { ChevronDown, Flag, Diamond } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -143,7 +144,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           </div>
           <div className="relative border-b border-lira-border" style={{ width }}>
             {milestones.map(m => (
-              <button key={m.id} onClick={() => onOpenMilestone(m.id)} className="absolute -translate-x-[6px] flex flex-col items-start cursor-pointer hover:opacity-80 transition-opacity" style={{ left: m.x, top: 4 + m.tier * MILESTONE_TIER_H }} title={`${m.title} · ${fmtShort(m.date)}`}>
+              <button type="button" key={m.id} onClick={() => onOpenMilestone(m.id)} className="absolute -translate-x-[6px] flex flex-col items-start cursor-pointer hover:opacity-80 transition-opacity" style={{ left: m.x, top: 4 + m.tier * MILESTONE_TIER_H }} title={`${m.title} · ${fmtShort(m.date)}`}>
                 <div className="flex items-center gap-1 whitespace-nowrap text-3xs font-medium text-lira-text">
                   {m.kind === 'release'
                     ? <Flag className="w-3 h-3 text-emerald-500 fill-emerald-500/30" />
@@ -160,7 +161,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         <div className="flex" style={{ height }}>
           <div className="sticky left-0 z-20 bg-lira-surface border-r border-lira-border" style={{ width: LABEL_W }}>
             {rows.map(r => r.kind === 'lane' ? (
-              <button
+              <button type="button"
                 key={`l-${r.lane}`}
                 onClick={() => onToggleLane(r.lane)}
                 className="w-full flex items-center gap-2 px-3 text-left bg-lira-bg/70 border-b border-lira-border/70 cursor-pointer hover:bg-lira-bg"
@@ -172,7 +173,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <span className="ml-auto text-3xs text-lira-muted bg-lira-surface border border-lira-border rounded-full px-1.5">{r.count}</span>
               </button>
             ) : (
-              <button
+              <button type="button"
                 key={r.item.id}
                 onClick={() => onOpenItem(r.item.id)}
                 className="w-full flex items-center gap-2 pl-8 pr-3 text-left border-b border-lira-border/50 cursor-pointer hover:bg-lira-bg/60"
@@ -211,7 +212,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
             {/* dependency arrows */}
             {showDeps && (
-              <svg className="absolute inset-0 pointer-events-none z-10" width={width} height={height}>
+              <svg className="absolute inset-0 pointer-events-none z-10" width={width} height={height} aria-hidden="true">
                 <defs>
                   <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8590A2" /></marker>
                   <marker id="arr-bad" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill={PALETTE.criticalDeep} /></marker>
@@ -235,7 +236,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <div
                   key={it.id}
                   className={`absolute group rounded-md select-none ${dragging ? 'z-20 ring-2 ring-white/60' : 'z-[15]'}`}
-                  style={{ left, width: w, top: r.y + (r.h - BAR_H) / 2, height: BAR_H, background: color + '33', border: `1px solid ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
+                  style={{ left, width: w, top: r.y + (r.h - BAR_H) / 2, height: BAR_H, background: `${color}33`, border: `1px solid ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
                   onPointerDown={e => startDrag(e, it.id, 'move')}
                   title={`${it.title}\n${fmtShort(it.start)} → ${fmtShort(it.end)} · ${progress}%`}
                 >

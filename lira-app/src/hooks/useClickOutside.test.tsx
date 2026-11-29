@@ -8,7 +8,7 @@ afterEach(cleanup);
 function Probe({ handler }: { handler: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, handler);
-  return <div><div ref={ref} id="inside"><button id="in">in</button></div><button id="out">out</button></div>;
+  return <div><div ref={ref} id="inside"><button type="button" id="in">in</button></div><button type="button" id="out">out</button></div>;
 }
 const press = (el: Element) => el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 

@@ -23,7 +23,7 @@ export type Request =
 
 let queue: Request[] = [];
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach(l => l());
+const emit = () => listeners.forEach(l => { l(); });
 export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const currentRequest = () => queue[0];
 

@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { Ban, Flame, Plus, X } from 'lucide-react';
 import type { Issue } from '../../../types/issue';
 import { useAllIssues } from '../../../hooks/useIssues';

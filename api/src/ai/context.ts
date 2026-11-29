@@ -15,7 +15,7 @@ Rules you always follow:
 /** Text typed by people is shortened and stripped of line breaks and control characters before it is shown to a model. */
 export function flatten(text: string | null | undefined, max = MAX_TITLE): string {
   // eslint-disable-next-line no-control-regex
-  return (text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  return (text ?? '').replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
 /** The message sent to the model: the ticket data first, in one JSON block, then the question, fenced so it cannot pass for the data. */

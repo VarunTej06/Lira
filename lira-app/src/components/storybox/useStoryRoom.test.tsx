@@ -21,7 +21,7 @@ function Probe({ b }: { b: StoryBox }) {
 }
 const text = () => q('#state')!.textContent;
 
-beforeEach(() => { hosted.on = false; changed = null; setActiveOrg(null); Object.values(api).forEach(f => f.mockReset()); vi.useRealTimers(); });
+beforeEach(() => { hosted.on = false; changed = null; setActiveOrg(null); Object.values(api).forEach(f => { f.mockReset(); }); vi.useRealTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('the room in the local edition', () => {

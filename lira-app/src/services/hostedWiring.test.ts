@@ -18,7 +18,7 @@ vi.mock('../utils/edition', () => ({ isHosted: () => true }));
 
 let fetched: string[];
 beforeEach(async () => {
-  Object.values(hosted).forEach(f => f.mockClear());
+  Object.values(hosted).forEach(f => { f.mockClear(); });
   fetched = [];
   vi.stubGlobal('fetch', async (url: string) => { fetched.push(url); return new Response('{}'); });
   await db.issues.clear(); await db.spaces.clear();

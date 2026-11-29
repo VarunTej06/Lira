@@ -23,7 +23,7 @@ describe('upload request schema', () => {
   });
 
   it('refuses file names with slashes, control characters or more than 255 characters, and unknown fields', () => {
-    for (const name of ['../etc/passwd', 'a/b.png', 'a\\b.png', 'a\u0000b.png', 'a\nb.png', '', 'x'.repeat(256)]) expect(requestUploadSchema.safeParse({ ...good, name }).success, JSON.stringify(name)).toBe(false);
+    for (const name of ['../etc/passwd', 'a/b.png', 'a\\b.png', 'a\u0000b.png', 'a\nb.png', 'a\u0085b.png', '', 'x'.repeat(256)]) expect(requestUploadSchema.safeParse({ ...good, name }).success, JSON.stringify(name)).toBe(false);
     expect(requestUploadSchema.safeParse({ ...good, path: 'x' }).success).toBe(false);
     expect(requestUploadSchema.safeParse({ ...good, status: 'ready' }).success).toBe(false);
   });

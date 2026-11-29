@@ -30,7 +30,7 @@ const calls = [
 ];
 
 beforeEach(() => {
-  Object.values({ ...access, ...api }).forEach(f => f.mockReset());
+  Object.values({ ...access, ...api }).forEach(f => { f.mockReset(); });
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok(calls));

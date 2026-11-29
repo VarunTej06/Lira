@@ -23,7 +23,7 @@ const adm = { userId: 'u2', name: 'Adam Admin', email: 'adam@x.co', role: 'admin
 const qa1 = { id: 't1', name: 'QA', memberIds: ['u1'] };
 
 beforeEach(() => {
-  Object.values({ ...api, ...work, ...dialog }).forEach(f => f.mockClear());
+  Object.values({ ...api, ...work, ...dialog }).forEach(f => { f.mockClear(); });
   setActiveOrg('org-1');
   api.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listMembers.mockResolvedValue(ok([owner, asha, adm]));

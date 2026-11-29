@@ -1,5 +1,6 @@
 import { DatePicker } from '../common/DatePicker';
-import React, { useMemo, useState } from 'react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import type { Space } from '../../types/space';
@@ -40,7 +41,7 @@ const choiceColour = (active: boolean) => (active ? 'border-lira-blue bg-lira-bl
 function DurationPicker({ kind, onChange }: { kind: SprintKind; onChange: (kind: SprintKind) => void }) {
   return (
     <div>
-      <label className={LABEL}>Sprint duration</label>
+      <span className={LABEL}>Sprint duration</span>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Sprint duration">
         {DURATIONS.map(d => (
           <button key={d.kind} type="button" role="radio" aria-checked={kind === d.kind} onClick={() => onChange(d.kind)} className={`${CHOICE} ${choiceColour(kind === d.kind)}`}>
@@ -58,7 +59,7 @@ function MonthPicker({ months, planned, month, onChange }: { months: string[]; p
   const note = (m: string) => (sprintPhase(m) === 'active' ? 'Current' : planned.has(m) ? 'Already planned' : 'Free');
   return (
     <div>
-      <label className={LABEL}>Sprint month</label>
+      <span className={LABEL}>Sprint month</span>
       <div className="grid grid-cols-3 gap-2">
         {months.map(m => (
           <button key={m} type="button" onClick={() => onChange(m)} className={`${CHOICE} ${choiceColour(m === month)}`}>
@@ -181,8 +182,8 @@ export const CreateSprintModal: React.FC<CreateSprintModalProps> = ({ isOpen, on
         {spaces.length > 0 && <SprintSpacesPicker spaces={spaces} value={spaceIds} onChange={setSpaceIds} />}
 
         <div>
-          <label className={FIELD_LABEL}>Sprint goal (optional)</label>
-          <input value={goal} onChange={e => setGoal(e.target.value)} placeholder="What should be true by the end of this sprint?" className={INPUT} />
+          <label htmlFor="create-sprint-modal-sprint-goal-optional" className={FIELD_LABEL}>Sprint goal (optional)</label>
+          <input id="create-sprint-modal-sprint-goal-optional" value={goal} onChange={e => setGoal(e.target.value)} placeholder="What should be true by the end of this sprint?" className={INPUT} />
         </div>
 
         <div className="flex justify-end gap-2 pt-1">

@@ -1,10 +1,11 @@
 import { issueLink } from '../../utils/links';
-import { type SpaceFilters } from '../../utils/spaceFilters';
+import type { SpaceFilters } from '../../utils/spaceFilters';
 import { filterListIssues, pageWindow } from '../../utils/listView';
 import { statusLabel } from '../../utils/status';
 import { sortIssues, type SortField } from '../../utils/issueSort';
 import { TypeIcon, PriorityLabel } from '../common/Icons';
-import React, { useState, useMemo } from 'react';
+import type React from 'react';
+import { useState, useMemo } from 'react';
 import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Search, CheckSquare, Clock } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
@@ -139,9 +140,9 @@ function Pager({ total, win, pageSize, onPageSize, onPage }: { total: number; wi
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <button onClick={() => onPage(p => Math.max(1, p - 1))} disabled={win.current <= 1} className={pagerButton}><ChevronLeft className="w-3.5 h-3.5" /><span>Prev</span></button>
+        <button type="button" onClick={() => onPage(p => Math.max(1, p - 1))} disabled={win.current <= 1} className={pagerButton}><ChevronLeft className="w-3.5 h-3.5" /><span>Prev</span></button>
         <span className="px-2 text-gray-600 font-medium">Page {win.current} of {win.totalPages}</span>
-        <button onClick={() => onPage(p => Math.min(win.totalPages, p + 1))} disabled={win.current >= win.totalPages} className={pagerButton}><span>Next</span><ChevronRight className="w-3.5 h-3.5" /></button>
+        <button type="button" onClick={() => onPage(p => Math.min(win.totalPages, p + 1))} disabled={win.current >= win.totalPages} className={pagerButton}><span>Next</span><ChevronRight className="w-3.5 h-3.5" /></button>
       </div>
     </div>
   );

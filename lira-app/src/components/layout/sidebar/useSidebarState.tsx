@@ -1,5 +1,6 @@
 import { confirmDialog } from '../../common/dialogStore';
-import React, { useState, useRef, useEffect } from 'react';
+import type React from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Space } from '../../../types/space';
 import type { Project } from '../../../types/project';
 import { currentSprintKey } from '../../../utils/sprintUtils';
@@ -8,7 +9,7 @@ import { isGlobalTab } from '../../../routes';
 import { loadSidebarConfig, type SidebarConfig } from '../sidebarConfig';
 import { prevOf, useSectionState } from './sectionState';
 import { useActiveIndicator } from './useActiveIndicator';
-import { User, FolderKanban, CalendarClock, Ticket, Map, LayoutDashboard, Network, Layers } from 'lucide-react';
+import { User, FolderKanban, CalendarClock, Ticket, Map as MapIcon, LayoutDashboard, Network, Layers } from 'lucide-react';
 import { appStorage } from '../../../utils/appStorage';
 
 export interface LeftSidebarProps {
@@ -177,7 +178,7 @@ export function useSidebarState(props: LeftSidebarProps) {
     projects: { label: 'Projects', icon: <FolderKanban className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'Projects', action: () => onNavigateToProjects?.() },
     sprints: { label: 'Sprints', icon: <CalendarClock className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'SprintsHub', action: () => onNavigateToSprints?.() },
     allTickets: { label: 'All tickets', icon: <Ticket className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'AllTickets', action: () => onNavigateToAllTickets?.() },
-    roadmaps: { label: 'Roadmaps', icon: <Map className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'Roadmaps', action: () => onNavigateToRoadmaps?.() },
+    roadmaps: { label: 'Roadmaps', icon: <MapIcon className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'Roadmaps', action: () => onNavigateToRoadmaps?.() },
     dashboards: { label: 'Dashboards', icon: <LayoutDashboard className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'Dashboards', action: () => onNavigateToDashboards?.() },
     mindMaps: { label: 'Storyboards', icon: <Network className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'MindMaps', action: () => onNavigateToMindMaps?.() },
     storyBoxes: { label: 'Story boxes', icon: <Layers className="w-3.5 h-3.5 text-lira-nav-accent" />, tab: 'StoryBoxes', action: () => onNavigateToStoryBoxes?.() },

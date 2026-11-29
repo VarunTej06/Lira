@@ -34,7 +34,7 @@ export class EventsController {
     const hear = async (change: Change): Promise<void> => {
       // The session and the person's access are checked again for each note, so someone removed or logged out stops hearing at once.
       const me = await this.auth.me(token);
-      if (!me || !me.organisations.some(o => o.orgId.toLowerCase() === orgId.toLowerCase())) { stop(); return; }
+      if (!me?.organisations.some(o => o.orgId.toLowerCase() === orgId.toLowerCase())) { stop(); return; }
       if (change.spaceId !== null && (await this.access.levelOn(me, orgId, 'space', change.spaceId)) === 'none') return;
       res.write(`data: ${JSON.stringify(change)}\n\n`);
     };

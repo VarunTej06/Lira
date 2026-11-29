@@ -20,7 +20,7 @@ const titles = async () => (await db.issues.toArray()).map(i => i.title).sort();
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  Object.values(api).forEach(f => f.mockReset());
+  Object.values(api).forEach(f => { f.mockReset(); });
   await db.issues.clear(); await db.spaces.clear();
   resetHostedSync();
   setActiveOrg('org-1');

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useNavigate, type NavigateFunction } from 'react-router-dom';
 import { ArrowDownRight, ArrowUpRight, Ban, Minus, Flame } from 'lucide-react';
 import type { Issue } from '../../types/issue';

@@ -76,7 +76,7 @@ export function SprintsSection(s: SidebarState) {
               );
             })}
             {sprintKeys.length > visibleSprintKeys.length || showAllSprints ? (
-              <button
+              <button type="button"
                 onClick={() => setShowAllSprints(v => !v)}
                 className="w-full text-left px-2.5 py-1 text-2xs text-white/60 hover:text-white cursor-pointer"
               >

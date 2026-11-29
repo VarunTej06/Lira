@@ -4,7 +4,7 @@ import { AttachmentsService } from '../attachments/attachments.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { ChangesService } from '../realtime/changes.service';
 import { MetricsService } from '../observability/metrics.service';
-import { COLUMN_FIELDS, type CreateTicket, type UpdateTicket } from './schemas';
+import type { COLUMN_FIELDS, CreateTicket, UpdateTicket } from './schemas';
 
 export type TicketOut = Record<string, unknown> & { id: number; key: string; spaceId: number; version: number };
 

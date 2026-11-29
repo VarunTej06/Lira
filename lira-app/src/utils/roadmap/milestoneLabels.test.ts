@@ -17,7 +17,7 @@ describe('stackMilestones', () => {
   });
 
   it('adds as many rows as it takes: five labels on the same day never share a row', () => {
-    const { labels, tiers } = stackMilestones(Array.from({ length: 5 }, (_, i) => m('Milestone ' + i, 100)));
+    const { labels, tiers } = stackMilestones(Array.from({ length: 5 }, (_, i) => m(`Milestone ${i}`, 100)));
     expect(labels.map(l => l.tier)).toEqual([0, 1, 2, 3, 4]);
     expect(tiers).toBe(5);
   });

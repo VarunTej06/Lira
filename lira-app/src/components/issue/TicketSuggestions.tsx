@@ -1,5 +1,6 @@
 import { descriptionToText } from '../../utils/richText';
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import type { Issue, Priority } from '../../types/issue';
 import { suggestForTicket } from '../../services/ai/suggest';

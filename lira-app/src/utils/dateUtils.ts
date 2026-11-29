@@ -11,7 +11,7 @@ function toValidDate(date: Date | string | undefined | null): Date | null {
   if (!date) return null;
   try {
     const d = typeof date === 'string' ? parseISO(date) : new Date(date);
-    return isNaN(d.getTime()) ? null : d;
+    return Number.isNaN(d.getTime()) ? null : d;
   } catch {
     return null;
   }

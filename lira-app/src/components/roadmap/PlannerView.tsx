@@ -1,5 +1,6 @@
 import { useElementWidth } from '../../hooks/useElementWidth';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TimelineHeader } from './TimelineHeader';
 import { PlannerLabels } from './PlannerLabels';
 import { EpicBar, TicketBar } from './PlannerBars';

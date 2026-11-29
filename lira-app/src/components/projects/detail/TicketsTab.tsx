@@ -17,7 +17,7 @@ export function TicketsTab(ctx: DetailCtx) {
             <div className="px-6 py-3 border-b border-lira-border bg-gray-50/50 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
               {/* Sub-tabs: All, Open, Completed, High Priority, My Tasks */}
               <div className="flex items-center gap-1.5 overflow-x-auto">
-                <button
+                <button type="button"
                   onClick={() => setTicketSubTab('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     ticketSubTab === 'all'
@@ -31,7 +31,7 @@ export function TicketsTab(ctx: DetailCtx) {
                   </span>
                 </button>
 
-                <button
+                <button type="button"
                   onClick={() => setTicketSubTab('open')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     ticketSubTab === 'open'
@@ -45,7 +45,7 @@ export function TicketsTab(ctx: DetailCtx) {
                   </span>
                 </button>
 
-                <button
+                <button type="button"
                   onClick={() => setTicketSubTab('completed')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     ticketSubTab === 'completed'
@@ -59,7 +59,7 @@ export function TicketsTab(ctx: DetailCtx) {
                   </span>
                 </button>
 
-                <button
+                <button type="button"
                   onClick={() => setTicketSubTab('high_priority')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     ticketSubTab === 'high_priority'
@@ -73,7 +73,7 @@ export function TicketsTab(ctx: DetailCtx) {
                   </span>
                 </button>
 
-                <button
+                <button type="button"
                   onClick={() => setTicketSubTab('my_tasks')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     ticketSubTab === 'my_tasks'

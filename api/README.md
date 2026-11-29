@@ -4,7 +4,7 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 
 | Address | What it does |
 |---|---|
-| `POST /api/auth/signup` | Creates the account, an organisation of one (the person is its owner) and a session |
+| `POST /api/auth/signup` | Creates the account, an organisation of one (the person is its owner) and a session. At most 20 sign-ups per network address in 15 minutes; more get 429 before any password is checked, and each refusal is audited (`auth.signup`, reason `rate_limited`) |
 | `POST /api/auth/login` | Checks the password and starts a session (`remember` makes it last 30 days) |
 | `POST /api/auth/logout` | Ends the session |
 | `GET /api/orgs/:orgId/ai/providers`, `POST /api/orgs/:orgId/ai/ask` | Viva on the server (a read-and-answer first step). `providers` lists the allowed model providers (name and model, never a key). `ask` takes `{ question, spaceId?, provider? }`, builds the context from only the tickets the caller may view (title, type, status, priority, assignee; at most 75, newest changes first, text flattened and marked as data), asks one provider and returns `{ answer, provider, model }`. A model never changes a record. A space the caller may not view is 404; no provider allowed is 503; a provider failure is 502 with no provider text; more than `AI_PER_USER_PER_HOUR` questions an hour is 429. The audit log keeps provider, model, token counts, ticket count and question length, never the question, the answer or ticket text |

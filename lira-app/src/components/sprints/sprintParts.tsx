@@ -1,7 +1,7 @@
 import { issueLink } from '../../utils/links';
 import { BLOCKED_META } from '../../utils/status';
 import { TypeIcon, PriorityIcon } from '../common/Icons';
-import React from 'react';
+import type React from 'react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { ISSUE_TYPE_CONFIG } from '../../types/issue';
@@ -156,9 +156,9 @@ export const SprintFilterBar: React.FC<{
   return (
     <div className="flex items-center gap-2 px-4 py-2 border-b border-lira-border bg-white">
       <span className="text-xs text-lira-muted">Sprint:</span>
-      <button className={chip(value === 'all')} onClick={() => onChange('all')}>All</button>
-      <button className={chip(value === cur)} onClick={() => onChange(cur)}>Current ({sprintLabel(cur, true)})</button>
-      <button className={chip(value === nextSprint(cur))} onClick={() => onChange(nextSprint(cur))}>Next</button>
+      <button type="button" className={chip(value === 'all')} onClick={() => onChange('all')}>All</button>
+      <button type="button" className={chip(value === cur)} onClick={() => onChange(cur)}>Current ({sprintLabel(cur, true)})</button>
+      <button type="button" className={chip(value === nextSprint(cur))} onClick={() => onChange(nextSprint(cur))}>Next</button>
       <SprintSelect
         value={options.includes(value) ? value : 'all'}
         options={options}
@@ -167,7 +167,7 @@ export const SprintFilterBar: React.FC<{
         className="!rounded-full"
       />
       {onManage && (
-        <button onClick={onManage} className="ml-auto text-xs text-lira-blue hover:underline cursor-pointer">
+        <button type="button" onClick={onManage} className="ml-auto text-xs text-lira-blue hover:underline cursor-pointer">
           Plan sprints →
         </button>
       )}

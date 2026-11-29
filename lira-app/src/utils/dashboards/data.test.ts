@@ -25,6 +25,6 @@ describe('what a widget shows', () => {
   });
   it('gives the right kind of data for a widget, even with no tickets', () => {
     const pairs: [string, string][] = [['stat-open', 'stat'], ['bar-status', 'groups'], ['workload', 'workload'], ['summary', 'summary'], ['due-calendar', 'due'], ['blocked', 'blocked'], ['roadmap', 'roadmap']];
-    pairs.forEach(([entry, kind]) => expect(widgetData(board, widgetFromEntry(entry)!, ctx([])).kind, entry).toBe(kind));
+    pairs.forEach(([entry, kind]) => { expect(widgetData(board, widgetFromEntry(entry)!, ctx([])).kind, entry).toBe(kind); });
   });
 });

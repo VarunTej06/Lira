@@ -87,7 +87,7 @@ describe.skipIf(!ADMIN_URL)('two-step sign-in, on a real database', () => {
 
     const c = (await logIn(p)).body as { challenge: string };
     for (let i = 0; i < 5; i++) expect((await answer(c.challenge, '111111')).status).toBe(401);
-    expect((await answer(c.challenge, codeAt(secret, 0 === 0 ? 2 : 0))).status).toBe(429); // even the right code is too late now
+    expect((await answer(c.challenge, codeAt(secret, 2))).status).toBe(429); // even the right code is too late now
   });
 
   it('accepts a recovery code once, in any case and with or without the dash, and not another person\'s', async () => {

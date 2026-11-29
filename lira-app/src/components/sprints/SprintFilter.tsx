@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Filter, X } from 'lucide-react';
 import { FilterMultiSelect } from '../common/FilterMultiSelect';
 import type { Space } from '../../types/space';

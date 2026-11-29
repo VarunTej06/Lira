@@ -14,7 +14,7 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 beforeAll(() => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lira-e2e-'))
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-    if (url === '/api/kv' && (!init || !init.method || init.method === 'GET')) {
+    if (url === '/api/kv' && (!init?.method || init.method === 'GET')) {
       return new Response(JSON.stringify({ files: readStore(dataDir) }), { status: 200 })
     }
     if (url === '/api/kv' && init?.method === 'POST') {

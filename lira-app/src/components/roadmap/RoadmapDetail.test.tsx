@@ -28,11 +28,11 @@ vi.mock('./RoadmapToolbar', () => ({
   RoadmapToolbar: (p: { prefs: { view: string }; setPrefs: (x: object) => void; setFilter: (x: object) => void; onToday: () => void; owners: string[] }) => (
     <div data-testid="toolbar">
       <span data-testid="view">{p.prefs.view}</span><span data-testid="owners">{p.owners.join(',')}</span>
-      <button onClick={() => p.setPrefs({ view: 'planner' })}>to-planner</button>
-      <button onClick={() => p.setPrefs({ view: 'horizon' })}>to-horizon</button>
-      <button onClick={() => p.setPrefs({ view: 'table' })}>to-table</button>
-      <button onClick={() => p.setFilter({ search: 'zzz' })}>filter-none</button>
-      <button onClick={p.onToday}>today</button>
+      <button type="button" onClick={() => p.setPrefs({ view: 'planner' })}>to-planner</button>
+      <button type="button" onClick={() => p.setPrefs({ view: 'horizon' })}>to-horizon</button>
+      <button type="button" onClick={() => p.setPrefs({ view: 'table' })}>to-table</button>
+      <button type="button" onClick={() => p.setFilter({ search: 'zzz' })}>filter-none</button>
+      <button type="button" onClick={p.onToday}>today</button>
     </div>
   ),
 }));
@@ -40,21 +40,21 @@ vi.mock('./TimelineView', () => ({
   TimelineView: (p: { items: RoadmapItem[]; collapsedLanes: string[]; onToggleLane: (l: string) => void; onChangeItem: (i: RoadmapItem) => void; onOpenItem: (id: string) => void; onOpenMilestone: (id: string) => void; scrollToTodayKey: number }) => (
     <div data-testid="timeline">
       <span data-testid="shown">{p.items.length}</span><span data-testid="collapsed">{p.collapsedLanes.join(',')}</span><span data-testid="todaykey">{p.scrollToTodayKey}</span>
-      <button onClick={() => p.onChangeItem({ ...p.items[0], end: '2026-11-30' })}>drag</button>
-      <button onClick={() => p.onOpenItem('i1')}>open-item</button>
-      <button onClick={() => p.onOpenItem('nope')}>open-missing</button>
-      <button onClick={() => p.onOpenMilestone('m1')}>open-ms</button>
-      <button onClick={() => p.onOpenMilestone('nope')}>open-ms-missing</button>
-      <button onClick={() => p.onToggleLane('Core')}>toggle-lane</button>
+      <button type="button" onClick={() => p.onChangeItem({ ...p.items[0], end: '2026-11-30' })}>drag</button>
+      <button type="button" onClick={() => p.onOpenItem('i1')}>open-item</button>
+      <button type="button" onClick={() => p.onOpenItem('nope')}>open-missing</button>
+      <button type="button" onClick={() => p.onOpenMilestone('m1')}>open-ms</button>
+      <button type="button" onClick={() => p.onOpenMilestone('nope')}>open-ms-missing</button>
+      <button type="button" onClick={() => p.onToggleLane('Core')}>toggle-lane</button>
     </div>
   ),
 }));
 vi.mock('./PlannerView', () => ({
   PlannerView: (p: { onMoveTicket: (i: unknown, d: string) => void; onOpenIssue: (i: unknown) => void; onAddTicket: (e: string, t: string) => void }) => (
     <div data-testid="planner">
-      <button onClick={() => p.onMoveTicket({ id: 1 }, '2026-11-12')}>move-ticket</button>
-      <button onClick={() => p.onOpenIssue({ id: 7, key: 'AAA-7' })}>open-issue</button>
-      <button onClick={() => p.onAddTicket('AAA-1', 'New thing')}>add-ticket</button>
+      <button type="button" onClick={() => p.onMoveTicket({ id: 1 }, '2026-11-12')}>move-ticket</button>
+      <button type="button" onClick={() => p.onOpenIssue({ id: 7, key: 'AAA-7' })}>open-issue</button>
+      <button type="button" onClick={() => p.onAddTicket('AAA-1', 'New thing')}>add-ticket</button>
     </div>
   ),
 }));
@@ -64,23 +64,23 @@ vi.mock('./RoadmapModals', () => ({
   ItemModal: (p: { item: RoadmapItem; isNew: boolean; onSave: (i: RoadmapItem, o: object) => void; onDelete: (id: string) => void; onOpenEpic: (k: string) => void; onClose: () => void }) => (
     <div data-testid="item-modal">
       <span data-testid="item-title">{p.item.title}</span><span data-testid="item-new">{String(p.isNew)}</span>
-      <button onClick={() => p.onSave(p.item, { epicMode: 'new', statusChanged: false, newLane: 'Fresh' })}>save-new-epic</button>
-      <button onClick={() => p.onSave(p.item, { epicMode: 'existing', existingKey: 'AAA-5', statusChanged: true })}>save-existing</button>
-      <button onClick={() => p.onSave({ ...p.item, children: [{ id: 'c', title: 'c', done: false }] } as RoadmapItem, { epicMode: 'keep', statusChanged: false })}>save-with-checklist</button>
-      <button onClick={() => p.onSave({ ...p.item, taskKey: 'AAA-2' }, { epicMode: 'keep', statusChanged: false })}>save-with-task</button>
-      <button onClick={() => p.onSave(p.item, { epicMode: 'keep', statusChanged: false })}>save-keep</button>
-      <button onClick={() => p.onDelete('i1')}>delete-item</button>
-      <button onClick={() => p.onOpenEpic('AAA-1')}>open-epic</button>
-      <button onClick={p.onClose}>close-item</button>
+      <button type="button" onClick={() => p.onSave(p.item, { epicMode: 'new', statusChanged: false, newLane: 'Fresh' })}>save-new-epic</button>
+      <button type="button" onClick={() => p.onSave(p.item, { epicMode: 'existing', existingKey: 'AAA-5', statusChanged: true })}>save-existing</button>
+      <button type="button" onClick={() => p.onSave({ ...p.item, children: [{ id: 'c', title: 'c', done: false }] } as RoadmapItem, { epicMode: 'keep', statusChanged: false })}>save-with-checklist</button>
+      <button type="button" onClick={() => p.onSave({ ...p.item, taskKey: 'AAA-2' }, { epicMode: 'keep', statusChanged: false })}>save-with-task</button>
+      <button type="button" onClick={() => p.onSave(p.item, { epicMode: 'keep', statusChanged: false })}>save-keep</button>
+      <button type="button" onClick={() => p.onDelete('i1')}>delete-item</button>
+      <button type="button" onClick={() => p.onOpenEpic('AAA-1')}>open-epic</button>
+      <button type="button" onClick={p.onClose}>close-item</button>
     </div>
   ),
   MilestoneModal: (p: { milestone: { id: string; title: string }; isNew: boolean; onSave: (m: object) => void; onDelete: (id: string) => void; onClose: () => void }) => (
     <div data-testid="ms-modal">
       <span data-testid="ms-new">{String(p.isNew)}</span>
-      <button onClick={() => p.onSave({ ...p.milestone, title: 'Launch', id: p.milestone.id })}>save-ms</button>
-      <button onClick={() => p.onSave({ id: '', title: 'Fresh', date: '2026-12-01', kind: 'milestone' })}>save-ms-blank-id</button>
-      <button onClick={() => p.onDelete(p.milestone.id)}>delete-ms</button>
-      <button onClick={p.onClose}>close-ms</button>
+      <button type="button" onClick={() => p.onSave({ ...p.milestone, title: 'Launch', id: p.milestone.id })}>save-ms</button>
+      <button type="button" onClick={() => p.onSave({ id: '', title: 'Fresh', date: '2026-12-01', kind: 'milestone' })}>save-ms-blank-id</button>
+      <button type="button" onClick={() => p.onDelete(p.milestone.id)}>delete-ms</button>
+      <button type="button" onClick={p.onClose}>close-ms</button>
     </div>
   ),
 }));

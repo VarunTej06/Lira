@@ -265,7 +265,7 @@ export async function startHostedKv(orgId: string): Promise<boolean> {
   const r = await readKv(orgId)
   if (!r.ok) return false
   const chosenLook = LOOK_KEYS.flatMap(k => { const v = localStorage.getItem(k); return v === null ? [] : [[k, v] as const] })
-  syncedKeys().forEach(k => rawRemove!.call(localStorage, k))
+  syncedKeys().forEach(k => { rawRemove!.call(localStorage, k); })
   rawRemove!.call(localStorage, DIRTY_KEY)
   mayShare = r.data.shared !== null
   // projects, roadmaps and dashboards come from their own rows below, never from this shared data

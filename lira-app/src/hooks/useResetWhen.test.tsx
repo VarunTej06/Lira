@@ -9,7 +9,7 @@ afterEach(cleanup);
 function Draft({ source, onReset }: { source: number; onReset?: () => void }) {
   const [draft, setDraft] = useState(-1);
   useResetWhen([source], () => { onReset?.(); setDraft(source * 10); });
-  return <button data-testid="draft" onClick={() => setDraft(d => d + 1)}>{draft}</button>;
+  return <button type="button" data-testid="draft" onClick={() => setDraft(d => d + 1)}>{draft}</button>;
 }
 
 const shown = () => q('[data-testid="draft"]')!.textContent;

@@ -1,6 +1,7 @@
 import { notifySaved } from '../../common/savedToastStore';
 import { confirmDialog } from '../../common/dialogStore';
-import React, { useState, useEffect } from 'react';
+import type React from 'react';
+import { useState, useEffect } from 'react';
 import type { Space } from '../../../types/space';
 import { useResetWhen } from '../../../hooks/useResetWhen';
 import { appStorage } from '../../../utils/appStorage';

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useActionBarState, type BoardActionBarProps } from './actionbar/useActionBarState';
 import { SpaceHeader } from './actionbar/SpaceHeader';
 import { SubViewTabs } from './actionbar/SubViewTabs';

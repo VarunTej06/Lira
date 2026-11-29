@@ -5,7 +5,7 @@ import type { Project } from '../../types/project';
 import type { Space } from '../../types/space';
 import { cleanup, click, mount, q } from '../../test/render';
 
-vi.mock('../standup/StandupButton', () => ({ StandupButton: () => <button data-testid="standup">standup</button> }));
+vi.mock('../standup/StandupButton', () => ({ StandupButton: () => <button type="button" data-testid="standup">standup</button> }));
 
 import { ProjectCard } from './ProjectCard';
 

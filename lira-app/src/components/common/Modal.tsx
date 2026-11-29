@@ -68,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-lira-border flex-shrink-0 bg-white">
             <h2 className="text-base font-bold text-lira-text">{title}</h2>
-            <button type="button"
+            <button aria-label="Close" type="button"
               onClick={onClose}
               className="p-1 rounded-lg hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-colors cursor-pointer"
             >

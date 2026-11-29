@@ -1,12 +1,11 @@
-import { notifySaved } from '../common/savedToastStore';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { AlertTriangle, Layers, Map as MapIcon, X } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { useRoadmaps } from '../../hooks/useRoadmaps';
-import { dependencyIssues, itemChecklist, summarize, toCsv, type Roadmap, type RoadmapItem } from '../../utils/roadmapUtils';
-import { addTicketToEpic, setTicketDate, spaceForRoadmap, syncEpicFromItem } from '../../services/roadmapEpics';
+import { dependencyIssues, summarize, toCsv, type Roadmap, type RoadmapItem } from '../../utils/roadmapUtils';
+import { addTicketToEpic, setTicketDate, spaceForRoadmap } from '../../services/roadmapEpics';
 import { filterRoadmapItems, type RoadmapFilter } from '../../utils/roadmapFilter';
 import { RoadmapSummary } from './RoadmapSummary';
 import { RoadmapToolbar, type RoadmapPrefs } from './RoadmapToolbar';
@@ -17,13 +16,10 @@ import { PlannerView } from './PlannerView';
 import { HorizonBoard } from './HorizonBoard';
 import { RoadmapTable } from './RoadmapTable';
 import { ItemModal, MilestoneModal } from './RoadmapModals';
-import type { ItemSaveOptions } from './itemDraft';
 import { blankItem, blankMilestone } from './blankItems';
-import { csvFileName, downloadCsv, loadPrefs, savePrefs, toggledLane, uniqueOwners, withItem, withMilestone, withoutItem } from './roadmapDetailRules';
-import { prepareItemSave } from './saveItemFlow';
+import { csvFileName, downloadCsv, loadPrefs, savePrefs, toggledLane, uniqueOwners } from './roadmapDetailRules';
+import { openIssueEvent, useRoadmapEditing } from './useRoadmapEditing';
 import { currentTime } from '../../utils/clock';
-
-const openIssueEvent = (issue: Issue) => window.dispatchEvent(new CustomEvent('lira-open-issue', { detail: issue }));
 
 interface Props { roadmapId: string; issues: Issue[]; spaces: Space[]; onBack: () => void }
 
@@ -57,82 +53,35 @@ function RoadmapGone({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** One roadmap: timeline, planner (lane > epic > tickets), Now/Next/Later and table views. */
-export const RoadmapDetail: React.FC<Props> = ({ roadmapId, issues, spaces, onBack }) => {
-  const { roadmaps, update, remove } = useRoadmaps();
-  const roadmap: Roadmap | undefined = roadmaps.find(r => r.id === roadmapId);
+interface BodyProps {
+  roadmap: Roadmap;
+  summary: ReturnType<typeof summarize>;
+  conflicts: number;
+  issues: Issue[];
+  spaces: Space[];
+  space: Space | undefined;
+  today: Date;
+  notice: Notice;
+  setNotice: Dispatch<SetStateAction<Notice>>;
+  update: (id: string, change: (r: Roadmap) => Roadmap) => void;
+  remove: (id: string) => void;
+  onBack: () => void;
+}
+
+/** A roadmap that exists: its header, summary, toolbar, the chosen view and the item and milestone dialogs. */
+function RoadmapBody({ roadmap, summary, conflicts, issues, spaces, space, today, notice, setNotice, update, remove, onBack }: BodyProps) {
   const [prefs, setPrefsState] = useState<RoadmapPrefs>(loadPrefs);
   const setPrefs = (patch: Partial<RoadmapPrefs>) => setPrefsState(p => {
     const next = { ...p, ...patch };
     savePrefs(next);
     return next;
   });
-
   const [filter, setFilterState] = useState<RoadmapFilter>({ search: '', status: 'all', lane: 'all', owner: 'all', period: 'all' });
   const setFilter = (patch: Partial<RoadmapFilter>) => setFilterState(f => ({ ...f, ...patch }));
-  const [editing, setEditing] = useState<{ item: RoadmapItem; isNew: boolean } | null>(null);
-  const [editingMs, setEditingMs] = useState<{ ms: ReturnType<typeof blankMilestone>; isNew: boolean } | null>(null);
   const [todayKey, setTodayKey] = useState(0);
-  const [notice, setNotice] = useState<Notice>(null);
-  const today = useMemo(() => currentTime(), []);
-  const space = roadmap ? spaceForRoadmap(roadmap, spaces) : undefined;
-
-  useEnsureEpics(roadmap, spaces, issues, space, update, setNotice);
-
-  const summary = useMemo(() => (roadmap ? summarize(roadmap, issues, today) : undefined), [roadmap, issues, today]);
-  const problems = useMemo(() => (roadmap ? dependencyIssues(roadmap.items) : []), [roadmap]);
-  const items = useMemo(() => (roadmap ? filterRoadmapItems(roadmap, issues, today, filter) : []), [roadmap, issues, today, filter]);
-
-  if (!roadmap || !summary) return <RoadmapGone onBack={onBack} />;
-
-  /** Dates or length changed by dragging: save the item and push the dates to its epic. */
-  const changeItem = (item: RoadmapItem) => {
-    update(roadmap.id, r => ({ ...r, items: r.items.map(i => (i.id === item.id ? item : i)) }));
-    void syncEpicFromItem(item);
-  };
-  const saveItem = async (item: RoadmapItem, opts: ItemSaveOptions) => {
-    let saved: Awaited<ReturnType<typeof prepareItemSave>>;
-    try {
-      saved = await prepareItemSave(item, opts, roadmap, space);
-    } catch (err) {
-      setNotice({ tone: 'error', text: err instanceof Error ? err.message : 'Could not create the epic.' });
-      return;
-    }
-    if (saved.notice) setNotice(saved.notice);
-    update(roadmap.id, r => withItem(r, saved.item, opts.newLane));
-    notifySaved('Roadmap item saved');
-    setEditing(null);
-  };
-  const deleteItem = (id: string) => {
-    update(roadmap.id, r => withoutItem(r, id));
-    setEditing(null);
-  };
-  const openItem = (id: string) => {
-    const item = roadmap.items.find(i => i.id === id);
-    if (item) setEditing({ item: { ...item, children: itemChecklist(item, issues) }, isNew: false }); // ticks made on the task show here
-  };
-  // Opening the epic (or its task) closes the edit dialog first, so the ticket popup is not hidden behind it.
-  // The roadmap page stays where it is, and is what you see again when the ticket popup closes.
-  const openByKey = (key: string) => {
-    const t = issues.find(i => i.key === key);
-    setEditing(null);
-    if (t) window.setTimeout(() => openIssueEvent(t), 0);
-  };
-  const saveMs = (m: ReturnType<typeof blankMilestone>) => {
-    update(roadmap.id, r => withMilestone(r, m));
-    setEditingMs(null);
-    notifySaved('Milestone saved');
-  };
-  const deleteMs = (id: string) => {
-    update(roadmap.id, r => ({ ...r, milestones: r.milestones.filter(m => m.id !== id) }));
-    setEditingMs(null);
-  };
-  const openMilestone = (id: string) => {
-    const ms = roadmap.milestones.find(m => m.id === id);
-    if (ms) setEditingMs({ ms, isNew: false });
-  };
-
-  const conflicts = problems.filter(p => p.kind !== 'missing').length;
+  const items = useMemo(() => filterRoadmapItems(roadmap, issues, today, filter), [roadmap, issues, today, filter]);
+  const edit = useRoadmapEditing({ roadmap, issues, space, update, setNotice });
+  const { editing, setEditing, editingMs, setEditingMs } = edit;
   const toggleLane = (lane: string) => setPrefs({ collapsed: toggledLane(prefs.collapsed, lane) });
 
   return (
@@ -151,28 +100,71 @@ export const RoadmapDetail: React.FC<Props> = ({ roadmapId, issues, spaces, onBa
         <RoadmapToolbar roadmap={roadmap} owners={uniqueOwners(roadmap.items)} prefs={prefs} setPrefs={setPrefs} filter={filter} setFilter={setFilter} onToday={() => setTodayKey(k => k + 1)} />
         {conflicts > 0 && <ConflictBanner count={conflicts} />}
 
-        {prefs.view === 'timeline' && (
-          <>
-            <TimelineView
-              roadmap={roadmap} items={items} issues={issues} zoom={prefs.zoom} showDeps={prefs.showDeps} collapsedLanes={prefs.collapsed}
-              onToggleLane={toggleLane} onChangeItem={changeItem} onOpenItem={openItem} onOpenMilestone={openMilestone} scrollToTodayKey={todayKey}
-            />
-            <p className="text-2xs text-lira-muted">Drag a bar to reschedule it, drag its edges to change the length, click it to edit. Dashed lines are milestones (violet) and releases (green). Dates are saved on the epic too.</p>
-          </>
-        )}
-        {prefs.view === 'planner' && (
-          <PlannerView
-            roadmap={roadmap} items={items} issues={issues} collapsedLanes={prefs.collapsed} onToggleLane={toggleLane} onChangeItem={changeItem}
-            onMoveTicket={(issue, date) => { void setTicketDate(issue, date); }} onOpenItem={openItem} onOpenIssue={openIssueEvent}
-            onAddTicket={(epic, title) => { void addTicketToEpic(epic, title); }} scrollToTodayKey={todayKey}
-          />
-        )}
-        {prefs.view === 'horizon' && <HorizonBoard roadmap={roadmap} items={items} issues={issues} onOpenItem={openItem} />}
-        {prefs.view === 'table' && <RoadmapTable roadmap={roadmap} items={items} issues={issues} onOpenItem={openItem} />}
+        <RoadmapView roadmap={roadmap} items={items} issues={issues} prefs={prefs} todayKey={todayKey} toggleLane={toggleLane} edit={edit} />
       </div>
 
-      {editing && <ItemModal roadmap={roadmap} item={editing.item} isNew={editing.isNew} issues={issues} space={space} onSave={saveItem} onDelete={deleteItem} onOpenEpic={openByKey} onClose={() => setEditing(null)} />}
-      {editingMs && <MilestoneModal milestone={editingMs.ms} isNew={editingMs.isNew} onSave={saveMs} onDelete={deleteMs} onClose={() => setEditingMs(null)} />}
+      {editing && <ItemModal roadmap={roadmap} item={editing.item} isNew={editing.isNew} issues={issues} space={space} onSave={edit.saveItem} onDelete={edit.deleteItem} onOpenEpic={edit.openByKey} onClose={() => setEditing(null)} />}
+      {editingMs && <MilestoneModal milestone={editingMs.ms} isNew={editingMs.isNew} onSave={edit.saveMs} onDelete={edit.deleteMs} onClose={() => setEditingMs(null)} />}
     </div>
   );
+}
+
+interface ViewProps {
+  roadmap: Roadmap;
+  items: RoadmapItem[];
+  issues: Issue[];
+  prefs: RoadmapPrefs;
+  todayKey: number;
+  toggleLane: (lane: string) => void;
+  edit: ReturnType<typeof useRoadmapEditing>;
+}
+
+/** The view chosen in the toolbar: timeline, planner, Now/Next/Later or table. */
+function RoadmapView({ roadmap, items, issues, prefs, todayKey, toggleLane, edit }: ViewProps) {
+  const { changeItem, openItem, openMilestone } = edit;
+  switch (prefs.view) {
+    case 'timeline':
+      return (
+        <>
+          <TimelineView
+            roadmap={roadmap} items={items} issues={issues} zoom={prefs.zoom} showDeps={prefs.showDeps} collapsedLanes={prefs.collapsed}
+            onToggleLane={toggleLane} onChangeItem={changeItem} onOpenItem={openItem} onOpenMilestone={openMilestone} scrollToTodayKey={todayKey}
+          />
+          <p className="text-2xs text-lira-muted">Drag a bar to reschedule it, drag its edges to change the length, click it to edit. Dashed lines are milestones (violet) and releases (green). Dates are saved on the epic too.</p>
+        </>
+      );
+    case 'planner':
+      return (
+        <PlannerView
+          roadmap={roadmap} items={items} issues={issues} collapsedLanes={prefs.collapsed} onToggleLane={toggleLane} onChangeItem={changeItem}
+          onMoveTicket={(issue, date) => { void setTicketDate(issue, date); }} onOpenItem={openItem} onOpenIssue={openIssueEvent}
+          onAddTicket={(epic, title) => { void addTicketToEpic(epic, title); }} scrollToTodayKey={todayKey}
+        />
+      );
+    case 'horizon':
+      return <HorizonBoard roadmap={roadmap} items={items} issues={issues} onOpenItem={openItem} />;
+    case 'table':
+      return <RoadmapTable roadmap={roadmap} items={items} issues={issues} onOpenItem={openItem} />;
+    default:
+      return null;
+  }
+}
+
+/** One roadmap: timeline, planner (lane > epic > tickets), Now/Next/Later and table views. */
+export const RoadmapDetail: React.FC<Props> = ({ roadmapId, issues, spaces, onBack }) => {
+  const { roadmaps, update, remove } = useRoadmaps();
+  const roadmap: Roadmap | undefined = roadmaps.find(r => r.id === roadmapId);
+  const [notice, setNotice] = useState<Notice>(null);
+  const today = useMemo(() => currentTime(), []);
+  const space = roadmap ? spaceForRoadmap(roadmap, spaces) : undefined;
+
+  useEnsureEpics(roadmap, spaces, issues, space, update, setNotice);
+
+  const summary = useMemo(() => (roadmap ? summarize(roadmap, issues, today) : undefined), [roadmap, issues, today]);
+  const problems = useMemo(() => (roadmap ? dependencyIssues(roadmap.items) : []), [roadmap]);
+
+  if (!roadmap || !summary) return <RoadmapGone onBack={onBack} />;
+
+  const conflicts = problems.filter(p => p.kind !== 'missing').length;
+  return <RoadmapBody roadmap={roadmap} summary={summary} conflicts={conflicts} issues={issues} spaces={spaces} space={space} today={today} notice={notice} setNotice={setNotice} update={update} remove={remove} onBack={onBack} />;
 };

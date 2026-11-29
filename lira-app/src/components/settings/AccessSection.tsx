@@ -4,6 +4,7 @@ import { useObjectChoices } from '../../hooks/useObjectChoices';
 import { accessFor, KIND_LABEL, objectName, type ObjectChoices, type Subject } from '../../utils/accessRows';
 import { BUTTON, FIELD, LEVELS } from '../teams/teamsUi';
 import { LevelPill } from './LevelPill';
+import { reportError } from '../../utils/reportError';
 
 const KINDS = Object.keys(KIND_LABEL) as ObjectKind[];
 
@@ -42,7 +43,7 @@ export function AccessSection({ org, subject, teams, everything }: Props) {
 
   useEffect(() => {
     let current = true;
-    void listAllGrants(org).then(r => { if (current) setGrants(r.ok ? r.data : []); });
+    void listAllGrants(org).then(r => { if (current) setGrants(r.ok ? r.data : []); }).catch(reportError('list the grants'));
     return () => { current = false; };
   }, [org, reloads]);
 

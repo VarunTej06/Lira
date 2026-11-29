@@ -197,6 +197,7 @@ export const SectionHeader: React.FC<{
   addTitle: string;
 }> = ({ title, count, expanded, onToggle, onAdd, addTitle }) => (
   <div className="flex items-center justify-between px-3 py-1">
+    {/* Named by its visible title; aria-expanded tells whether the section is open. */}
     <button type="button"
       onClick={onToggle}
       aria-expanded={expanded}

@@ -82,7 +82,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
         onChange={e => onChange(e.target.value)}
         className="w-full pl-9 pr-8 py-2 text-xs bg-gray-50/70 border border-lira-border rounded-lg focus:outline-none focus:bg-white focus:border-lira-blue focus:ring-1 focus:ring-lira-blue transition-all"
       />
-      {value && <button type="button" onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>}
+      {value && <button type="button" aria-label="Clear search" title="Clear search" onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>}
     </div>
   );
 }

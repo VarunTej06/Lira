@@ -1,13 +1,14 @@
 import type React from 'react';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { DragDropContext, type DropResult } from '@hello-pangea/dnd';
 import { BoardColumn } from './BoardColumn';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { moveIssue, updateIssue } from '../../hooks/useIssues';
 import type { SpaceFilters } from '../../utils/spaceFilters';
-import { columnIdFor, columnsFor, filterBoardIssues, groupIntoColumns, loadWipLimits, rankForDrop, wipLimitFor, type GroupBy } from './boardColumns';
+import { columnIdFor, columnsFor, filterBoardIssues, groupIntoColumns, rankForDrop, wipLimitFor, type GroupBy } from './boardColumns';
 import { useBoardScroll } from './useBoardScroll';
+import { useBoardContentHeight, useWipLimits } from './useKanbanParts';
 import { useResetWhen } from '../../hooks/useResetWhen';
 
 interface KanbanBoardProps {
@@ -41,18 +42,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const { boardRef, startDrag, stopDrag, boardProps } = useBoardScroll();
   // Where a card was just dropped, until the database catches up (so it does not jump back for a moment)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Record<number, string>>({});
-  const [wipLimits, setWipLimits] = useState(loadWipLimits);
-  const [boardContentHeight, setBoardContentHeight] = useState(700);
-
-  useEffect(() => {
-    const reload = () => setWipLimits(loadWipLimits());
-    window.addEventListener('lira_wip_limits_changed', reload);
-    window.addEventListener('storage', reload);
-    return () => {
-      window.removeEventListener('lira_wip_limits_changed', reload);
-      window.removeEventListener('storage', reload);
-    };
-  }, []);
+  const wipLimits = useWipLimits();
 
   const activeColumns = useMemo(() => columnsFor(groupBy, issues), [groupBy, issues]);
   const filteredIssues = useMemo(() => filterBoardIssues(issues, searchQuery, filterAssignee, activeFilters), [issues, searchQuery, filterAssignee, activeFilters]);
@@ -72,24 +62,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     });
   });
 
-  // The columns are at least as tall as the board and as the fullest column
-  useEffect(() => {
-    const measure = () => {
-      const el = boardRef.current;
-      if (el) setBoardContentHeight(Math.max(el.scrollHeight - 40, el.clientHeight - 40, 700));
-    };
-    measure();
-    const timer = setTimeout(measure, 50);
-    const observer = new ResizeObserver(measure);
-    if (boardRef.current) observer.observe(boardRef.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [boardRef, issues, filteredIssues]);
-
+  const boardContentHeight = useBoardContentHeight(boardRef, issues, filteredIssues);
   const fullest = Math.max(...Object.values(issuesByColumn).map(list => list.length), 3);
   const columnMinHeight = Math.max(boardContentHeight, fullest * 175 + 100, 700);
 

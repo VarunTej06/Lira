@@ -1,5 +1,8 @@
-import { HardDrive, Download, Upload, RefreshCw, Save } from 'lucide-react';
+import { Download, Upload, RefreshCw, Save } from 'lucide-react';
 import type { SettingsState } from './useSettingsState';
+import { BackupAction, DiskStatusCard } from './BackupParts';
+
+const NEUTRAL = 'bg-gray-50 hover:bg-gray-100 text-lira-text border-lira-border';
 
 /** Disk sync, export and import. */
 export function BackupSection(s: SettingsState) {
@@ -16,115 +19,41 @@ export function BackupSection(s: SettingsState) {
                 </p>
               </div>
 
-              {/* Local Disk Persistence Card */}
-              <div className="p-4 bg-gray-50 rounded-xl border border-lira-border space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <HardDrive className="w-5 h-5 text-emerald-600" />
-                    <span className="text-sm font-bold text-lira-text">Local PC Storage Engine</span>
-                  </div>
-                  <span className={`text-2xs font-semibold px-2.5 py-0.5 rounded-full ${
-                    syncState.status === 'saving'
-                      ? 'bg-amber-100 text-amber-800'
-                      : syncState.status === 'error'
-                      ? 'bg-red-100 text-red-800'
-                      : 'bg-emerald-100 text-emerald-800'
-                  }`}>
-                    {syncState.status === 'saving' ? 'Saving…' : syncState.status === 'error' ? 'Sync Error' : '● Connected & Synced'}
-                  </span>
-                </div>
-
-                <div className="text-xs text-lira-muted space-y-1">
-                  <p>
-                    Storage Path: <code className="bg-white px-1.5 py-0.5 rounded border border-gray-200 font-mono text-2xs text-lira-text">{syncState.filePath}</code>
-                  </p>
-                  <p>
-                    Dual-Sync Snapshot: <code className="bg-white px-1.5 py-0.5 rounded border border-gray-200 font-mono text-2xs text-lira-text">data/lira-workspace.json</code>
-                  </p>
-                  {syncState.lastSaved && (
-                    <p className="text-2xs text-gray-500">
-                      Last disk save: {new Date(syncState.lastSaved).toLocaleTimeString()} ({new Date(syncState.lastSaved).toLocaleDateString()})
-                    </p>
-                  )}
-                </div>
-              </div>
+              <DiskStatusCard syncState={syncState} />
 
               {/* Action Buttons Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Backup Now to Disk */}
-                <button
-                  type="button"
+                <BackupAction
                   onClick={handleBackupToDisk}
                   disabled={backupLoading}
-                  className="flex items-center justify-between p-3.5 bg-lira-blue-light hover:brightness-95 text-lira-blue border border-lira-border rounded-xl transition-all cursor-pointer font-semibold text-xs group"
-                >
-                  <div className="flex items-center gap-2.5 text-left">
-                    <Save className={`w-4 h-4 ${backupLoading ? 'animate-spin' : ' transition-transform'}`} />
-                    <div>
-                      <div className="text-sm font-bold">Backup Now</div>
-                      <div className="text-2xs text-lira-blue font-normal">Sync database to PC disk</div>
-                    </div>
-                  </div>
-                  <span className="text-3xs bg-lira-blue text-lira-on-blue px-2 py-0.5 rounded-full font-bold">
-                    Disk Save
-                  </span>
-                </button>
-
-                {/* Export Download JSON */}
-                <button
-                  type="button"
+                  buttonClass="bg-lira-blue-light hover:brightness-95 text-lira-blue border-lira-border"
+                  icon={<Save className={`w-4 h-4 ${backupLoading ? 'animate-spin' : ' transition-transform'}`} />}
+                  title="Backup Now" hint="Sync database to PC disk" hintClass="text-lira-blue"
+                  badge="Disk Save" badgeClass="bg-lira-blue text-lira-on-blue"
+                />
+                <BackupAction
                   onClick={handleExportBackupJson}
-                  className="flex items-center justify-between p-3.5 bg-gray-50 hover:bg-gray-100 text-lira-text border border-lira-border rounded-xl transition-all cursor-pointer font-semibold text-xs group"
-                >
-                  <div className="flex items-center gap-2.5 text-left">
-                    <Download className="w-4 h-4 text-emerald-600 transition-transform" />
-                    <div>
-                      <div className="text-sm font-bold">Export Backup JSON</div>
-                      <div className="text-2xs text-lira-muted font-normal">Download single backup file</div>
-                    </div>
-                  </div>
-                  <span className="text-3xs bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">
-                    Download
-                  </span>
-                </button>
-
-                {/* Restore From Disk */}
-                <button
-                  type="button"
+                  buttonClass={NEUTRAL}
+                  icon={<Download className="w-4 h-4 text-emerald-600 transition-transform" />}
+                  title="Export Backup JSON" hint="Download single backup file" hintClass="text-lira-muted"
+                  badge="Download" badgeClass="bg-emerald-600 text-white"
+                />
+                <BackupAction
                   onClick={handleRestoreFromDisk}
                   disabled={restoreLoading}
-                  className="flex items-center justify-between p-3.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl transition-all cursor-pointer font-semibold text-xs group"
-                >
-                  <div className="flex items-center gap-2.5 text-left">
-                    <RefreshCw className={`w-4 h-4 text-amber-700 ${restoreLoading ? 'animate-spin' : ' transition-transform duration-500'}`} />
-                    <div>
-                      <div className="text-sm font-bold">Restore From Disk</div>
-                      <div className="text-2xs text-amber-700 font-normal">Reload IndexedDB from disk</div>
-                    </div>
-                  </div>
-                  <span className="text-3xs bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">
-                    Reload
-                  </span>
-                </button>
-
-                {/* Import Backup JSON */}
-                <button
-                  type="button"
+                  buttonClass="bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200"
+                  icon={<RefreshCw className={`w-4 h-4 text-amber-700 ${restoreLoading ? 'animate-spin' : ' transition-transform duration-500'}`} />}
+                  title="Restore From Disk" hint="Reload IndexedDB from disk" hintClass="text-amber-700"
+                  badge="Reload" badgeClass="bg-amber-600 text-white"
+                />
+                <BackupAction
                   onClick={() => fileInputRef.current?.click()}
                   disabled={restoreLoading}
-                  className="flex items-center justify-between p-3.5 bg-gray-50 hover:bg-gray-100 text-lira-text border border-lira-border rounded-xl transition-all cursor-pointer font-semibold text-xs group"
-                >
-                  <div className="flex items-center gap-2.5 text-left">
-                    <Upload className="w-4 h-4 text-lira-blue transition-transform" />
-                    <div>
-                      <div className="text-sm font-bold">Import Backup File</div>
-                      <div className="text-2xs text-lira-muted font-normal">Restore &amp; overwrite data</div>
-                    </div>
-                  </div>
-                  <span className="text-3xs bg-lira-blue text-lira-on-blue px-2 py-0.5 rounded-full font-bold">
-                    Browse
-                  </span>
-                </button>
+                  buttonClass={NEUTRAL}
+                  icon={<Upload className="w-4 h-4 text-lira-blue transition-transform" />}
+                  title="Import Backup File" hint="Restore & overwrite data" hintClass="text-lira-muted"
+                  badge="Browse" badgeClass="bg-lira-blue text-lira-on-blue"
+                />
               </div>
 
               {/* Hidden file input for import */}

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { MoreHorizontal, Trash2, Edit3, Link as LinkIcon } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import { STATUS_LIST, statusLabel } from '../../utils/status';
 import { deleteIssue, updateIssue } from '../../hooks/useIssues';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
 import { parentFields } from './parentFields';
+import { useCardMenus } from './useCardMenus';
 
 interface Props {
   issue: Issue;
@@ -16,23 +17,8 @@ interface Props {
 
 /** The "..." menu on a card: open, link to a parent, set the status, delete. */
 export function CardActions({ issue, hasParent, eligibleParents, onOpen }: Props) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [linkOpen, setLinkOpen] = useState(false);
+  const { menuOpen, setMenuOpen, linkOpen, setLinkOpen, menu, link } = useCardMenus();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  const link = useRef<HTMLDivElement>(null);
-
-  // A click outside closes whichever of the two menus is open
-  useEffect(() => {
-    if (!menuOpen && !linkOpen) return;
-    const away = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (menu.current && !menu.current.contains(target)) setMenuOpen(false);
-      if (link.current && !link.current.contains(target)) setLinkOpen(false);
-    };
-    document.addEventListener('mousedown', away);
-    return () => document.removeEventListener('mousedown', away);
-  }, [menuOpen, linkOpen]);
 
   const setStatus = async (e: React.MouseEvent, status: string) => {
     e.stopPropagation();
@@ -42,7 +28,7 @@ export function CardActions({ issue, hasParent, eligibleParents, onOpen }: Props
 
   return (
     <div ref={menu} className="relative z-10">
-      <button type="button" onClick={e => { e.stopPropagation(); setMenuOpen(m => !m); }} className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-all" title="Card actions">
+      <button type="button" onClick={e => { e.stopPropagation(); setMenuOpen(m => !m); }} className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-all" title="Card actions" aria-label="Card actions" aria-haspopup="menu" aria-expanded={menuOpen}>
         <MoreHorizontal className="w-3.5 h-3.5" />
       </button>
 

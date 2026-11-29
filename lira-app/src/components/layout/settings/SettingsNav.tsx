@@ -1,10 +1,36 @@
+import type React from 'react';
 import { Sun, HardDrive, User, Bell, Monitor, Smartphone } from 'lucide-react';
 import { isHosted } from '../../../utils/edition';
-import type { SettingsState } from './useSettingsState';
+import type { SettingsSection, SettingsState } from './useSettingsState';
+
+const NAV_ITEMS: { section: SettingsSection; label: string; icon: React.ReactNode }[] = [
+  { section: 'appearance', label: 'Appearance', icon: <Sun className="w-4 h-4 flex-shrink-0" /> },
+  { section: 'backup', label: 'Export & Backup', icon: <HardDrive className="w-4 h-4 flex-shrink-0" /> },
+  { section: 'devices', label: 'Other devices', icon: <Smartphone className="w-4 h-4 flex-shrink-0" /> },
+  { section: 'profile', label: 'Profile', icon: <User className="w-4 h-4 flex-shrink-0" /> },
+];
+
+const SYSTEM_ITEMS: typeof NAV_ITEMS = [
+  { section: 'general', label: 'General & Locale', icon: <Monitor className="w-4 h-4 flex-shrink-0" /> },
+  { section: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4 flex-shrink-0" /> },
+];
 
 /** The list of settings pages on the left. */
 export function SettingsNav(s: SettingsState) {
   const { activeSection, setActiveSection } = s;
+  const button = ({ section, label, icon }: (typeof NAV_ITEMS)[number]) => (
+    <button type="button" key={section}
+      onClick={() => setActiveSection(section)}
+      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
+        activeSection === section
+          ? 'bg-lira-blue text-lira-on-blue'
+          : 'text-gray-700 hover:bg-gray-100'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
   return (
     <>
         {/* Left Sidebar Navigation */}
@@ -13,82 +39,14 @@ export function SettingsNav(s: SettingsState) {
             Workspace Settings
           </div>
 
-          {!isHosted() && <button type="button"
-            onClick={() => setActiveSection('appearance')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
-              activeSection === 'appearance'
-                ? 'bg-lira-blue text-lira-on-blue'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <Sun className="w-4 h-4 flex-shrink-0" />
-            <span>Appearance</span>
-          </button>}
-
-          <button type="button"
-            onClick={() => setActiveSection('backup')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
-              activeSection === 'backup'
-                ? 'bg-lira-blue text-lira-on-blue'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <HardDrive className="w-4 h-4 flex-shrink-0" />
-            <span>Export &amp; Backup</span>
-          </button>
-
-          <button type="button"
-            onClick={() => setActiveSection('devices')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
-              activeSection === 'devices'
-                ? 'bg-lira-blue text-lira-on-blue'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <Smartphone className="w-4 h-4 flex-shrink-0" />
-            <span>Other devices</span>
-          </button>
-
-          <button type="button"
-            onClick={() => setActiveSection('profile')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
-              activeSection === 'profile'
-                ? 'bg-lira-blue text-lira-on-blue'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <User className="w-4 h-4 flex-shrink-0" />
-            <span>Profile</span>
-          </button>
+          {NAV_ITEMS.filter(item => item.section !== 'appearance' || !isHosted()).map(button)}
 
           <div className="hidden md:block my-2 border-t border-lira-border" />
           <div className="hidden md:block px-3 py-1 text-3xs font-bold text-gray-400 uppercase tracking-wider">
             System
           </div>
 
-          <button type="button"
-            onClick={() => setActiveSection('general')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
-              activeSection === 'general'
-                ? 'bg-lira-blue text-lira-on-blue'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <Monitor className="w-4 h-4 flex-shrink-0" />
-            <span>General &amp; Locale</span>
-          </button>
-
-          <button type="button"
-            onClick={() => setActiveSection('notifications')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
-              activeSection === 'notifications'
-                ? 'bg-lira-blue text-lira-on-blue'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <Bell className="w-4 h-4 flex-shrink-0" />
-            <span>Notifications</span>
-          </button>
+          {SYSTEM_ITEMS.map(button)}
         </div>
     </>
   );

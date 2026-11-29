@@ -17,6 +17,7 @@ import { FilterControls } from './FilterControls';
 import { currentTime } from '../../utils/clock';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { useFocusOnMount } from '../../hooks/useFocusOnMount';
+import { reportError } from '../../utils/reportError';
 
 const input = 'w-full text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue';
 const label = 'block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide';
@@ -256,14 +257,14 @@ export const SnapshotModal: React.FC<{
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   useResetWhen([open], () => { if (open) setMsg(''); });
-  useEffect(() => { if (open) void listSnapshotFiles().then(setFiles); }, [open]);
+  useEffect(() => { if (open) void listSnapshotFiles().then(setFiles).catch(reportError('list the snapshot files')); }, [open]);
   const next = nextScheduledMoment(s, currentTime());
   const takeNow = async () => {
     setBusy(true);
     const f = await onTakeNow();
     setBusy(false);
     setMsg(f ? `Saved ${f}` : 'Could not save the file. Use Download instead.');
-    void listSnapshotFiles().then(setFiles);
+    void listSnapshotFiles().then(setFiles).catch(reportError('list the snapshot files'));
   };
   return (
     <Modal isOpen={open} onClose={onClose} title="Weekly snapshot" size="lg">

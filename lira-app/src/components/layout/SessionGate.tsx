@@ -8,6 +8,7 @@ import { WORKSPACE_KEY, chooseOrg } from '../../utils/hostedOrg';
 import { applyServerProfile } from '../../utils/hostedProfile';
 import { goTo } from '../../utils/navigate';
 import { paintTheme } from '../../utils/theme';
+import { reportError } from '../../utils/reportError';
 
 type Phase = 'checking' | 'in' | 'out' | 'error';
 
@@ -37,6 +38,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
       }
       if (result.status === 401) { setPhase('out'); goTo('/login'); return; }
       setPhase('error');
+    }).catch((err: unknown) => {
+      reportError('check the session')(err);
+      if (current) setPhase('error');
     });
     return () => { current = false; };
   }, [attempt]);

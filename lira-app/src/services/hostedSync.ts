@@ -7,6 +7,7 @@ import {
   createSpaceOnServer, createTicketOnServer, deleteSpaceOnServer, deleteTicketOnServer, listSpaces, listTickets, updateSpaceOnServer, updateTicketOnServer,
 } from './workspaceApi';
 import { must } from '../utils/must';
+import { reportError } from '../utils/reportError';
 
 /**
  * Hosted edition: the server is the only copy that counts (ADR-0005, ADR-0010). The browser's database is a cache that makes pages
@@ -62,7 +63,7 @@ export async function initHostedSync(): Promise<void> {
 
 function schedule(delay = DELAY_MS): void {
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => { timer = undefined; running = running.then(sendQueued); }, delay);
+  timer = setTimeout(() => { timer = undefined; running = running.then(sendQueued).catch(reportError('send the queued changes')); }, delay);
 }
 
 function registerHooks(): void {
@@ -145,7 +146,7 @@ async function sendQueued(): Promise<void> {
 /** Sends everything queued now and waits for it. Used before leaving the page and by the tests. */
 export async function flushHostedSync(): Promise<void> {
   if (timer) { clearTimeout(timer); timer = undefined; }
-  running = running.then(sendQueued);
+  running = running.then(sendQueued).catch(reportError('send the queued changes'));
   await running;
 }
 

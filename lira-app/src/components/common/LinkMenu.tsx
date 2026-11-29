@@ -26,9 +26,10 @@ const absolute = (href: string) => new URL(href, window.location.origin).toStrin
 const openTab = (href: string) => { flushDiskSync(); window.open(absolute(href), '_blank', 'noopener'); };
 
 
-export const LinkMenuHost: React.FC = () => {
-  const [menu, setMenu] = useState<{ x: number; y: number; href: string } | null>(null);
+type MenuState = { x: number; y: number; href: string } | null;
 
+/** Right click opens the menu on a link; middle click or Ctrl/Cmd+click opens it in a new tab; scrolling, resizing and Escape close the menu. */
+function useLinkGestures(setMenu: (menu: MenuState) => void) {
   useEffect(() => {
     const onContext = (e: MouseEvent) => {
       if (isEditable(e.target)) return;
@@ -73,7 +74,13 @@ export const LinkMenuHost: React.FC = () => {
       window.removeEventListener('resize', close);
       document.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [setMenu]);
+}
+
+export const LinkMenuHost: React.FC = () => {
+  const [menu, setMenu] = useState<MenuState>(null);
+
+  useLinkGestures(setMenu);
 
   useEffect(() => {
     if (!menu) return;

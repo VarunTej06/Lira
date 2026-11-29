@@ -1,6 +1,33 @@
 import { CheckCircle2  } from 'lucide-react';
 import type { SettingsState } from './useSettingsState';
 
+interface ProfileFieldProps {
+  id: string;
+  label: string;
+  type: 'text' | 'email';
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  maxLength?: number;
+  mono?: boolean;
+}
+
+function ProfileField({ id, label, type, value, onChange, required, maxLength, mono }: ProfileFieldProps) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-bold text-lira-muted uppercase mb-1">{label}</label>
+      <input id={id}
+        type={type}
+        maxLength={maxLength}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        required={required}
+        className={`w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-lira-blue focus:border-lira-blue transition-all${mono ? ' font-mono' : ''}`}
+      />
+    </div>
+  );
+}
+
 /** Name, email, initials and role. */
 export function ProfileSection(s: SettingsState) {
   const { activeSection, name, setName, email, setEmail, initials, setInitials, role, setRole, profileSaved, handleSaveProfile } = s;
@@ -31,49 +58,10 @@ export function ProfileSection(s: SettingsState) {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="profile-section-full-name" className="block text-xs font-bold text-lira-muted uppercase mb-1">Full Name</label>
-                  <input id="profile-section-full-name"
-                    type="text"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    required
-                    className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-lira-blue focus:border-lira-blue transition-all"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="profile-section-email-address" className="block text-xs font-bold text-lira-muted uppercase mb-1">Email Address</label>
-                  <input id="profile-section-email-address"
-                    type="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                    className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-lira-blue focus:border-lira-blue transition-all"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="profile-section-initials-avatar" className="block text-xs font-bold text-lira-muted uppercase mb-1">Initials (Avatar)</label>
-                  <input id="profile-section-initials-avatar"
-                    type="text"
-                    maxLength={3}
-                    value={initials}
-                    onChange={e => setInitials(e.target.value.toUpperCase())}
-                    required
-                    className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-lira-blue focus:border-lira-blue transition-all font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="profile-section-job-title-role" className="block text-xs font-bold text-lira-muted uppercase mb-1">Job Title / Role</label>
-                  <input id="profile-section-job-title-role"
-                    type="text"
-                    value={role}
-                    onChange={e => setRole(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-lira-border rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-lira-blue focus:border-lira-blue transition-all"
-                  />
-                </div>
+                <ProfileField id="profile-section-full-name" label="Full Name" type="text" value={name} onChange={setName} required />
+                <ProfileField id="profile-section-email-address" label="Email Address" type="email" value={email} onChange={setEmail} required />
+                <ProfileField id="profile-section-initials-avatar" label="Initials (Avatar)" type="text" value={initials} onChange={v => setInitials(v.toUpperCase())} required maxLength={3} mono />
+                <ProfileField id="profile-section-job-title-role" label="Job Title / Role" type="text" value={role} onChange={setRole} />
               </div>
 
               {profileSaved && (

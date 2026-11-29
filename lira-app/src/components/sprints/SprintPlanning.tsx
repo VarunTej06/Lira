@@ -3,13 +3,14 @@ import { Search } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import {
-  followingSprint, getIssueSprint, getSprintMeta, isSprintWork, issuesInSprint, moveIssuesToSprint, setSprintMeta, sprintName, sprintStats,
+  followingSprint, getSprintMeta, isSprintWork, issuesInSprint, moveIssuesToSprint, setSprintMeta, sprintName, sprintStats,
 } from '../../utils/sprintUtils';
 import { suggestedCapacity } from '../../utils/sprintReports';
 import { CapacityPanel } from './CapacityPanel';
 import { PlanningCard } from './PlanningCard';
 import { backlogFor, movedMessage } from './planningRules';
 import { must } from '../../utils/must';
+import { usePlanningDrag, type PlanningSide } from './usePlanningDrag';
 
 interface SprintPlanningProps {
   issues: Issue[];
@@ -21,8 +22,7 @@ interface SprintPlanningProps {
   flash: (msg: string) => void;
 }
 
-type Side = 'sprint' | 'backlog';
-const DRAG_TYPE = 'application/x-lira-issue';
+type Side = PlanningSide;
 
 interface DropListProps {
   side: Side;
@@ -77,7 +77,6 @@ const emptyNote = (text: string) => <p className="text-xs text-lira-muted text-c
 /** Plan a sprint: the backlog on the left, the sprint on the right. Drag a ticket across, or use the + / − buttons. */
 export const SprintPlanning: React.FC<SprintPlanningProps> = ({ issues, spaces, sprint, keys, scope, onIssueClick, flash }) => {
   const [query, setQuery] = useState('');
-  const [over, setOver] = useState<Side | null>(null);
   const [, bump] = useState(0);
   const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
 
@@ -97,24 +96,7 @@ export const SprintPlanning: React.FC<SprintPlanningProps> = ({ issues, spaces, 
   };
   const add = (list: Issue[]) => moveTo(list, sprint, 'added to');
   const remove = (list: Issue[]) => moveTo(list, out, 'moved to');
-  const dragStart = (e: React.DragEvent, i: Issue) => {
-    e.dataTransfer.setData(DRAG_TYPE, String(i.id));
-    e.dataTransfer.effectAllowed = 'move';
-  };
-  const drop = (e: React.DragEvent, target: Side) => {
-    e.preventDefault();
-    setOver(null);
-    const issue = scoped.find(i => i.id === Number(e.dataTransfer.getData(DRAG_TYPE)));
-    if (!issue) return;
-    const inThisSprint = getIssueSprint(issue) === sprint;
-    if (target === 'sprint' && !inThisSprint) void add([issue]);
-    if (target === 'backlog' && inThisSprint) void remove([issue]);
-  };
-  const allow = (target: Side) => (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-    e.preventDefault();
-    setOver(target);
-  };
+  const { over, setOver, dragStart, drop, allow } = usePlanningDrag(scoped, sprint, add, remove);
   const setCapacity = (capacity: number | undefined) => {
     setSprintMeta(scope, sprint, { capacity });
     bump(n => n + 1);

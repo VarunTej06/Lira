@@ -25,6 +25,97 @@ interface IssueAttachmentsProps {
   fromComments?: CommentFile[];
 }
 
+interface AttachmentTileProps { att: Attachment; onRemove: () => void }
+
+const AttachmentTile: React.FC<AttachmentTileProps> = ({ att, onRemove }) => (
+  <div className="group flex items-center gap-2 p-2 border border-lira-border rounded-lg hover:bg-gray-50 transition-colors">
+    {att.dataUrl ? (
+      <img src={att.dataUrl} alt={att.name} className="w-10 h-10 object-cover rounded flex-shrink-0" />
+    ) : (
+      <div className="w-10 h-10 bg-lira-blue-light rounded flex items-center justify-center flex-shrink-0">
+        {LINK_ICON[att.source ?? 'file']}
+      </div>
+    )}
+    <div className="flex-1 min-w-0">
+      <p className="text-xs font-medium text-lira-text truncate">{att.name}</p>
+      <p className="text-3xs text-lira-muted">{att.url ? SOURCE_LABEL[att.source ?? 'link'] : formatBytes(att.size)}</p>
+    </div>
+    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      {att.url && (
+        <a
+          href={att.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="p-1 rounded hover:bg-gray-200 text-lira-muted"
+          title="Open link"
+          onClick={e => e.stopPropagation()}
+        >
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      )}
+      {att.dataUrl && (
+        <a
+          href={att.dataUrl}
+          download={att.name}
+          className="p-1 rounded hover:bg-gray-200 text-lira-muted"
+          onClick={e => e.stopPropagation()}
+        >
+          <Download className="w-3 h-3" />
+        </a>
+      )}
+      <button aria-label={`Remove attachment ${att.name}`} title="Remove attachment" type="button"
+        onClick={(e) => { e.stopPropagation(); onRemove(); }}
+        className="p-1 rounded hover:bg-red-50 text-lira-muted hover:text-red-500"
+      >
+        <X className="w-3 h-3" />
+      </button>
+    </div>
+  </div>
+);
+
+const CommentFileTile: React.FC<{ file: CommentFile }> = ({ file: { attachment: att, author, at } }) => (
+  <div className="flex items-center gap-2 p-2 border border-lira-border rounded-lg bg-gray-50/50">
+    {att.dataUrl && att.type.startsWith('image/') ? (
+      <img src={att.dataUrl} alt={att.name} className="w-10 h-10 object-cover rounded flex-shrink-0" />
+    ) : (
+      <div className="w-10 h-10 bg-lira-blue-light rounded flex items-center justify-center flex-shrink-0">{LINK_ICON[att.source ?? 'file']}</div>
+    )}
+    <div className="flex-1 min-w-0">
+      <p className="text-xs font-medium text-lira-text truncate">{att.name}</p>
+      <p className="text-3xs text-lira-muted truncate">{att.url ? SOURCE_LABEL[att.source ?? 'link'] : formatBytes(att.size)} · {author}, {formatDayDateTime(at)}</p>
+    </div>
+    {att.dataUrl && (
+      <a href={att.dataUrl} download={att.name} className="p-1 rounded hover:bg-gray-200 text-lira-muted" aria-label={`Download ${att.name}`}><Download className="w-3 h-3" /></a>
+    )}
+    {att.url && (
+      <a href={att.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-gray-200 text-lira-muted" aria-label={`Open ${att.name}`}><ExternalLink className="w-3 h-3" /></a>
+    )}
+  </div>
+);
+
+interface DropZoneProps { dragging: boolean; setDragging: (v: boolean) => void; onDrop: (e: React.DragEvent) => void; onBrowse: () => void }
+
+const DropZone: React.FC<DropZoneProps> = ({ dragging, setDragging, onDrop, onBrowse }) => (
+  <button
+    type="button"
+    data-drop-zone
+    onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+    onDragLeave={() => setDragging(false)}
+    onDrop={onDrop}
+    {...pressable(onBrowse)}
+    className={`w-full 
+      border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all
+      ${dragging
+        ? 'border-lira-blue bg-lira-blue-light'
+        : 'border-lira-border hover:border-lira-blue hover:bg-gray-50'
+      }
+    `}
+  >
+    <Upload className="w-5 h-5 mx-auto mb-2 text-lira-muted" />
+    <span className="block text-xs text-lira-muted">Drop files here or <span className="text-lira-blue font-medium">browse</span></span>
+  </button>
+);
+
 export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments, onUpdate, fromComments = [] }) => {
   const [dragging, setDragging] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -69,74 +160,12 @@ export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments,
         </button>
       </div>
 
-      {/* Drop zone */}
-      <button
-        type="button"
-        data-drop-zone
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={handleDrop}
-        {...pressable(() => setPickerOpen(true))}
-        className={`w-full 
-          border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all
-          ${dragging
-            ? 'border-lira-blue bg-lira-blue-light'
-            : 'border-lira-border hover:border-lira-blue hover:bg-gray-50'
-          }
-        `}
-      >
-        <Upload className="w-5 h-5 mx-auto mb-2 text-lira-muted" />
-        <span className="block text-xs text-lira-muted">Drop files here or <span className="text-lira-blue font-medium">browse</span></span>
-      </button>
+      <DropZone dragging={dragging} setDragging={setDragging} onDrop={handleDrop} onBrowse={() => setPickerOpen(true)} />
 
       {/* Attachment list */}
       {attachments.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
-          {attachments.map(att => (
-            <div key={att.id} className="group flex items-center gap-2 p-2 border border-lira-border rounded-lg hover:bg-gray-50 transition-colors">
-              {att.dataUrl ? (
-                <img src={att.dataUrl} alt={att.name} className="w-10 h-10 object-cover rounded flex-shrink-0" />
-              ) : (
-                <div className="w-10 h-10 bg-lira-blue-light rounded flex items-center justify-center flex-shrink-0">
-                  {LINK_ICON[att.source ?? 'file']}
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-lira-text truncate">{att.name}</p>
-                <p className="text-3xs text-lira-muted">{att.url ? SOURCE_LABEL[att.source ?? 'link'] : formatBytes(att.size)}</p>
-              </div>
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                {att.url && (
-                  <a
-                    href={att.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-1 rounded hover:bg-gray-200 text-lira-muted"
-                    title="Open link"
-                    onClick={e => e.stopPropagation()}
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-                {att.dataUrl && (
-                  <a
-                    href={att.dataUrl}
-                    download={att.name}
-                    className="p-1 rounded hover:bg-gray-200 text-lira-muted"
-                    onClick={e => e.stopPropagation()}
-                  >
-                    <Download className="w-3 h-3" />
-                  </a>
-                )}
-                <button type="button"
-                  onClick={(e) => { e.stopPropagation(); handleRemove(att.id); }}
-                  className="p-1 rounded hover:bg-red-50 text-lira-muted hover:text-red-500"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          ))}
+          {attachments.map(att => <AttachmentTile key={att.id} att={att} onRemove={() => handleRemove(att.id)} />)}
         </div>
       )}
 
@@ -144,25 +173,7 @@ export const IssueAttachments: React.FC<IssueAttachmentsProps> = ({ attachments,
         <div data-testid="comment-attachments">
           <p className="text-2xs font-semibold uppercase tracking-wide text-lira-muted mb-1.5">Added in comments</p>
           <div className="grid grid-cols-2 gap-2">
-            {fromComments.map(({ attachment: att, author, at }) => (
-              <div key={`${att.id}`} className="flex items-center gap-2 p-2 border border-lira-border rounded-lg bg-gray-50/50">
-                {att.dataUrl && att.type.startsWith('image/') ? (
-                  <img src={att.dataUrl} alt={att.name} className="w-10 h-10 object-cover rounded flex-shrink-0" />
-                ) : (
-                  <div className="w-10 h-10 bg-lira-blue-light rounded flex items-center justify-center flex-shrink-0">{LINK_ICON[att.source ?? 'file']}</div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-lira-text truncate">{att.name}</p>
-                  <p className="text-3xs text-lira-muted truncate">{att.url ? SOURCE_LABEL[att.source ?? 'link'] : formatBytes(att.size)} · {author}, {formatDayDateTime(at)}</p>
-                </div>
-                {att.dataUrl && (
-                  <a href={att.dataUrl} download={att.name} className="p-1 rounded hover:bg-gray-200 text-lira-muted" aria-label={`Download ${att.name}`}><Download className="w-3 h-3" /></a>
-                )}
-                {att.url && (
-                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-gray-200 text-lira-muted" aria-label={`Open ${att.name}`}><ExternalLink className="w-3 h-3" /></a>
-                )}
-              </div>
-            ))}
+            {fromComments.map(f => <CommentFileTile key={f.attachment.id} file={f} />)}
           </div>
         </div>
       )}

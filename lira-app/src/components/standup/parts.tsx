@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { TypeIcon } from '../common/Icons';
 import { Avatar } from '../common/Avatar';
 import type { Issue } from '../../types/issue';
+import { RowSlot } from '../sprints/ticketRowMeta';
 import { CommentBox, CommentIcon } from './QuickComment';
 
 export const FIELD = 'w-full text-sm border border-lira-border rounded-xl px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue';
@@ -17,8 +18,8 @@ export function TicketRow({ issue, note, tone, onOpen }: { issue: Issue; note?: 
         <span className="font-mono text-2xs text-lira-muted w-20 flex-shrink-0">{issue.key}</span>
         <button type="button" onClick={() => onOpen(issue)} className="flex-1 min-w-0 text-sm text-lira-text truncate text-left cursor-pointer after:absolute after:inset-0 after:content-['']">{issue.title}</button>
         <span className="relative z-10 flex"><CommentIcon open={commenting} onToggle={() => setCommenting(o => !o)} /></span>
-        {note && <span className={`text-3xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${tone || 'bg-gray-100 text-gray-600'}`}>{note}</span>}
-        <Avatar initials={issue.assigneeInitials} size="xs" />
+        {note && <RowSlot name="note"><span title={note} className={`text-3xs font-medium px-2 py-0.5 rounded-full truncate ${tone || 'bg-gray-100 text-gray-600'}`}>{note}</span></RowSlot>}
+        <RowSlot name="avatar"><Avatar initials={issue.assigneeInitials} size="xs" /></RowSlot>
       </div>
       {commenting && <CommentBox issue={issue} onClose={() => setCommenting(false)} />}
     </div>

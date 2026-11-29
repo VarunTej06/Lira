@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React from 'react';
 import { Menu } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { CustomiseSidebarModal } from './CustomiseSidebarModal';
@@ -14,21 +13,12 @@ import { sprintsHidden } from '../../utils/hostedOrg';
 import { HiddenSpacesSection } from './sidebar/HiddenSpacesSection';
 import { ArchivedSection } from './sidebar/ArchivedSection';
 import { SidebarFooter } from './sidebar/SidebarFooter';
-import { useResetWhen } from '../../hooks/useResetWhen';
+import { useSidebarDrawer } from './sidebar/useSidebarDrawer';
 
 /** The floating left panel: navigation, spaces, projects, sprints (in the order set in "Customise sidebar"). */
 export const LeftSidebar: React.FC<LeftSidebarProps> = (props) => {
-  // On a phone the sidebar is a drawer: closed until you tap the menu button, over the page when open.
   const phone = useMediaQuery('(max-width: 1023px)');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const location = useLocation();
-  useResetWhen([location.pathname, location.search], () => { setDrawerOpen(false); }); // going somewhere closes it
-  useEffect(() => {
-    if (!phone || !drawerOpen) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawerOpen(false); };
-    document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
-  }, [phone, drawerOpen]);
+  const [drawerOpen, setDrawerOpen] = useSidebarDrawer(phone);
 
   const s = useSidebarState(phone ? { ...props, sidebarCollapsed: false, setSidebarCollapsed: (c: boolean) => { if (c) setDrawerOpen(false); } } : props);
   const { isCollapsed, panelRef, indicator, indicatorAnimated, visibleSectionKeys, showCustomiseModal, setShowCustomiseModal, handleSaveConfig } = s;

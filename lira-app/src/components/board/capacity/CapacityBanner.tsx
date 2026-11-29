@@ -1,9 +1,11 @@
 import { Users } from 'lucide-react';
+import { ProgressRing } from '../../common/ProgressRing';
 import type { CapacityState } from './useCapacityState';
 
 /** Headline numbers. */
 export function CapacityBanner(s: CapacityState) {
   const { space, groupBy, teamTotal, teamDone, teamInProgress, teamPoints } = s;
+  const percentDone = teamTotal > 0 ? Math.round((teamDone / teamTotal) * 100) : 0;
   return (
     <>
       {/* ── Top Analytical Banner ── */}
@@ -45,14 +47,11 @@ export function CapacityBanner(s: CapacityState) {
             <div className="text-3xs font-bold uppercase text-lira-muted tracking-wider">
               Sprint Progress
             </div>
-            <div className="text-xl font-extrabold text-emerald-600">
-              {teamTotal > 0 ? Math.round((teamDone / teamTotal) * 100) : 0}% Done
-            </div>
+            <div className="text-sm font-semibold text-lira-text mt-0.5">{teamDone} of {teamTotal} done</div>
+            <div className="text-2xs text-lira-muted">{teamInProgress} in progress</div>
           </div>
 
-          <div className="w-11 h-11 rounded-full bg-lira-blue-light text-lira-blue font-bold text-xs flex items-center justify-center border-2 border-lira-blue">
-            {teamInProgress} In Prog
-          </div>
+          <ProgressRing percent={percentDone} label={`${percentDone}% done`} discClass="bg-lira-blue-light" trackClass="stroke-lira-border" arcClass="stroke-lira-blue" />
         </div>
       </div>
     </>

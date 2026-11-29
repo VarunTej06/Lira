@@ -43,6 +43,30 @@ function Tiles({ totals }: { totals: Totals }) {
   );
 }
 
+interface FiltersProps {
+  tab: Tab; setTab: (t: Tab) => void; sort: Sort; setSort: (s: Sort) => void; search: string; setSearch: (s: string) => void; counts: Totals['counts'];
+}
+
+/** The tabs, the search box and the sort order above the cards. */
+function HomeFilters({ tab, setTab, sort, setSort, search, setSearch, counts }: FiltersProps) {
+  return (
+  <div className="flex flex-wrap items-center gap-2">
+    <div className="flex rounded-lg border border-lira-border overflow-hidden bg-lira-surface">
+      {TABS.map(t => (
+        <button type="button" key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-xs capitalize cursor-pointer ${tab === t ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-text hover:bg-lira-bg'}`}>{t} <span className="opacity-70">{counts[t]}</span></button>
+      ))}
+    </div>
+    <div className="relative">
+      <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-lira-muted" />
+      <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search roadmaps" className={`${select} pl-8 w-52`} />
+    </div>
+    <select className={`${select} ml-auto`} value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort roadmaps">
+      <option value="updated">Recently updated</option><option value="name">Name</option><option value="progress">Progress</option>
+    </select>
+  </div>
+  );
+}
+
 function EmptyState({ none, onCreate }: { none: boolean; onCreate: () => void }) {
   return (
     <div className="rounded-2xl border border-dashed border-lira-border bg-lira-surface py-14 text-center">
@@ -99,20 +123,7 @@ export const RoadmapsHome: React.FC<Props> = ({ issues, spaces, onOpen }) => {
 
         <Tiles totals={totals} />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-lira-border overflow-hidden bg-lira-surface">
-            {TABS.map(t => (
-              <button type="button" key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-xs capitalize cursor-pointer ${tab === t ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-text hover:bg-lira-bg'}`}>{t} <span className="opacity-70">{totals.counts[t]}</span></button>
-            ))}
-          </div>
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-lira-muted" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search roadmaps" className={`${select} pl-8 w-52`} />
-          </div>
-          <select className={`${select} ml-auto`} value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort roadmaps">
-            <option value="updated">Recently updated</option><option value="name">Name</option><option value="progress">Progress</option>
-          </select>
-        </div>
+        <HomeFilters tab={tab} setTab={setTab} sort={sort} setSort={setSort} search={search} setSearch={setSearch} counts={totals.counts} />
 
         {visible.length === 0 ? (
           <EmptyState none={cards.length === 0} onCreate={() => setShowNew(true)} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getReminders, setReminders, type ReminderPrefs } from '../../services/reminderApi';
+import { reportError } from '../../utils/reportError';
 
 /** The person's own switches for the reminder emails: before a call they are invited to, and the day before a ticket assigned to them is due. */
 export function ReminderSettings() {
@@ -8,7 +9,7 @@ export function ReminderSettings() {
 
   useEffect(() => {
     let current = true;
-    void getReminders().then(r => { if (current && r.ok) setPrefs(r.data); });
+    void getReminders().then(r => { if (current && r.ok) setPrefs(r.data); }).catch(reportError('read the reminders'));
     return () => { current = false; };
   }, []);
 

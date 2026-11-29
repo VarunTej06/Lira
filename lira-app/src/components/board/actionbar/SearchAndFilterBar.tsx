@@ -1,7 +1,8 @@
 import type { ComponentType, ReactNode } from 'react';
 import { Search, ChevronDown, MoreHorizontal, Users, SlidersHorizontal, X, Tag, FileJson, Settings, ToggleLeft, ToggleRight, CheckSquare, Eye, EyeOff, Archive, ArchiveRestore, Edit3 } from 'lucide-react';
 import { Avatar } from '../../common/Avatar';
-import { PRIORITIES, GROUP_OPTIONS } from './useActionBarState';
+import { PRIORITIES } from './useActionBarState';
+import { GROUP_OPTIONS } from './useActionBarParts';
 import { FilterMultiSelect } from '../../common/FilterMultiSelect';
 import { STATUS_LIST, BLOCKED_META } from '../../../utils/status';
 import type { ActionBarState } from './useActionBarState';
@@ -23,7 +24,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
         className="pl-8 pr-3 py-1.5 text-sm border border-lira-border rounded bg-white focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue transition-all w-48"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-lira-muted hover:text-lira-text">
+        <button type="button" aria-label="Clear search" title="Clear search" onClick={() => onChange('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-lira-muted hover:text-lira-text">
           <X className="w-3 h-3" />
         </button>
       )}
@@ -120,7 +121,7 @@ function SpaceItems({ s }: { s: ActionBarState }) {
 function OverflowMenu({ s, menuRef }: { s: ActionBarState; menuRef: ActionBarState['overflowRef'] }) {
   return (
     <div className="relative ml-auto" ref={menuRef}>
-      <button type="button" onClick={() => s.setShowOverflow(!s.showOverflow)} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="More options">
+      <button type="button" onClick={() => s.setShowOverflow(!s.showOverflow)} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="More options" aria-label="More options">
         <MoreHorizontal className="w-4 h-4" />
       </button>
       {s.showOverflow && (
@@ -148,6 +149,8 @@ export function SearchAndFilterBar(s: ActionBarState) {
         onClick={s.onFilterAssigneeToggle}
         className={`flex items-center gap-1 transition-all rounded-full p-0.5 ${s.filterAssignee ? 'ring-2 ring-lira-blue ring-offset-1' : 'opacity-70 hover:opacity-100'}`}
         title={s.filterAssignee ? 'Show all assignees' : 'Filter by me (VY)'}
+        aria-label={s.filterAssignee ? 'Show all assignees' : 'Show only my tickets'}
+        aria-pressed={s.filterAssignee}
       >
         <Avatar initials={currentUser().initials} size="sm" />
       </button>

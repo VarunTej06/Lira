@@ -33,7 +33,7 @@ export const mentionSuggestion: Omit<SuggestionOptions<MentionPerson>, 'editor'>
 
     const draw = () => {
       if (!el) return;
-      el.innerHTML = '';
+      el.replaceChildren();
       if (!items.length) {
         const none = document.createElement('div');
         none.className = 'lira-mention-empty';

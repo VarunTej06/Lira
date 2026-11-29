@@ -9,6 +9,7 @@ import { ISSUE_TYPE_CONFIG } from '../../../types/issue';
 import { formatRelativeDate } from '../../../utils/dateUtils';
 import { getStatusBadgeClass } from './badges';
 import type { DetailCtx } from './detailContext';
+import { RowSlot } from '../../sprints/ticketRowMeta';
 import { pressable } from '../../../utils/pressable';
 
 type Stats = DetailCtx['stats'];
@@ -67,25 +68,97 @@ const EmptyNote = ({ children }: { children: ReactNode }) => (
   <div className="py-8 text-center text-xs text-lira-muted bg-gray-50 rounded-xl border border-dashed border-gray-200">{children}</div>
 );
 
+function StatusDistribution({ stats }: Pick<DetailCtx, 'stats'>) {
+  const counts = stats as unknown as Record<string, number>;
+  return (
+    <div className="space-y-3.5">
+      <div className="h-7 w-full bg-gray-100 rounded-xl overflow-hidden flex border border-gray-200/80">
+        {BAR_SEGMENTS.filter(seg => counts[seg.key] > 0).map(seg => {
+          const pct = percentOf(counts[seg.key], stats.total);
+          const share = counts[seg.key] / stats.total;
+          return (
+            <motion.div
+              key={seg.key}
+              initial={{ width: 0 }}
+              animate={{ width: `${share * 100}%` }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: BAR_SEGMENTS.findIndex(s => s.key === seg.key) * 0.2 }}
+              className={`${seg.color} flex items-center justify-center text-white text-2xs font-bold px-1 relative group cursor-pointer`}
+              title={`${seg.label}: ${counts[seg.key]} (${pct}%)`}
+            >
+              {share >= 0.1 && <span>{pct}%</span>}
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-1">
+        {LEGEND.map(item => (
+          <div key={item.key} className={`flex items-center gap-2 p-2.5 rounded-lg border ${item.box}`}>
+            <span className={`w-3 h-3 rounded-full flex-shrink-0 ${item.dot}`} />
+            <div className="text-xs">
+              <span className="text-lira-muted font-medium">{item.label}: </span>
+              <span className={`font-bold ${item.value}`}><CountUp value={counts[item.key]} /></span>
+              <span className="text-3xs text-lira-muted ml-1">(<CountUp value={percentOf(counts[item.key], stats.total)} suffix="%" />)</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+export function RecentIssues({ recentIssues, onIssueClick }: Pick<DetailCtx, 'recentIssues' | 'onIssueClick'>) {
+  return (
+    <div className="divide-y divide-gray-100 border border-lira-border rounded-xl overflow-hidden">
+      {recentIssues.map(issue => {
+        const when = formatRelativeDate(issue.updatedAt || issue.createdAt) || 'Recently';
+        return (
+        <div key={issue.id || issue.key} {...pressable(() => onIssueClick?.(issue))} className="p-3.5 hover:bg-lira-blue-light/50 transition-colors cursor-pointer flex items-center justify-between gap-3 group">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-base" title={ISSUE_TYPE_CONFIG[issue.type]?.label || issue.type}><TypeIcon type={issue.type} className="w-4 h-4" /></span>
+            <span className="font-mono text-xs font-bold text-lira-blue group-hover:underline whitespace-nowrap">{issue.key}</span>
+            <span className="text-xs text-lira-text font-medium truncate group-hover:text-lira-blue transition-colors">{issue.title}</span>
+          </div>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <RowSlot name="status">
+              <span className={`w-full px-1 py-0.5 rounded text-2xs font-semibold border capitalize text-center truncate ${getStatusBadgeClass(issue.status)}`} title={statusLabel(issue.status)}>{statusLabel(issue.status)}</span>
+            </RowSlot>
+            <RowSlot name="when">
+              <span className="w-full text-xs text-lira-muted text-right truncate" title={when}>{when}</span>
+            </RowSlot>
+          </div>
+        </div>
+        );
+      })}
+    </div>
+  );
+}
+
+
+function QuickActions({ onAddIssue, setActiveTab }: Pick<DetailCtx, 'onAddIssue' | 'setActiveTab'>) {
+  return (
+    <div className="bg-white rounded-xl border border-lira-border p-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-lira-muted">Project Workspace Actions</h3>
+        <p className="text-xs text-lira-text mt-0.5">Jump directly to issue authoring, Kanban execution, or project schema settings.</p>
+      </div>
+      <div className="flex items-center gap-2.5">
+        {onAddIssue && <Button variant="primary" size="sm" onClick={() => onAddIssue('todo')} icon={<Plus className="w-4 h-4" />}>Create Issue</Button>}
+        <Button variant="secondary" size="sm" onClick={() => setActiveTab('board')} icon={<KanbanSquare className="w-4 h-4" />}>View Board</Button>
+        <Button variant="outline" size="sm" onClick={() => setActiveTab('settings')} icon={<Settings className="w-4 h-4" />}>Open Settings</Button>
+      </div>
+    </div>
+  );
+}
+
 export function OverviewTab(ctx: DetailCtx) {
   const { onIssueClick, onAddIssue, stats, priorityCounts, recentIssues, setActiveTab } = ctx;
-  const counts = stats as unknown as Record<string, number>;
   const priorities = priorityCounts as unknown as Record<string, number>;
 
   return (
     <div className="flex-1 overflow-y-auto p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-      {/* Quick actions */}
-      <div className="bg-white rounded-xl border border-lira-border p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-lira-muted">Project Workspace Actions</h3>
-          <p className="text-xs text-lira-text mt-0.5">Jump directly to issue authoring, Kanban execution, or project schema settings.</p>
-        </div>
-        <div className="flex items-center gap-2.5">
-          {onAddIssue && <Button variant="primary" size="sm" onClick={() => onAddIssue('todo')} icon={<Plus className="w-4 h-4" />}>Create Issue</Button>}
-          <Button variant="secondary" size="sm" onClick={() => setActiveTab('board')} icon={<KanbanSquare className="w-4 h-4" />}>View Board</Button>
-          <Button variant="outline" size="sm" onClick={() => setActiveTab('settings')} icon={<Settings className="w-4 h-4" />}>Open Settings</Button>
-        </div>
-      </div>
+      <QuickActions onAddIssue={onAddIssue} setActiveTab={setActiveTab} />
 
       {/* At-a-glance numbers */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -110,39 +183,7 @@ export function OverviewTab(ctx: DetailCtx) {
         {stats.total === 0 ? (
           <EmptyNote>No issues recorded yet for this project. Click <strong>Create Issue</strong> above to start.</EmptyNote>
         ) : (
-          <div className="space-y-3.5">
-            <div className="h-7 w-full bg-gray-100 rounded-xl overflow-hidden flex border border-gray-200/80">
-              {BAR_SEGMENTS.filter(seg => counts[seg.key] > 0).map(seg => {
-                const pct = percentOf(counts[seg.key], stats.total);
-                const share = counts[seg.key] / stats.total;
-                return (
-                  <motion.div
-                    key={seg.key}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${share * 100}%` }}
-                    transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: BAR_SEGMENTS.findIndex(s => s.key === seg.key) * 0.2 }}
-                    className={`${seg.color} flex items-center justify-center text-white text-2xs font-bold px-1 relative group cursor-pointer`}
-                    title={`${seg.label}: ${counts[seg.key]} (${pct}%)`}
-                  >
-                    {share >= 0.1 && <span>{pct}%</span>}
-                  </motion.div>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-1">
-              {LEGEND.map(item => (
-                <div key={item.key} className={`flex items-center gap-2 p-2.5 rounded-lg border ${item.box}`}>
-                  <span className={`w-3 h-3 rounded-full flex-shrink-0 ${item.dot}`} />
-                  <div className="text-xs">
-                    <span className="text-lira-muted font-medium">{item.label}: </span>
-                    <span className={`font-bold ${item.value}`}><CountUp value={counts[item.key]} /></span>
-                    <span className="text-3xs text-lira-muted ml-1">(<CountUp value={percentOf(counts[item.key], stats.total)} suffix="%" />)</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <StatusDistribution stats={stats} />
         )}
       </Card>
 
@@ -170,21 +211,7 @@ export function OverviewTab(ctx: DetailCtx) {
         {recentIssues.length === 0 ? (
           <EmptyNote>No issues available to display.</EmptyNote>
         ) : (
-          <div className="divide-y divide-gray-100 border border-lira-border rounded-xl overflow-hidden">
-            {recentIssues.map(issue => (
-              <div key={issue.id || issue.key} {...pressable(() => onIssueClick?.(issue))} className="p-3.5 hover:bg-lira-blue-light/50 transition-colors cursor-pointer flex items-center justify-between gap-3 group">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-base" title={ISSUE_TYPE_CONFIG[issue.type]?.label || issue.type}><TypeIcon type={issue.type} className="w-4 h-4" /></span>
-                  <span className="font-mono text-xs font-bold text-lira-blue group-hover:underline whitespace-nowrap">{issue.key}</span>
-                  <span className="text-xs text-lira-text font-medium truncate group-hover:text-lira-blue transition-colors">{issue.title}</span>
-                </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className={`px-2 py-0.5 rounded text-2xs font-semibold border capitalize ${getStatusBadgeClass(issue.status)}`}>{statusLabel(issue.status)}</span>
-                  <span className="text-xs text-lira-muted whitespace-nowrap">{formatRelativeDate(issue.updatedAt || issue.createdAt) || 'Recently'}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <RecentIssues recentIssues={recentIssues} onIssueClick={onIssueClick} />
         )}
       </Card>
     </div>

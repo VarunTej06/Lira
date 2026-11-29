@@ -3,6 +3,7 @@ import { confirmDialog } from '../../common/dialogStore';
 import { Trash2, FolderKanban } from 'lucide-react';
 import { RowMenuButton, ContextItem, SectionHeader, Collapsible } from './parts';
 import type { SidebarState } from './useSidebarState';
+import { reportError } from '../../../utils/reportError';
 
 /** The Projects list. */
 export function ProjectsSection(s: SidebarState) {
@@ -53,7 +54,7 @@ export function ProjectsSection(s: SidebarState) {
                         danger
                         onClick={() => {
                           setRowMenu(null);
-                          void confirmDialog({ title: 'Delete project', message: `Delete the project "${p.name}"? Its tickets stay in the ${space?.name ?? 'space'} space.`, confirmLabel: 'Delete project', tone: 'danger' }).then(ok => { if (ok) onDeleteProject?.(p); });
+                          void confirmDialog({ title: 'Delete project', message: `Delete the project "${p.name}"? Its tickets stay in the ${space?.name ?? 'space'} space.`, confirmLabel: 'Delete project', tone: 'danger' }).then(ok => { if (ok) onDeleteProject?.(p); }).catch(reportError('confirm the project delete'));
                         }}
                       />
                     </RowMenuButton>

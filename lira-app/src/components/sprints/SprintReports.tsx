@@ -110,6 +110,35 @@ const printReport = (r: Report) => {
   setTimeout(() => { try { w.print(); } catch { /* window closed */ } }, 400);
 };
 
+function ScopeChanges({ changes, onIssueClick }: { changes: Report['changes']; onIssueClick: (issue: Issue) => void }) {
+  const added = changes.filter(c => c.kind === 'added').length;
+  const gone = changes.length - added;
+  return (
+    <div className="bg-white border border-lira-border rounded-xl overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-lira-border flex items-center gap-2">
+        <h4 className="text-sm font-semibold text-lira-text">Scope changes</h4>
+        <span className="text-xs text-lira-muted">{added} added · {gone} taken out, after the first day</span>
+      </div>
+      {changes.length === 0 ? (
+        <p className="text-xs text-lira-muted px-4 py-6 text-center">No tickets were added or removed after the first day.</p>
+      ) : (
+        <ul>
+          {withKeys(changes, c => `${c.issue.id}:${c.kind}:${c.at}`).map(({ key, item: c }) => (
+            <li key={key} className="border-b border-lira-border last:border-0"><button type="button" onClick={() => onIssueClick(c.issue)} {...issueLink(c.issue)} className="w-full flex items-center gap-3 px-4 py-2 text-left text-sm hover:bg-gray-50 cursor-pointer">
+              <span className="text-xs text-lira-muted w-14 flex-shrink-0">{c.at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+              <span className={`text-3xs font-semibold uppercase px-2 py-0.5 rounded flex-shrink-0 ${c.kind === 'added' ? 'bg-amber-100 text-amber-800' : c.kind === 'carried' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}`}>
+                {c.kind === 'added' ? 'Added' : c.kind === 'carried' ? 'Carried over' : 'Removed'}
+              </span>
+              <span className="text-xs text-lira-muted flex-shrink-0">{c.issue.key}</span>
+              <span className="truncate text-lira-text">{c.issue.title}</span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Burnup, cumulative flow, scope changes, lead and cycle time for one sprint, with Markdown and PDF export. */
 export const SprintReports: React.FC<SprintReportsProps> = ({ issues, sprint, scope, onIssueClick }) => {
   const report = useMemo(() => {
@@ -119,8 +148,6 @@ export const SprintReports: React.FC<SprintReportsProps> = ({ issues, sprint, sc
   const { stats, times, changes, burnup, flow } = report;
   const meta = getSprintMeta(scope, sprint);
   const file = `${sprintName(sprint).replace(/[^\w]+/g, '-').toLowerCase()}-report`;
-  const added = changes.filter(c => c.kind === 'added').length;
-  const gone = changes.length - added;
 
   return (
     <div className="space-y-4" data-testid="sprint-reports">
@@ -169,28 +196,7 @@ export const SprintReports: React.FC<SprintReportsProps> = ({ issues, sprint, sc
         </div>
       </div>
 
-      <div className="bg-white border border-lira-border rounded-xl overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-lira-border flex items-center gap-2">
-          <h4 className="text-sm font-semibold text-lira-text">Scope changes</h4>
-          <span className="text-xs text-lira-muted">{added} added · {gone} taken out, after the first day</span>
-        </div>
-        {changes.length === 0 ? (
-          <p className="text-xs text-lira-muted px-4 py-6 text-center">No tickets were added or removed after the first day.</p>
-        ) : (
-          <ul>
-            {withKeys(changes, c => `${c.issue.id}:${c.kind}:${c.at}`).map(({ key, item: c }) => (
-              <li key={key} className="border-b border-lira-border last:border-0"><button type="button" onClick={() => onIssueClick(c.issue)} {...issueLink(c.issue)} className="w-full flex items-center gap-3 px-4 py-2 text-left text-sm hover:bg-gray-50 cursor-pointer">
-                <span className="text-xs text-lira-muted w-14 flex-shrink-0">{c.at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                <span className={`text-3xs font-semibold uppercase px-2 py-0.5 rounded flex-shrink-0 ${c.kind === 'added' ? 'bg-amber-100 text-amber-800' : c.kind === 'carried' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}`}>
-                  {c.kind === 'added' ? 'Added' : c.kind === 'carried' ? 'Carried over' : 'Removed'}
-                </span>
-                <span className="text-xs text-lira-muted flex-shrink-0">{c.issue.key}</span>
-                <span className="truncate text-lira-text">{c.issue.title}</span>
-              </button></li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <ScopeChanges changes={changes} onIssueClick={onIssueClick} />
     </div>
   );
 };

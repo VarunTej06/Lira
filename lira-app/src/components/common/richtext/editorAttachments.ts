@@ -28,3 +28,10 @@ export function insertAttachment(editor: Editor, attachment: Attachment): boolea
 export function screenshotName(f: File): File {
   return /^image\.(png|jpe?g|gif|webp)$/i.test(f.name) ? new File([f], `screenshot-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}.${f.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png'}`, { type: f.type }) : f;
 }
+
+/** The files on the clipboard: a screenshot or copied picture comes as files, or only as clipboard items. */
+export function filesFromClipboard(data: DataTransfer | null): File[] {
+  const files = Array.from(data?.files ?? []);
+  if (files.length) return files;
+  return Array.from(data?.items ?? []).filter(i => i.kind === 'file').map(i => i.getAsFile()).filter((f): f is File => !!f);
+}

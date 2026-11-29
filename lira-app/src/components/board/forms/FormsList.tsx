@@ -2,97 +2,118 @@ import { FileText, Plus, Trash2, Eye, ChevronRight } from 'lucide-react';
 import { Button } from '../../common/Button';
 import type { FormsState } from './useFormsState';
 
+type IntakeForm = FormsState['forms'][number];
+
+function FormsListHeader({ space, setActiveTab }: Pick<FormsState, 'space' | 'setActiveTab'>) {
+  return (
+    <div className="flex items-center justify-between">
+      <div>
+        <h3 className="text-sm font-bold text-lira-text">Space Intake Forms</h3>
+        <p className="text-xs text-lira-muted">
+          Custom forms for stakeholders and team members to submit tasks into {space?.name || 'this space'}.
+        </p>
+      </div>
+      <Button
+        variant="primary"
+        size="xs"
+        onClick={() => setActiveTab('builder')}
+        className="flex items-center gap-1.5"
+      >
+        <Plus className="w-3.5 h-3.5" />
+        New Form
+      </Button>
+    </div>
+  );
+}
+
+function NoForms({ setActiveTab }: Pick<FormsState, 'setActiveTab'>) {
+  return (
+    <div className="text-center py-12 border-2 border-dashed border-lira-border rounded-xl">
+      <FileText className="w-8 h-8 text-lira-muted mx-auto mb-2 opacity-50" />
+      <p className="text-sm font-semibold text-lira-text">No intake forms yet</p>
+      <p className="text-xs text-lira-muted mt-1 max-w-sm mx-auto">
+        Create forms to capture bug reports, customer feedback, and feature requests.
+      </p>
+      <Button
+        variant="primary"
+        size="sm"
+        onClick={() => setActiveTab('builder')}
+        className="mt-4"
+      >
+        Build your first form
+      </Button>
+    </div>
+  );
+}
+
+function FormCard({ form, setPreviewForm, handleDeleteForm }: Pick<FormsState, 'setPreviewForm' | 'handleDeleteForm'> & { form: IntakeForm }) {
+  return (
+    <div
+      key={form.id}
+      className="border border-lira-border rounded-xl p-4 hover:border-lira-blue/50 transition-all bg-white flex flex-col justify-between group"
+    >
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="p-1.5 bg-lira-blue-light text-lira-blue rounded-lg">
+              <FileText className="w-4 h-4" />
+            </span>
+            <h4 className="text-sm font-bold text-lira-text group-hover:text-lira-blue transition-colors">
+              {form.title}
+            </h4>
+          </div>
+          <button type="button"
+            onClick={() => handleDeleteForm(form.id)}
+            className="p-1 text-lira-muted hover:text-red-600 rounded transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+            title="Delete form"
+            aria-label="Delete form"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {form.description && (
+          <p className="text-xs text-lira-muted mt-2 line-clamp-2">
+            {form.description}
+          </p>
+        )}
+
+        <div className="flex items-center gap-2 mt-3 text-2xs text-lira-muted">
+          <span className="font-semibold text-lira-text">{form.fields.length}</span> fields
+          <span>•</span>
+          <span>{new Date(form.createdAt).toLocaleDateString()}</span>
+        </div>
+      </div>
+
+      <div className="pt-4 border-t border-lira-border/60 mt-3 flex items-center justify-between">
+        <button type="button"
+          onClick={() => setPreviewForm(form)}
+          className="text-xs font-semibold text-lira-blue hover:underline flex items-center gap-1 cursor-pointer"
+        >
+          <Eye className="w-3.5 h-3.5" /> Preview Form
+        </button>
+        <ChevronRight className="w-4 h-4 text-lira-muted transition-transform" />
+      </div>
+    </div>
+  );
+}
+
 /** The saved forms. */
 export function FormsList(s: FormsState) {
-  const { space, forms, setActiveTab, setPreviewForm,  handleDeleteForm } = s;
+  const { space, forms, setActiveTab, setPreviewForm, handleDeleteForm } = s;
   return (
     <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-lira-text">Space Intake Forms</h3>
-                  <p className="text-xs text-lira-muted">
-                    Custom forms for stakeholders and team members to submit tasks into {space?.name || 'this space'}.
-                  </p>
-                </div>
-                <Button
-                  variant="primary"
-                  size="xs"
-                  onClick={() => setActiveTab('builder')}
-                  className="flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  New Form
-                </Button>
-              </div>
+      <FormsListHeader space={space} setActiveTab={setActiveTab} />
 
-              {forms.length === 0 ? (
-                <div className="text-center py-12 border-2 border-dashed border-lira-border rounded-xl">
-                  <FileText className="w-8 h-8 text-lira-muted mx-auto mb-2 opacity-50" />
-                  <p className="text-sm font-semibold text-lira-text">No intake forms yet</p>
-                  <p className="text-xs text-lira-muted mt-1 max-w-sm mx-auto">
-                    Create forms to capture bug reports, customer feedback, and feature requests.
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setActiveTab('builder')}
-                    className="mt-4"
-                  >
-                    Build your first form
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {forms.map(form => (
-                    <div
-                      key={form.id}
-                      className="border border-lira-border rounded-xl p-4 hover:border-lira-blue/50 transition-all bg-white flex flex-col justify-between group"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="p-1.5 bg-lira-blue-light text-lira-blue rounded-lg">
-                              <FileText className="w-4 h-4" />
-                            </span>
-                            <h4 className="text-sm font-bold text-lira-text group-hover:text-lira-blue transition-colors">
-                              {form.title}
-                            </h4>
-                          </div>
-                          <button type="button"
-                            onClick={() => handleDeleteForm(form.id)}
-                            className="p-1 text-lira-muted hover:text-red-600 rounded transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                            title="Delete form"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        {form.description && (
-                          <p className="text-xs text-lira-muted mt-2 line-clamp-2">
-                            {form.description}
-                          </p>
-                        )}
-
-                        <div className="flex items-center gap-2 mt-3 text-2xs text-lira-muted">
-                          <span className="font-semibold text-lira-text">{form.fields.length}</span> fields
-                          <span>•</span>
-                          <span>{new Date(form.createdAt).toLocaleDateString()}</span>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-lira-border/60 mt-3 flex items-center justify-between">
-                        <button type="button"
-                          onClick={() => setPreviewForm(form)}
-                          className="text-xs font-semibold text-lira-blue hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> Preview Form
-                        </button>
-                        <ChevronRight className="w-4 h-4 text-lira-muted transition-transform" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+      {forms.length === 0 ? (
+        <NoForms setActiveTab={setActiveTab} />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {forms.map(form => (
+            <FormCard key={form.id} form={form} setPreviewForm={setPreviewForm} handleDeleteForm={handleDeleteForm} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -25,7 +25,7 @@ export function HiddenSpacesSection(s: SidebarState) {
 
           {/* Hidden Spaces Header 3-Dots Menu */}
           <div className="relative" ref={hiddenMenuRef} data-menu-root="hidden-header">
-            <button type="button"
+            <button aria-label="Hidden spaces options" type="button"
               data-menu-trigger
               onClick={(e) => {
                 e.stopPropagation();

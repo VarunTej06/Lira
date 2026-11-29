@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchProviders } from '../services/authApi';
+import { reportError } from '../utils/reportError';
 
 /** Whether the server offers Google sign-in, asked once and kept for the next button. */
 let asked: Promise<boolean> | null = null;
@@ -10,8 +11,8 @@ export function useGoogleOffered(): boolean {
   const [offered, setOffered] = useState(false);
   useEffect(() => {
     let current = true;
-    asked ??= fetchProviders().then(r => r.ok && r.data.google === true);
-    void asked.then(v => { if (current) setOffered(v); });
+    asked ??= (async () => { const r = await fetchProviders(); return r.ok && r.data.google === true; })();
+    void asked.then(v => { if (current) setOffered(v); }).catch(reportError('ask whether Google sign-in is offered'));
     return () => { current = false; };
   }, []);
   return offered;

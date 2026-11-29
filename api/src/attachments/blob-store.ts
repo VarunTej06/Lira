@@ -23,7 +23,14 @@ export class AzureBlobStore implements BlobStore {
   private readonly credential: StorageSharedKeyCredential;
   private readonly service: BlobServiceClient;
 
-  constructor(private readonly account: string, key: string, private readonly container: string, private readonly now: () => Date = () => new Date()) {
+  private readonly account: string;
+  private readonly container: string;
+  private readonly now: () => Date;
+
+  constructor(account: string, key: string, container: string, now: () => Date = () => new Date()) {
+    this.account = account;
+    this.container = container;
+    this.now = now;
     this.credential = new StorageSharedKeyCredential(account, key);
     this.service = new BlobServiceClient(`https://${account}.blob.core.windows.net`, this.credential);
   }

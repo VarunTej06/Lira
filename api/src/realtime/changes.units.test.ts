@@ -46,3 +46,24 @@ describe('passing a change on', () => {
     expect(heard).toEqual([{ kind: 'space', spaceId: null }]);
   });
 });
+
+describe('when something goes wrong', () => {
+  it('refuses to fail a write when the note cannot be sent: it counts the failure and the write goes on', async () => {
+    const metrics = new MetricsService();
+    const broken = { query: async () => { throw new Error('connection lost'); } };
+    const s = new ChangesService(broken as never, {} as Config, metrics);
+    await expect(s.publish('org-a', { kind: 'ticket', spaceId: 1 })).resolves.toBeUndefined();
+    expect(metrics.render()).toContain('realtime_publish_failed_total');
+  });
+
+  it('is not troubled by stopping twice, and hears nothing for an organisation nobody listens to', () => {
+    const s = service();
+    const heard: Change[] = [];
+    const stop = s.subscribe('org-a', 'u1', c => heard.push(c));
+    stop();
+    expect(() => stop()).not.toThrow();
+    expect(s.openFor('u1')).toBe(0);
+    s.dispatch(note({ o: 'org-zzz', k: 'ticket', s: 1 }));
+    expect(heard).toEqual([]);
+  });
+});

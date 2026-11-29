@@ -24,11 +24,21 @@ const reasonOf = (error: unknown) => (error instanceof Error ? error.name : 'unk
  */
 @Injectable()
 export class RecoveryService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService, @Inject(MetricsService) private readonly metrics: MetricsService,
-    @Inject(CONFIG) private readonly config: Config, @Inject(SYSTEM_MAILER) private readonly mailer: SystemMailer,
-    @Inject(BreachService) private readonly breach: BreachService,
-  ) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly config: Config;
+  private readonly mailer: SystemMailer;
+  private readonly breach: BreachService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(CONFIG) config: Config, @Inject(SYSTEM_MAILER) mailer: SystemMailer, @Inject(BreachService) breach: BreachService) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.config = config;
+    this.mailer = mailer;
+    this.breach = breach;
+  }
 
   get enabled(): boolean { return this.mailer.enabled; }
 

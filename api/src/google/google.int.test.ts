@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FakeGoogle } from '../testing/fake-google';
+import { FAKE_REFRESHED_ACCESS_TOKEN, FakeGoogle } from '../testing/fake-google';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
 import { must } from '../common/must';
 
@@ -95,7 +95,7 @@ describe.skipIf(!ADMIN_URL)('Google connection, Meet links and invitation emails
     expect(mails[0].text).toContain(link);
     expect(mails[0].text).toContain('Asia/Kolkata');
     const call = must(google.requests.filter(r => r.url === 'https://meet.googleapis.com/v2/spaces').at(-1));
-    expect(call.authorization).toBe('Bearer access-2');
+    expect(call.authorization).toBe(`Bearer ${FAKE_REFRESHED_ACCESS_TOKEN}`);
     expect((await db.rows<{ audit: string }>("SELECT detail::text AS audit FROM audit_log WHERE org_id = $1 AND action = 'standup.create'", [owner.orgId]))[0].audit).not.toContain('meet.google.com');
   });
 

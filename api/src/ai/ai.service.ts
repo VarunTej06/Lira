@@ -18,14 +18,21 @@ export interface AskResult { answer: string; provider: string; model: string }
  */
 @Injectable()
 export class AiService {
-  constructor(
-    @Inject(CONFIG) private readonly config: Config,
-    @Inject(AI_HTTP) private readonly http: AiHttp,
-    @Inject(DbService) private readonly db: DbService,
-    @Inject(AccessService) private readonly access: AccessService,
-    @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(MetricsService) private readonly metrics: MetricsService,
-  ) {}
+  private readonly config: Config;
+  private readonly http: AiHttp;
+  private readonly db: DbService;
+  private readonly access: AccessService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+
+  constructor(@Inject(CONFIG) config: Config, @Inject(AI_HTTP) http: AiHttp, @Inject(DbService) db: DbService, @Inject(AccessService) access: AccessService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService) {
+    this.config = config;
+    this.http = http;
+    this.db = db;
+    this.access = access;
+    this.audit = audit;
+    this.metrics = metrics;
+  }
 
   /** Which providers the administrator allowed: names and models only, never keys. */
   providers(): { id: string; model: string }[] {

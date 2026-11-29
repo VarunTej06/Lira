@@ -14,7 +14,11 @@ const ID = /^[A-Za-z0-9_.:-]{1,80}$/;
 @Controller('orgs/:orgId')
 @UseGuards(ClientGuard, SessionGuard)
 export class VotesController {
-  constructor(@Inject(VotesService) private readonly votes: VotesService) {}
+  private readonly votes: VotesService;
+
+  constructor(@Inject(VotesService) votes: VotesService) {
+    this.votes = votes;
+  }
 
   private box(id: string): string {
     if (!ID.test(id)) throw new BadRequestException({ code: 'invalid_input', message: 'Not an object id.', fields: { id: 'Not an object id.' } });

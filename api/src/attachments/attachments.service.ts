@@ -22,10 +22,17 @@ const MAX_PER_TICKET = 50;
 
 @Injectable()
 export class AttachmentsService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(BLOB_STORE) private readonly store: BlobStore | null,
-  ) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly store: BlobStore | null;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(BLOB_STORE) store: BlobStore | null) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.store = store;
+  }
 
   private storage(): BlobStore {
     if (!this.store) throw new ServiceUnavailableException({ code: 'unavailable', message: 'File storage is not set up on this server.' });

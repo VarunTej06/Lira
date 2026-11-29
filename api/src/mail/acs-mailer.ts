@@ -7,7 +7,10 @@ export class AcsMailer implements SystemMailer {
   readonly enabled = true;
   private readonly client: EmailClient;
 
-  constructor(connectionString: string, private readonly from: string) {
+  private readonly from: string;
+
+  constructor(connectionString: string, from: string) {
+    this.from = from;
     this.client = new EmailClient(connectionString);
   }
 

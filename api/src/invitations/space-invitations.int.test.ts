@@ -56,9 +56,11 @@ describe.skipIf(!ADMIN_URL)('inviting someone to one space', () => {
 
   it('lets them work in the space as far as the access allows: edit can add tickets, view cannot, and a Viewer role never can', async () => {
     const { owner, a } = await setup();
-    const editor = await invite(owner, 'edit@example.com', { role: 'guest', spaceId: a, level: 'edit' });
-    const viewer = await invite(owner, 'view@example.com', { role: 'guest', spaceId: a, level: 'view' });
-    const capped = await invite(owner, 'capped@example.com', { role: 'viewer', spaceId: a, level: 'edit' });
+    const [editor, viewer, capped] = await Promise.all([
+      invite(owner, 'edit@example.com', { role: 'guest', spaceId: a, level: 'edit' }),
+      invite(owner, 'view@example.com', { role: 'guest', spaceId: a, level: 'view' }),
+      invite(owner, 'capped@example.com', { role: 'viewer', spaceId: a, level: 'edit' }),
+    ]);
     const e = await join(owner, 'edit@example.com', (editor.body as { token: string }).token);
     const v = await join(owner, 'view@example.com', (viewer.body as { token: string }).token);
     const c = await join(owner, 'capped@example.com', (capped.body as { token: string }).token);
@@ -81,6 +83,20 @@ describe.skipIf(!ADMIN_URL)('inviting someone to one space', () => {
     expect((await invite(owner, 'x7@example.com', { role: 'guest', spaceId: a, level: 'god' })).status).toBe(400);
     expect((await invite(owner, 'x8@example.com', { role: 'guest', shares: { projects: false } })).status).toBe(400); // switches need a space
     expect((await invite(owner, 'x9@example.com', { role: 'guest', spaceId: a, level: 'edit', shares: { everything: true } })).status).toBe(400);
+  });
+
+  it('refuses someone else the invitation, and refuses it a second time once it was taken, giving neither of them the space', async () => {
+    const { owner, a } = await setup();
+    const sent = await invite(owner, 'meant@example.com', { role: 'guest', spaceId: a, level: 'edit' });
+    const token = (sent.body as { token: string }).token;
+    const thief = await db.signUp(`thief${++n}@example.com`);
+    const stolen = await db.call('POST', '/api/invitations/accept', { token }, thief.session);
+    expect(stolen.status).toBe(403);
+    expect((await db.call('GET', `/api/orgs/${owner.orgId}/spaces`, undefined, thief.session)).status).toBe(404);
+    const meant = await join(owner, 'meant@example.com', token);
+    expect(meant.role).toBe('guest');
+    expect((await db.call('POST', '/api/invitations/accept', { token }, meant.person.session)).status).toBe(404);
+    expect((await db.call('POST', '/api/invitations/accept', { token: 'not-a-token' }, meant.person.session)).status).toBe(400);
   });
 
   it('lists the space, access and switches on the pending invitation, and records them in the audit log', async () => {

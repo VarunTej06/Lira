@@ -17,10 +17,15 @@ function parse<T>(schema: ZodType<T>, body: unknown): T {
 @Controller('orgs/:orgId')
 @UseGuards(ClientGuard, SessionGuard)
 export class AttachmentsController {
-  constructor(
-    @Inject(AttachmentsService) private readonly attachments: AttachmentsService, @Inject(TicketsService) private readonly tickets: TicketsService,
-    @Inject(AccessService) private readonly access: AccessService,
-  ) {}
+  private readonly attachments: AttachmentsService;
+  private readonly tickets: TicketsService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(AttachmentsService) attachments: AttachmentsService, @Inject(TicketsService) tickets: TicketsService, @Inject(AccessService) access: AccessService) {
+    this.attachments = attachments;
+    this.tickets = tickets;
+    this.access = access;
+  }
 
   /** A file follows the access of its ticket's space: View to list and download, Edit to add and remove. */
   private async need(req: AuthedRequest, orgId: string, ticketId: number, level: Level): Promise<string> {

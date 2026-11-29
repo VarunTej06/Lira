@@ -38,11 +38,19 @@ const REPEAT_WORDS: Record<Repeat, string> = { none: '', daily: 'every day', wee
  */
 @Injectable()
 export class StandupsService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(EMAIL_SENDER) private readonly email: EmailSender,
-    @Inject(GoogleService) private readonly google: GoogleService,
-  ) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly email: EmailSender;
+  private readonly google: GoogleService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(EMAIL_SENDER) email: EmailSender, @Inject(GoogleService) google: GoogleService) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.email = email;
+    this.google = google;
+  }
 
   /** The people and teams an Owner or Admin can choose from when scheduling, and whether the app can make the Meet link itself. */
   async audience(orgId: string): Promise<{ people: { id: string; name: string; email: string }[]; teams: { id: string; name: string }[]; canMakeMeetLink: boolean }> {

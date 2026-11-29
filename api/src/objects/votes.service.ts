@@ -25,10 +25,21 @@ interface Times { ends_at: Date; revealed_at: Date | null; confirmed_at: Date | 
  */
 @Injectable()
 export class VotesService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(ObjectsService) private readonly objects: ObjectsService, @Inject(AccessService) private readonly access: AccessService,
-    @Inject(AuditService) private readonly audit: AuditService, @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(ChangesService) private readonly changes: ChangesService,
-  ) {}
+  private readonly db: DbService;
+  private readonly objects: ObjectsService;
+  private readonly access: AccessService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly changes: ChangesService;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(ObjectsService) objects: ObjectsService, @Inject(AccessService) access: AccessService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(ChangesService) changes: ChangesService) {
+    this.db = db;
+    this.objects = objects;
+    this.access = access;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.changes = changes;
+  }
 
   /** Everything the room shows: rounds, the points that may be seen (everyone's once revealed, otherwise only your own), and who is taking part. */
   async room(me: Me, orgId: string, boxId: string): Promise<RoomOut> {

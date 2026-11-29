@@ -40,6 +40,7 @@ import { StandupsController } from './standups/standups.controller';
 import { StandupsService } from './standups/standups.service';
 import { SessionGuard } from './auth/session.guard';
 import { HealthController } from './health/health.controller';
+import { MetricsGuard } from './health/metrics.guard';
 import { MetricsService } from './observability/metrics.service';
 import { TicketsController } from './tickets/tickets.controller';
 import { TicketsService } from './tickets/tickets.service';
@@ -58,7 +59,7 @@ export function appModule(config: Config, overrides: AppOverrides = {}): Dynamic
   return {
     module: AppModule,
     controllers: [AiController, VotesController, AuthController, RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, GoogleController, HealthController],
-    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, AiService,
+    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, AiService,
       { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
       { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },
       { provide: BREACH_HTTP, useValue: overrides.breachHttp ?? fetch },

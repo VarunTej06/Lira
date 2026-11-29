@@ -23,11 +23,15 @@ describe.skipIf(!ADMIN_URL)('teams and access on a real database', () => {
 
   it('gives View, Edit and Manage on one space and nothing on the others, by person or by team', async () => {
     const { owner, space, other } = await setup('acc-levels@example.com');
-    const viewer = await db.addMember(owner, 'acc-v@example.com', 'member');
-    const editor = await db.addMember(owner, 'acc-e@example.com', 'member');
-    const manager = await db.addMember(owner, 'acc-m@example.com', 'member');
-    await grant(owner, { subjectType: 'user', subjectId: viewer.userId, kind: 'space', objectId: String(space), level: 'view' });
-    await grant(owner, { subjectType: 'user', subjectId: editor.userId, kind: 'space', objectId: String(space), level: 'edit' });
+    const [viewer, editor, manager] = await Promise.all([
+      db.addMember(owner, 'acc-v@example.com', 'member'),
+      db.addMember(owner, 'acc-e@example.com', 'member'),
+      db.addMember(owner, 'acc-m@example.com', 'member'),
+    ]);
+    await Promise.all([
+      grant(owner, { subjectType: 'user', subjectId: viewer.userId, kind: 'space', objectId: String(space), level: 'view' }),
+      grant(owner, { subjectType: 'user', subjectId: editor.userId, kind: 'space', objectId: String(space), level: 'edit' }),
+    ]);
     const team = ((await db.call('POST', `${org(owner)}/teams`, { name: 'Leads' }, owner.session)).body as { id: string }).id;
     await db.call('PUT', `${org(owner)}/teams/${team}/members`, { userIds: [manager.userId] }, owner.session);
     await grant(owner, { subjectType: 'team', subjectId: team, kind: 'space', objectId: String(space), level: 'manage' });
@@ -144,6 +148,16 @@ describe.skipIf(!ADMIN_URL)('teams and access on a real database', () => {
     await grant(owner, good);
     const audit = await db.rows<{ action: string }>("SELECT action FROM audit_log WHERE org_id = $1 AND action LIKE 'grant.%'", [owner.orgId]);
     expect(audit.map(a => a.action)).toEqual(['grant.set']);
+  });
+
+  it('rejects a grant for an object, team or person that does not exist, or a malformed id, and leaves no grant behind', async () => {
+    const { owner, space } = await setup('acc-ghost@example.com');
+    const p = await db.addMember(owner, 'acc-ghost-p@example.com', 'member');
+    const good = { subjectType: 'user', subjectId: p.userId, kind: 'space', objectId: String(space), level: 'view' };
+    const bads = [{ subjectType: 'team', subjectId: '00000000-0000-4000-8000-000000000000' }, { subjectId: 'not-a-uuid' }, { objectId: '' }, { objectId: 'abc' }, { kind: 'ticket' }, { level: '' }];
+    const answers = await Promise.all(bads.map(bad => grant(owner, { ...good, ...bad })));
+    for (const [i, answer] of answers.entries()) expect(answer.status, JSON.stringify(bads[i])).toBe(400);
+    expect((await db.rows('SELECT 1 FROM grants WHERE org_id = $1', [owner.orgId])).length).toBe(0);
   });
 
   it('refuses duplicate team names, and removes a team\'s grants when the team is deleted', async () => {

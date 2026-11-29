@@ -29,10 +29,17 @@ const clean = (value: string) => value.replace(/[\r\n]+/g, ' ');
 export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: NodeJS.Timeout | undefined;
 
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(MetricsService) private readonly metrics: MetricsService,
-    @Inject(CONFIG) private readonly config: Config, @Inject(SYSTEM_MAILER) private readonly mailer: SystemMailer,
-  ) {}
+  private readonly db: DbService;
+  private readonly metrics: MetricsService;
+  private readonly config: Config;
+  private readonly mailer: SystemMailer;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService, @Inject(CONFIG) config: Config, @Inject(SYSTEM_MAILER) mailer: SystemMailer) {
+    this.db = db;
+    this.metrics = metrics;
+    this.config = config;
+    this.mailer = mailer;
+  }
 
   onApplicationBootstrap(): void {
     if (!this.config.mail || !this.config.reminders) return; // the real email service only: a test double never starts a clock

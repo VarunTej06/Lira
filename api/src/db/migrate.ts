@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Client } from 'pg';
 
@@ -22,13 +22,12 @@ const checksum = (sql: string): string => createHash('sha256').update(sql).diges
 const FILE = /^V(\d+)__([A-Za-z0-9_]+)\.sql$/;
 
 /** The numbered SQL files of a folder, in order. Two files with one number, or a gap in the numbers, is an error. */
-export function readMigrations(dir: string): Migration[] {
-  const found = readdirSync(dir).flatMap(file => {
-    const m = FILE.exec(file);
-    if (!m) return [];
-    const sql = readFileSync(join(dir, file), 'utf-8');
-    return [{ version: Number(m[1]), name: m[2], sql, checksum: checksum(sql) }];
-  }).sort((a, b) => a.version - b.version);
+export async function readMigrations(dir: string): Promise<Migration[]> {
+  const files = (await readdir(dir)).flatMap(file => { const m = FILE.exec(file); return m ? [{ file, version: Number(m[1]), name: m[2] }] : []; });
+  const found = (await Promise.all(files.map(async ({ file, version, name }) => {
+    const sql = await readFile(join(dir, file), 'utf-8');
+    return { version, name, sql, checksum: checksum(sql) };
+  }))).sort((a, b) => a.version - b.version);
   found.forEach((m, i) => {
     if (m.version !== i + 1) throw new Error(`Migrations must be numbered 1, 2, 3 without gaps or repeats; found V${m.version} at position ${i + 1}`);
   });
@@ -42,7 +41,7 @@ export function readMigrations(dir: string): Migration[] {
 export async function applyMigrations(client: SqlClient, migrations: readonly Migration[]): Promise<number[]> {
   await client.query('SELECT pg_advisory_lock(727274)');
   try {
-    await client.query(`SET search_path TO ${APP_SEARCH_PATH}`); // a schema that does not exist yet is skipped
+    await client.query("SELECT set_config('search_path', $1, false)", [APP_SEARCH_PATH]); // a schema that does not exist yet is skipped
     await client.query(`CREATE TABLE IF NOT EXISTS public.schema_migrations (
       version int PRIMARY KEY, name text NOT NULL, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
     const done = new Map((await client.query('SELECT version, checksum FROM public.schema_migrations')).rows.map(r => [Number(r.version), String(r.checksum)]));
@@ -71,15 +70,17 @@ export async function applyMigrations(client: SqlClient, migrations: readonly Mi
 }
 
 /** The views, functions and procedures of the database folder, one object per file, in the order they must be applied. */
-export function readRepeatables(dir: string = DATABASE_DIR): Repeatable[] {
-  return REPEATABLE_KINDS.flatMap(kind => {
+export async function readRepeatables(dir: string = DATABASE_DIR): Promise<Repeatable[]> {
+  const perKind = await Promise.all(REPEATABLE_KINDS.map(async kind => {
     const folder = join(dir, kind);
-    if (!existsSync(folder)) return [];
-    return readdirSync(folder).filter(f => f.endsWith('.sql')).sort().map(f => {
-      const sql = readFileSync(join(folder, f), 'utf-8');
+    if (!(await access(folder).then(() => true, () => false))) return [];
+    const files = (await readdir(folder)).filter(f => f.endsWith('.sql')).sort();
+    return Promise.all(files.map(async f => {
+      const sql = await readFile(join(folder, f), 'utf-8');
       return { name: `${kind}/${f}`, sql, checksum: checksum(sql) };
-    });
-  });
+    }));
+  }));
+  return perKind.flat();
 }
 
 /**
@@ -90,7 +91,7 @@ export function readRepeatables(dir: string = DATABASE_DIR): Repeatable[] {
 export async function applyRepeatables(client: SqlClient, items: readonly Repeatable[]): Promise<string[]> {
   await client.query('SELECT pg_advisory_lock(727274)');
   try {
-    await client.query(`SET search_path TO ${APP_SEARCH_PATH}`); // a schema that does not exist yet is skipped
+    await client.query("SELECT set_config('search_path', $1, false)", [APP_SEARCH_PATH]); // a schema that does not exist yet is skipped
     await client.query(`CREATE TABLE IF NOT EXISTS public.schema_objects (
       name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
     const done = new Map((await client.query('SELECT name, checksum FROM public.schema_objects')).rows.map(r => [String(r.name), String(r.checksum)]));

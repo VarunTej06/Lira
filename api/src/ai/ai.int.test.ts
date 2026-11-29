@@ -24,9 +24,9 @@ describe.skipIf(!ADMIN_URL)('Viva on the server, on a real database', () => {
   afterAll(async () => { await db?.stop(); });
 
   const path = (orgId: string, rest: string) => `/api/orgs/${orgId}/ai/${rest}`;
-  const makeSpace = async (owner: { orgId: string; session: { Cookie: string } }, key: string) =>
+  const makeSpace = async (owner: { orgId: string; session: Record<string, string> }, key: string) =>
     ((await db.call('POST', `/api/orgs/${owner.orgId}/spaces`, { key, name: key, icon: 'rocket', color: '#336699' }, owner.session)).body as { id: number }).id;
-  const addTicket = (owner: { orgId: string; session: { Cookie: string } }, spaceId: number, title: string) =>
+  const addTicket = (owner: { orgId: string; session: Record<string, string> }, spaceId: number, title: string) =>
     db.call('POST', `/api/orgs/${owner.orgId}/spaces/${spaceId}/tickets`, { ...ticket, title }, owner.session);
 
   it('lists the allowed providers with their models and never a key, to a member only', async () => {
@@ -125,7 +125,7 @@ describe.skipIf(!ADMIN_URL)('Viva on the server, on a real database', () => {
   it('pauses a person who asks too often, and only that person', async () => {
     const owner = await db.signUp('ai-limit@example.com');
     const other = await db.addMember(owner, 'ai-limit-other@example.com', 'member');
-    const ask = (p: { session: { Cookie: string } }) => db.call('POST', path(owner.orgId, 'ask'), { question: 'again' }, p.session);
+    const ask = (p: { session: Record<string, string> }) => db.call('POST', path(owner.orgId, 'ask'), { question: 'again' }, p.session);
     for (let i = 0; i < 6; i++) expect((await ask(owner)).status).toBe(200);
     const limited = await ask(owner);
     expect(limited.status).toBe(429);

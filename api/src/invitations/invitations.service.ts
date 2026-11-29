@@ -21,11 +21,21 @@ const ALL_SHARED: Shares = { projects: true, roadmaps: true, dashboards: true, s
  */
 @Injectable()
 export class InvitationsService {
-  constructor(
-    @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService, @Inject(MetricsService) private readonly metrics: MetricsService,
-    @Inject(CONFIG) private readonly config: Config, @Inject(EMAIL_SENDER) private readonly email: EmailSender,
-    @Inject(SYSTEM_MAILER) private readonly mailer: SystemMailer,
-  ) {}
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly metrics: MetricsService;
+  private readonly config: Config;
+  private readonly email: EmailSender;
+  private readonly mailer: SystemMailer;
+
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(CONFIG) config: Config, @Inject(EMAIL_SENDER) email: EmailSender, @Inject(SYSTEM_MAILER) mailer: SystemMailer) {
+    this.db = db;
+    this.audit = audit;
+    this.metrics = metrics;
+    this.config = config;
+    this.email = email;
+    this.mailer = mailer;
+  }
 
   async list(orgId: string): Promise<InvitationOut[]> {
     const rows = await this.db.query<{ id: string; email: string; role: string; team_id: string | null; space_id: string | null; space_level: string | null; share_projects: boolean; share_roadmaps: boolean; share_dashboards: boolean; share_sprints: boolean; expires_at: Date }>(

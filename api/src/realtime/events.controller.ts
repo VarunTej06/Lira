@@ -18,10 +18,15 @@ const LIFETIME_MS = 55 * 60_000;
 @Controller('orgs/:orgId/events')
 @UseGuards(ClientGuard, SessionGuard)
 export class EventsController {
-  constructor(
-    @Inject(ChangesService) private readonly changes: ChangesService, @Inject(AccessService) private readonly access: AccessService,
-    @Inject(AuthService) private readonly auth: AuthService,
-  ) {}
+  private readonly changes: ChangesService;
+  private readonly access: AccessService;
+  private readonly auth: AuthService;
+
+  constructor(@Inject(ChangesService) changes: ChangesService, @Inject(AccessService) access: AccessService, @Inject(AuthService) auth: AuthService) {
+    this.changes = changes;
+    this.access = access;
+    this.auth = auth;
+  }
 
   @Get()
   stream(@Param('orgId') orgId: string, @Req() req: AuthedRequest, @Res() res: Response): void {

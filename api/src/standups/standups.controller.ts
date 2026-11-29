@@ -16,7 +16,13 @@ function parse<T>(schema: ZodType<T>, body: unknown): T {
 @Controller('orgs/:orgId/standups')
 @UseGuards(ClientGuard, SessionGuard)
 export class StandupsController {
-  constructor(@Inject(StandupsService) private readonly standups: StandupsService, @Inject(AccessService) private readonly access: AccessService) {}
+  private readonly standups: StandupsService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(StandupsService) standups: StandupsService, @Inject(AccessService) access: AccessService) {
+    this.standups = standups;
+    this.access = access;
+  }
 
   /** Anyone in the organisation may ask; they get only the calls they are invited to (an Owner or Admin gets all). */
   @Get()

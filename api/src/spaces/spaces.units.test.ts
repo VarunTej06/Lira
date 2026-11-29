@@ -5,7 +5,7 @@ import type { Me } from '../auth/auth.service';
 import { createSpaceSchema, deleteSpaceSchema, updateSpaceSchema } from './schemas';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
-const me = (role: string): Me => ({ user: { id: 'u', email: 'a@b.co', name: 'A' }, organisations: [{ orgId: ORG, orgName: 'x', role }] });
+const me = (role: string): Me => ({ user: { id: 'u', email: 'a@b.co', name: 'A', emailVerified: true }, organisations: [{ orgId: ORG, orgName: 'x', role, hideSprints: false }] });
 
 describe('role in an organisation', () => {
   it('returns the role of a member, whatever the case of the id', () => {
@@ -43,5 +43,32 @@ describe('space schemas', () => {
   it('needs a version to delete', () => {
     expect(deleteSpaceSchema.safeParse({}).success).toBe(false);
     expect(deleteSpaceSchema.safeParse({ version: 3 }).success).toBe(true);
+  });
+});
+
+describe('refusals and edges', () => {
+  it('rejects a space key that is too short or too long, or holds a space or symbol, and a name that is only blanks', () => {
+    const good = { key: 'lira', name: 'Lira', icon: 'rocket', color: '#336699' };
+    for (const bad of [{ key: 'A' }, { key: 'A'.repeat(40) }, { key: 'LI RA' }, { key: 'LI-RA!' }, { name: '   ' }, { name: 'x'.repeat(500) }]) {
+      expect(createSpaceSchema.safeParse({ ...good, ...bad }).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('rejects a version that is not a whole positive number when updating or deleting', () => {
+    for (const version of [0, -1, 1.5, '2', null]) {
+      expect(updateSpaceSchema.safeParse({ version, name: 'x' }).success, String(version)).toBe(false);
+      expect(deleteSpaceSchema.safeParse({ version }).success, String(version)).toBe(false);
+    }
+  });
+
+  it('rejects unknown fields on update and delete, so nothing can be slipped in', () => {
+    expect(updateSpaceSchema.safeParse({ version: 1, name: 'x', org_id: 'other' }).success).toBe(false);
+    expect(deleteSpaceSchema.safeParse({ version: 1, force: true }).success).toBe(false);
+  });
+
+  it('refuses a role that is empty or unknown, and a person who belongs to no organisation', () => {
+    expect(() => requireSpaceAccess('' as never)).toThrow(ForbiddenException);
+    expect(() => requireSpaceAccess('OWNER' as never)).toThrow(ForbiddenException);
+    expect(() => roleIn({ ...me('owner'), organisations: [] }, ORG)).toThrow(NotFoundException);
   });
 });

@@ -28,7 +28,11 @@ export const isAdminRole = (role: Role): boolean => role === 'owner' || role ===
  */
 @Injectable()
 export class AccessService {
-  constructor(@Inject(DbService) private readonly db: DbService) {}
+  private readonly db: DbService;
+
+  constructor(@Inject(DbService) db: DbService) {
+    this.db = db;
+  }
 
   /** The role in the organisation. A stranger gets "not found". */
   role(me: Me, orgId: string): Role { return roleIn(me, orgId); }

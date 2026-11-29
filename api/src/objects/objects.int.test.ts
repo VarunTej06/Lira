@@ -87,6 +87,16 @@ describe.skipIf(!ADMIN_URL)('projects, roadmaps and dashboards on a real databas
     expect((await db.rows('SELECT 1 FROM objects WHERE org_id = $1', [owner.orgId])).length).toBe(1);
   });
 
+  it('rejects a delete with no version, a bad version or extra fields, and a delete of an object that does not exist, and removes nothing', async () => {
+    const owner = await db.signUp('obj-del-bad@example.com');
+    await save(owner, 'project', 'keep', { doc: { id: 'keep' } });
+    for (const bad of [undefined, {}, { version: 0 }, { version: 1.5 }, { version: '1' }, { version: 1, force: true }]) {
+      expect((await db.call('DELETE', path(owner, 'project', 'keep'), bad, owner.session)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await db.call('DELETE', path(owner, 'project', 'never-made'), { version: 1 }, owner.session)).status).toBe(404);
+    expect((await list(owner, 'project')).map(o => o.id)).toEqual(['keep']);
+  });
+
   it('audits creates, changes and deletes with the id only', async () => {
     const owner = await db.signUp('obj-audit@example.com');
     await save(owner, 'project', 'p', { doc: { name: 'confidential launch' } });

@@ -160,7 +160,9 @@ describe.skipIf(!ADMIN_URL)('story boxes and mind maps, on a real database', () 
   it('refuses points that are not valid, a ticket the person may not see, a closed box, and anyone from another organisation', async () => {
     const { owner, member, a, ta, tb } = await setup();
     await round(owner, owner.orgId, 'box1', ta, 'start');
-    for (const bad of [-1, 1001, 1.3, 'five', undefined]) expect((await db.call('PUT', `${base(owner.orgId, 'box1')}/votes/${ta}`, { points: bad }, member.session)).status, String(bad)).toBe(400);
+    const badPoints = [-1, 1001, 1.3, 'five', undefined];
+    const answers = await Promise.all(badPoints.map(bad => db.call('PUT', `${base(owner.orgId, 'box1')}/votes/${ta}`, { points: bad }, member.session)));
+    for (const [i, answer] of answers.entries()) expect(answer.status, String(badPoints[i])).toBe(400);
     expect((await db.call('PUT', `${base(owner.orgId, 'box1')}/votes/${ta}`, { points: 3, extra: 1 }, member.session)).status).toBe(400);
     expect((await round(owner, owner.orgId, 'box1', ta, 'confirm', { points: -2 })).status).toBe(400);
     expect((await vote(member, owner.orgId, 'box1', tb, 3)).status).toBe(404); // a ticket of a space they may not see
@@ -173,6 +175,17 @@ describe.skipIf(!ADMIN_URL)('story boxes and mind maps, on a real database', () 
     expect((await db.call('GET', `${base(owner.orgId, 'box1')}/room`, undefined, stranger.session)).status).toBe(404);
     expect((await round(stranger, owner.orgId, 'box1', ta, 'reveal')).status).toBe(404);
     expect((await db.call('PUT', `${base(owner.orgId, 'box1')}/votes/${ta}`, { points: 3 })).status).toBe(401);
+  });
+
+  it('rejects a round action on a ticket that was never put up, a box that does not exist, and a ticket id that is not a number', async () => {
+    const { owner, ta } = await setup();
+    for (const action of ['reveal', 'revote', 'cancel'] as const) expect((await round(owner, owner.orgId, 'box1', ta, action)).status, action).toBe(409);
+    expect((await round(owner, owner.orgId, 'box1', ta, 'confirm', { points: 3 })).status).toBe(409);
+    expect((await vote(owner, owner.orgId, 'box1', ta, 3)).status).toBe(409);
+    expect((await round(owner, owner.orgId, 'no-such-box', ta, 'start')).status).toBe(404);
+    expect((await db.call('GET', `${base(owner.orgId, 'no-such-box')}/room`, undefined, owner.session)).status).toBe(404);
+    expect((await db.call('POST', `${base(owner.orgId, 'box1')}/rounds/abc/start`, undefined, owner.session)).status).toBe(400);
+    expect((await db.rows('SELECT 1 FROM story_rounds WHERE org_id = $1', [owner.orgId])).length).toBe(0);
   });
 
   it('keeps a person from seeing or voting in a box they have no access to', async () => {

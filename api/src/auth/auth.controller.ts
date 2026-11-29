@@ -23,11 +23,19 @@ const tokenOf = (req: Request) => tokenFromCookieHeader(req.headers.cookie);
 @Controller()
 @UseGuards(ClientGuard)
 export class AuthController {
-  constructor(
-    @Inject(AuthService) private readonly auth: AuthService, @Inject(CONFIG) private readonly config: Config,
-    @Inject(GoogleLoginService) private readonly googleLogin: GoogleLoginService, @Inject(RecoveryService) private readonly recovery: RecoveryService,
-    @Inject(TwoStepService) private readonly twoStep: TwoStepService,
-  ) {}
+  private readonly auth: AuthService;
+  private readonly config: Config;
+  private readonly googleLogin: GoogleLoginService;
+  private readonly recovery: RecoveryService;
+  private readonly twoStep: TwoStepService;
+
+  constructor(@Inject(AuthService) auth: AuthService, @Inject(CONFIG) config: Config, @Inject(GoogleLoginService) googleLogin: GoogleLoginService, @Inject(RecoveryService) recovery: RecoveryService, @Inject(TwoStepService) twoStep: TwoStepService) {
+    this.auth = auth;
+    this.config = config;
+    this.googleLogin = googleLogin;
+    this.recovery = recovery;
+    this.twoStep = twoStep;
+  }
 
   private get origin(): string { return this.config.allowedOrigins[0] ?? ''; }
   private loginCookie(value: string, maxAge: number): string { return `${LOGIN_COOKIE}=${value}; Max-Age=${maxAge}; Path=/api/auth/google; HttpOnly; SameSite=Lax${this.config.cookieSecure ? '; Secure' : ''}`; }

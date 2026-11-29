@@ -39,10 +39,17 @@ export interface GoogleStatus { configured: boolean; connected: boolean; email: 
 export class GoogleService implements EmailSender {
   private readonly cache = new Map<string, { token: string; until: number }>();
 
-  constructor(
-    @Inject(CONFIG) private readonly config: Config, @Inject(DbService) private readonly db: DbService,
-    @Inject(AuditService) private readonly audit: AuditService, @Inject(GOOGLE_HTTP) private readonly http: Http,
-  ) {}
+  private readonly config: Config;
+  private readonly db: DbService;
+  private readonly audit: AuditService;
+  private readonly http: Http;
+
+  constructor(@Inject(CONFIG) config: Config, @Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(GOOGLE_HTTP) http: Http) {
+    this.config = config;
+    this.db = db;
+    this.audit = audit;
+    this.http = http;
+  }
 
   private get google() { return this.config.google; }
   private get key() { return parseKey(must(this.google).tokenKey); }

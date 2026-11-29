@@ -18,7 +18,13 @@ const address = (req: AuthedRequest): string => req.ip ?? 'unknown';
 @Controller('orgs/:orgId')
 @UseGuards(ClientGuard, SessionGuard)
 export class TicketsController {
-  constructor(@Inject(TicketsService) private readonly tickets: TicketsService, @Inject(AccessService) private readonly access: AccessService) {}
+  private readonly tickets: TicketsService;
+  private readonly access: AccessService;
+
+  constructor(@Inject(TicketsService) tickets: TicketsService, @Inject(AccessService) access: AccessService) {
+    this.tickets = tickets;
+    this.access = access;
+  }
 
   /** A ticket follows the access of its space: View to read, Edit to add, change and delete tickets in it. */
   private async need(req: AuthedRequest, orgId: string, ticketId: number, level: Level): Promise<string> {

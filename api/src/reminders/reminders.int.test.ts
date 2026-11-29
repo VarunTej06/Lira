@@ -101,7 +101,19 @@ describe.skipIf(!ADMIN_URL)('reminders by email on a real database', () => {
     mail.enabled = true;
     expect((await db.call('PUT', '/api/me/reminders', { due: false }, member.session)).body).toEqual({ calls: true, due: false, available: true });
     expect((await db.call('GET', '/api/me/reminders', undefined, owner.session)).body).toMatchObject({ due: true }); // not the other person's
-    for (const bad of [{}, { calls: 'no' }, { calls: true, extra: 1 }]) expect((await db.call('PUT', '/api/me/reminders', bad, member.session)).status).toBe(400);
+    const refused = await Promise.all([{}, { calls: 'no' }, { calls: true, extra: 1 }].map(bad => db.call('PUT', '/api/me/reminders', bad, member.session)));
+    expect(refused.map(r => r.status)).toEqual([400, 400, 400]);
     expect((await db.call('GET', '/api/me/reminders')).status).toBe(401);
+  });
+
+  it('sends no reminder for a call that was deleted before its time, and none for a call whose guests all left', async () => {
+    const { owner, member } = await setup();
+    const made = (await call(owner, '2026-12-01T10:00:00Z', [{ type: 'user', id: member.userId }])).body as { id: string };
+    expect((await db.call('DELETE', `/api/orgs/${owner.orgId}/standups/${made.id}`, undefined, owner.session)).status).toBe(204);
+    expect(await reminders.runOnce(at('2026-12-01T09:46:00Z'))).toBe(0);
+    expect(reminded()).toEqual([]);
+    const team = (await db.call('POST', `/api/orgs/${owner.orgId}/teams`, { name: 'Empty' }, owner.session)).body as { id: string };
+    await call(owner, '2026-12-01T10:00:00Z', [{ type: 'team', id: team.id }]);
+    expect(await reminders.runOnce(at('2026-12-01T09:46:00Z'))).toBe(0);
   });
 });

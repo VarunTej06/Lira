@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SavedToastHost } from './SavedToast';
-import { notifySaved } from './savedToastStore';
+import { dismissSaved, notifySaved, snapshot } from './savedToastStore';
 import { MonthYearGrid } from './MonthYearGrid';
 import { isOwnComment } from '../issue/commentUtils';
 import { formatBytes } from '../../utils/attachments';
@@ -55,5 +55,68 @@ describe('formatBytes', () => {
     expect(formatBytes(11)).toBe('11 B');
     expect(formatBytes(2048)).toBe('2.0 KB');
     expect(formatBytes(3 * 1024 * 1024)).toBe('3.0 MB');
+  });
+});
+
+describe('saved toast edges', () => {
+  it('goes away at once when its close button is pressed', async () => {
+    act(() => root.render(<SavedToastHost />));
+    await act(async () => { notifySaved('Sidebar saved'); await wait(10); });
+    await act(async () => { (document.body.querySelector('[data-testid=saved-toast-close]') as HTMLButtonElement).click(); await wait(10); });
+    expect(snapshot()).toBeNull();
+  });
+
+  it('a second save replaces the first one on screen instead of stacking', async () => {
+    act(() => root.render(<SavedToastHost />));
+    await act(async () => { notifySaved('First'); notifySaved('Second'); await wait(10); });
+    const texts = [...document.body.querySelectorAll('[data-testid=saved-toast]')].map(e => e.textContent);
+    expect(texts.some(t => t?.includes('Second'))).toBe(true);
+    expect(texts.some(t => t?.includes('First'))).toBe(false);
+    await act(async () => { dismissSaved(); await wait(300); });
+  });
+});
+
+describe('month and year chooser edges', () => {
+  const typeYear = async (value: string) => {
+    const input = host.querySelector('input[aria-label="Year"]') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return input;
+  };
+
+  it('ignores a typed year that is empty, zero, negative or has five digits, and keeps the year it showed', async () => {
+    act(() => root.render(<MonthYearGrid year={2026} month={10} onPick={() => undefined} />));
+    for (const bad of ['', '0', '-5', '10000']) expect((await typeYear(bad)).value).toBe('2026');
+    expect((await typeYear('1999')).value).toBe('1999');
+  });
+
+  it('picks the month of the year that was typed, and the previous-year arrow can go below the starting year', async () => {
+    const picks: [number, number][] = [];
+    act(() => root.render(<MonthYearGrid year={2026} month={10} onPick={(y, m) => picks.push([y, m])} />));
+    await typeYear('2031');
+    act(() => ([...host.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Jan') as HTMLButtonElement).click());
+    act(() => (host.querySelector('button[aria-label="Previous year"]') as HTMLButtonElement).click());
+    act(() => ([...host.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Dec') as HTMLButtonElement).click());
+    expect(picks).toEqual([[2031, 0], [2030, 11]]);
+  });
+});
+
+describe('comment ownership edges', () => {
+  it('never counts a comment with no author as the person\'s own, even when nothing is known about the person', () => {
+    localStorage.clear();
+    const base = { id: '1', content: 'x', createdAt: new Date() };
+    expect(isOwnComment({ ...base, author: '', authorInitials: '' })).toBe(false);
+  });
+});
+
+describe('formatBytes edges', () => {
+  it('shows 0 bytes, and changes unit exactly at 1 KB and 1 MB', () => {
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(1023)).toBe('1023 B');
+    expect(formatBytes(1024)).toBe('1.0 KB');
+    expect(formatBytes(1024 * 1024 - 1)).toBe('1024.0 KB');
+    expect(formatBytes(1024 * 1024)).toBe('1.0 MB');
   });
 });

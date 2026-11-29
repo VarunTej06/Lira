@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/react';
 import type { Attachment } from '../../../types/issue';
-import { insertAttachment, screenshotName } from './editorAttachments';
+import { filesFromClipboard, insertAttachment, screenshotName } from './editorAttachments';
 
 /** An editor that only records what is inserted. */
 function fakeEditor() {
@@ -62,5 +62,26 @@ describe('screenshotName', () => {
   it('leaves files that already have a real name alone', () => {
     const f = file('diagram.png', 'image/png');
     expect(screenshotName(f)).toBe(f);
+  });
+});
+
+describe('filesFromClipboard', () => {
+  const file = new File(['x'], 'a.png', { type: 'image/png' });
+
+  it('prefers the files of the clipboard', () => {
+    const data = { files: [file], items: [] } as unknown as DataTransfer;
+    expect(filesFromClipboard(data)).toEqual([file]);
+  });
+
+  it('falls back to file items, skipping text items and items that give no file', () => {
+    const data = {
+      files: [],
+      items: [{ kind: 'string', getAsFile: () => null }, { kind: 'file', getAsFile: () => file }, { kind: 'file', getAsFile: () => null }],
+    } as unknown as DataTransfer;
+    expect(filesFromClipboard(data)).toEqual([file]);
+  });
+
+  it('returns nothing when there is no clipboard data', () => {
+    expect(filesFromClipboard(null)).toEqual([]);
   });
 });

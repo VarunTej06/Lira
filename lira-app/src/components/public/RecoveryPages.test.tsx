@@ -116,3 +116,48 @@ describe('confirm email', () => {
     expect(callsTo('/api/auth/verify-email')).toHaveLength(0);
   });
 });
+
+describe('recovery pages when the server cannot be reached or the input is bad', () => {
+  it('forgot password refuses text that is not an address, and shows that the server cannot be reached, keeping the form', async () => {
+    fetchMock.mockImplementation(async (url: string) => { if (url === '/api/me') return NOT_SIGNED_IN(); throw new TypeError('Failed to fetch'); });
+    await visit('/forgot-password');
+    await typeInto(q<HTMLInputElement>('#email'), 'not-an-address');
+    await click(byText('button', 'Send the link'));
+    expect(must(q('[role="alert"]')).textContent).toBe('Enter an email like you@example.com.');
+    expect(callsTo('/api/auth/forgot-password')).toHaveLength(0);
+    await typeInto(q<HTMLInputElement>('#email'), 'asha@example.com');
+    await click(byText('button', 'Send the link'));
+    await settle(50);
+    expect(must(q('[role="alert"]')).textContent).toContain('Could not reach the server');
+    expect(must(q<HTMLInputElement>('#email')).value).toBe('asha@example.com');
+    expect(q('[role="status"]')).toBeNull();
+  });
+
+  it('reset password shows that the server cannot be reached, keeps the new password typed and does not say it was changed', async () => {
+    fetchMock.mockImplementation(async (url: string) => { if (url === '/api/me') return NOT_SIGNED_IN(); throw new TypeError('Failed to fetch'); });
+    await visit(`/reset-password?token=${TOKEN}`);
+    await typeInto(q<HTMLInputElement>('#password'), 'a-brand-new-password');
+    await click(byText('button', 'Save the new password'));
+    await settle(50);
+    expect(must(q('[role="alert"]')).textContent).toContain('Could not reach the server');
+    expect(must(q<HTMLInputElement>('#password')).value).toBe('a-brand-new-password');
+    expect(must(q('h1')).textContent).not.toBe('Password changed');
+  });
+
+  it('reset password refuses a password over 128 characters before it calls the server', async () => {
+    answerAs(() => new Response(null, { status: 204 }));
+    await visit(`/reset-password?token=${TOKEN}`);
+    await typeInto(q<HTMLInputElement>('#password'), 'x'.repeat(129));
+    await click(byText('button', 'Save the new password'));
+    expect(must(q('[role="alert"]')).textContent).toContain('Use at most 128 characters.');
+    expect(callsTo('/api/auth/reset-password')).toHaveLength(0);
+  });
+
+  it('confirm email says the link does not work, rather than confirming, when the server cannot be reached', async () => {
+    fetchMock.mockImplementation(async (url: string) => { if (url === '/api/me') return NOT_SIGNED_IN(); throw new TypeError('Failed to fetch'); });
+    await visit(`/verify-email?token=${TOKEN}`);
+    expect(q('[role="alert"]')).not.toBeNull();
+    expect(must(q('h1')).textContent).not.toBe('Your email is confirmed');
+    expect(byText('button', 'Open Liraspaces')).toBeUndefined();
+  });
+});

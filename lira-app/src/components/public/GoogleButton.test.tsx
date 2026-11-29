@@ -82,3 +82,20 @@ describe('the pages with a Google button', () => {
     expect(q('[role="alert"]')).toBeNull();
   });
 });
+
+describe('the Google button on the sign-up bar and with extra classes', () => {
+  it('is switched off with no link on the sign-up bar too, so no sign-up button ever does nothing', async () => {
+    fetchMock.mockResolvedValue(json(200, { google: false }));
+    mount(<GoogleButton intent="signup" />);
+    await settle(30);
+    expect(must(q<HTMLButtonElement>('button')).disabled).toBe(true);
+    expect(q('a')).toBeNull();
+  });
+
+  it('keeps the caller\'s class on the switched-off button when the server does not answer', async () => {
+    fetchMock.mockImplementation(async () => { throw new TypeError('offline'); });
+    mount(<GoogleButton className="w-full" />);
+    await settle(30);
+    expect(must(q('button')).className).toContain('w-full');
+  });
+});

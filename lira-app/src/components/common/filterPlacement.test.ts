@@ -77,3 +77,20 @@ describe('placeMenu', () => {
     expect(placeMenu({ top: 100, bottom: 120, right: 1200 }, menu, win).left).toBe(1000 - 200 - 8);
   });
 });
+
+describe('placement in tight windows', () => {
+  it('placePanel with an empty list opens below, since it always fits', () => {
+    expect(placePanel(button(), 240, 0, view).top).toBe(136);
+  });
+
+  it('placePanel on a button at the very top edge still opens below with at least 120 of room', () => {
+    const pos = placePanel({ left: 0, top: 0, bottom: 0 }, 240, 500, { width: 1000, height: 100 });
+    expect(pos.top).toBe(6);
+    expect(pos.maxHeight).toBe(120);
+  });
+
+  it('placeCalendar and placeMenu keep their top margin when the window is shorter than the panel', () => {
+    expect(placeCalendar({ left: 100, top: 100, bottom: 130 }, { width: 272, height: 900 }, { width: 1000, height: 400 }).top).toBe(8);
+    expect(placeMenu({ top: 100, bottom: 120, right: 300 }, { width: 200, height: 900 }, { width: 1000, height: 400 }).top).toBe(8);
+  });
+});

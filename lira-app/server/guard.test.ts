@@ -1,4 +1,4 @@
-import fs from 'node:fs'
+import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -74,34 +74,35 @@ describe('saved data', () => {
 })
 
 describe('on disk', () => {
+  const exists = (file: string) => fs.access(file).then(() => true, () => false)
   let dir: string
-  beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lira-sec-')) })
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+  beforeEach(async () => { dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lira-sec-')) })
+  afterEach(async () => { await fs.rm(dir, { recursive: true, force: true }) })
 
-  it('a space called "../../outside" can only write inside data/spaces', () => {
+  it('a space called "../../outside" can only write inside data/spaces', async () => {
     const { saveAllDataToDisk } = createSpaceStore(path.join(dir, 'data'))
-    saveAllDataToDisk([{ id: 1, key: '../../outside', name: 'x' }], [])
-    expect(fs.existsSync(path.join(dir, 'outside.json'))).toBe(false)
-    expect(fs.existsSync(path.join(dir, 'data', 'outside.json'))).toBe(false)
-    const inside = fs.readdirSync(path.join(dir, 'data', 'spaces'))
+    await saveAllDataToDisk([{ id: 1, key: '../../outside', name: 'x' }], [])
+    expect(await exists(path.join(dir, 'outside.json'))).toBe(false)
+    expect(await exists(path.join(dir, 'data', 'outside.json'))).toBe(false)
+    const inside = await fs.readdir(path.join(dir, 'data', 'spaces'))
     expect(inside.length).toBe(1)
     expect(inside[0]).toMatch(/^[A-Z0-9_-]+\.json$/)
   })
 
-  it('refuses to save a payload with a reserved key', () => {
-    expect(() => writeStore(dir, JSON.parse('{"settings":{"__proto__":{"x":1}}}'))).toThrow()
+  it('refuses to save a payload with a reserved key', async () => {
+    await expect(writeStore(dir, JSON.parse('{"settings":{"__proto__":{"x":1}}}'))).rejects.toThrow()
     expect(({} as Record<string, unknown>).x).toBeUndefined()
   })
 
-  it('roadmap ids cannot escape their folder either', () => {
-    writeStore(dir, { roadmaps: { 'lira_roadmaps': JSON.stringify([{ id: '../../evil', name: 'x', items: [], lanes: [] }]) } as never })
-    expect(fs.existsSync(path.join(dir, 'evil.json'))).toBe(false)
+  it('roadmap ids cannot escape their folder either', async () => {
+    await writeStore(dir, { roadmaps: { 'lira_roadmaps': JSON.stringify([{ id: '../../evil', name: 'x', items: [], lanes: [] }]) } as never })
+    expect(await exists(path.join(dir, 'evil.json'))).toBe(false)
   })
 
-  it('keeps a record of what was written, without the content', () => {
-    writeAudit(dir, 'save-settings', ['settings', 'sprints'])
-    writeAudit(dir, 'save-settings', [])
-    const log = fs.readFileSync(path.join(dir, 'private', 'audit.log'), 'utf-8').trim().split('\n')
+  it('keeps a record of what was written, without the content', async () => {
+    await writeAudit(dir, 'save-settings', ['settings', 'sprints'])
+    await writeAudit(dir, 'save-settings', [])
+    const log = (await fs.readFile(path.join(dir, 'private', 'audit.log'), 'utf-8')).trim().split('\n')
     expect(log).toHaveLength(1)
     expect(log[0]).toMatch(/^\d{4}-\d{2}-\d{2}T.* save-settings settings,sprints$/)
   })
@@ -182,13 +183,13 @@ describe('network access (tablet and phone)', () => {
     expect(lanGate({ url: '/api/data', remoteAddress: '192.168.0.50', token, cookie: `theme=dark; lira_access=${token}` }).action).toBe('allow')
   })
 
-  it('the link secret is created once and kept', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lira-lan-'))
+  it('the link secret is created once and kept', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lira-lan-'))
     try {
-      const a = loadLanToken(dir)
+      const a = await loadLanToken(dir)
       expect(a).toMatch(/^[a-f0-9]{32}$/)
-      expect(loadLanToken(dir)).toBe(a)
-    } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+      expect(await loadLanToken(dir)).toBe(a)
+    } finally { await fs.rm(dir, { recursive: true, force: true }) }
   })
 })
 

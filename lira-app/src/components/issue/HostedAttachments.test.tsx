@@ -108,3 +108,66 @@ describe('files on a ticket in the hosted edition', () => {
     expect(api.listAttachments).not.toHaveBeenCalled();
   });
 });
+
+describe('files on a ticket when the server says no', () => {
+  it('shows the message and does not leave the page when no download address can be made', async () => {
+    api.downloadAddress.mockResolvedValue(refused('That file is no longer there.'));
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    mount(<HostedAttachments ticketId={4} />);
+    await settle(30);
+    await click(must(q('[aria-label="Download plan.png"]')));
+    expect(must(q('[role="alert"]')).textContent).toBe('That file is no longer there.');
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the message and keeps the file listed when it cannot be removed', async () => {
+    api.deleteAttachment.mockResolvedValue(refused('You can only view this space.'));
+    mount(<HostedAttachments ticketId={4} />);
+    await settle(30);
+    await click(must(q('[aria-label="Remove plan.png"]')));
+    await settle(30);
+    expect(must(q('[role="alert"]')).textContent).toBe('You can only view this space.');
+    expect(qa('li')).toHaveLength(1);
+    expect(api.listAttachments).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the server answer for a file that is too large, falling back to the general message when no field is named', async () => {
+    api.uploadAttachment
+      .mockResolvedValueOnce(refused('Some fields need attention.', { size: 'This file is over 25 MB.' }))
+      .mockResolvedValueOnce({ ok: false as const, status: 0, message: 'Could not reach the server.' });
+    mount(<HostedAttachments ticketId={4} />);
+    await settle(30);
+    await choose(new File(['x'], 'big.zip'));
+    expect(must(q('[role="alert"]')).textContent).toBe('big.zip: This file is over 25 MB.');
+    await choose(new File(['y'], 'next.zip'));
+    expect(must(q('[role="alert"]')).textContent).toBe('next.zip: Could not reach the server.');
+  });
+
+  it('does nothing when the file picker is closed without a choice', async () => {
+    mount(<HostedAttachments ticketId={4} />);
+    await settle(30);
+    await choose();
+    expect(api.uploadAttachment).not.toHaveBeenCalled();
+    expect(q('[role="alert"]')).toBeNull();
+    expect(api.listAttachments).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an empty file as 0 B rather than hiding its size', async () => {
+    api.listAttachments.mockResolvedValue(ok([{ ...file, size: 0 }]));
+    mount(<HostedAttachments ticketId={4} />);
+    await settle(30);
+    expect(must(q('li')).textContent).toContain('0 B');
+  });
+
+  it('clears an earlier problem when the next upload starts', async () => {
+    api.uploadAttachment.mockResolvedValueOnce(refused('Some fields need attention.', { type: 'Not allowed.' })).mockResolvedValue(ok(file));
+    mount(<HostedAttachments ticketId={4} />);
+    await settle(30);
+    await choose(new File(['x'], 'bad.html'));
+    expect(q('[role="alert"]')).not.toBeNull();
+    await choose(new File(['y'], 'good.png'));
+    expect(q('[role="alert"]')).toBeNull();
+  });
+});

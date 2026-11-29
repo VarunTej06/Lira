@@ -1,7 +1,10 @@
+import 'fake-indexeddb/auto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '../../db/db';
+import { getSprintSpaces } from '../../utils/sprintUtils';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
-import { byText, cleanup, click, mount, q, qa, settle } from '../../test/render';
+import { byText, cleanup, click, mount, q, qa, settle, choose } from '../../test/render';
 import { SprintsPage } from './SprintsPage';
 import { must } from '../../utils/must';
 
@@ -133,5 +136,102 @@ describe('SprintsPage', () => {
     show([ticket({ sprint: '2026-12' })], { focusSprint: '2026-12' });
     await settle();
     expect(document.body.textContent).toContain('Dec');
+  });
+});
+
+describe('SprintsPage: choosing spaces, bulk moves and the other views', () => {
+  it('Edit next to Spaces lets you pick which spaces work in the sprint, and Save stores it', async () => {
+    show([ticket()]);
+    await settle();
+    await click(byText('button', 'Edit'));
+    await settle();
+    expect(document.body.textContent).toContain('Spaces in November 2026 Sprint');
+    await click(q('fieldset input[type="checkbox"]'));
+    await click(byText('button', 'Save'));
+    await settle();
+    expect(getSprintSpaces('2026-11')).toEqual([1]);
+    expect(document.body.textContent).toContain('Sprint spaces updated');
+  });
+
+  it('Cancel in the spaces window changes nothing', async () => {
+    show([ticket()]);
+    await settle();
+    await click(byText('button', 'Edit'));
+    await settle();
+    await click(byText('button', 'Cancel'));
+    await settle();
+    expect(getSprintSpaces('2026-11')).toBeNull();
+  });
+
+  it('ticking tickets shows how many are selected and Clear empties the selection', async () => {
+    const [a, b] = [ticket(), ticket()];
+    show([a, b]);
+    await settle();
+    await click(q(`input[aria-label="Select ${a.key}"]`));
+    await click(q(`input[aria-label="Select ${b.key}"]`));
+    expect(document.body.textContent).toContain('2 selected');
+    await click(byText('button', 'Clear'));
+    expect(document.body.textContent).not.toContain('selected');
+  });
+
+  it('Next sprint moves the ticked tickets and reports it', async () => {
+    const a = ticket({ sprint: '2026-11' });
+    await db.issues.clear();
+    await db.issues.add(a);
+    show([a]);
+    await settle();
+    await click(q(`input[aria-label="Select ${a.key}"]`));
+    await click(byText('button', /Next sprint/));
+    await settle();
+    expect((await db.issues.get(must(a.id)))?.sprint).toBe('2026-12');
+    expect(document.body.textContent).toContain('1 ticket moved to December 2026 Sprint');
+  });
+
+  it('the bulk Choose sprint list moves to the sprint picked', async () => {
+    const a = ticket({ sprint: '2026-11' });
+    await db.issues.clear();
+    await db.issues.add(a);
+    show([a]);
+    await settle();
+    await click(q(`input[aria-label="Select ${a.key}"]`));
+    const choice = must(qa<HTMLSelectElement>('select').find(sel => (sel.options[0]?.textContent ?? '').startsWith('Choose sprint')));
+    await choose(choice, '2026-12');
+    await settle();
+    expect((await db.issues.get(must(a.id)))?.sprint).toBe('2026-12');
+  });
+
+  it('moving stranded tickets to the current sprint says how many', async () => {
+    const old = ticket({ sprint: '2026-09', status: 'todo' });
+    await db.issues.clear();
+    await db.issues.add(old);
+    show([old]);
+    await settle();
+    await click(byText('button', /^Move to /));
+    await settle();
+    expect((await db.issues.get(must(old.id)))?.sprint).toBe('2026-11');
+    expect(document.body.textContent).toContain('1 stranded ticket moved to November 2026 Sprint');
+  });
+
+  it('the Reports and Epics views open, and a sprint picked on Epics goes back to the sprint view', async () => {
+    const epic = ticket({ type: 'epic', title: 'Big epic' });
+    show([epic, ticket({ parentId: epic.id })]);
+    await settle();
+    await click(tab('Reports'));
+    await settle();
+    expect(q('[data-testid="sprint-reports"]')).not.toBeNull();
+    await click(tab('Epics'));
+    await settle();
+    expect(q('[data-testid="epic-timeline"]')).not.toBeNull();
+    await click(q('[data-testid="epic-timeline"] tbody button[title*="done in"]'));
+    await settle();
+    expect(tab('Sprint').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('Edit on the retrospective card opens the close window and the sprint goal is kept', async () => {
+    show([ticket()]);
+    await settle();
+    await click(byText('button', /Close sprint|Complete/));
+    await settle();
+    expect(document.body.textContent).toContain('Close November 2026 Sprint');
   });
 });

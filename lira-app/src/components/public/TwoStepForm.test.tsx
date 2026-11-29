@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { byText, cleanup, click, mount, q, settle, typeInto } from '../../test/render';
 import { PublicSite } from './PublicSite';
+import { must } from '../../utils/must';
 
 const go = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/navigate', () => ({ goTo: go }));
@@ -35,7 +36,7 @@ describe('logging in with two-step sign-in on', () => {
   it('asks for the code after the password, without signing in or going anywhere yet', async () => {
     serve(() => json(200, {}));
     await toCodeStep();
-    expect(q('h1')!.textContent).toBe('Enter your code');
+    expect(must(q('h1')).textContent).toBe('Enter your code');
     expect(q('#password')).toBeNull();
     expect(go).not.toHaveBeenCalled();
   });
@@ -44,7 +45,7 @@ describe('logging in with two-step sign-in on', () => {
     serve(() => json(200, { user: { id: '1', email: 'asha@example.com', name: 'Asha' }, organisations: [] }));
     await toCodeStep();
     await click(byText('button', 'Continue'));
-    expect(q('[role="alert"]')!.textContent).toBe('Enter the code.');
+    expect(must(q('[role="alert"]')).textContent).toBe('Enter the code.');
     expect(callsTo('/api/auth/login/two-step')).toHaveLength(0);
     await typeInto(q<HTMLInputElement>('#code'), ' 123456 ');
     await click(byText('button', 'Continue'));
@@ -69,7 +70,7 @@ describe('logging in with two-step sign-in on', () => {
     await typeInto(q<HTMLInputElement>('#code'), '000000');
     await click(byText('button', 'Continue'));
     await settle(50);
-    expect(q('[role="alert"]')!.textContent).toContain('not correct');
+    expect(must(q('[role="alert"]')).textContent).toContain('not correct');
     expect(go).not.toHaveBeenCalled();
     await click(byText('button', 'Back to log in'));
     expect(q('#password')).not.toBeNull();

@@ -1,9 +1,9 @@
-import React from 'react';
-import { Ban, Briefcase, Bug, FolderKanban, Gauge, Map, SlidersHorizontal, User, Users, Workflow } from 'lucide-react';
+import type React from 'react';
+import { Ban, Briefcase, Bug, FolderKanban, Gauge, Map as MapIcon, SlidersHorizontal, User, Users, Workflow } from 'lucide-react';
 import type { Scenario } from '../../utils/dashboards/catalog';
 
 const ICONS: Record<Scenario['icon'], React.ComponentType<{ className?: string }>> = {
-  user: User, gauge: Gauge, users: Users, ban: Ban, workflow: Workflow, folder: FolderKanban, map: Map, bug: Bug, briefcase: Briefcase, sliders: SlidersHorizontal,
+  user: User, gauge: Gauge, users: Users, ban: Ban, workflow: Workflow, folder: FolderKanban, map: MapIcon, bug: Bug, briefcase: Briefcase, sliders: SlidersHorizontal,
 };
 
 const TINT: Record<Scenario['icon'], string> = {

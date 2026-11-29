@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Issue } from '../../../types/issue';
 import { DRAFT_FIELDS, childStats, isDirty, lookFor, parentFields, relatedTickets, savedFields, typeChangeFields, withBlockers, withLinks, withoutLinkTo } from './ticketDraft';
+import { must } from '../../../utils/must';
 
 const ticket = (over: Partial<Issue> = {}): Issue => ({
   id: 10, spaceId: 1, key: 'LIRA-10', title: 'Board', description: 'Text', type: 'task', status: 'todo', priority: 'medium',
@@ -69,8 +70,8 @@ describe('typeChangeFields', () => {
     const c = typeChangeFields(ticket({ activity: [old] }), 'bug');
     expect(c.type).toBe('bug');
     expect(c.activity).toHaveLength(2);
-    expect(c.activity![0]).toMatchObject({ type: 'field_change', oldValue: 'Task', newValue: 'Bug', description: 'changed issue type from Task to Bug' });
-    expect(c.activity![1]).toBe(old);
+    expect(must(c.activity)[0]).toMatchObject({ type: 'field_change', oldValue: 'Task', newValue: 'Bug', description: 'changed issue type from Task to Bug' });
+    expect(must(c.activity)[1]).toBe(old);
   });
   it('an epic loses its parent fields', () => {
     expect(typeChangeFields(ticket({ parentId: 4 }), 'epic')).toMatchObject({ parentId: undefined, epicId: undefined, epicLink: undefined });

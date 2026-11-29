@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { makeIssue } from '../test/factories';
 import { cleanup, mount, q } from '../test/render';
 import { useIssuePopup } from './useIssuePopup';
+import { must } from '../utils/must';
 
 afterEach(cleanup);
 
@@ -20,7 +21,7 @@ function Probe({ issues }: { issues: typeof all }) {
   return <p id="out">{`${popup.selectedIssue?.key ?? '-'}|${popup.parentIssue?.key ?? '-'}|${loc.search}`}</p>;
 }
 const show = (url: string, issues = all) => mount(<MemoryRouter initialEntries={[url]}><Probe issues={issues} /></MemoryRouter>);
-const text = () => q('#out')!.textContent;
+const text = () => must(q('#out')).textContent;
 
 describe('the ticket popup that lives in the address', () => {
   it('is closed with nothing in the address, and open on the ticket named there when the page loads', () => {

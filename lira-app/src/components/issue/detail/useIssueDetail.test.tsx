@@ -31,6 +31,7 @@ vi.mock('../../common/dialogStore', () => ({ confirmDialog: mocks.confirmDialog,
 vi.mock('../../common/savedToastStore', () => ({ notifySaved: mocks.notifySaved }));
 
 import { useIssueDetail, type IssueDetailState } from './useIssueDetail';
+import { must } from '../../../utils/must';
 
 const ticket = (over: Partial<Issue> = {}): Issue => ({
   id: 10, spaceId: 1, key: 'LIRA-10', title: 'Fix the board', description: 'Old text', type: 'task', status: 'todo', priority: 'medium',
@@ -51,7 +52,7 @@ function Probe({ issue, onClose, parentIssue }: { issue: Issue | null; onClose: 
   useEffect(() => { holder.s = s; });
   return null;
 }
-const state = () => holder.s!;
+const state = () => must(holder.s);
 
 async function open(issue: Issue | null = ticket(), onClose = vi.fn()) {
   holder.s = null;
@@ -80,7 +81,7 @@ describe('useIssueDetail', () => {
       const t = ticket();
       await open(t);
       await run(() => state().patch({ priority: 'high' }));
-      expect(state().local!.priority).toBe('high');
+      expect(must(state().local).priority).toBe('high');
       expect(t.priority).toBe('medium');
       expect(state().dirty).toBe(true);
       expect(mocks.updateIssue).not.toHaveBeenCalled();
@@ -116,8 +117,8 @@ describe('useIssueDetail', () => {
       await run(() => state().patch({ priority: 'high' }));
       const c = { id: 'c1', content: 'hi', author: 'A', authorInitials: 'A', createdAt: new Date() } as Comment;
       await rerender(ticket({ comments: [c] }));
-      expect(state().local!.comments).toHaveLength(1);
-      expect(state().local!.priority).toBe('high');
+      expect(must(state().local).comments).toHaveLength(1);
+      expect(must(state().local).priority).toBe('high');
     });
   });
 
@@ -203,8 +204,8 @@ describe('useIssueDetail', () => {
     it('records the change in the history', async () => {
       await open();
       await run(() => state().handleTypeChange('bug'));
-      expect(state().local!.type).toBe('bug');
-      expect(state().local!.activity[0]).toMatchObject({ type: 'field_change', oldValue: 'Task', newValue: 'Bug' });
+      expect(must(state().local).type).toBe('bug');
+      expect(must(state().local).activity[0]).toMatchObject({ type: 'field_change', oldValue: 'Task', newValue: 'Bug' });
     });
 
     it('an epic loses its parent', async () => {
@@ -218,7 +219,7 @@ describe('useIssueDetail', () => {
       await open();
       await run(() => state().handleTypeChange('subtask'));
       expect(mocks.confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Convert to subtask' }));
-      expect(state().local!.type).toBe('subtask');
+      expect(must(state().local).type).toBe('subtask');
       await run(() => state().handleSaveChanges());
       expect(mocks.updateIssue).toHaveBeenCalledWith(20, expect.objectContaining({ parentId: undefined }));
       expect(mocks.updateIssue).toHaveBeenCalledWith(21, expect.objectContaining({ parentId: undefined }));
@@ -230,7 +231,7 @@ describe('useIssueDetail', () => {
       mocks.confirmDialog.mockImplementation(async () => false);
       await open();
       await run(() => state().handleTypeChange('subtask'));
-      expect(state().local!.type).toBe('task');
+      expect(must(state().local).type).toBe('task');
     });
   });
 
@@ -253,7 +254,7 @@ describe('useIssueDetail', () => {
     it('ignores a parent that is not in the space', async () => {
       await open();
       await run(() => state().handleParentChange(999));
-      expect(state().local!.parentId).toBeUndefined();
+      expect(must(state().local).parentId).toBeUndefined();
     });
   });
 
@@ -262,16 +263,16 @@ describe('useIssueDetail', () => {
       await open();
       await run(() => state().handleBlockedChange([3, 4, 3]));
       expect(state().local).toMatchObject({ blocked: true, blockedByIds: [3, 4] });
-      expect(state().local!.blockedAt).toBeTruthy();
-      expect(state().local!.linkedIssues.filter(l => l.linkType === 'blocked_by').map(l => l.issueId)).toEqual([3, 4]);
+      expect(must(state().local).blockedAt).toBeTruthy();
+      expect(must(state().local).linkedIssues.filter(l => l.linkType === 'blocked_by').map(l => l.issueId)).toEqual([3, 4]);
     });
 
     it('keeps the original time when more blockers are added', async () => {
       await open();
       await run(() => state().handleBlockedChange([3]));
-      const first = state().local!.blockedAt;
+      const first = must(state().local).blockedAt;
       await run(() => state().handleBlockedChange([3, 4]));
-      expect(state().local!.blockedAt).toBe(first);
+      expect(must(state().local).blockedAt).toBe(first);
     });
 
     it('switches off when there are no blockers, and keeps other links', async () => {
@@ -279,7 +280,7 @@ describe('useIssueDetail', () => {
       await run(() => state().handleBlockedChange([3]));
       await run(() => state().handleBlockedChange([]));
       expect(state().local).toMatchObject({ blocked: false, blockedByIds: [], blockedAt: undefined });
-      expect(state().local!.linkedIssues).toEqual([{ id: 'l1', issueId: 9, linkType: 'relates_to' }]);
+      expect(must(state().local).linkedIssues).toEqual([{ id: 'l1', issueId: 9, linkType: 'relates_to' }]);
     });
 
     it('passes the old and new blockers to the link sync on save', async () => {
@@ -303,7 +304,7 @@ describe('useIssueDetail', () => {
     it('adds a comment and saves it straight away', async () => {
       await open();
       await run(() => state().handleAddComment(comment));
-      expect(state().local!.comments).toHaveLength(1);
+      expect(must(state().local).comments).toHaveLength(1);
       expect(mocks.updateIssue).toHaveBeenCalledWith(10, { comments: [comment] });
     });
 
@@ -380,7 +381,7 @@ describe('useIssueDetail', () => {
     it('adds links with their relation, once each, and never to itself', async () => {
       await open();
       await run(() => state().handleAddLinks([{ issueId: 2, linkType: 'relates_to' }, { issueId: 3, linkType: 'duplicates' }, { issueId: 2, linkType: 'relates_to' }, { issueId: 10, linkType: 'blocks' }]));
-      expect(state().local!.linkedIssues.map(l => [l.issueId, l.linkType])).toEqual([[2, 'relates_to'], [3, 'duplicates']]);
+      expect(must(state().local).linkedIssues.map(l => [l.issueId, l.linkType])).toEqual([[2, 'relates_to'], [3, 'duplicates']]);
       expect(state().dirty).toBe(true);
       expect(mocks.updateIssue).not.toHaveBeenCalled(); // nothing is written until Save changes
     });
@@ -389,7 +390,7 @@ describe('useIssueDetail', () => {
       await open();
       await run(() => state().handleAddLinks([{ issueId: 4, linkType: 'blocked_by' }]));
       expect(state().local).toMatchObject({ blocked: true, blockedByIds: [4] });
-      expect(state().local!.linkedIssues.map(l => [l.issueId, l.linkType])).toEqual([[4, 'blocked_by']]);
+      expect(must(state().local).linkedIssues.map(l => [l.issueId, l.linkType])).toEqual([[4, 'blocked_by']]);
     });
 
     it('removes one link; removing "is blocked by" unblocks the ticket', async () => {
@@ -398,7 +399,7 @@ describe('useIssueDetail', () => {
       await run(() => state().handleRemoveLink({ id: 'x', issueId: 4, linkType: 'blocked_by' }));
       expect(state().local).toMatchObject({ blocked: false, blockedByIds: [] });
       await run(() => state().handleRemoveLink({ id: 'y', issueId: 2, linkType: 'relates_to' }));
-      expect(state().local!.linkedIssues).toEqual([]);
+      expect(must(state().local).linkedIssues).toEqual([]);
     });
 
     it('Save changes passes the links before and after to the link sync', async () => {

@@ -80,7 +80,8 @@ export function buildWorkloads(issues: Issue[], now: Date): { workloads: MemberW
   let totalOverdue = 0;
   issues.forEach(issue => {
     const initials = issue.assigneeInitials || (issue.assignee ? issue.assignee.slice(0, 2).toUpperCase() : 'UN');
-    const m = (byPerson[initials] ??= blankWorkload(issue.assignee || 'Unassigned', initials));
+    byPerson[initials] ??= blankWorkload(issue.assignee || 'Unassigned', initials);
+    const m = byPerson[initials];
     m.total += 1;
     m.storyPoints += points(issue);
     m.issues.push(issue);

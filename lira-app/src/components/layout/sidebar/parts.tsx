@@ -4,11 +4,13 @@ import { spaceLink } from '../../../utils/links';
 import { isInvitedMember } from '../../../utils/hostedOrg';
 import { motion } from '../../common/motionPresets';
 import { menuPop } from '../../common/motionPresets';
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import type React from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Users, Folder, ChevronDown, MoreHorizontal, Star, Trash2, Archive, Edit3, Palette, Eye, EyeOff, ArchiveRestore } from 'lucide-react';
 import type { Space } from '../../../types/space';
 import { placeMenu } from '../../common/filterPlacement';
+import { must } from '../../../utils/must';
 
 /** Building blocks of the sidebar: space rows, floating "..." menus, collapsible section headers. */
 
@@ -36,7 +38,7 @@ const nameClass = (isHidden?: boolean, isArchived?: boolean) => (isHidden ? 'tex
 function SpaceButton({ space, active, starred, isHidden, isArchived, onSelect }: Pick<SpaceRowProps, 'space' | 'active' | 'starred' | 'isHidden' | 'isArchived' | 'onSelect'>) {
   return (
     <button
-      onClick={() => onSelect(space.id!)} {...spaceLink(space.key)}
+      onClick={() => onSelect(must(space.id))} {...spaceLink(space.key)}
       data-active={active ? 'true' : undefined}
       className={`w-full flex items-center gap-3 px-3 group-hover:pr-9 min-h-8 py-1.5 rounded-xl text-xs transition-colors duration-100 cursor-pointer ${
         active ? 'text-white font-medium' : 'text-white/70 hover:text-white hover:bg-white/[0.06]'
@@ -94,7 +96,7 @@ export const SpaceRow: React.FC<SpaceRowProps> = ({ active, menuOpen, onSelect, 
     <SpaceButton space={rest.space} active={active} starred={rest.starred} isHidden={rest.isHidden} isArchived={rest.isArchived} onSelect={onSelect} />
 
     {/* Context menu trigger (a sibling of the row button: a button inside a button is not valid HTML) */}
-    <button
+    <button type="button"
       data-menu-trigger
       onClick={e => { e.stopPropagation(); rest.onMenuOpen(); }}
       className={`absolute right-4 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-white/20 text-white/50 hover:text-white transition-all cursor-pointer ${menuOpen ? 'opacity-100 bg-white/15 text-white' : 'opacity-0 group-hover:opacity-100'}`}
@@ -151,7 +153,7 @@ export const FloatingMenu: React.FC<{ menuRoot: string; onClose: () => void; cla
 /** The "..." button that appears when you hover a project or sprint row, with its dropdown. */
 export const RowMenuButton: React.FC<{ open: boolean; onToggle: () => void; label: string; menuKey: string; children: React.ReactNode }> = ({ open, onToggle, label, menuKey, children }) => (
   <>
-    <button
+    <button type="button"
       data-menu-trigger
       onClick={e => { e.stopPropagation(); onToggle(); }}
       className={`absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-white/20 text-white/50 hover:text-white transition-all cursor-pointer ${open ? 'opacity-100 bg-white/15 text-white' : 'opacity-0 group-hover:opacity-100'}`}
@@ -172,7 +174,7 @@ export const RowMenuButton: React.FC<{ open: boolean; onToggle: () => void; labe
 export const ContextItem: React.FC<{ icon: React.ReactNode; label: string; onClick: (e: React.MouseEvent) => void; danger?: boolean }> = ({
   icon, label, onClick, danger,
 }) => (
-  <button
+  <button type="button"
     onClick={onClick}
     className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors cursor-pointer ${
       danger ? 'text-red-400 hover:bg-red-900/20' : 'text-white/70 hover:bg-white/10 hover:text-white'
@@ -195,7 +197,7 @@ export const SectionHeader: React.FC<{
   addTitle: string;
 }> = ({ title, count, expanded, onToggle, onAdd, addTitle }) => (
   <div className="flex items-center justify-between px-3 py-1">
-    <button
+    <button type="button"
       onClick={onToggle}
       aria-expanded={expanded}
       title={expanded ? `Minimise ${title}` : `Expand ${title}`}
@@ -206,7 +208,7 @@ export const SectionHeader: React.FC<{
       <span className="bg-white/10 text-white/70 text-4xs px-1.5 py-0.5 rounded-full font-bold">{count}</span>
     </button>
     {onAdd && (
-      <button
+      <button type="button"
         onClick={onAdd}
         className="p-1 rounded-md hover:bg-white/10 text-white/50 hover:text-white transition-colors cursor-pointer"
         title={addTitle}

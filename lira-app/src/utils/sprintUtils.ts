@@ -377,7 +377,7 @@ export function sprintIncludesSpace(key: string, spaceId: number): boolean {
 
 /** Pass null (or every space) to let all spaces take part. */
 export function setSprintSpaces(key: string, ids: number[] | null) {
-  setSprintMeta('all', key, { spaceIds: ids && ids.length ? Array.from(new Set(ids)).sort((a, b) => a - b) : undefined });
+  setSprintMeta('all', key, { spaceIds: ids?.length ? Array.from(new Set(ids)).sort((a, b) => a - b) : undefined });
   window.dispatchEvent(new Event(SPRINTS_EVENT));
 }
 

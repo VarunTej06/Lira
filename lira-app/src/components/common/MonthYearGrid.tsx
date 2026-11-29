@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { currentTime } from '../../utils/clock';
 
@@ -28,7 +29,7 @@ export const MonthYearGrid: React.FC<Props> = ({ year, month, onPick }) => {
         />
         <button type="button" onClick={() => setShownYear(y => y + 1)} aria-label="Next year" className="p-1.5 rounded-lg hover:bg-gray-100 text-lira-muted cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
       </div>
-      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Month">
+      <fieldset className="grid grid-cols-3 gap-1.5" aria-label="Month">
         {MONTHS.map((name, m) => {
           const selected = shownYear === year && m === month;
           const current = shownYear === now.getFullYear() && m === now.getMonth();
@@ -48,7 +49,7 @@ export const MonthYearGrid: React.FC<Props> = ({ year, month, onPick }) => {
             </button>
           );
         })}
-      </div>
+      </fieldset>
     </div>
   );
 };

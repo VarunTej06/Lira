@@ -1,4 +1,5 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useLatest } from '../../hooks/useLatest';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { readRoadmaps } from '../../hooks/useRoadmaps';
@@ -16,7 +17,10 @@ export function useEnsureEpics(
   update: (id: string, change: (r: Roadmap) => Roadmap) => void, setNotice: Dispatch<SetStateAction<Notice>>,
 ) {
   const running = useRef(false);
+  const now = useLatest({ roadmap, spaces, issues, space, update, setNotice });
+  // Runs when the roadmap, its space or the number of items, spaces or tickets changes, not on every edit
   useEffect(() => {
+    const { roadmap, spaces, issues, space, update, setNotice } = now.current;
     if (!roadmap || spaces.length === 0 || running.current) return;
     const epicKeys = new Set(issues.filter(i => i.type === 'epic').map(i => i.key));
     const taskKeys = new Set(issues.filter(i => i.type !== 'epic').map(i => i.key));
@@ -36,7 +40,5 @@ export function useEnsureEpics(
       if (res.tasks.length) parts.push(`${res.tasks.length} checklist ${res.tasks.length === 1 ? 'task' : 'tasks'}`);
       setNotice({ tone: 'info', text: `Created ${parts.join(' and ')} in ${space?.name}. They are in the Backlog.` });
     }).finally(() => { running.current = false; });
-    // Run when the roadmap, its space or the number of items, spaces or tickets changes (not on every edit)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roadmap?.id, roadmap?.spaceKey, roadmap?.items.length, spaces.length, issues.length]);
+  }, [roadmap?.id, roadmap?.spaceKey, roadmap?.items.length, spaces.length, issues.length, now]);
 }

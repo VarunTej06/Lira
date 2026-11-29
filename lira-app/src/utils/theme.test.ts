@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PALETTES, THEME_EVENT, palettesFor, applyTheme, getPalette, getTheme, isThemeChange, paintTheme } from './theme';
 import { THEMES, type ThemeName } from '../theme/palette';
+import { must } from './must';
 
 const root = document.documentElement;
 
@@ -119,7 +120,7 @@ describe('the six themes', () => {
   const value = (theme: ThemeName, name: string) => {
     const m = new RegExp(`--${name}: (\\d+ \\d+ \\d+);`).exec(block(SELECTOR[theme]));
     expect(m, `--${name} is missing for ${theme}`).not.toBeNull();
-    return m![1].split(' ').map(Number);
+    return must(m)[1].split(' ').map(Number);
   };
   const luminance = (c: number[]) => {
     const [r, g, b] = c.map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });

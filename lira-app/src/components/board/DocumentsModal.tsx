@@ -8,6 +8,7 @@ import type { Space } from '../../types/space';
 import { MarkdownPreview } from './MarkdownPreview';
 import { useDocumentNotes } from './useDocumentNotes';
 import { wordCount, wrapSelection } from './docsText';
+import { withKeys } from '../../utils/listKeys';
 
 interface DocumentsModalProps {
   isOpen: boolean;
@@ -45,8 +46,8 @@ function EditorToolbar({ copied, onFormat, onCopy, onExport, onReset }: { copied
   return (
     <div className="flex items-center justify-between px-6 py-1.5 border-b border-lira-border bg-white text-xs text-lira-muted flex-shrink-0">
       <div className="flex items-center gap-1">
-        {FORMAT_BUTTONS.map((b, i) => b === null
-          ? <div key={i} className="w-px h-4 bg-lira-border mx-1" />
+        {withKeys(FORMAT_BUTTONS, b => (b === null ? 'divider' : b[0])).map(({ key, item: b }) => b === null
+          ? <div key={key} className="w-px h-4 bg-lira-border mx-1" />
           : <button key={b[0]} type="button" onClick={() => onFormat(b[2], b[3])} className={TOOL} title={b[0]}>{React.createElement(b[1], { className: 'w-3.5 h-3.5' })}</button>)}
       </div>
       <div className="flex items-center gap-2">
@@ -118,7 +119,7 @@ export const DocumentsModal: React.FC<DocumentsModalProps> = ({ isOpen, onClose,
         <div className="flex items-center justify-between px-6 py-2.5 border-b border-lira-border bg-gray-50/70 flex-shrink-0">
           <div className="flex items-center gap-1.5">
             {([['edit', Edit3, 'Markdown Editor'], ['preview', Eye, 'Preview Document']] as const).map(([tab, Icon, label]) => (
-              <button key={tab} onClick={() => setActiveTab(tab)} className={`${TAB} ${activeTab === tab ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-muted hover:text-lira-text hover:bg-gray-200/60'}`}>
+              <button type="button" key={tab} onClick={() => setActiveTab(tab)} className={`${TAB} ${activeTab === tab ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-muted hover:text-lira-text hover:bg-gray-200/60'}`}>
                 <Icon className="w-3.5 h-3.5" />{label}
               </button>
             ))}

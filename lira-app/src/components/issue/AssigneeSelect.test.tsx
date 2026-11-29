@@ -3,6 +3,8 @@ import { choose, cleanup, mount, q, qa } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { forgetAssignees } from '../../hooks/useAssignees';
 import { AssigneeSelect } from './AssigneeSelect';
+import { must } from '../../utils/must';
+import { pressable } from '../../utils/pressable';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => hosted.on }));
@@ -11,7 +13,7 @@ vi.mock('../../services/workspaceApi', () => ({ listAssignable: vi.fn(async () =
 beforeEach(() => { hosted.on = false; setActiveOrg(null); forgetAssignees(); localStorage.clear(); });
 afterEach(cleanup);
 
-const select = () => q<HTMLSelectElement>('select[aria-label="Assignee of LIRA-1"]')!;
+const select = () => must(q<HTMLSelectElement>('select[aria-label="Assignee of LIRA-1"]'));
 const show = (over: Partial<Parameters<typeof AssigneeSelect>[0]> = {}) => {
   const onChange = vi.fn();
   mount(<AssigneeSelect spaceId={1} assignee={undefined} initials={undefined} label="Assignee of LIRA-1" onChange={onChange} {...over} />);
@@ -51,7 +53,7 @@ describe('choosing who a ticket is given to', () => {
   it('cannot be changed when it is off, and a click on it does not reach what is behind it', () => {
     const behind = vi.fn();
     const onChange = vi.fn();
-    mount(<div onClick={behind}><AssigneeSelect spaceId={1} assignee={undefined} initials={undefined} label="Assignee of LIRA-1" disabled onChange={onChange} /></div>);
+    mount(<div {...pressable(behind)}><AssigneeSelect spaceId={1} assignee={undefined} initials={undefined} label="Assignee of LIRA-1" disabled onChange={onChange} /></div>);
     expect(select().disabled).toBe(true);
     select().click();
     expect(behind).not.toHaveBeenCalled();

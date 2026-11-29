@@ -193,4 +193,9 @@ describe('email link settings and schemas', () => {
   it('keeps reset requests from one address apart from log-in attempts', () => {
     expect(attemptKey('reset', '1.2.3.4')).not.toBe(attemptKey('address', '1.2.3.4'));
   });
+
+  it('keeps sign-ups from one address apart from log-ins and resets, so one cannot use up the other', () => {
+    const signup = attemptKey('signup', '1.2.3.4');
+    expect([attemptKey('address', '1.2.3.4'), attemptKey('reset', '1.2.3.4')]).not.toContain(signup);
+  });
 });

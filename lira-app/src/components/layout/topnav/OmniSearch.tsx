@@ -1,5 +1,6 @@
 import { isEditable } from '../../../utils/isEditable';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import type React from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
@@ -94,7 +95,7 @@ export const OmniSearch: React.FC<{
 
   if (phone && !phoneOpen) {
     return (
-      <button
+      <button type="button"
         onClick={() => { setPhoneOpen(true); window.setTimeout(() => inputRef.current?.focus(), 50); }}
         aria-label="Search work items"
         className="flex-shrink-0 ml-auto w-9 h-9 rounded-xl bg-white/10 border border-white/10 text-white/70 flex items-center justify-center cursor-pointer"
@@ -119,7 +120,7 @@ export const OmniSearch: React.FC<{
           className="w-full bg-white/10 text-white placeholder-white/40 text-xs rounded-xl pl-8 pr-7 py-2 border border-white/10 focus:outline-none focus:bg-white/15 focus:border-white/30 transition-all"
         />
         {query ? (
-          <button
+          <button type="button"
             onClick={() => { setQuery(''); setOpen(false); }}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
           >
@@ -139,7 +140,7 @@ export const OmniSearch: React.FC<{
                 {spaceIssues.map(issue => {
                   const idx = flatIdx++;
                   return (
-                    <button
+                    <button type="button"
                       key={issue.key}
                       onClick={() => { onSelectIssue?.(issue); setQuery(''); setOpen(false); }}
                       className={`w-full flex items-center gap-2 px-3 py-2 text-left transition-all duration-150 cursor-pointer ${

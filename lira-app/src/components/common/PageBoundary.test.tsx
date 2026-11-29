@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NotFound, PageBoundary } from './PageBoundary'
+import { must } from '../../utils/must'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -39,7 +40,7 @@ describe('PageBoundary', () => {
     shouldCrash = true
     render('a')
     shouldCrash = false
-    const retry = [...host.querySelectorAll('button')].find(b => b.textContent === 'Try again')!
+    const retry = must([...host.querySelectorAll('button')].find(b => b.textContent === 'Try again'))
     act(() => retry.click())
     expect(host.textContent).toContain('page content')
     expect(host.textContent).not.toContain('This page hit a problem')

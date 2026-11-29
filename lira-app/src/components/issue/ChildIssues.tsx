@@ -1,7 +1,7 @@
 import { issueLink } from '../../utils/links';
 import { STATUS_META } from '../../utils/status';
 import { TypeIcon, PriorityIcon } from '../common/Icons';
-import React from 'react';
+import type React from 'react';
 import type { Issue } from '../../types/issue';
 import { PRIORITY_CONFIG } from '../../utils/priorityUtils';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -9,6 +9,7 @@ import { db } from '../../db/db';
 import { updateIssue } from '../../hooks/useIssues';
 import { canEditSpace } from '../../utils/spaceAccess';
 import { AssigneeSelect } from './AssigneeSelect';
+import { toneStyle } from '../../utils/tone';
 
 interface ChildIssuesProps {
   childIssues: Issue[];
@@ -55,7 +56,7 @@ export const ChildIssues: React.FC<ChildIssuesProps> = ({ childIssues, onIssueCl
                 onClick={e => e.stopPropagation()}
                 aria-label={`Status of ${child.key}`}
                 className="text-xs font-semibold rounded-full px-2 py-0.5 border-none outline-none cursor-pointer"
-                style={{ color: sBadge.color, backgroundColor: sBadge.bg }}
+                style={toneStyle(sBadge.color, sBadge.bg)}
               >
                 <option value="backlog">Backlog</option>
                 <option value="todo">To Do</option>

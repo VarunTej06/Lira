@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Avatar } from '../common/Avatar';
 import { formatRelativeDate, formatDayDateTime } from '../../utils/dateUtils';
 import type { Comment, ActivityEntry, Attachment } from '../../types/issue';
@@ -64,7 +65,7 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
       <div className="flex items-center gap-1">
         <span className="text-sm font-semibold text-lira-text mr-2">Activity</span>
         {(['all', 'comments', 'history'] as ViewTab[]).map(tab => (
-          <button
+          <button type="button"
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`px-2.5 py-1 text-xs rounded font-medium capitalize transition-all ${
@@ -86,7 +87,7 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
             <>
               <div className="flex flex-wrap gap-2 mb-2">
                 {QUICK_CHIPS.map(chip => (
-                  <button
+                  <button type="button"
                     key={chip}
                     onClick={() => { setDraft(chip === 'Status update...' ? '' : `<p>${chip} </p>`); setFocused(true); }}
                     className="px-3 py-1.5 text-xs border border-lira-border rounded-full hover:bg-gray-50 hover:border-lira-blue text-lira-muted hover:text-lira-blue transition-all"
@@ -120,8 +121,8 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
               />
               <div className="flex items-center justify-end pt-2">
                 <div className="flex gap-2">
-                  <button onClick={reset} className="px-3 py-1 text-xs text-lira-muted hover:text-lira-text rounded cursor-pointer">Cancel</button>
-                  <button
+                  <button type="button" onClick={reset} className="px-3 py-1 text-xs text-lira-muted hover:text-lira-text rounded cursor-pointer">Cancel</button>
+                  <button type="button"
                     onClick={handleSubmit}
                     disabled={!hasCommentContent(draft, draftFiles)}
                     data-testid="post-comment"
@@ -139,8 +140,8 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
 
       {/* Feed */}
       <div className="space-y-4">
-        {filtered.map((entry, idx) => (
-          <div key={idx} className="flex gap-3">
+        {filtered.map(entry => (
+          <div key={`${entry.type}-${entry.data.id}`} className="flex gap-3">
             <Avatar initials={entry.data.authorInitials || (entry.data as ActivityEntry).author?.slice(0, 2) || 'VY'} size="sm" className="flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               {entry.type === 'comment' ? (
@@ -223,8 +224,8 @@ const CommentView: React.FC<CommentViewProps> = ({ comment: c, date, editing, ca
           onSubmit={onSaveEdit}
         />
         <div className="flex justify-end gap-2 pt-2">
-          <button onClick={onCancelEdit} className="px-3 py-1 text-xs text-lira-muted hover:text-lira-text rounded cursor-pointer">Cancel</button>
-          <button
+          <button type="button" onClick={onCancelEdit} className="px-3 py-1 text-xs text-lira-muted hover:text-lira-text rounded cursor-pointer">Cancel</button>
+          <button type="button"
             onClick={onSaveEdit}
             disabled={!hasCommentContent(editText, editFiles)}
             data-testid="save-comment-edit"

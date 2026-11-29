@@ -5,6 +5,7 @@ import {
   sprintDays, sprintIncludesSpace, sprintName, sprintPhase, sprintStats,
 } from '../../utils/sprintUtils';
 import { startedAt, suggestedCapacity } from '../../utils/sprintReports';
+import { must } from '../../utils/must';
 
 /** Pure helpers behind Viva's sprint answers: planning, summary, standup digest and the risk radar. */
 
@@ -120,7 +121,7 @@ const line = (i: Issue, spaces: Map<number, Space>, extra = '') => `- **${i.key}
 
 /** Markdown risk radar across the active sprints plus idle tickets. */
 export function riskRadarText(issues: Issue[], keys: string[], spaces: Space[], now: Date): string {
-  const sm = new Map(spaces.filter(s => s.id).map(s => [s.id!, s]));
+  const sm = new Map(spaces.filter(s => s.id).map(s => [must(s.id), s]));
   const rows = keys.filter(k => sprintPhase(k) !== 'upcoming').map(k => ({ k, r: sprintRisk(issuesInSprint(issues, k), k) }))
     .filter(({ r, k }) => r.level !== 'ok' && (sprintPhase(k) === 'active' || !getSprintMeta('all', k).completedAt));
   const idle = idleTickets(issues, now);
@@ -128,11 +129,11 @@ export function riskRadarText(issues: Issue[], keys: string[], spaces: Space[], 
   if (!rows.length) out.push('No sprint looks at risk right now.');
   for (const { k, r } of rows) out.push(`- ${r.level === 'atrisk' ? 'At risk' : 'Watch'}: **${sprintName(k)}**: ${r.reasons.join('; ')}`);
   out.push('', `**Idle tickets** (in progress, no change for 5 days or more): ${idle.length || 'none'}`);
-  idle.slice(0, 8).forEach(x => out.push(line(x.issue, sm, ` (${x.idleDays} days)`)));
+  idle.slice(0, 8).forEach(x => { out.push(line(x.issue, sm, ` (${x.idleDays} days)`)); });
   const overdue = issues.filter(i => isSprintWork(i) && !isDone(i) && i.dueDate && new Date(i.dueDate) < now);
   if (overdue.length) {
     out.push('', `**Overdue** (${overdue.length}):`);
-    overdue.slice(0, 8).forEach(i => out.push(line(i, sm, ` (due ${new Date(i.dueDate!).toLocaleDateString()})`)));
+    overdue.slice(0, 8).forEach(i => { out.push(line(i, sm, ` (due ${new Date(must(i.dueDate)).toLocaleDateString()})`)); });
   }
   return out.join('\n');
 }
@@ -143,21 +144,21 @@ export function sprintSummaryText(issues: Issue[], key: string, spaces: Space[])
   const s = sprintStats(list);
   const risk = sprintRisk(list, key);
   const meta = getSprintMeta('all', key);
-  const sm = new Map(spaces.filter(x => x.id).map(x => [x.id!, x]));
+  const sm = new Map(spaces.filter(x => x.id).map(x => [must(x.id), x]));
   const out = [`### ${sprintName(key)}`, ''];
   if (meta.goal) out.push(`**Goal:** ${meta.goal}`, '');
   out.push(`- **${s.done} of ${s.total}** tickets done (${s.percent}%), ${s.donePoints} of ${s.points} points`);
   out.push(`- To do ${s.todo + s.backlog} · In progress ${s.inprogress} · Done ${s.done}`);
   out.push(`- Time passed: ${risk.elapsedPct}% · Status: ${risk.level === 'ok' ? 'on pace' : risk.level === 'watch' ? 'watch' : 'at risk'}`);
-  risk.reasons.forEach(r => out.push(`  - ${r}`));
+  risk.reasons.forEach(r => { out.push(`  - ${r}`); });
   const bySpace = new Map<number, Issue[]>();
-  list.forEach(i => bySpace.set(i.spaceId, [...(bySpace.get(i.spaceId) || []), i]));
+  list.forEach(i => { bySpace.set(i.spaceId, [...(bySpace.get(i.spaceId) || []), i]); });
   if (bySpace.size > 1) {
     out.push('', '**By space**');
     for (const [id, l] of bySpace) out.push(`- ${sm.get(id)?.name ?? id}: ${l.filter(isDone).length}/${l.length} done`);
   }
   const open = list.filter(i => !isDone(i) && (i.priority === 'highest' || i.priority === 'high')).slice(0, 5);
-  if (open.length) { out.push('', '**High-priority work still open**'); open.forEach(i => out.push(line(i, sm, ` (${i.status})`))); }
+  if (open.length) { out.push('', '**High-priority work still open**'); open.forEach(i => { out.push(line(i, sm, ` (${i.status})`)); }); }
   return out.join('\n');
 }
 
@@ -171,7 +172,7 @@ export function standupSince(now: Date): Date {
 
 /** "Yesterday / Today / Blockers", written from what changed. */
 export function standupDigestText(issues: Issue[], spaces: Space[], now: Date, assignee?: string): string {
-  const sm = new Map(spaces.filter(s => s.id).map(s => [s.id!, s]));
+  const sm = new Map(spaces.filter(s => s.id).map(s => [must(s.id), s]));
   const since = standupSince(now);
   const mine = (i: Issue) => !assignee || !i.assignee || i.assignee === assignee;
   const work = issues.filter(i => isSprintWork(i) && mine(i));
@@ -183,14 +184,14 @@ export function standupDigestText(issues: Issue[], spaces: Space[], now: Date, a
     ...work.filter(i => !isDone(i) && i.dueDate && new Date(i.dueDate) < now).map(i => ({ i, why: 'overdue' })),
   ];
   const out = ['### Standup', '', `**Since ${since.toLocaleDateString('en-US', { weekday: 'long' })}**`];
-  if (done.length) done.forEach(i => out.push(line(i, sm, ' (done)')));
-  if (started.length) started.forEach(i => out.push(line(i, sm, ' (started)')));
+  if (done.length) done.forEach(i => { out.push(line(i, sm, ' (done)')); });
+  if (started.length) started.forEach(i => { out.push(line(i, sm, ' (started)')); });
   if (!done.length && !started.length) out.push('- Nothing moved to In Progress or Done.');
   out.push('', '**Today**');
-  if (active.length) active.slice(0, 8).forEach(i => out.push(line(i, sm)));
+  if (active.length) active.slice(0, 8).forEach(i => { out.push(line(i, sm)); });
   else out.push('- Nothing is in progress. Pick something from To Do.');
   out.push('', '**Blockers and risks**');
-  if (blockers.length) blockers.slice(0, 6).forEach(b => out.push(line(b.i, sm, ` (${b.why})`)));
+  if (blockers.length) blockers.slice(0, 6).forEach(b => { out.push(line(b.i, sm, ` (${b.why})`)); });
   else out.push('- None.');
   return out.join('\n');
 }

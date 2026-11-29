@@ -3,6 +3,7 @@ import { matchesStatusFilter, type SpaceFilters } from '../../utils/spaceFilters
 import { isMine } from '../../utils/currentUser';
 import { PALETTE } from '../../theme/palette';
 import { appStorage } from '../../utils/appStorage';
+import { must } from '../../utils/must';
 
 export type GroupBy = 'status' | 'assignee' | 'priority' | 'epic';
 interface BoardColumnDef { id: string; title: string; accentColor: string }
@@ -11,7 +12,7 @@ const STATUS_COLUMNS: BoardColumnDef[] = [
   { id: 'backlog', title: 'Backlog', accentColor: PALETTE.textMuted },
   { id: 'todo', title: 'To Do', accentColor: PALETTE.textStrong },
   { id: 'inprogress', title: 'In Progress', accentColor: PALETTE.brand },
-  { id: 'done', title: 'Done', accentColor: '#006644' },
+  { id: 'done', title: 'Done', accentColor: PALETTE.successText },
 ];
 
 const PRIORITY_COLUMNS: BoardColumnDef[] = [
@@ -75,8 +76,9 @@ export function filterBoardIssues(issues: Issue[], searchQuery: string, onlyMine
 export function groupIntoColumns(columns: BoardColumnDef[], issues: Issue[], groupBy: GroupBy, moved: Record<number, string>): Record<string, Issue[]> {
   const byColumn: Record<string, Issue[]> = Object.fromEntries(columns.map(c => [c.id, [] as Issue[]]));
   for (const issue of issues) {
-    const id = moved[issue.id!] || columnIdFor(issue, groupBy);
-    (byColumn[id] ??= []).push(issue);
+    const id = moved[must(issue.id)] || columnIdFor(issue, groupBy);
+    byColumn[id] ??= [];
+    byColumn[id].push(issue);
   }
   for (const list of Object.values(byColumn)) list.sort((a, b) => a.rank - b.rank);
   return byColumn;

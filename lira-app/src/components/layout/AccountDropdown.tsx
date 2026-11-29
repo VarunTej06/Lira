@@ -1,6 +1,7 @@
 import { alertDialog } from '../common/dialogStore';
 import { notifySaved } from '../common/savedToastStore';
-import React, { useState, useRef, useEffect } from 'react';
+import type React from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   User, Settings, Users, LogOut,
 } from 'lucide-react';
@@ -54,7 +55,7 @@ export const AccountDropdown: React.FC = () => {
   return (
     <div ref={ref} className="relative">
       {/* Avatar Button Trigger */}
-      <button
+      <button type="button"
         onClick={() => setOpen(v => !v)}
         className="w-10 h-10 rounded-full flex items-center justify-center bg-lira-nav border border-white/10 hover:border-white/30 transition-colors cursor-pointer"
         title="Your account"
@@ -78,7 +79,7 @@ export const AccountDropdown: React.FC = () => {
 
           {/* Menu items */}
           <div className="py-1 text-sm">
-            <button
+            <button type="button"
               onClick={() => { setOpen(false); setShowProfileModal(true); }}
               className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 text-lira-text transition-colors cursor-pointer text-left"
             >
@@ -86,7 +87,7 @@ export const AccountDropdown: React.FC = () => {
               <span>Profile</span>
             </button>
 
-            <button
+            <button type="button"
               onClick={() => { setOpen(false); if (isHosted()) navigate('/settings'); else setShowProfileModal(true); }}
               className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 text-lira-text transition-colors cursor-pointer text-left"
             >
@@ -97,14 +98,14 @@ export const AccountDropdown: React.FC = () => {
             <div className="border-t border-lira-border my-1" />
 
             {isHosted() && organisations().length > 1 && organisations().map(o => (
-              <button key={o.orgId} aria-current={o.orgId === activeOrg() ? 'true' : undefined} onClick={() => { setOpen(false); if (o.orgId !== activeOrg()) { appStorage.set(WORKSPACE_KEY, o.orgId); goTo('/app'); } }}
+              <button type="button" key={o.orgId} aria-current={o.orgId === activeOrg() ? 'true' : undefined} onClick={() => { setOpen(false); if (o.orgId !== activeOrg()) { appStorage.set(WORKSPACE_KEY, o.orgId); goTo('/app'); } }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 text-lira-text transition-colors cursor-pointer text-left">
                 <Users className="w-4 h-4 text-gray-500" />
                 <span className={`truncate ${o.orgId === activeOrg() ? 'font-bold' : ''}`}>{workspaceLabel(o)}</span>
               </button>
             ))}
 
-            {!isHosted() && <button
+            {!isHosted() && <button type="button"
               onClick={() => { setOpen(false); void alertDialog({ title: 'Switch account', message: 'The active user is the only configured local profile (Varuntej Yadla).' }); }}
               className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 text-lira-text transition-colors cursor-pointer text-left"
             >
@@ -112,7 +113,7 @@ export const AccountDropdown: React.FC = () => {
               <span>Switch account</span>
             </button>}
 
-            <button
+            <button type="button"
               onClick={() => {
                 setOpen(false);
                 if (isHosted()) { void logout().then(() => { appStorage.remove(WORKSPACE_KEY); goTo('/login'); }); return; }
@@ -145,8 +146,8 @@ export const AccountDropdown: React.FC = () => {
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Full Name</label>
-              <input
+              <label htmlFor="account-dropdown-full-name" className="block text-xs font-bold text-lira-muted uppercase mb-1">Full Name</label>
+              <input id="account-dropdown-full-name"
                 type="text"
                 value={userName}
                 onChange={e => setUserName(e.target.value)}
@@ -154,8 +155,8 @@ export const AccountDropdown: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Email Address</label>
-              <input
+              <label htmlFor="account-dropdown-email-address" className="block text-xs font-bold text-lira-muted uppercase mb-1">Email Address</label>
+              <input id="account-dropdown-email-address"
                 type="email"
                 value={userEmail}
                 onChange={e => setUserEmail(e.target.value)}
@@ -163,8 +164,8 @@ export const AccountDropdown: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Initials</label>
-              <input
+              <label htmlFor="account-dropdown-initials" className="block text-xs font-bold text-lira-muted uppercase mb-1">Initials</label>
+              <input id="account-dropdown-initials"
                 type="text"
                 value={userInitials}
                 maxLength={3}
@@ -175,13 +176,13 @@ export const AccountDropdown: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-2 border-t border-lira-border pt-4">
-            <button
+            <button type="button"
               onClick={() => setShowProfileModal(false)}
               className="px-4 py-2 text-sm text-lira-muted hover:text-lira-text rounded-lg hover:bg-gray-100"
             >
               Cancel
             </button>
-            <button
+            <button type="button"
               onClick={saveProfile}
               className="px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover"
             >

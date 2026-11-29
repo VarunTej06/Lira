@@ -19,6 +19,8 @@ import { IssueActivityFeed } from '../IssueActivityFeed';
 import { ChildIssues } from '../ChildIssues';
 import { safeArr } from './issueOptions';
 import type { IssueDetailState } from './useIssueDetail';
+import { must } from '../../../utils/must';
+import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
 
 type ChildProps = Pick<IssueDetailState, 'childCollapsed' | 'setChildCollapsed' | 'childIssues' | 'childCount' | 'doneChildCount' | 'childProgress' | 'onNavigateToIssue'> & { onAdd: () => void };
 type Picker = 'child' | 'link' | null;
@@ -27,7 +29,7 @@ const ADD = 'flex items-center gap-1.5 text-xs text-lira-muted hover:text-lira-b
 /** A section heading that folds its content: a chevron, the title and an optional count. */
 function SectionToggle({ title, collapsed, onToggle, count }: { title: string; collapsed: boolean; onToggle: (el: HTMLElement) => void; count?: string }) {
   return (
-    <button
+    <button type="button"
       onClick={e => onToggle(e.currentTarget)}
       className="flex items-center gap-1.5 w-full text-sm font-semibold text-lira-text mb-2 hover:text-lira-blue transition-colors"
     >
@@ -77,16 +79,19 @@ function ParentPill({ parent, onOpen }: { parent: NonNullable<IssueDetailState['
 
 /** The title: a heading you click to edit, or a box where Enter or leaving saves and Escape cancels. */
 function TitleField({ s }: { s: IssueDetailState }) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   if (!s.editingTitle) {
     return (
-      <h1 className="text-2xl font-bold text-lira-text cursor-text hover:bg-lira-blue-light/50 rounded px-1 -mx-1 py-0.5 transition-colors leading-tight" onClick={() => s.setEditingTitle(true)}>
-        {s.local.title}
+      <h1 className="text-2xl font-bold text-lira-text leading-tight">
+        <button type="button" onClick={() => s.setEditingTitle(true)} title="Edit the title" className="w-full text-left cursor-text hover:bg-lira-blue-light/50 rounded px-1 -mx-1 py-0.5 transition-colors">
+          {s.local.title}
+        </button>
       </h1>
     );
   }
   return (
     <input
-      autoFocus
+      ref={focusRef}
       value={s.titleVal}
       onChange={e => s.setTitleVal(e.target.value)}
       onBlur={s.handleTitleSave}
@@ -101,7 +106,7 @@ function DescriptionSection({ s }: { s: IssueDetailState }) {
   return (
     <section>
       <div className="flex items-center mb-2">
-        <button
+        <button type="button"
           onClick={e => keepPlace(e.currentTarget, () => s.setDescCollapsed(c => !c))}
           className="flex items-center gap-1.5 flex-1 text-left text-sm font-semibold text-lira-text hover:text-lira-blue transition-colors group"
         >
@@ -205,7 +210,7 @@ function Pickers({ s, picker, onClose }: { s: IssueDetailState; picker: Picker; 
         relations={LINK_CHOICES}
         emptyText="No tickets match."
         confirmLabel="Link tickets"
-        onPick={picked => { s.handleAddLinks(picked.map(p => ({ issueId: p.issue.id!, linkType: p.relation as LinkType }))); onClose(); }}
+        onPick={picked => { s.handleAddLinks(picked.map(p => ({ issueId: must(p.issue.id), linkType: p.relation as LinkType }))); onClose(); }}
       />
     </>
   );

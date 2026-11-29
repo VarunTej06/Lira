@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
+import { must } from '../common/must';
 
 describe.skipIf(!ADMIN_URL)('settings-style data on a real database', () => {
   let db: RealDb;
@@ -73,7 +74,7 @@ describe.skipIf(!ADMIN_URL)('settings-style data on a real database', () => {
   it('takes a roadmap-sized value on this route (200 KB), and refuses a request over 512 KB', async () => {
     const p = await db.signUp('kv-large@example.com');
     expect((await write(p, { shared: { lira_roadmaps: 'r'.repeat(200_000) } })).status).toBe(204);
-    expect((await read(p)).shared!.lira_roadmaps.length).toBe(200_000);
+    expect(must((await read(p)).shared).lira_roadmaps.length).toBe(200_000);
     expect((await write(p, { shared: { lira_a: 'r'.repeat(262_000), lira_b: 'r'.repeat(262_000), lira_c: 'r'.repeat(262_000) } })).status).toBe(413);
   });
 

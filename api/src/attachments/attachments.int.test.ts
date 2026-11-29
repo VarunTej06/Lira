@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
+import { must } from '../common/must';
 
 const ticket = {
   title: 'With files', type: 'task', status: 'todo', priority: 'medium', rank: 1, description: '', reporter: 'A', reporterInitials: 'A',
@@ -24,7 +25,7 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
   type Asked = { attachment: { id: string }; upload: { url: string; method: string; headers: Record<string, string> } };
   const upload = async (p: Person, t: number, body: { name: string; size: number; type: string } = png) => {
     const asked = (await ask(p, t, body)).body as Asked;
-    const path = db.blobs.issued.at(-1)!.path;
+    const path = must(db.blobs.issued.at(-1)).path;
     db.blobs.put(path, body.size);
     return { id: asked.attachment.id, path, asked };
   };
@@ -36,7 +37,7 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
     expect(r.status).toBe(201);
     expect(body.upload).toMatchObject({ method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': 'image/png' } });
     expect(body.upload.url).toMatch(/^memory:\/\/upload\//);
-    const path = db.blobs.issued.at(-1)!;
+    const path = must(db.blobs.issued.at(-1));
     expect(path).toMatchObject({ kind: 'upload', ttlSeconds: 600 });
     expect(path.path).toMatch(new RegExp(`^${p.orgId}/${t}/[0-9a-f-]{36}$`));
     expect(path.path).not.toContain('plan');
@@ -54,7 +55,7 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
   it('removes a file whose size is not the one declared, and its row', async () => {
     const { p, t } = await setup('size@example.com');
     const asked = (await ask(p, t)).body as Asked;
-    const path = db.blobs.issued.at(-1)!.path;
+    const path = must(db.blobs.issued.at(-1)).path;
     db.blobs.put(path, 999_999);
     const r = await confirm(p, asked.attachment.id);
     expect(r.status).toBe(409);

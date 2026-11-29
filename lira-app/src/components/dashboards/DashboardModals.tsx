@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Download, FileText, Plus, Search, Trash2 } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
@@ -15,6 +16,7 @@ import { newId } from '../../utils/dashboards/catalog';
 import { FilterControls } from './FilterControls';
 import { currentTime } from '../../utils/clock';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 const input = 'w-full text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue';
 const label = 'block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide';
@@ -42,7 +44,10 @@ const matchesGallerySearch = (c: CatalogEntry, query: string): boolean => {
   return !q || `${c.title} ${c.description} ${c.category}`.toLowerCase().includes(q);
 };
 
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
 export const WidgetGallery: React.FC<{ open: boolean; onClose: () => void; onAdd: (entryId: string) => void }> = ({ open, onClose, onAdd }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [q, setQ] = useState('');
   const [added, setAdded] = useState<string[]>([]);
   useResetWhen([open], () => { if (open) { setQ(''); setAdded([]); } });
@@ -52,7 +57,7 @@ export const WidgetGallery: React.FC<{ open: boolean; onClose: () => void; onAdd
       <div className="p-5 space-y-4" data-testid="widget-gallery">
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-lira-muted" />
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search widgets: blocked, burndown, workload..." aria-label="Search widgets" className={`${input} pl-9`} />
+          <input ref={focusRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Search widgets: blocked, burndown, workload..." aria-label="Search widgets" className={`${input} pl-9`} />
         </div>
         <div className="max-h-[60vh] overflow-y-auto space-y-5 pr-1">
           {CATEGORY_ORDER.map(cat => {
@@ -69,7 +74,7 @@ export const WidgetGallery: React.FC<{ open: boolean; onClose: () => void; onAdd
           })}
           {entries.length === 0 && <p className="text-sm text-lira-muted text-center py-8">No widget matches.</p>}
         </div>
-        <div className="flex justify-end"><button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Done</button></div>
+        <div className="flex justify-end"><button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Done</button></div>
       </div>
     </Modal>
   );
@@ -163,8 +168,8 @@ export const WidgetSettings: React.FC<{
         </div>
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-          <button onClick={() => onSave(w)} data-testid="widget-settings-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+          <button type="button" onClick={() => onSave(w)} data-testid="widget-settings-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save</button>
         </div>
       </div>
     </Modal>
@@ -201,8 +206,8 @@ export const GoalsModal: React.FC<{ open: boolean; goals: DashboardGoal[]; onClo
         </ul>
         <button type="button" onClick={() => setList(l => [...l, { id: newId('goal'), metric: 'blocked', op: 'above', value: 3 }])} data-testid="add-goal" className="flex items-center gap-1.5 text-sm font-semibold text-lira-blue hover:underline cursor-pointer"><Plus className="w-4 h-4" /> Add an alert</button>
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
-          <button onClick={() => onSave(list)} data-testid="goals-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save alerts</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-lira-muted hover:text-lira-text rounded-lg cursor-pointer">Cancel</button>
+          <button type="button" onClick={() => onSave(list)} data-testid="goals-save" className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Save alerts</button>
         </div>
       </div>
     </Modal>
@@ -220,7 +225,7 @@ function SchedulePicker({ s, onSchedule }: { s: SnapshotSchedule; onSchedule: (s
       <span className="text-sm text-lira-muted">Every</span>
       <select aria-label="Day" value={s.day} onChange={e => onSchedule({ ...s, day: Number(e.target.value) })} className={`${input} w-auto`}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
       <span className="text-sm text-lira-muted">at</span>
-      <select aria-label="Hour" value={s.hour} onChange={e => onSchedule({ ...s, hour: Number(e.target.value) })} className={`${input} w-auto`}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select>
+      <select aria-label="Hour" value={s.hour} onChange={e => onSchedule({ ...s, hour: Number(e.target.value) })} className={`${input} w-auto`}>{HOURS.map(h => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select>
     </div>
   );
 }
@@ -276,7 +281,7 @@ export const SnapshotModal: React.FC<{
         </div>
         {msg && <p className="text-sm text-emerald-700" role="status" data-testid="snapshot-msg">{msg}</p>}
         <SavedSnapshots files={files} />
-        <div className="flex justify-end"><button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Close</button></div>
+        <div className="flex justify-end"><button type="button" onClick={onClose} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">Close</button></div>
       </div>
     </Modal>
   );

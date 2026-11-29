@@ -2,24 +2,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRef } from 'react';
 import { cleanup, mount, q } from '../test/render';
 import { useClickOutside } from './useClickOutside';
+import { must } from '../utils/must';
 
 afterEach(cleanup);
 
 function Probe({ handler }: { handler: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, handler);
-  return <div><div ref={ref} id="inside"><button id="in">in</button></div><button id="out">out</button></div>;
+  return <div><div ref={ref} id="inside"><button type="button" id="in">in</button></div><button type="button" id="out">out</button></div>;
 }
 const press = (el: Element) => el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+/** Never renders the element, so the ref stays empty. */
+function Late({ handler }: { handler: () => void }) { const ref = useRef<HTMLDivElement>(null); useClickOutside(ref, handler); return null; }
 
 describe('closing a menu with a click outside it', () => {
   it('calls the handler for a press outside the element, and not for a press inside it', () => {
     const handler = vi.fn();
     mount(<Probe handler={handler} />);
-    press(q('#in')!);
-    press(q('#inside')!);
+    press(must(q('#in')));
+    press(must(q('#inside')));
     expect(handler).not.toHaveBeenCalled();
-    press(q('#out')!);
+    press(must(q('#out')));
     expect(handler).toHaveBeenCalledTimes(1);
     press(document.body);
     expect(handler).toHaveBeenCalledTimes(2);
@@ -44,8 +48,7 @@ describe('closing a menu with a click outside it', () => {
 
   it('does nothing before the element exists', () => {
     const handler = vi.fn();
-    function Late() { const ref = useRef<HTMLDivElement>(null); useClickOutside(ref, handler); return null; }
-    mount(<Late />);
+    mount(<Late handler={handler} />);
     press(document.body);
     expect(handler).not.toHaveBeenCalled();
   });

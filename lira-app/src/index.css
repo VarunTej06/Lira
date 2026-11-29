@@ -1,8 +1,10 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
 
 @layer base {
+  /* Groups of buttons are fieldsets (role group for free); like a div they may shrink inside a flex row. */
+  fieldset { min-width: 0; }
   /*
    * Six palettes, each built from the three colours named in theme/palette.ts (theme.test.ts checks they match).
    * Light mode:  Sorrel (the default: off-white page, sage frame, tomato red buttons), Fawn (cream, brown, baby blue),
@@ -223,6 +225,39 @@
     color-scheme: dark;
   }
 
+  /*
+   * Badge colours with a dark counterpart, used inline through utils/tone.ts (an inline style cannot be re-coloured by a
+   * stylesheet rule without !important, a variable can). The light values are the ones in theme/palette.ts.
+   * Kept apart from the six palettes above: they follow light and dark mode, not the palette.
+   */
+  :root {
+    --tone-strong-fg: #2B2D31;
+    --tone-info-fg: #0052CC;
+    --tone-success-fg: #006644;
+    --tone-critical-fg: #DE350B;
+    --tone-muted-fg: #6B6F76;
+    --tone-info-bg: #DEEBFF;
+    --tone-neutral-bg: #E0DFDA;
+    --tone-muted-bg: #F0EFEA;
+    --tone-success-bg: #E3FCEF;
+    --tone-critical-bg: #FFEBE6;
+    --tone-warning-bg: #FFF7D6;
+  }
+
+  .dark {
+    --tone-strong-fg: rgb(var(--lira-text));
+    --tone-info-fg: #4C9AFF;
+    --tone-success-fg: #57D9A3;
+    --tone-critical-fg: #FF8F73;
+    --tone-muted-fg: rgb(var(--gray-400));
+    --tone-info-bg: rgb(38 132 255 / 0.2);
+    --tone-neutral-bg: rgb(255 255 255 / 0.1);
+    --tone-muted-bg: rgb(255 255 255 / 0.08);
+    --tone-success-bg: rgb(54 179 126 / 0.2);
+    --tone-critical-bg: rgb(255 86 48 / 0.2);
+    --tone-warning-bg: rgb(255 171 0 / 0.2);
+  }
+
   html, body, #root { background-color: rgb(var(--app-frame)); }
 
   /* Softer shapes everywhere: interactive controls are rounded unless a utility says otherwise */
@@ -374,7 +409,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sidebar-in, [data-logo-arrow] { animation: none !important; }
+  /* Comes after Tailwind's utilities, so it wins over the same class without !important */
+  .animate-sidebar-in { animation: none; }
 }
 
 /* Touch screens have no hover, so anything that only appears on hover (row menus, quick actions) is always shown there. */
@@ -382,8 +418,8 @@
   .group-hover\:opacity-100 {
     opacity: 1;
   }
-  [data-menu-trigger] {
-    opacity: 1 !important;
+  button[data-menu-trigger] {
+    opacity: 1;
   }
 }
 
@@ -435,10 +471,13 @@
 
 /* ── Printing a dashboard: only the dashboard itself ── */
 @media print {
-  body * { visibility: hidden !important; }
-  .lira-print-area, .lira-print-area * { visibility: visible !important; }
-  .lira-print-area { position: absolute !important; left: 0; top: 0; width: 100% !important; background: #fff !important; }
-  .no-print { display: none !important; }
+  /* Pop-ups and toasts are drawn outside the app; none of them is printed */
+  body > :not(#root) { display: none; }
+  /* Rooted at #root so these outrank any utility class, without !important */
+  #root * { visibility: hidden; }
+  #root .lira-print-area, #root .lira-print-area * { visibility: visible; }
+  #root .lira-print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; }
+  #root .no-print { display: none; }
 }
 
 /* Story box voting cards: a card is turned face down until the points are revealed, then it flips over. */

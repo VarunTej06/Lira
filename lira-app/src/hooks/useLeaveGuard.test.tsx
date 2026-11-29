@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount } from '../test/render';
 import { hasLeaveGuard, setLeaveGuard } from '../utils/leaveGuard';
 import { useLeaveGuard } from './useLeaveGuard';
+import { must } from '../utils/must';
 
 afterEach(() => { cleanup(); setLeaveGuard(null); vi.restoreAllMocks(); });
 
@@ -30,7 +31,7 @@ describe('guarding a page while something is in progress', () => {
   it('asks the browser before the tab is closed or reloaded only while guarded', () => {
     const add = vi.spyOn(window, 'addEventListener'); const remove = vi.spyOn(window, 'removeEventListener');
     const view = mount(<Probe message="x" />);
-    const warn = add.mock.calls.find(c => c[0] === 'beforeunload')![1] as (e: BeforeUnloadEvent) => void;
+    const warn = must(add.mock.calls.find(c => c[0] === 'beforeunload'))[1] as (e: BeforeUnloadEvent) => void;
     const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
     warn(event);
     expect(event.defaultPrevented).toBe(true);

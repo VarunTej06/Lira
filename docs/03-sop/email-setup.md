@@ -30,7 +30,7 @@ The connection string goes into Key Vault and into a Container Apps secret; the 
 
 ## 3. Check it
 
-Follow checklist section A45: sign up with a real address, open the link in the email, then use **Forgot password?**. Look at `/metrics` for `auth_email_sent_total`: `outcome="failed"` means the service refused the message (check the sender address and that the domain is connected).
+Follow checklist section A45: sign up with a real address, open the link in the email, then use **Forgot password?**. Look at `/metrics` (with `Authorization: Bearer` and the `METRICS_TOKEN` value) for `auth_email_sent_total`: `outcome="failed"` means the service refused the message (check the sender address and that the domain is connected).
 
 ## Reminders
 

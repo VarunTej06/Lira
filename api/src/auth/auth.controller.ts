@@ -51,7 +51,8 @@ export class AuthController {
     const cleared = this.loginCookie('', 0);
     const failed = () => { res.setHeader('Set-Cookie', cleared); return res.redirect(302, `${this.origin}/login?error=google`); };
     if (!this.googleLogin.enabled || error || !code || !state) return failed();
-    const signedIn = await this.googleLogin.finish(code, state, new RegExp(`(?:^|; )${LOGIN_COOKIE}=([^;]*)`).exec(req.headers.cookie ?? '')?.[1], address(req));
+    // Any failure (the database, an unexpected answer) ends on the log-in page with the sign-in cookie cleared, never on a bare error page.
+    const signedIn = await this.googleLogin.finish(code, state, new RegExp(`(?:^|; )${LOGIN_COOKIE}=([^;]*)`).exec(req.headers.cookie ?? '')?.[1], address(req)).catch(() => null);
     if (!signedIn) return failed();
     res.setHeader('Set-Cookie', [sessionCookie(signedIn.token, signedIn.maxAgeSeconds, this.config.cookieSecure), cleared]);
     return res.redirect(302, `${this.origin}/app`);

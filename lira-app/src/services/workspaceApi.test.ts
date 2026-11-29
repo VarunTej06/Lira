@@ -4,6 +4,7 @@ import {
   createSpaceOnServer, createTicketOnServer, deleteTicketOnServer, listSpaces, listTickets, spaceFromServer, spaceToServer, ticketFromServer, ticketToServer,
   updateTicketOnServer,
 } from './workspaceApi';
+import { must } from '../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const stubFetch = (reply: () => Response) => { const f = vi.fn(async (_url: string, _init?: RequestInit) => reply()); vi.stubGlobal('fetch', f); return f; };
@@ -44,7 +45,7 @@ describe('what comes back', () => {
     expect(t.createdAt).toBeInstanceOf(Date);
     expect(t.dueDate).toBeInstanceOf(Date);
     expect(t.comments[0].createdAt).toBeInstanceOf(Date);
-    expect(t.statusLog![0].at).toBeInstanceOf(Date);
+    expect(must(t.statusLog)[0].at).toBeInstanceOf(Date);
     expect(t.title).toBe(at);
     expect(t.blockedAt).toBe(at);
   });

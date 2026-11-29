@@ -12,8 +12,9 @@ import { paintTheme } from './utils/theme'
 import { EDITION, appBasename, isHosted, showsPublicSite } from './utils/edition'
 import { SessionGate } from './components/layout/SessionGate'
 import { PublicSite } from './components/public/PublicSite'
+import { must } from './utils/must'
 
-const root = () => createRoot(document.getElementById('root')!)
+const root = () => createRoot(must(document.getElementById('root')))
 
 if (showsPublicSite(EDITION, window.location.pathname)) {
   // The public pages of the hosted edition hold no workspace data, so there is nothing to restore first.

@@ -11,6 +11,6 @@ export class MetricsService {
   }
 
   render(): string {
-    return [...this.counters.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k} ${v}`).join('\n') + '\n';
+    return `${[...this.counters.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k} ${v}`).join('\n')}\n`;
   }
 }

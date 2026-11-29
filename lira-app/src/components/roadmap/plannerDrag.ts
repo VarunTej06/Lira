@@ -15,13 +15,13 @@ export interface Drag {
 
 /** The epic as it looks while it is being dragged: moved or resized by the distance so far. */
 export function liveItem(item: RoadmapItem, drag: Drag | null): RoadmapItem {
-  if (!drag || drag.kind !== 'epic' || drag.id !== item.id || drag.delta === 0) return item;
+  if (drag?.kind !== 'epic' || drag.id !== item.id || drag.delta === 0) return item;
   return drag.mode === 'move' ? shiftItem(item, drag.delta) : resizeItem(item, drag.mode, drag.delta);
 }
 
 /** The small label that follows the pointer while dragging: the new dates, or null before anything has moved. */
 export function dragTip(drag: Drag | null, items: RoadmapItem[], issues: Issue[]): string | null {
-  if (!drag || !drag.moved) return null;
+  if (!drag?.moved) return null;
   if (drag.kind === 'epic') {
     const base = items.find(i => i.id === drag.id);
     if (!base) return null;

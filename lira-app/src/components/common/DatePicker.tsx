@@ -1,5 +1,6 @@
 
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion } from './motionPresets';
@@ -34,19 +35,17 @@ interface DatePickerProps {
   'aria-label'?: string;
 }
 
-/** The small x inside the field that empties the date. It is a span, because it sits inside the button that opens the calendar. */
+/** The small x at the end of the field that empties the date. It sits beside the button that opens the calendar, laid over its right end, so neither button holds the other. */
 function ClearDateButton({ onClear }: { onClear: () => void }) {
   return (
-    <span
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       aria-label="Clear date"
-      onClick={e => { e.stopPropagation(); onClear(); }}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onClear(); } }}
-      className="p-0.5 rounded text-lira-muted hover:text-lira-text hover:bg-gray-100"
+      onClick={onClear}
+      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-lira-muted hover:text-lira-text hover:bg-gray-100 cursor-pointer"
     >
       <X className="w-3.5 h-3.5" />
-    </span>
+    </button>
   );
 }
 
@@ -71,33 +70,43 @@ function CalendarHeader({ view, picking, onShift, onTogglePicking }: { view: Dat
   );
 }
 
-/** The weekday names and the days of the month; days outside min and max cannot be picked. */
+/** The weekday names and the days of the month, as a table of weeks; days outside min and max cannot be picked. */
 function DayGrid({ view, value, today, min, max, onPick }: { view: Date; value: string; today: string; min?: string; max?: string; onPick: (key: string) => void }) {
-  const grid = useMemo(() => monthGrid(view.getFullYear(), view.getMonth()), [view]);
+  const weeks = useMemo(() => {
+    const days = monthGrid(view.getFullYear(), view.getMonth());
+    return Array.from({ length: days.length / 7 }, (_, w) => days.slice(w * 7, w * 7 + 7));
+  }, [view]);
   return (
-    <>
-      <div className="grid grid-cols-7 text-center text-3xs font-semibold uppercase tracking-wide text-lira-muted mb-1">
-        {WEEKDAYS.map(d => <div key={d} className="py-1">{d}</div>)}
-      </div>
-      <div className="grid grid-cols-7 gap-0.5" role="grid">
-        {grid.map(({ date, inMonth }) => {
-          const k = toKey(date);
-          return (
-            <button
-              key={k}
-              type="button"
-              role="gridcell"
-              aria-selected={k === value}
-              disabled={outOfRange(k, min, max)}
-              onClick={() => onPick(k)}
-              className={`h-8 text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${dayClass(k === value, k === today, inMonth)}`}
-            >
-              {date.getDate()}
-            </button>
-          );
-        })}
-      </div>
-    </>
+    <table className="w-full table-fixed border-separate border-spacing-0.5" aria-label={view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}>
+      <thead>
+        <tr className="text-center text-3xs font-semibold uppercase tracking-wide text-lira-muted">
+          {WEEKDAYS.map(d => <th key={d} scope="col" className="py-1 font-semibold">{d}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {weeks.map(week => (
+          <tr key={toKey(week[0].date)}>
+            {week.map(({ date, inMonth }) => {
+              const k = toKey(date);
+              return (
+                <td key={k} className="p-0">
+                  <button
+                    type="button"
+                    aria-pressed={k === value}
+                    aria-current={k === today ? 'date' : undefined}
+                    disabled={outOfRange(k, min, max)}
+                    onClick={() => onPick(k)}
+                    className={`w-full h-8 text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${dayClass(k === value, k === today, inMonth)}`}
+                  >
+                    {date.getDate()}
+                  </button>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -123,6 +132,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   useDismiss(open, setOpen, panel, trigger);
 
   const today = toKey(currentTime());
+  const showClear = clearable && !!value && !disabled;
   const pick = (k: string) => { if (outOfRange(k, min, max)) return; onChange(k); setOpen(false); trigger.current?.focus(); };
   const shift = (n: number) => setView(v => new Date(v.getFullYear(), v.getMonth() + n, 1));
 
@@ -137,12 +147,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={ariaLabel}
-        className="w-full flex items-center gap-2 text-left text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text hover:border-lira-blue focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue disabled:opacity-60 cursor-pointer"
+        className={`w-full flex items-center gap-2 text-left text-sm border border-lira-border rounded-lg px-3 py-2 bg-white text-lira-text hover:border-lira-blue focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue disabled:opacity-60 cursor-pointer ${showClear ? 'pr-9' : ''}`}
       >
         <CalendarDays className="w-4 h-4 text-lira-muted flex-shrink-0" aria-hidden />
         <span className={`flex-1 truncate ${value ? '' : 'text-lira-muted'}`}>{value ? formatPretty(value) : placeholder}</span>
-        {clearable && value && !disabled && <ClearDateButton onClear={() => onChange('')} />}
       </button>
+      {showClear && <ClearDateButton onClear={() => onChange('')} />}
 
       {createPortal(
         <AnimatePresence>

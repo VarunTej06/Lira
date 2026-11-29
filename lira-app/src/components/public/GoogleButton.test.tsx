@@ -5,6 +5,7 @@ import { cleanup, mount, q, settle } from '../../test/render';
 import AuthPage from './AuthPage';
 import { EmailBar } from './EmailBar';
 import { GoogleButton } from './GoogleButton';
+import { must } from '../../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -16,7 +17,7 @@ describe('the Google button', () => {
     fetchMock.mockResolvedValue(json(200, { google: true }));
     mount(<GoogleButton />);
     await settle(30);
-    const link = q<HTMLAnchorElement>('a')!;
+    const link = must(q<HTMLAnchorElement>('a'));
     expect(link.getAttribute('href')).toBe('/api/auth/google/start');
     expect(link.textContent).toBe('Google');
     expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
@@ -28,7 +29,7 @@ describe('the Google button', () => {
     fetchMock.mockResolvedValue(json(200, { google: true }));
     mount(<GoogleButton intent="signup" />);
     await settle(30);
-    expect(q<HTMLAnchorElement>('a')!.getAttribute('href')).toBe('/api/auth/google/start?intent=signup');
+    expect(must(q<HTMLAnchorElement>('a')).getAttribute('href')).toBe('/api/auth/google/start?intent=signup');
   });
 
   it('is switched off, and says why, when the server does not offer Google, does not answer, or answers something else', async () => {
@@ -37,7 +38,7 @@ describe('the Google button', () => {
       fetchMock.mockImplementation(async () => reply());
       mount(<GoogleButton />);
       await settle(30);
-      const button = q<HTMLButtonElement>('button')!;
+      const button = must(q<HTMLButtonElement>('button'));
       expect(button.disabled).toBe(true);
       expect(button.title).toContain('not set up');
       expect(button.textContent).toBe('Google');
@@ -70,7 +71,7 @@ describe('the pages with a Google button', () => {
     fetchMock.mockResolvedValue(json(200, { google: true }));
     mount(<MemoryRouter initialEntries={['/login?error=google']}><AuthPage /></MemoryRouter>);
     await settle(30);
-    expect(q('[role="alert"]')!.textContent).toContain('Google sign-in did not work');
+    expect(must(q('[role="alert"]')).textContent).toContain('Google sign-in did not work');
     expect(q('#email')).not.toBeNull();
   });
 

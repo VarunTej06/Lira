@@ -5,9 +5,11 @@ import type { Space } from '../../types/space';
 import { keepPlace } from '../../utils/keepPlace';
 import { sprintName } from '../../utils/sprintUtils';
 import { SprintFilter } from './SprintFilter';
-import { type SprintFilterValue } from './sprintFilterDefaults';
+import type { SprintFilterValue } from './sprintFilterDefaults';
 import { TicketRow } from './sprintParts';
 import { boxColor, boxTitle, byStatusOrder, toggledId, visibleTickets, withIds } from './ticketBoxRules';
+import { must } from '../../utils/must';
+import { toneColor } from '../../utils/tone';
 
 interface Props {
   sprint: string;
@@ -80,7 +82,7 @@ function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, som
         data-testid="select-all"
         className="cursor-pointer"
       />
-      <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color }} data-testid="ticket-box-title">{title}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: toneColor(color) }} data-testid="ticket-box-title">{title}</h3>
       <span className="text-xs text-lira-muted" data-testid="filter-count">{count}</span>
       {doneNote && <span className="text-3xs text-lira-muted">stays in this sprint when it closes</span>}
       <div className="ml-auto">
@@ -97,7 +99,7 @@ function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, som
 export function SprintTicketBox({ sprint, scope, keys, list, filterSpaces, spaceById, filter, onFilterChange, selected, setSelected, collapsed, onToggleCollapsed, phase, onIssueClick }: Props) {
   const visible = useMemo(() => visibleTickets(list, filter), [list, filter]);
   const shown = useMemo(() => byStatusOrder(visible), [visible]);
-  const shownSelected = shown.filter(i => selected.has(i.id!)).length;
+  const shownSelected = shown.filter(i => selected.has(must(i.id))).length;
   const allSelected = shown.length > 0 && shownSelected === shown.length;
   const filtered = filter.statuses.length > 0 || filter.spaceIds.length > 0;
 
@@ -110,12 +112,12 @@ export function SprintTicketBox({ sprint, scope, keys, list, filterSpaces, space
         doneNote={filter.statuses.length === 1 && filter.statuses[0] === 'done'} collapsed={collapsed}
         allSelected={allSelected} someSelected={shownSelected > 0 && shownSelected < shown.length} nothingToSelect={visible.length === 0}
         filterSpaces={filterSpaces} filter={filter} onToggleCollapsed={onToggleCollapsed} onFilterChange={onFilterChange}
-        onToggleAll={() => setSelected(prev => withIds(prev, shown.map(i => i.id!), allSelected))}
+        onToggleAll={() => setSelected(prev => withIds(prev, shown.map(i => must(i.id)), allSelected))}
       />
       {!collapsed && (visible.length === 0
         ? <p className="px-4 py-8 text-center text-sm text-lira-muted">No tickets match this filter.</p>
         : shown.map(i => (
-          <TicketRow key={i.id} issue={i} space={spaceById.get(i.spaceId)} showSpace={scope === 'all'} sprintOptions={keys} selected={selected.has(i.id!)} onToggleSelect={x => setSelected(prev => toggledId(prev, x.id!))} onClick={onIssueClick} />
+          <TicketRow key={i.id} issue={i} space={spaceById.get(i.spaceId)} showSpace={scope === 'all'} sprintOptions={keys} selected={selected.has(must(i.id))} onToggleSelect={x => setSelected(prev => toggledId(prev, must(x.id)))} onClick={onIssueClick} />
         )))}
     </div>
   );

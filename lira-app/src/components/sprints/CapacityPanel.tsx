@@ -37,7 +37,7 @@ export function CapacityPanel({ points, total, capacity, suggestion, unestimated
           />
         </label>
         {capacity === undefined && suggestion !== null && (
-          <button onClick={() => onCapacity(suggestion)} className="text-xs text-lira-blue hover:underline cursor-pointer">
+          <button type="button" onClick={() => onCapacity(suggestion)} className="text-xs text-lira-blue hover:underline cursor-pointer">
             Use {suggestion} (average of the last closed sprints)
           </button>
         )}

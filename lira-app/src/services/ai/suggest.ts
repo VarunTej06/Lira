@@ -1,4 +1,5 @@
 import type { Issue, Priority } from '../../types/issue';
+import { must } from '../../utils/must';
 
 /** Suggestions while a ticket is being written: labels, priority, the likely epic, and possible duplicates. All local, no model needed. */
 
@@ -72,7 +73,7 @@ export function suggestForTicket(
   let priority: Priority | undefined, priorityReason: string | undefined;
   const hit = text.match(HIGH);
   if (hit) { priority = type === 'bug' ? 'highest' : 'high'; priorityReason = `mentions "${hit[0]}"`; }
-  else if (LOW.test(text)) { priority = 'low'; priorityReason = `mentions "${text.match(LOW)![0]}"`; }
+  else if (LOW.test(text)) { priority = 'low'; priorityReason = `mentions "${must(text.match(LOW))[0]}"`; }
 
   let epic: Issue | undefined, best = 0.15;
   for (const e of pool.filter(i => i.type === 'epic')) {

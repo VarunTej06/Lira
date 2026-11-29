@@ -2,6 +2,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q } from '../test/render';
 import { useFlash } from './useFlash';
+import { must } from '../utils/must';
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -11,12 +12,12 @@ function Probe() {
   return (
     <div>
       <span data-testid="msg">{message ?? ''}</span>
-      <button data-testid="a" onClick={() => flash('first')} />
-      <button data-testid="b" onClick={() => flash('second')} />
+      <button type="button" data-testid="a" onClick={() => flash('first')} />
+      <button type="button" data-testid="b" onClick={() => flash('second')} />
     </div>
   );
 }
-const msg = () => q('[data-testid="msg"]')!.textContent;
+const msg = () => must(q('[data-testid="msg"]')).textContent;
 const click = (el: Element | null) => act(() => { (el as HTMLElement).click(); });
 const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 

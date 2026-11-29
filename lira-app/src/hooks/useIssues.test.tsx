@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import { makeIssue } from '../test/factories';
 import { cleanup, mount, q, settle } from '../test/render';
 import { createIssue, deleteIssue, getNextIssueKey, moveIssue, updateIssue, useAllIssues, useChildIssues, useIssue, useIssuesBySpace } from './useIssues';
+import { must } from '../utils/must';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../utils/edition')>()), isHosted: () => hosted.on }));
@@ -18,20 +19,21 @@ const { id: _x, ...blank } = makeIssue();
 beforeEach(async () => { hosted.on = false; sync.createIssueHosted.mockClear(); disk.triggerDiskSync.mockClear(); await db.issues.clear(); });
 afterEach(cleanup);
 
+function Probe({ epic }: { epic: number }) {
+  const ofSpace = useIssuesBySpace(1); const everything = useAllIssues(); const one = useIssue(epic); const under = useChildIssues(epic);
+  const none = useIssuesBySpace(undefined); const noOne = useIssue(undefined); const noChildren = useChildIssues(undefined);
+  return <p id="out">{[ofSpace.map(i => i.key), everything.length, one?.key, under.map(i => i.key), none.length, noOne === undefined, noChildren.length].join('|')}</p>;
+}
+
 describe('reading tickets', () => {
   it('lists the tickets of one space in rank order, all of them, one by id, and the ones under a parent', async () => {
     const epic = await add({ spaceId: 1, key: 'A-1', rank: 3 });
     await add({ spaceId: 1, key: 'A-2', rank: 1, parentId: epic });
     await add({ spaceId: 1, key: 'A-3', rank: 2, parentId: epic });
     await add({ spaceId: 2, key: 'B-1', rank: 1 });
-    function Probe() {
-      const ofSpace = useIssuesBySpace(1); const everything = useAllIssues(); const one = useIssue(epic); const under = useChildIssues(epic);
-      const none = useIssuesBySpace(undefined); const noOne = useIssue(undefined); const noChildren = useChildIssues(undefined);
-      return <p id="out">{[ofSpace.map(i => i.key), everything.length, one?.key, under.map(i => i.key), none.length, noOne === undefined, noChildren.length].join('|')}</p>;
-    }
-    mount(<Probe />);
+    mount(<Probe epic={epic} />);
     await settle(120);
-    expect(q('#out')!.textContent).toBe('A-2,A-3,A-1|4|A-1|A-2,A-3|0|true|0');
+    expect(must(q('#out')).textContent).toBe('A-2,A-3,A-1|4|A-1|A-2,A-3|0|true|0');
   });
 });
 
@@ -39,7 +41,7 @@ describe('changing tickets', () => {
   it('changes only the given fields, stamps the time, and asks for the data folder to be saved', async () => {
     const id = await add({ key: 'A-1', title: 'Old', priority: 'low', updatedAt: new Date(2020, 0, 1) });
     await updateIssue(id, { title: 'New' });
-    const t = (await db.issues.get(id))!;
+    const t = must((await db.issues.get(id)));
     expect(t).toMatchObject({ title: 'New', priority: 'low' });
     expect(t.updatedAt.getTime()).toBeGreaterThan(new Date(2020, 0, 1).getTime());
     expect(disk.triggerDiskSync).toHaveBeenCalledTimes(1);
@@ -54,9 +56,9 @@ describe('changing tickets', () => {
 
   it('makes a ticket here in the local edition, putting it in this month\'s sprint when it has none', async () => {
     const id = await createIssue({ ...blank, key: 'A-1', sprint: undefined } as never);
-    expect((await db.issues.get(id))!.sprint).toMatch(/^\d{4}-\d{2}$/);
+    expect(must((await db.issues.get(id))).sprint).toMatch(/^\d{4}-\d{2}$/);
     const own = await createIssue({ ...blank, key: 'A-2', sprint: '2026-03' } as never);
-    expect((await db.issues.get(own))!.sprint).toBe('2026-03');
+    expect(must((await db.issues.get(own))).sprint).toBe('2026-03');
     expect(sync.createIssueHosted).not.toHaveBeenCalled();
   });
 

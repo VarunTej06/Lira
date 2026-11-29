@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DialogHost } from './dialogs';
 import { alertDialog, chooseDialog, confirmDialog, promptDialog } from './dialogStore';
 import { toKey, fromKey, monthGrid, formatPretty } from './dateKeys';
+import { must } from '../../utils/must';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,7 +15,7 @@ beforeEach(() => { host = document.createElement('div'); document.body.appendChi
 afterEach(async () => { act(() => root.unmount()); host.remove(); await wait(0); });
 
 const button = (label: string) => [...document.body.querySelectorAll('button')].find(b => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
-const click = async (label: string) => { await act(async () => { button(label)!.click(); await wait(0); }); };
+const click = async (label: string) => { await act(async () => { must(button(label)).click(); await wait(0); }); };
 
 describe('confirm', () => {
   it('shows a styled dialog (not the browser pop-up) and resolves true on the confirm button', async () => {
@@ -55,7 +56,7 @@ describe('prompt', () => {
     const input = document.body.querySelector('input') as HTMLInputElement;
     expect(input.value).toBe('Old');
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '  New name ');
+      must(must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(input, '  New name ');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await wait(0);
     });
@@ -70,7 +71,7 @@ describe('prompt', () => {
 
   it('will not accept an empty answer when one is required', async () => {
     await act(async () => { void promptDialog({ title: 'Rename', label: 'Name', confirmLabel: 'Rename' }); await wait(0); });
-    expect(button('Rename')!.disabled).toBe(true);
+    expect(must(button('Rename')).disabled).toBe(true);
     await click('Cancel');
   });
 });

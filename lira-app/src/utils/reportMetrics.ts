@@ -4,7 +4,11 @@ import type { Issue } from '../types/issue';
 export const pct = (n: number, total: number): number => (total > 0 ? Math.round((n / total) * 100) : 0);
 
 /** How many times each value appears. */
-export const tally = (values: string[]): Record<string, number> => values.reduce<Record<string, number>>((acc, v) => ({ ...acc, [v]: (acc[v] ?? 0) + 1 }), {});
+export function tally(values: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const v of values) out[v] = (out[v] ?? 0) + 1;
+  return out;
+}
 
 const sumPoints = (list: Issue[]): number => list.reduce((sum, i) => sum + (i.storyPoints || 0), 0);
 

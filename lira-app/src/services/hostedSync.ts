@@ -6,6 +6,7 @@ import { activeOrg } from '../utils/hostedOrg';
 import {
   createSpaceOnServer, createTicketOnServer, deleteSpaceOnServer, deleteTicketOnServer, listSpaces, listTickets, updateSpaceOnServer, updateTicketOnServer,
 } from './workspaceApi';
+import { must } from '../utils/must';
 
 /**
  * Hosted edition: the server is the only copy that counts (ADR-0005, ADR-0010). The browser's database is a cache that makes pages
@@ -47,7 +48,7 @@ export async function initHostedSync(): Promise<void> {
   const org = orgOrThrow();
   const spaces = await listSpaces(org);
   if (!spaces.ok) throw new Error(spaces.message);
-  const tickets = await Promise.all(spaces.data.map(space => listTickets(org, space.id!)));
+  const tickets = await Promise.all(spaces.data.map(space => listTickets(org, must(space.id))));
   const failed = tickets.find(t => !t.ok);
   if (failed && !failed.ok) throw new Error(failed.message);
   await quietly(async () => {
@@ -153,7 +154,7 @@ export async function createSpaceHosted(space: Omit<Space, 'id'>): Promise<numbe
   const r = await createSpaceOnServer(orgOrThrow(), space);
   if (!r.ok) throw new Error(r.message);
   await quietly(() => db.spaces.put(r.data));
-  return r.data.id!;
+  return must(r.data.id);
 }
 
 /** Creates the ticket on the server first, because the server gives it its number and key; the cache then holds the server's row. */
@@ -161,7 +162,7 @@ export async function createIssueHosted(issue: Omit<Issue, 'id'>): Promise<numbe
   const r = await createTicketOnServer(orgOrThrow(), issue.spaceId, issue);
   if (!r.ok) throw new Error(r.message);
   await quietly(() => db.issues.put(r.data));
-  return r.data.id!;
+  return must(r.data.id);
 }
 
 /** For the tests: forgets the queue and the hooks' state. */

@@ -13,7 +13,7 @@ export function SettingsNav(s: SettingsState) {
             Workspace Settings
           </div>
 
-          {!isHosted() && <button
+          {!isHosted() && <button type="button"
             onClick={() => setActiveSection('appearance')}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
               activeSection === 'appearance'
@@ -25,7 +25,7 @@ export function SettingsNav(s: SettingsState) {
             <span>Appearance</span>
           </button>}
 
-          <button
+          <button type="button"
             onClick={() => setActiveSection('backup')}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
               activeSection === 'backup'
@@ -37,7 +37,7 @@ export function SettingsNav(s: SettingsState) {
             <span>Export &amp; Backup</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => setActiveSection('devices')}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
               activeSection === 'devices'
@@ -49,7 +49,7 @@ export function SettingsNav(s: SettingsState) {
             <span>Other devices</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => setActiveSection('profile')}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
               activeSection === 'profile'
@@ -66,7 +66,7 @@ export function SettingsNav(s: SettingsState) {
             System
           </div>
 
-          <button
+          <button type="button"
             onClick={() => setActiveSection('general')}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
               activeSection === 'general'
@@ -78,7 +78,7 @@ export function SettingsNav(s: SettingsState) {
             <span>General &amp; Locale</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => setActiveSection('notifications')}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left whitespace-nowrap ${
               activeSection === 'notifications'

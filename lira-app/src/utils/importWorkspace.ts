@@ -1,5 +1,6 @@
 import type { Issue } from '../types/issue';
 import type { Space } from '../types/space';
+import { must } from './must';
 
 /** One of the local edition's files, as the browser read it. */
 export interface PickedFile { name: string; text: string }
@@ -78,13 +79,13 @@ export const countOf = (b: ImportBundle): ImportCounts =>
 
 /** Tickets in the order they can be made: a ticket's parent and epic come before it. One that points at something missing, or in a loop, comes last and loses the link. */
 export function orderForCreation(issues: Issue[]): Issue[] {
-  const byId = new Map(issues.map(i => [i.id!, i]));
+  const byId = new Map(issues.map(i => [must(i.id), i]));
   const done = new Set<number>(); const out: Issue[] = [];
   const visit = (issue: Issue, path: Set<number>) => {
-    if (done.has(issue.id!) || path.has(issue.id!)) return;
-    path.add(issue.id!);
+    if (done.has(must(issue.id)) || path.has(must(issue.id))) return;
+    path.add(must(issue.id));
     for (const ref of [issue.parentId, issue.epicId]) { const next = ref === undefined ? undefined : byId.get(ref); if (next) visit(next, path); }
-    done.add(issue.id!); out.push(issue);
+    done.add(must(issue.id)); out.push(issue);
   };
   for (const issue of issues) visit(issue, new Set());
   return out;

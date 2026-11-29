@@ -5,6 +5,7 @@ import { browserTimeZone, endDateFor, REPEAT_LABEL, type EndChoice, type Repeat 
 import { BUTTON, FIELD } from '../teams/teamsUi';
 import { DatePicker } from '../common/DatePicker';
 import { scheduledNote, splitLocal } from './standupTime';
+import { must } from '../../utils/must';
 
 type Length = 'week' | '2weeks' | 'month' | 'days' | 'date';
 const LENGTHS: { value: Length; label: string }[] = [
@@ -74,7 +75,7 @@ export function StandupForm({ org, audience, editing, fixedScope, scopeChoices, 
           </select>
         </label>
       )}
-      {(editing || fixedScope) && <p className="text-ui text-lira-muted">{editing ? `${CALL_KIND_LABEL[editing.scopeType]}${editing.scopeName ? `: ${editing.scopeName}` : ''}` : `${CALL_KIND_LABEL[fixedScope!.type]}${fixedScope!.type === 'org' ? '' : `: ${fixedScope!.name}`}`}</p>}
+      {(editing || fixedScope) && <p className="text-ui text-lira-muted">{editing ? `${CALL_KIND_LABEL[editing.scopeType]}${editing.scopeName ? `: ${editing.scopeName}` : ''}` : `${CALL_KIND_LABEL[must(fixedScope).type]}${must(fixedScope).type === 'org' ? '' : `: ${must(fixedScope).name}`}`}</p>}
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-ui flex-1 min-w-48">Title<input required value={title} onChange={e => setTitle(e.target.value)} className={FIELD} /></label>
         <div className="flex flex-col gap-1 text-ui"><span>First day</span><DatePicker aria-label="First day" value={day} onChange={setDay} clearable={false} placeholder="Choose a day" /></div>

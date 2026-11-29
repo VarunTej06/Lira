@@ -66,7 +66,7 @@ function readRoadmaps(dataDir: string): unknown[] | undefined {
       if (seen.has(file)) return
       seen.add(file)
       const parsed = readJson(path.join(dir, file))
-      if (parsed && parsed.roadmap) out.push(parsed.roadmap)
+      if (parsed?.roadmap) out.push(parsed.roadmap)
     }
     for (const r of index.roadmaps as { file?: string }[]) if (r && typeof r.file === 'string') add(path.basename(r.file))
     try {
@@ -154,7 +154,7 @@ export function writeStore(dataDir: string, files: Record<string, StoreEntries>,
     if (existing && JSON.stringify(existing.entries) === JSON.stringify(sorted)) continue
     fs.mkdirSync(path.dirname(file), { recursive: true })
     const payload = { version: 1, updatedAt: now.toISOString(), entries: sorted }
-    fs.writeFileSync(file, JSON.stringify(payload, null, 2) + '\n', 'utf-8')
+    fs.writeFileSync(file, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
     written.push(name)
   }
   return written
@@ -167,7 +167,7 @@ export function writeStore(dataDir: string, files: Record<string, StoreEntries>,
 export function writeJsonIfChanged(file: string, payload: Record<string, unknown>, tsKeys: string[] = []): boolean {
   const strip = (o: Record<string, unknown>) => {
     const c = { ...o }
-    tsKeys.forEach(k => delete c[k])
+    tsKeys.forEach(k => { delete c[k]; })
     return JSON.stringify(c)
   }
   const existing = readJson(file)
@@ -194,149 +194,162 @@ function groupBySpace(spaces: SpaceRecord[], issues: IssueRecord[]) {
  * consolidated data/lira-workspace.json. Every write goes through writeJsonIfChanged, so a save only
  * touches the files whose content really changed.
  */
-export function createSpaceStore(dataDir: string) {
-  const spacesDir = path.resolve(dataDir, 'spaces')
-  const spacesManifestFile = path.resolve(dataDir, 'spaces.json')
-  const legacyDataFile = path.resolve(dataDir, 'lira-workspace.json')
+/** Where one workspace keeps its files. */
+interface StorePaths { dataDir: string; spacesDir: string; spacesManifestFile: string; legacyDataFile: string }
 
-  const ensureDirs = () => {
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true })
-    }
-    if (!fs.existsSync(spacesDir)) {
-      fs.mkdirSync(spacesDir, { recursive: true })
-    }
+const storePaths = (dataDir: string): StorePaths => ({
+  dataDir,
+  spacesDir: path.resolve(dataDir, 'spaces'),
+  spacesManifestFile: path.resolve(dataDir, 'spaces.json'),
+  legacyDataFile: path.resolve(dataDir, 'lira-workspace.json'),
+})
+
+function ensureDirs({ dataDir, spacesDir }: StorePaths) {
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true })
   }
-
-  /** The tickets in one file. A file holds either a bare list or { issues: [...] }. */
-  function readIssueFile(file: string, errorLabel: string): IssueRecord[] {
-    try {
-      const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf-8'))
-      if (Array.isArray(parsed)) return parsed as IssueRecord[]
-      return isObject(parsed) && Array.isArray(parsed.issues) ? (parsed.issues as IssueRecord[]) : []
-    } catch (err) {
-      console.error(errorLabel, err)
-      return []
-    }
+  if (!fs.existsSync(spacesDir)) {
+    fs.mkdirSync(spacesDir, { recursive: true })
   }
+}
 
-  /** The primary layout: the manifest plus one file per space (and the orphans file). */
-  function loadFromSpaceFiles(): WorkspaceData | undefined {
-    if (!fs.existsSync(spacesManifestFile) || !fs.existsSync(spacesDir)) return undefined
-    try {
-      const manifest = JSON.parse(fs.readFileSync(spacesManifestFile, 'utf-8')) as JsonObject
-      const spaces = (Array.isArray(manifest.spaces) ? manifest.spaces : []) as SpaceRecord[]
-      const issues: IssueRecord[] = []
-      for (const space of spaces) {
-        const spaceFile = path.resolve(spacesDir, `${safeSpaceKey(space.key, space.id)}.json`)
-        if (fs.existsSync(spaceFile)) issues.push(...readIssueFile(spaceFile, `[LocalFileDB] Error reading space file ${spaceFile}:`))
-      }
-      const orphanFile = path.resolve(spacesDir, '_orphans.json')
-      if (fs.existsSync(orphanFile)) issues.push(...readIssueFile(orphanFile, '[LocalFileDB] Error reading orphan issues file:'))
-      return {
-        version: '2.0.0',
-        savedAt: typeof manifest.savedAt === 'string' ? manifest.savedAt : new Date().toISOString(),
-        filePath: 'data/spaces/*.json',
-        spaces,
-        issues,
-      }
-    } catch (err) {
-      console.warn('[LocalFileDB] Error loading space files, checking legacy file:', err)
-      return undefined
-    }
+/** The tickets in one file. A file holds either a bare list or { issues: [...] }. */
+function readIssueFile(file: string, errorLabel: string): IssueRecord[] {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf-8'))
+    if (Array.isArray(parsed)) return parsed as IssueRecord[]
+    return isObject(parsed) && Array.isArray(parsed.issues) ? (parsed.issues as IssueRecord[]) : []
+  } catch (err) {
+    console.error(errorLabel, err)
+    return []
   }
+}
 
-  /** The old single file. It is read once and migrated into the per-space layout. */
-  function loadFromLegacyFile(): WorkspaceData | undefined {
-    if (!fs.existsSync(legacyDataFile)) return undefined
-    try {
-      const parsed = JSON.parse(fs.readFileSync(legacyDataFile, 'utf-8')) as WorkspaceData
-      if (Array.isArray(parsed.spaces) && parsed.spaces.length > 0) saveAllDataToDisk(parsed.spaces, parsed.issues || [])
-      return parsed
-    } catch (err) {
-      console.error('[LocalFileDB] Error reading legacy data file:', err)
-      return undefined
+/** The primary layout: the manifest plus one file per space (and the orphans file). */
+function loadFromSpaceFiles({ spacesDir, spacesManifestFile }: StorePaths): WorkspaceData | undefined {
+  if (!fs.existsSync(spacesManifestFile) || !fs.existsSync(spacesDir)) return undefined
+  try {
+    const manifest = JSON.parse(fs.readFileSync(spacesManifestFile, 'utf-8')) as JsonObject
+    const spaces = (Array.isArray(manifest.spaces) ? manifest.spaces : []) as SpaceRecord[]
+    const issues: IssueRecord[] = []
+    for (const space of spaces) {
+      const spaceFile = path.resolve(spacesDir, `${safeSpaceKey(space.key, space.id)}.json`)
+      if (fs.existsSync(spaceFile)) issues.push(...readIssueFile(spaceFile, `[LocalFileDB] Error reading space file ${spaceFile}:`))
     }
-  }
-
-  function loadAllDataFromDisk(): WorkspaceData {
-    ensureDirs()
-    return loadFromSpaceFiles() ?? loadFromLegacyFile() ?? { exists: false, spaces: [], issues: [] }
-  }
-
-  /** Writes one file per space and returns the manifest entries. `activeFiles` collects the file names that must stay. */
-  function writeSpaceFiles(spaces: SpaceRecord[], bySpace: Map<number, IssueRecord[]>, nowIso: string, activeFiles: Set<string>) {
-    return spaces.map(space => {
-      const fileName = `${safeSpaceKey(space.key, space.id)}.json`
-      activeFiles.add(fileName)
-      const spaceIssues = bySpace.get(space.id) || []
-      writeJsonIfChanged(path.resolve(spacesDir, fileName), {
-        version: '2.0.0',
-        spaceId: space.id,
-        spaceKey: space.key,
-        spaceName: space.name,
-        updatedAt: nowIso,
-        issueCount: spaceIssues.length,
-        space,
-        issues: spaceIssues,
-      }, ['updatedAt'])
-      return { ...space, issueCount: spaceIssues.length, file: `spaces/${fileName}` }
-    })
-  }
-
-  /** Deletes the files of spaces that no longer exist. */
-  function removeStaleSpaceFiles(activeFiles: Set<string>) {
-    try {
-      for (const file of fs.readdirSync(spacesDir)) {
-        if (file.endsWith('.json') && !activeFiles.has(file)) fs.unlinkSync(path.resolve(spacesDir, file))
-      }
-    } catch (err) {
-      console.warn('[LocalFileDB] Stale file cleanup warning:', err)
-    }
-  }
-
-  function saveAllDataToDisk(spaces: SpaceRecord[], issues: IssueRecord[]) {
-    ensureDirs()
-    const nowIso = new Date().toISOString()
-    const { bySpace, orphans } = groupBySpace(spaces, issues)
-    const activeFiles = new Set<string>()
-
-    const manifestSpaces = writeSpaceFiles(spaces, bySpace, nowIso, activeFiles)
-
-    if (orphans.length > 0) {
-      activeFiles.add('_orphans.json')
-      writeJsonIfChanged(path.resolve(spacesDir, '_orphans.json'), {
-        version: '2.0.0',
-        updatedAt: nowIso,
-        count: orphans.length,
-        issues: orphans,
-      }, ['updatedAt'])
-    }
-
-    writeJsonIfChanged(spacesManifestFile, {
-      version: '2.0.0',
-      savedAt: nowIso,
-      spaceCount: spaces.length,
-      totalIssueCount: issues.length,
-      spaces: manifestSpaces,
-    }, ['savedAt'])
-
-    removeStaleSpaceFiles(activeFiles)
-
-    // keep the master consolidated lira-workspace.json in step
-    try {
-      writeJsonIfChanged(legacyDataFile, { version: '2.0.0', savedAt: nowIso, filePath: legacyDataFile, spaces, issues }, ['savedAt'])
-    } catch (err) {
-      console.warn('[LocalFileDB] Error updating master lira-workspace.json:', err)
-    }
-
+    const orphanFile = path.resolve(spacesDir, '_orphans.json')
+    if (fs.existsSync(orphanFile)) issues.push(...readIssueFile(orphanFile, '[LocalFileDB] Error reading orphan issues file:'))
     return {
-      success: true,
-      savedAt: nowIso,
+      version: '2.0.0',
+      savedAt: typeof manifest.savedAt === 'string' ? manifest.savedAt : new Date().toISOString(),
       filePath: 'data/spaces/*.json',
-      counts: { spaces: spaces.length, issues: issues.length, spaceFiles: manifestSpaces.length },
+      spaces,
+      issues,
     }
+  } catch (err) {
+    console.warn('[LocalFileDB] Error loading space files, checking legacy file:', err)
+    return undefined
+  }
+}
+
+/** The old single file. It is read once and migrated into the per-space layout. */
+function loadFromLegacyFile(p: StorePaths): WorkspaceData | undefined {
+  const { legacyDataFile } = p
+  if (!fs.existsSync(legacyDataFile)) return undefined
+  try {
+    const parsed = JSON.parse(fs.readFileSync(legacyDataFile, 'utf-8')) as WorkspaceData
+    if (Array.isArray(parsed.spaces) && parsed.spaces.length > 0) saveAllDataToDisk(p, parsed.spaces, parsed.issues || [])
+    return parsed
+  } catch (err) {
+    console.error('[LocalFileDB] Error reading legacy data file:', err)
+    return undefined
+  }
+}
+
+function loadAllDataFromDisk(p: StorePaths): WorkspaceData {
+  ensureDirs(p)
+  return loadFromSpaceFiles(p) ?? loadFromLegacyFile(p) ?? { exists: false, spaces: [], issues: [] }
+}
+
+/** Writes one file per space and returns the manifest entries. `activeFiles` collects the file names that must stay. */
+function writeSpaceFiles({ spacesDir }: StorePaths, spaces: SpaceRecord[], bySpace: Map<number, IssueRecord[]>, nowIso: string, activeFiles: Set<string>) {
+  return spaces.map(space => {
+    const fileName = `${safeSpaceKey(space.key, space.id)}.json`
+    activeFiles.add(fileName)
+    const spaceIssues = bySpace.get(space.id) || []
+    writeJsonIfChanged(path.resolve(spacesDir, fileName), {
+      version: '2.0.0',
+      spaceId: space.id,
+      spaceKey: space.key,
+      spaceName: space.name,
+      updatedAt: nowIso,
+      issueCount: spaceIssues.length,
+      space,
+      issues: spaceIssues,
+    }, ['updatedAt'])
+    return { ...space, issueCount: spaceIssues.length, file: `spaces/${fileName}` }
+  })
+}
+
+/** Deletes the files of spaces that no longer exist. */
+function removeStaleSpaceFiles({ spacesDir }: StorePaths, activeFiles: Set<string>) {
+  try {
+    for (const file of fs.readdirSync(spacesDir)) {
+      if (file.endsWith('.json') && !activeFiles.has(file)) fs.unlinkSync(path.resolve(spacesDir, file))
+    }
+  } catch (err) {
+    console.warn('[LocalFileDB] Stale file cleanup warning:', err)
+  }
+}
+
+function saveAllDataToDisk(p: StorePaths, spaces: SpaceRecord[], issues: IssueRecord[]) {
+  const { spacesDir, spacesManifestFile, legacyDataFile } = p
+  ensureDirs(p)
+  const nowIso = new Date().toISOString()
+  const { bySpace, orphans } = groupBySpace(spaces, issues)
+  const activeFiles = new Set<string>()
+
+  const manifestSpaces = writeSpaceFiles(p, spaces, bySpace, nowIso, activeFiles)
+
+  if (orphans.length > 0) {
+    activeFiles.add('_orphans.json')
+    writeJsonIfChanged(path.resolve(spacesDir, '_orphans.json'), {
+      version: '2.0.0',
+      updatedAt: nowIso,
+      count: orphans.length,
+      issues: orphans,
+    }, ['updatedAt'])
   }
 
-  return { ensureDirs, loadAllDataFromDisk, saveAllDataToDisk }
+  writeJsonIfChanged(spacesManifestFile, {
+    version: '2.0.0',
+    savedAt: nowIso,
+    spaceCount: spaces.length,
+    totalIssueCount: issues.length,
+    spaces: manifestSpaces,
+  }, ['savedAt'])
+
+  removeStaleSpaceFiles(p, activeFiles)
+
+  // keep the master consolidated lira-workspace.json in step
+  try {
+    writeJsonIfChanged(legacyDataFile, { version: '2.0.0', savedAt: nowIso, filePath: legacyDataFile, spaces, issues }, ['savedAt'])
+  } catch (err) {
+    console.warn('[LocalFileDB] Error updating master lira-workspace.json:', err)
+  }
+
+  return {
+    success: true,
+    savedAt: nowIso,
+    filePath: 'data/spaces/*.json',
+    counts: { spaces: spaces.length, issues: issues.length, spaceFiles: manifestSpaces.length },
+  }
+}
+
+export function createSpaceStore(dataDir: string) {
+  const p = storePaths(dataDir)
+  return {
+    ensureDirs: () => ensureDirs(p),
+    loadAllDataFromDisk: () => loadAllDataFromDisk(p),
+    saveAllDataToDisk: (spaces: SpaceRecord[], issues: IssueRecord[]) => saveAllDataToDisk(p, spaces, issues),
+  }
 }

@@ -4,6 +4,7 @@ import { useLatest } from '../../hooks/useLatest';
 import { currentTime } from '../../utils/clock';
 import { editComment, freeBounds, mergeBounds, moveShape, removeItem, toggleResolved, updateLink, updateShape, type FreeDoc, type Item } from '../../utils/mindFree';
 import { boundsOf, colorOf, connector, layoutMap, neighbourOf, strokeOf } from '../../utils/mindLayout';
+import { boardTarget, ideaElementId } from '../../utils/mindTarget';
 import { addChild, addSibling, childrenOf, moveIdea, moveNode, removeNode, resizeIdea, searchNodes, subtreeIds, updateNode, visibleNodes, type MindNode } from '../../utils/mindmap';
 import { CommentOverlay, CommentPins } from './MindComments';
 import { MindControls } from './MindControls';
@@ -52,8 +53,10 @@ const HINTS: Partial<Record<Tool, string>> = {
  */
 export function MindMapCanvas({ nodes, onChange, free, onFree, tool, onTool, onUndo, onRedo, canUndo, canRedo, selected, onSelect, editing, onEditing, onStyle, author, query, readOnly = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
+  /** The drawing: it takes the keyboard focus, as a tree whose items are the ideas. */
+  const board = useRef<HTMLDivElement>(null);
   const size = useElementSize(wrap);
-  const { view, startPan, zoomBy, fit } = useMindView();
+  const { view, startPan, zoomBy, fitTo } = useMindView();
   // An idea being dragged or resized shows where it will land while the pointer is still down; it is saved when the pointer is let go.
   const [dragIdea, setDragIdea] = useState<{ id: string; x: number; y: number; dx: number; dy: number; over: string | null; shift: boolean } | null>(null);
   const [sizing, setSizing] = useState<{ id: string; w: number } | null>(null);
@@ -180,37 +183,47 @@ export function MindMapCanvas({ nodes, onChange, free, onFree, tool, onTool, onU
     const clean = text?.trim();
     if (clean && byId.has(id) && clean !== byId.get(id)?.text) onChange(updateNode(nodes, id, { text: clean.slice(0, 200) }));
     else if (text !== null && !byId.has(id)) onFree(updateShape(free, id, { text: text.trim() ? text : ' ' }));
-    wrap.current?.focus();
+    board.current?.focus();
   }
   const folded = (id: string) => (byId.get(id)?.collapsed ? subtreeIds(nodes, id).size - 1 : childrenOf(nodes, id).length);
   const shapeDown = (e: PointerEvent, id: string) => { e.stopPropagation(); if (tools.onItem(id, e.clientX, e.clientY)) return; onSelect(id); tools.startMove(e, id); };
   const bounds = mergeBounds(boundsOf(boxes), freeBounds(free.shapes));
+  /** One listener for every double click on the drawing: the bend of a line straightens, an idea or a shape opens for typing. */
+  const doubleClick = (e: { target: EventTarget }) => {
+    const hit = boardTarget(e.target instanceof Element ? e.target : null);
+    if (hit?.kind === 'bend') onFree(updateLink(free, hit.linkId, { bend: undefined }));
+    else if (hit?.kind === 'item' && !readOnly) onEditing(hit.id);
+  };
+  const activeIdea = selected && shown.some(n => n.id === selected) ? ideaElementId(selected) : undefined;
   const hint = tools.drawing ? 'Now click the item or the spot where the line should end. Esc stops.' : tool === 'line' || tool === 'arrow' ? 'Click the item or the spot where the line should start. Esc stops.' : HINTS[tool];
 
   return (
-    <div ref={wrap} tabIndex={0} onKeyDown={key} aria-label="Storyboard" role="application" className={`relative flex-1 min-h-0 bg-lira-bg overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-lira-blue ${tool === 'select' ? '' : 'cursor-crosshair'}`}>
-      <svg className="w-full h-full touch-none select-none" onPointerDown={e => { if (e.target === e.currentTarget && tools.onBackground(e.clientX, e.clientY)) return; if (startPan(e)) onSelect(null); }}>
+    <div ref={wrap} onKeyDown={key} aria-label="Storyboard" role="application" className={`relative flex-1 min-h-0 bg-lira-bg overflow-hidden has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lira-blue ${tool === 'select' ? '' : 'cursor-crosshair'}`}>
+      <div ref={board} tabIndex={0} role="tree" aria-label="Ideas" aria-activedescendant={activeIdea} onDoubleClick={doubleClick} className="w-full h-full outline-none">
+      <svg role="none" className="w-full h-full touch-none select-none" onPointerDown={e => { if (e.target === e.currentTarget && tools.onBackground(e.clientX, e.clientY)) return; if (startPan(e)) onSelect(null); }}>
+        <title>Storyboard drawing</title>
         <g transform={`translate(${originX + view.x} ${originY + view.y}) scale(${view.k})`}>
           {shown.map(n => {
             const b = boxes.get(n.id); const p = n.parentId === null ? undefined : boxes.get(n.parentId);
             return b && p ? <path key={`l-${n.id}`} d={connector(p, b)} fill="none" strokeLinecap="round" strokeWidth={strokeOf(b.depth)} stroke={colorOf(nodes, n.id)} className={colorOf(nodes, n.id) ? undefined : 'stroke-lira-border'} /> : null;
           })}
           <MindShapeLayer shapes={tools.live} links={tools.liveLinks} items={items} selected={selected} editing={editing} linkFrom={tools.linkFrom} onShapeDown={shapeDown}
-            onLinkDown={(e, id) => { e.stopPropagation(); onSelect(id); }} onResizeDown={tools.startResize} onLinkHandle={tools.startLinkHandle} onStraighten={id => onFree(updateLink(free, id, { bend: undefined }))}
-            onEdit={id => { if (!readOnly) onEditing(id); }} onFinishEdit={finishEdit} />
+            onLinkDown={(e, id) => { e.stopPropagation(); onSelect(id); }} onResizeDown={tools.startResize} onLinkHandle={tools.startLinkHandle}
+            onFinishEdit={finishEdit} />
           {shown.map(n => {
             const b = boxes.get(n.id);
             return b && <MindNodeView key={n.id} node={n} box={b} color={colorOf(nodes, n.id)} selected={selected === n.id} over={dragIdea?.over === n.id || tools.linkFrom === n.id} found={found.has(n.id)} editing={editing === n.id} kids={folded(n.id)} readOnly={readOnly}
-              onPointerDown={startDrag} onEdit={onEditing} onFinishEdit={finishEdit} onToggleFold={id => onChange(updateNode(nodes, id, { collapsed: !byId.get(id)?.collapsed }))}
+              onPointerDown={startDrag} onFinishEdit={finishEdit} onToggleFold={id => onChange(updateNode(nodes, id, { collapsed: !byId.get(id)?.collapsed }))}
               onAdd={id => { onSelect(id); addUnder((list, n2) => addChild(list, id, n2), true); }} onResizeDown={startIdeaResize} />;
           })}
           <CommentPins comments={free.comments} items={items} selected={selected} onPin={(e, id) => { e.stopPropagation(); onSelect(id); }} />
         </g>
       </svg>
+      </div>
       {hint && <p role="status" className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 text-xs rounded-full px-3 py-1.5 bg-white border border-lira-border text-lira-text">{hint}</p>}
       <CommentOverlay comments={free.comments} selected={selected} composer={tools.composer} items={items} toScreen={toScreen} onSubmit={tools.submitComment} onCancel={tools.cancel}
         onEdit={(id, text) => onFree(editComment(free, id, text, currentTime().toISOString()))} onResolve={id => onFree(toggleResolved(free, id))} onDelete={id => { onFree(removeItem(free, id)); onSelect(null); }} onClose={() => onSelect(null)} />
-      <MindControls zoom={view.k} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onZoom={f => zoomBy(f)} onFit={() => fit(bounds, size)} />
+      <MindControls zoom={view.k} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onZoom={f => zoomBy(f)} onFit={() => fitTo(bounds, size)} />
       {dragIdea?.shift && <span className="pointer-events-none absolute text-xs rounded-lg px-2 py-1 bg-white border border-lira-border text-lira-text" style={{ left: dragIdea.x + 12, top: dragIdea.y + 12 }}>{dragIdea.over ? `Put under ${byId.get(dragIdea.over)?.text}` : 'Drop onto an idea to put this branch under it'}</span>}
     </div>
   );

@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
 import type { AiHttp } from './providers';
 
-const KEY = 'sk-test-key-0123456789';
+// Plainly not a real key, so secret scanners do not mistake it for one; the tests only check it never leaks.
+const KEY = 'fake-provider-key-for-tests';
 const ticket = { type: 'task', status: 'todo', priority: 'medium', rank: 1, description: 'PRIVATE DESCRIPTION', reporter: 'Test', reporterInitials: 'T', labels: [], subtasks: [], comments: [], activity: [], linkedIssues: [], watchers: [] };
 const code = (r: { body: unknown }) => (r.body as { error?: { code: string } }).error?.code;
 

@@ -1,6 +1,7 @@
 import { loadProfile } from '../../../utils/userPrefs';
 import { confirmDialog } from '../../common/dialogStore';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import type { Project } from '../../../types/project';
 import { writeProjects } from '../../../hooks/useProjects';
 import { DEFAULT_CUSTOM_FIELDS, DEFAULT_WORKFLOW_STATES, type CustomFieldItem, type WorkflowStateItem } from './types';

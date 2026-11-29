@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byText, choose, cleanup, click, mount, q, qa, typeInto, wait } from '../../test/render';
 import { makeIssue } from '../../test/factories';
 import { TicketPicker, type TicketPickerProps } from './TicketPicker';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -20,7 +21,7 @@ function show(over: Partial<TicketPickerProps> = {}) {
 }
 const keys = () => qa('[data-testid^="t-"][data-testid$="0"], label[data-testid^="t-"]').map(e => e.getAttribute('data-testid')).filter((v, i, a) => a.indexOf(v) === i);
 const rows = () => qa('label[data-testid^="t-"]').map(e => e.getAttribute('data-testid'));
-const confirm = () => q<HTMLButtonElement>('[data-testid="t-confirm"]')!;
+const confirm = () => must(q<HTMLButtonElement>('[data-testid="t-confirm"]'));
 
 describe('TicketPicker', () => {
   it('shows nothing when closed', () => {
@@ -32,8 +33,8 @@ describe('TicketPicker', () => {
     show();
     expect(keys().length).toBeGreaterThan(0);
     expect(rows()).toEqual(['t-AAA-2', 't-AAA-3', 't-AAA-10', 't-OTH-1']);
-    expect(q('[data-testid="t-AAA-10"]')!.textContent).toContain('Done');
-    expect(q('[data-testid="t-AAA-2"]')!.textContent).toContain('Backlog');
+    expect(must(q('[data-testid="t-AAA-10"]')).textContent).toContain('Done');
+    expect(must(q('[data-testid="t-AAA-2"]')).textContent).toContain('Backlog');
   });
 
   it('searches by key or title', async () => {
@@ -81,8 +82,8 @@ describe('TicketPicker', () => {
   it('can create a new ticket from just a name: the button, or Enter', async () => {
     const onCreate = vi.fn();
     show({ create: { label: 'Create task', placeholder: 'Name of the new task', onCreate } });
-    const box = q<HTMLInputElement>('input[aria-label="Create task"]')!;
-    expect(q<HTMLButtonElement>('[data-testid="picker-create"]')!.disabled).toBe(true);
+    const box = must(q<HTMLInputElement>('input[aria-label="Create task"]'));
+    expect(must(q<HTMLButtonElement>('[data-testid="picker-create"]')).disabled).toBe(true);
     await typeInto(box, '  Write the docs ');
     await click(q('[data-testid="picker-create"]'));
     expect(onCreate).toHaveBeenCalledWith('Write the docs');

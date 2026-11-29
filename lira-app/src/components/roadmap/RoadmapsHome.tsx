@@ -1,7 +1,8 @@
 import { AnimatedValue } from '../common/motion';
 import { confirmDialog, promptDialog } from '../common/dialogStore';
-import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Layers, Map, Plus, Search, Target } from 'lucide-react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Layers, Map as MapIcon, Plus, Search, Target } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { useRoadmaps } from '../../hooks/useRoadmaps';
@@ -21,7 +22,7 @@ type Totals = ReturnType<typeof homeTotals>;
 /** The four numbers above the cards. */
 function Tiles({ totals }: { totals: Totals }) {
   const tiles = [
-    { label: 'Roadmaps', value: totals.roadmaps, sub: `${totals.counts.archived} archived`, icon: <Map className="w-4 h-4" />, tone: 'text-orange-600 bg-orange-50' },
+    { label: 'Roadmaps', value: totals.roadmaps, sub: `${totals.counts.archived} archived`, icon: <MapIcon className="w-4 h-4" />, tone: 'text-orange-600 bg-orange-50' },
     { label: 'Epics planned', value: totals.items, sub: 'across all roadmaps', icon: <Layers className="w-4 h-4" />, tone: 'text-lira-blue bg-lira-blue-light' },
     { label: 'Average progress', value: `${totals.percent}%`, sub: 'weighted by duration', icon: <Target className="w-4 h-4" />, tone: 'text-lira-blue bg-lira-blue-light' },
     { label: 'Needs attention', value: totals.attention, sub: 'late or blocked epics', icon: <AlertTriangle className="w-4 h-4" />, tone: 'text-amber-600 bg-amber-50' },
@@ -45,10 +46,10 @@ function Tiles({ totals }: { totals: Totals }) {
 function EmptyState({ none, onCreate }: { none: boolean; onCreate: () => void }) {
   return (
     <div className="rounded-2xl border border-dashed border-lira-border bg-lira-surface py-14 text-center">
-      <Map className="w-9 h-9 mx-auto text-lira-muted mb-2" />
+      <MapIcon className="w-9 h-9 mx-auto text-lira-muted mb-2" />
       <p className="text-sm text-lira-text font-medium">{none ? 'No roadmaps yet' : 'No roadmaps match'}</p>
       <p className="text-xs text-lira-muted mt-1">{none ? 'Create one, or start from the Lira product roadmap template.' : 'Try another tab or search.'}</p>
-      {none && <button onClick={onCreate} className="mt-4 px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg cursor-pointer">Create roadmap</button>}
+      {none && <button type="button" onClick={onCreate} className="mt-4 px-4 py-2 text-sm font-semibold bg-lira-blue text-lira-on-blue rounded-lg cursor-pointer">Create roadmap</button>}
     </div>
   );
 }
@@ -61,6 +62,13 @@ export const RoadmapsHome: React.FC<Props> = ({ issues, spaces, onOpen }) => {
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // An open card menu closes on the next click anywhere (a choice in it runs first).
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = () => setMenuFor(null);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [menuFor]);
   const today = useMemo(() => currentTime(), []);
 
   const cards = useMemo(() => roadmaps.map(rm => ({ rm, summary: summarize(rm, issues, today), span: roadmapSpan(rm) })), [roadmaps, issues, today]);
@@ -79,14 +87,14 @@ export const RoadmapsHome: React.FC<Props> = ({ issues, spaces, onOpen }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-lira-bg" onClick={() => setMenuFor(null)}>
+    <div className="flex-1 overflow-y-auto bg-lira-bg">
       <div className="max-w-[1400px] mx-auto p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-lira-text flex items-center gap-2"><Map className="w-5 h-5 text-orange-500" /> Roadmaps</h1>
+            <h1 className="text-xl font-semibold text-lira-text flex items-center gap-2"><MapIcon className="w-5 h-5 text-orange-500" /> Roadmaps</h1>
             <p className="text-xs text-lira-muted mt-0.5">Plan work over time. Every item on a roadmap is an epic in Liraspaces. Open a roadmap for the timeline, planner, Now/Next/Later and table views.</p>
           </div>
-          <button onClick={() => setShowNew(true)} className="text-sm px-4 py-2 bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover cursor-pointer flex items-center gap-1.5 font-semibold"><Plus className="w-4 h-4" /> Create roadmap</button>
+          <button type="button" onClick={() => setShowNew(true)} className="text-sm px-4 py-2 bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover cursor-pointer flex items-center gap-1.5 font-semibold"><Plus className="w-4 h-4" /> Create roadmap</button>
         </div>
 
         <Tiles totals={totals} />
@@ -94,7 +102,7 @@ export const RoadmapsHome: React.FC<Props> = ({ issues, spaces, onOpen }) => {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-lg border border-lira-border overflow-hidden bg-lira-surface">
             {TABS.map(t => (
-              <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-xs capitalize cursor-pointer ${tab === t ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-text hover:bg-lira-bg'}`}>{t} <span className="opacity-70">{totals.counts[t]}</span></button>
+              <button type="button" key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 text-xs capitalize cursor-pointer ${tab === t ? 'bg-lira-blue text-lira-on-blue' : 'text-lira-text hover:bg-lira-bg'}`}>{t} <span className="opacity-70">{totals.counts[t]}</span></button>
             ))}
           </div>
           <div className="relative">

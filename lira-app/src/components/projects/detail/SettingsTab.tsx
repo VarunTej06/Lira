@@ -1,8 +1,10 @@
 import { Plus, Check, Trash2, Save, Workflow, Sliders } from 'lucide-react';
 import { Button } from '../../common/Button';
 import type { DetailCtx } from './detailContext';
+import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
 
 export function SettingsTab(ctx: DetailCtx) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const { project, space, workflowStates, customFields, settingsSavedToast, showAddFieldModal, setShowAddFieldModal, newFieldName, setNewFieldName, newFieldType, setNewFieldType, newFieldDesc, setNewFieldDesc, handleRenameState, handleAddCustomField, handleRemoveCustomField, handleSaveSettings, handleDeleteProject } = ctx;
   return (
     <>
@@ -45,8 +47,8 @@ export function SettingsTab(ctx: DetailCtx) {
                       </span>
                     </div>
                     <div>
-                      <label className="block text-2xs font-medium text-lira-muted mb-1">State Display Label</label>
-                      <input
+                      <label htmlFor="settings-tab-state-display-label" className="block text-2xs font-medium text-lira-muted mb-1">State Display Label</label>
+                      <input id="settings-tab-state-display-label"
                         type="text"
                         value={state.label}
                         onChange={e => handleRenameState(state.id, e.target.value)}
@@ -144,13 +146,13 @@ export function SettingsTab(ctx: DetailCtx) {
             <h3 className="text-base font-bold text-lira-text">Add Custom Field to Project</h3>
             <form onSubmit={handleAddCustomField} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-1">
+                <label htmlFor="settings-tab-field-name" className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-1">
                   Field Name
                 </label>
-                <input
+                <input id="settings-tab-field-name"
                   type="text"
                   required
-                  autoFocus
+                  ref={focusRef}
                   value={newFieldName}
                   onChange={e => setNewFieldName(e.target.value)}
                   placeholder="e.g. Story Points, Release Version"
@@ -159,10 +161,10 @@ export function SettingsTab(ctx: DetailCtx) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-1">
+                <label htmlFor="settings-tab-field-type" className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-1">
                   Field Type
                 </label>
-                <select
+                <select id="settings-tab-field-type"
                   value={newFieldType}
                   onChange={e => setNewFieldType(e.target.value)}
                   className="w-full text-sm border border-lira-border rounded-lg px-3 py-2 bg-white focus:outline-none focus:border-lira-blue"
@@ -177,10 +179,10 @@ export function SettingsTab(ctx: DetailCtx) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-1">
+                <label htmlFor="settings-tab-description" className="block text-xs font-semibold text-lira-muted uppercase tracking-wider mb-1">
                   Description
                 </label>
-                <input
+                <input id="settings-tab-description"
                   type="text"
                   value={newFieldDesc}
                   onChange={e => setNewFieldDesc(e.target.value)}

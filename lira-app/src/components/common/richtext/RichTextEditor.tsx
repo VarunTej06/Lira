@@ -1,5 +1,6 @@
 import { AttachPicker } from '../../issue/AttachPicker';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
@@ -17,6 +18,7 @@ import { mentionSuggestion } from './mentions';
 import { EditorToolbar } from './EditorToolbar';
 import { insertAttachment, screenshotName } from './editorAttachments';
 import { useLatest } from '../../../hooks/useLatest';
+import { must } from '../../../utils/must';
 
 
 /** An image that remembers which attachment it shows, so the picture is stored once (in the attachment) and not twice. */
@@ -143,7 +145,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         const a = (event.target as HTMLElement | null)?.closest?.('a[href^="#attachment-"]');
         if (!a) return false;
         event.preventDefault();
-        const id = a.getAttribute('href')!.slice('#attachment-'.length);
+        const id = must(a.getAttribute('href')).slice('#attachment-'.length);
         const att = attachmentsRef.current.find(x => x.id === id);
         if (att && !downloadAttachment(att)) void alertDialog({ title: 'File not stored', message: `${att.name} was too big to store in Liraspaces, so it cannot be downloaded.` });
         return true;

@@ -3,6 +3,7 @@ import { cleanup, mount, q, settle } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { newBox, type StoryBox } from '../../utils/storybox';
 import { useBoxSummaries } from './useBoxSummaries';
+import { must } from '../../utils/must';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => hosted.on }));
@@ -21,7 +22,7 @@ afterEach(cleanup);
 describe('what the boxes have sized', () => {
   it('is read from the boxes in the local edition, without asking a server', () => {
     mount(<Probe boxes={[box({ localRounds: { 1: { endsAt: 'x', revealed: true, finalPoints: 5 } } })]} />);
-    expect(q('#out')!.textContent).toBe('b1:1/5');
+    expect(must(q('#out')).textContent).toBe('b1:1/5');
     expect(api.getSummary).not.toHaveBeenCalled();
   });
 
@@ -31,7 +32,7 @@ describe('what the boxes have sized', () => {
     mount(<Probe boxes={[box()]} />);
     await settle(30);
     expect(api.getSummary).toHaveBeenCalledWith('org-1');
-    expect(q('#out')!.textContent).toBe('b1:3/13');
+    expect(must(q('#out')).textContent).toBe('b1:3/13');
   });
 
   it('keeps showing nothing when the server cannot be reached', async () => {
@@ -39,6 +40,6 @@ describe('what the boxes have sized', () => {
     api.getSummary.mockResolvedValue({ ok: false, status: 0, message: 'offline' });
     mount(<Probe boxes={[box()]} />);
     await settle(30);
-    expect(q('#out')!.textContent).toBe('');
+    expect(must(q('#out')).textContent).toBe('');
   });
 });

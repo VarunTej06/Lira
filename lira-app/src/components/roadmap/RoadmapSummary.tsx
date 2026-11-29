@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, CalendarClock, Flag, Target } from 'lucide-react';
 import { AnimatedValue } from '../common/motion';
-import { STATUS_META, summarize, type RoadmapStatus } from '../../utils/roadmapUtils';
+import { STATUS_META, type summarize, type RoadmapStatus } from '../../utils/roadmapUtils';
 
 type Summary = ReturnType<typeof summarize>;
 const STATUSES = Object.keys(STATUS_META) as RoadmapStatus[];

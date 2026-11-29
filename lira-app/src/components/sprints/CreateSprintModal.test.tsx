@@ -3,6 +3,7 @@ import type { Space } from '../../types/space';
 import { addCustomSprint, getPlannedSprints, getSprintMeta, toDay } from '../../utils/sprintUtils';
 import { byText, cleanup, click, mount, q, qa, typeInto } from '../../test/render';
 import { CreateSprintModal } from './CreateSprintModal';
+import { must } from '../../utils/must';
 
 const space = (id: number, key: string): Space => ({ id, key, name: key, icon: 'x', color: '#000000', createdAt: new Date(0), updatedAt: new Date(0) });
 
@@ -19,14 +20,15 @@ function open(over: Partial<Parameters<typeof CreateSprintModal>[0]> = {}) {
   mount(<CreateSprintModal isOpen onClose={onClose} existingKeys={[]} onCreated={onCreated} {...over} />);
   return { onClose, onCreated };
 }
-const radio = (label: string) => qa('[role="radio"]').find(b => b.textContent?.includes(label))!;
-const preview = () => q('[aria-live="polite"]')!.textContent!;
-const submit = () => byText('button', /Create sprint|Open sprint/)!;
+/** The radio input of the duration choice whose card shows this label. */
+const radio = (label: string) => must(must(qa('fieldset[aria-label="Sprint duration"] label').find(l => l.textContent?.includes(label))).querySelector<HTMLInputElement>('input[type=radio]'));
+const preview = () => must(must(q('[aria-live="polite"]')).textContent);
+const submit = () => must(byText('button', /Create sprint|Open sprint/));
 
 describe('CreateSprintModal', () => {
   it('starts on a monthly sprint with the current month chosen', () => {
     open();
-    expect(radio('Monthly').getAttribute('aria-checked')).toBe('true');
+    expect(radio('Monthly').checked).toBe(true);
     expect(preview()).toContain('Nov');
     expect(preview()).toContain('30 days');
     expect(preview()).toContain('left'); // the current sprint says how many days are left
@@ -42,7 +44,7 @@ describe('CreateSprintModal', () => {
 
   it('marks a month that already has a sprint, and then offers to open it instead of creating it', async () => {
     open({ existingKeys: ['2026-12'] });
-    const december = qa('button').find(b => b.textContent?.includes('Dec 2026'))!;
+    const december = must(qa('button').find(b => b.textContent?.includes('Dec 2026')));
     expect(december.textContent).toContain('Already planned');
     await click(december);
     expect(submit().textContent).toBe('Open sprint');
@@ -101,7 +103,7 @@ describe('CreateSprintModal', () => {
     it('shows the day count and the name, and follows the count in the preview', async () => {
       open();
       await click(radio('Number of days'));
-      const days = q<HTMLInputElement>('#sprint-days')!;
+      const days = must(q<HTMLInputElement>('#sprint-days'));
       expect(days.value).toBe('10');
       expect(q('#sprint-name')).not.toBeNull();
       await typeInto(days, '3');
@@ -136,6 +138,6 @@ describe('CreateSprintModal', () => {
     await click(radio('Weekly'));
     view.rerender(<CreateSprintModal isOpen={false} onClose={() => {}} existingKeys={[]} onCreated={onCreated} />);
     view.rerender(<CreateSprintModal isOpen onClose={() => {}} existingKeys={[]} onCreated={onCreated} />);
-    expect(radio('Monthly').getAttribute('aria-checked')).toBe('true');
+    expect(radio('Monthly').checked).toBe(true);
   });
 });

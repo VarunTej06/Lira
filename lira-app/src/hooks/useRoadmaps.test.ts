@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { readRoadmaps, writeRoadmaps } from './useRoadmaps'
 import { fileForKey } from '../services/kvMirror'
+import { must } from '../utils/must'
 
 describe('roadmap storage', () => {
   beforeEach(() => localStorage.clear())
@@ -9,7 +10,7 @@ describe('roadmap storage', () => {
     const list = readRoadmaps()
     expect(list).toHaveLength(1)
     expect(list[0].name).toBe('Lira Platform Roadmap')
-    expect(JSON.parse(localStorage.getItem('lira_roadmaps')!)).toHaveLength(1)
+    expect(JSON.parse(must(localStorage.getItem('lira_roadmaps')))).toHaveLength(1)
   })
 
   it('does not bring the seed back after the user deletes every roadmap', () => {

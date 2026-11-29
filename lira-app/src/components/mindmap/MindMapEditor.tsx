@@ -16,6 +16,7 @@ import { MindToolbar } from './MindToolbar';
 import { MindTopBar } from './MindTopBar';
 import type { Tool } from './useFreeTools';
 import { useMindEditor } from './useMindEditor';
+import { must } from '../../utils/must';
 
 const KEY = 'lira_mindmaps';
 const NO_STYLE: Record<StyleKey, boolean> = { bold: false, italic: false, underline: false };
@@ -57,7 +58,7 @@ export function MindMapEditor({ issues }: { issues: Issue[] }) {
   };
   const remove = () => {
     if (node && node.parentId !== null) { ed.commit(removeNode(doc.nodes, node.id)); ed.setSelected(node.parentId); }
-    else if (shape || link) { ed.commitFree(removeItem(doc, (shape ?? link)!.id)); ed.setSelected(null); }
+    else if (shape || link) { ed.commitFree(removeItem(doc, must((shape ?? link)).id)); ed.setSelected(null); }
   };
   async function template(id: string) {
     if (!(await confirmDialog({ title: 'Start from this template?', message: 'Everything on this storyboard is replaced. You can undo it.', confirmLabel: 'Replace' }))) return;
@@ -81,7 +82,7 @@ export function MindMapEditor({ issues }: { issues: Issue[] }) {
           {view === 'map' && (
             <div className="absolute left-4 top-1/2 -translate-y-1/2">
               <MindToolbar readOnly={false} hasSelection={!!node} isRoot={node?.parentId === null} tool={tool} onTool={setTool} style={styled ? style : NO_STYLE} canStyle={!!styled} onStyle={toggleStyle}
-                onAddChild={() => addUnder(addChild)} onAddSibling={() => addUnder(addSibling)} onEdit={() => (node ?? shape) && ed.setEditing((node ?? shape)!.id)} onColor={color => node && ed.commit(updateNode(doc.nodes, node.id, { color }))}
+                onAddChild={() => addUnder(addChild)} onAddSibling={() => addUnder(addSibling)} onEdit={() => (node ?? shape) && ed.setEditing(must((node ?? shape)).id)} onColor={color => node && ed.commit(updateNode(doc.nodes, node.id, { color }))}
                 onNote={() => focusField('idea-note')} onTicket={() => focusField('idea-ticket')} onFold={ed.foldAll} canTidy={isArranged(doc.nodes)} onTidy={() => ed.commit(tidy(doc.nodes))} onDelete={remove} onTemplate={id => { void template(id); }} />
             </div>
           )}

@@ -6,6 +6,7 @@ import type { AgentContext } from './context';
 vi.mock('../../hooks/useIssues', () => ({ createIssue: vi.fn(), updateIssue: vi.fn(), getNextIssueKey: vi.fn() }));
 
 import { handleTicketDetail } from './handlersWrite';
+import { must } from '../../utils/must';
 
 const space = { id: 1, key: 'AAA', name: 'Alpha', icon: 'A' } as Space;
 const ticket = (over: Partial<Issue> = {}) => ({ id: 1, key: 'AAA-1', title: 'Fix login', type: 'bug', priority: 'high', status: 'todo', spaceId: 1, assignee: 'Varun', reporter: 'Bob', subtasks: [], ...over }) as unknown as Issue;
@@ -13,7 +14,7 @@ const ticket = (over: Partial<Issue> = {}) => ({ id: 1, key: 'AAA-1', title: 'Fi
 async function textFor(t: Issue, sp: Space | null = space) {
   const ctx = { now: new Date(0), spacesMap: new Map(sp ? [[1, sp]] : []), refinedGoal: { intent: 'ticket_detail', targetTicket: t, targetSpace: undefined }, refinedMetadata: undefined } as unknown as AgentContext;
   const msg = await handleTicketDetail(ctx);
-  return msg!.text;
+  return must(msg).text;
 }
 
 describe('ticket detail text', () => {

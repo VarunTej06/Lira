@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q, settle } from '../test/render';
 import { setActiveOrg } from '../utils/hostedOrg';
 import { forgetAssignees, useAssignees } from './useAssignees';
+import { must } from '../utils/must';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../utils/edition')>()), isHosted: () => hosted.on }));
@@ -19,7 +20,7 @@ afterEach(cleanup);
 describe('who a ticket can be given to, in the local edition', () => {
   it('starts with Unassigned, then the person using Lira, then the sample team, and asks no server', () => {
     mount(<Probe space={1} />);
-    const options = q('#out')!.textContent!.split(';');
+    const options = must(must(q('#out')).textContent).split(';');
     expect(options[0]).toBe('|Unassigned|');
     expect(options[1]).toContain('Varuntej Yadla');
     expect(options.some(o => o.startsWith('Alex Morgan'))).toBe(true);
@@ -29,7 +30,7 @@ describe('who a ticket can be given to, in the local edition', () => {
   it('adds the person using Lira when they are not one of the sample team', () => {
     localStorage.setItem('lira_user_profile', JSON.stringify({ name: 'Maya Rao', email: 'm@x.io', initials: 'MR', role: 'Engineer' }));
     mount(<Probe space={1} />);
-    expect(q('#out')!.textContent).toContain('Maya Rao|Maya Rao (MR)|MR');
+    expect(must(q('#out')).textContent).toContain('Maya Rao|Maya Rao (MR)|MR');
   });
 });
 
@@ -41,8 +42,8 @@ describe('who a ticket can be given to, in the hosted edition', () => {
     mount(<Probe space={4} />);
     await settle(20);
     expect(api.listAssignable).toHaveBeenCalledWith('org-1', 4);
-    expect(q('#out')!.textContent).toBe('|Unassigned|;Asha Rao|Asha Rao (AR)|AR;Ben|Ben (B)|B');
-    expect(q('#out')!.textContent).not.toContain('Alex Morgan'); // the sample team is not offered to real people
+    expect(must(q('#out')).textContent).toBe('|Unassigned|;Asha Rao|Asha Rao (AR)|AR;Ben|Ben (B)|B');
+    expect(must(q('#out')).textContent).not.toContain('Alex Morgan'); // the sample team is not offered to real people
   });
   it('asks once for a space however many tickets on the screen ask, and again for another space', async () => {
     api.listAssignable.mockResolvedValue({ ok: true, data: [] });
@@ -54,7 +55,7 @@ describe('who a ticket can be given to, in the hosted edition', () => {
     api.listAssignable.mockResolvedValue({ ok: false, status: 0, message: 'offline' });
     mount(<Probe space={4} />);
     await settle(20);
-    expect(q('#out')!.textContent).toBe('|Unassigned|');
+    expect(must(q('#out')).textContent).toBe('|Unassigned|');
   });
   it('asks nothing before there is a space', async () => {
     mount(<Probe space={undefined} />);

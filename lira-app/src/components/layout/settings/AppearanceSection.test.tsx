@@ -2,17 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { byText, cleanup, click, mount, qa } from '../../../test/render';
 import { SettingsModal } from '../SettingsModal';
 import { getPalette, getTheme } from '../../../utils/theme';
+import { must } from '../../../utils/must';
 
 const root = document.documentElement;
 
 beforeEach(() => { localStorage.clear(); root.classList.remove('dark'); delete root.dataset.palette; });
 afterEach(cleanup);
 
-const card = (title: string | RegExp) => byText('button[aria-pressed]', title)!;
+const card = (title: string | RegExp) => must(byText('button[aria-pressed]', title));
 const pressed = (title: string | RegExp) => card(title).getAttribute('aria-pressed') === 'true';
-const save = () => byText<HTMLButtonElement>('button', 'Save')!;
+const save = () => must(byText<HTMLButtonElement>('button', 'Save'));
 /** The names of the palette cards on offer (the two theme cards come first and are left out). */
-const offered = () => qa('[aria-labelledby="palette-h"] button[aria-pressed]').map(b => b.textContent!.match(/^[A-Z][a-z]+/)![0]);
+const offered = () => qa('[aria-labelledby="palette-h"] button[aria-pressed]').map(b => must(must(b.textContent).match(/^[A-Z][a-z]+/))[0]);
 
 function open() {
   const onClose = vi.fn();
@@ -53,10 +54,10 @@ describe('Appearance settings', () => {
 
   it('shows each choice as one rectangle of its three colours with no gap or border between them, and the name beside it', () => {
     open();
-    const strip = card(/^Pace/).querySelector('span[aria-hidden]')!;
+    const strip = must(card(/^Pace/).querySelector('span[aria-hidden]'));
     expect(strip.children).toHaveLength(3);
     expect(strip.className).toContain('overflow-hidden');
-    expect(strip.className).not.toMatch(/gap-|space-x/);
+    expect(strip.className).not.toMatch(/\bgap-|\bspace-x/);
     expect(Array.from(strip.children).every(c => !c.className.includes('border'))).toBe(true);
     expect(card(/^Pace/).textContent).toBe('Pace'); // nothing but the name: no description in the card
     expect(card(/^Dark$/).textContent).toBe('Dark');
@@ -65,10 +66,10 @@ describe('Appearance settings', () => {
   it('says under the choices what each colour of the chosen palette paints, and follows the choice', async () => {
     open();
     const notes = () => Array.from(document.querySelectorAll('dl div')).map(r => r.textContent);
-    expect(document.querySelector('dl')!.getAttribute('aria-label')).toBe('What the Pace colours are used for');
+    expect(must(document.querySelector('dl')).getAttribute('aria-label')).toBe('What the Pace colours are used for');
     expect(notes()).toEqual(['Blackthe page and the panels', 'Silvertext and thin lines', 'Yellowbuttons and the selected item']);
     await click(card(/^Blackridge/));
-    expect(document.querySelector('dl')!.getAttribute('aria-label')).toBe('What the Blackridge colours are used for');
+    expect(must(document.querySelector('dl')).getAttribute('aria-label')).toBe('What the Blackridge colours are used for');
     expect(notes()[2]).toBe('Cherry Redbuttons and the selected item');
     await click(card(/^Light$/));
     await click(card(/^Fawn/));

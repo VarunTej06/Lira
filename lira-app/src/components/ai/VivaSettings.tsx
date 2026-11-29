@@ -5,7 +5,7 @@ import type { Space } from '../../types/space';
 import { isHosted } from '../../utils/edition';
 import {
   getSystemInstruction, setSystemInstruction, DEFAULT_SYSTEM_INSTRUCTION, getGeminiApiKey, setGeminiApiKey,
-  setAiProvider, setOpenAiConfig, setConfirmWrites, type AiProvider, getOpenAiConfig,
+  setAiProvider, setOpenAiConfig, setConfirmWrites, type AiProvider, type getOpenAiConfig,
 } from '../../services/aiAgentService';
 
 const CARD = 'bg-white border border-lira-border rounded-2xl p-3';
@@ -65,10 +65,10 @@ export function VivaSettings({ spaces, activeSpace, maximized, onBack, provider,
 
       <div className={CARD}>
         <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-lira-blue" /><label className={HEADING}>System instruction</label></div>
+          <div className="flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-lira-blue" /><label htmlFor="viva-settings-instruction" className={HEADING}>System instruction</label></div>
           <button type="button" onClick={resetInstruction} className="text-3xs text-lira-muted hover:text-lira-blue flex items-center gap-1 cursor-pointer"><RotateCcw className="w-3 h-3" /> Reset default</button>
         </div>
-        <textarea rows={maximized ? 12 : 8} value={instruction} onChange={e => setInstruction(e.target.value)} className="w-full text-xs font-mono border border-gray-200 rounded-xl p-2.5 bg-gray-50/50 focus:outline-none focus:border-lira-blue leading-relaxed" />
+        <textarea id="viva-settings-instruction" rows={maximized ? 12 : 8} value={instruction} onChange={e => setInstruction(e.target.value)} className="w-full text-xs font-mono border border-gray-200 rounded-xl p-2.5 bg-gray-50/50 focus:outline-none focus:border-lira-blue leading-relaxed" />
       </div>
 
       <div className={`${CARD} space-y-2`}>
@@ -98,9 +98,10 @@ export function VivaSettings({ spaces, activeSpace, maximized, onBack, provider,
 
       {!hosted && (
       <div className={CARD}>
-        <div className="flex items-center gap-1.5 mb-2"><Key className="w-3.5 h-3.5 text-amber-500" /><label className={HEADING}>Gemini API key (used when Google Gemini is the model)</label></div>
+        <div className="flex items-center gap-1.5 mb-2"><Key className="w-3.5 h-3.5 text-amber-500" /><label htmlFor="viva-settings-gemini-key" className={HEADING}>Gemini API key (used when Google Gemini is the model)</label></div>
         <div className="relative">
           <input
+            id="viva-settings-gemini-key"
             type={showKey ? 'text' : 'password'}
             value={apiKey}
             onChange={e => setApiKey(e.target.value)}

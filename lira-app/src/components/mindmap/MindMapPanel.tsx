@@ -23,7 +23,7 @@ export const MindMapPanel = forwardRef<HTMLTextAreaElement, Props>(function Mind
       </div>
       <div><div className={LABEL}>Style</div><StyleToggles value={{ bold: !!node.bold, italic: !!node.italic, underline: !!node.underline }} readOnly={readOnly} onToggle={onStyle} /></div>
       {!root && (
-        <div role="group" aria-label="Colour">
+        <fieldset aria-label="Colour">
           <div className={LABEL}>Colour</div>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" disabled={readOnly} aria-pressed={!node.color} aria-label="No colour" title="The colour of its branch" onClick={() => onPatch({ color: undefined })} className={`h-7 px-2 rounded-lg border text-3xs text-lira-muted cursor-pointer ${node.color ? 'border-lira-border' : 'border-lira-text'}`}>Auto</button>
@@ -33,7 +33,7 @@ export const MindMapPanel = forwardRef<HTMLTextAreaElement, Props>(function Mind
             ))}
           </div>
           {colour && !node.color && <p className="text-2xs text-lira-muted mt-1">It follows the colour of its branch.</p>}
-        </div>
+        </fieldset>
       )}
       <div>
         <label className={LABEL} htmlFor="idea-note">Note</label>

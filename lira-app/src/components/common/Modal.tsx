@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import type React from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from './motionPresets';
@@ -67,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-lira-border flex-shrink-0 bg-white">
             <h2 className="text-base font-bold text-lira-text">{title}</h2>
-            <button
+            <button type="button"
               onClick={onClose}
               className="p-1 rounded-lg hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-colors cursor-pointer"
             >

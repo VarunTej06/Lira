@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, click, mount, q } from '../test/render';
 import { useCreateIssueDialog } from './useCreateIssueDialog';
+import { must } from '../utils/must';
 
 afterEach(cleanup);
 
@@ -9,13 +10,13 @@ function Probe() {
   return (
     <div>
       <span data-testid="state">{JSON.stringify({ isOpen: d.isOpen, status: d.status, sprint: d.sprint ?? null, spaceId: d.spaceId ?? null, chooseSpace: d.chooseSpace })}</span>
-      <button data-testid="plain" onClick={() => d.open('todo')} />
-      <button data-testid="full" onClick={() => d.open('inprogress', { sprint: '2026-12', spaceId: 4, chooseSpace: true })} />
-      <button data-testid="close" onClick={d.close} />
+      <button type="button" data-testid="plain" onClick={() => d.open('todo')} />
+      <button type="button" data-testid="full" onClick={() => d.open('inprogress', { sprint: '2026-12', spaceId: 4, chooseSpace: true })} />
+      <button type="button" data-testid="close" onClick={d.close} />
     </div>
   );
 }
-const state = () => JSON.parse(q('[data-testid="state"]')!.textContent!);
+const state = () => JSON.parse(must(must(q('[data-testid="state"]')).textContent));
 
 describe('useCreateIssueDialog', () => {
   it('starts closed with To Do', () => {

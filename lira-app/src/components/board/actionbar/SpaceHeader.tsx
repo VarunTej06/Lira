@@ -46,7 +46,7 @@ export function SpaceHeader(s: ActionBarState) {
           {space?.id && (
             <StandupButton scope={{ type: 'space', id: `space:${space.id}`, name: space.name, spaceId: space.id }} />
           )}
-          <button
+          <button type="button"
             onClick={() => setShowShare(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-lira-text border border-lira-border rounded hover:bg-gray-50 transition-colors"
           >

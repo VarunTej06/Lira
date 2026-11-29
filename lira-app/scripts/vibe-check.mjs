@@ -30,7 +30,7 @@ const SIGNALS = [
   ['dangerouslySetInnerHTML / eval', /dangerouslySetInnerHTML|\beval\(|new Function\(/, 0],
   ['raw localStorage', /\blocalStorage\.(getItem|setItem|removeItem)\s*\(/, 0, ['services/kvMirror.ts', 'services/localDiskSync.ts', 'utils/appStorage.ts']],
   ['arbitrary text size', /text-\[\d+(\.\d+)?px\]/, 0],
-  ['lint suppressions', /(eslint|oxlint)-disable/, 10],
+  ['lint suppressions', /(eslint|oxlint)-disable|biome-ignore/, 0],
   ['TODO / FIXME', /\b(TODO|FIXME|HACK)\b/, 0],
 ];
 
@@ -39,7 +39,8 @@ const SIGNALS = [
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)|\{\s*\/\*/;
 const TELLS = [
   [1, 'gradients', /bg-gradient-to|linear-gradient\(|radial-gradient\(/, 0],
-  [2, 'stock icon set (lucide) imports', /from 'lucide-react'/, 138],
+  // Lucide is Lira's icon set (owner's decision, 29 Nov 2026); the tell is now a second icon package beside it.
+  [2, 'second icon package beside Lucide', /from '(react-icons[^']*|@heroicons\/[^']*|@phosphor-icons\/[^']*|@tabler\/icons[^']*|@ant-design\/icons[^']*|@carbon\/icons[^']*|@fluentui\/react-icons|@remixicon\/[^']*|feather-icons|react-feather)'/, 0],
   [3, 'pure white hex', /#[fF]{3}\b|#[fF]{6}\b/, 4, /white: '#ffffff'/],
   [5, 'drop shadows', /\bshadow-(xs|2xs|sm|md|lg|xl|2xl|card|card-hover|modal|dropdown)\b|\bshadow-\[|drop-shadow/, 0],
   [8, 'glass (backdrop blur)', /backdrop-blur/, 0],
@@ -73,7 +74,7 @@ for (const f of files) {
 }
 for (const f of designFiles) {
   readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
-    for (const [, name, re, , skip] of TELLS) if (re.test(l) && !(skip && skip.test(l))) foundTells[name].push(`${relative(root, f)}:${i + 1}`);
+    for (const [, name, re, , skip] of TELLS) if (re.test(l) && !(skip?.test(l))) foundTells[name].push(`${relative(root, f)}:${i + 1}`);
   });
 }
 
@@ -86,14 +87,14 @@ for (const [name, , limit] of SIGNALS) {
   const n = found[name].length;
   const over = n > limit;
   if (over) bad++;
-  console.log(`${over ? 'FAIL' : 'ok  '} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ' ' + found[name].join(', ') : ''}`);
+  console.log(`${over ? 'FAIL' : 'ok  '} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ` ${found[name].join(', ')}` : ''}`);
 }
 console.log('--- design tells (number = position in the list of 30)');
 for (const [no, name, , limit] of TELLS) {
   const n = foundTells[name].length;
   const over = n > limit;
   if (over) bad++;
-  console.log(`${over ? 'FAIL' : 'ok  '} #${no} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ' ' + foundTells[name].join(', ') : ''}`);
+  console.log(`${over ? 'FAIL' : 'ok  '} #${no} ${name}: ${n} (limit ${limit})${over && n <= 5 ? ` ${foundTells[name].join(', ')}` : ''}`);
 }
 // Tells #4 (rainbow) and #30 (basic pastels): Tailwind's own palette must not be used. The colour names stay, but they resolve
 // to the four status scales of src/theme/colorScales.json (contrast tested in src/theme/colorScales.test.ts).
@@ -111,6 +112,6 @@ const radiusBad = biggest > MAX_RADIUS_PX || radii.length === 0;
 if (radiusBad) bad++;
 console.log(`${radiusBad ? 'FAIL' : 'ok  '} #19 largest step of the corner radius scale: ${biggest}px (limit ${MAX_RADIUS_PX})`);
 console.log('---');
-console.log(`${big.length ? 'WARN' : 'ok  '} files over 400 lines: ${big.length}${big.length ? ' ' + big.join(', ') : ''}`);
-console.log(`${untested.length ? 'WARN' : 'ok  '} utils/hooks without a test next to them: ${untested.length}${untested.length && untested.length <= 8 ? ' ' + untested.map(f => relative(root, f)).join(', ') : ''}`);
+console.log(`${big.length ? 'WARN' : 'ok  '} files over 400 lines: ${big.length}${big.length ? ` ${big.join(', ')}` : ''}`);
+console.log(`${untested.length ? 'WARN' : 'ok  '} utils/hooks without a test next to them: ${untested.length}${untested.length && untested.length <= 8 ? ` ${untested.map(f => relative(root, f)).join(', ')}` : ''}`);
 process.exitCode = bad ? 1 : 0;

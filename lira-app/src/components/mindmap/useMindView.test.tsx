@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { cleanup, mount, q } from '../../test/render';
 import { fitView, MAX_K, MIN_K, useMindView, zoomView } from './useMindView';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -40,27 +41,27 @@ describe('zooming', () => {
 });
 
 function Probe() {
-  const { view, zoomBy, fit, reset } = useMindView();
+  const { view, zoomBy, fitTo, reset } = useMindView();
   return (
     <div>
       <p id="view">{view.k.toFixed(2)}|{Math.round(view.x)}|{Math.round(view.y)}</p>
-      <button id="in" onClick={() => zoomBy(2)} />
-      <button id="fit" onClick={() => fit({ x: -400, y: -100, w: 800, h: 200 }, { w: 592, h: 400 })} />
-      <button id="reset" onClick={reset} />
+      <button type="button" id="in" onClick={() => zoomBy(2)} />
+      <button type="button" id="fit" onClick={() => fitTo({ x: -400, y: -100, w: 800, h: 200 }, { w: 592, h: 400 })} />
+      <button type="button" id="reset" onClick={reset} />
     </div>
   );
 }
-const click = async (sel: string) => { await act(async () => { q<HTMLButtonElement>(sel)!.click(); }); };
+const click = async (sel: string) => { await act(async () => { must(q<HTMLButtonElement>(sel)).click(); }); };
 
 describe('the view of the drawing', () => {
   it('starts at 100 percent in the middle, zooms, fits, and goes back', async () => {
     mount(<Probe />);
-    expect(q('#view')!.textContent).toBe('1.00|0|0');
+    expect(must(q('#view')).textContent).toBe('1.00|0|0');
     await click('#in');
-    expect(q('#view')!.textContent).toBe('2.00|0|0');
+    expect(must(q('#view')).textContent).toBe('2.00|0|0');
     await click('#fit');
-    expect(q('#view')!.textContent).toBe('0.50|0|0');
+    expect(must(q('#view')).textContent).toBe('0.50|0|0');
     await click('#reset');
-    expect(q('#view')!.textContent).toBe('1.00|0|0');
+    expect(must(q('#view')).textContent).toBe('1.00|0|0');
   });
 });

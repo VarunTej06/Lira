@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FakeMailer } from '../testing/fake-mailer';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
 import { RemindersService } from './reminders.service';
+import { must } from '../common/must';
 
 const LINK = 'https://meet.google.com/abc-defg-hij';
 const ticket = {
@@ -83,7 +84,7 @@ describe.skipIf(!ADMIN_URL)('reminders by email on a real database', () => {
     expect(await reminders.runOnce(at('2026-11-30T08:00:00Z'))).toBe(1);
     expect(await reminders.runOnce(at('2026-11-30T09:00:00Z'))).toBe(0);
     expect(reminded().at(-1)).toMatchObject({ to: `member${n}@example.com`, subject: `Due tomorrow: REM-1` });
-    expect(reminded().at(-1)!.text).not.toContain('Done one');
+    expect(must(reminded().at(-1)).text).not.toContain('Done one');
 
     await db.admin.query("UPDATE users SET name = 'Maya Member' WHERE id = $1", [owner.userId]); // two people with that name: not clear who it means
     mail.sent.length = 0;

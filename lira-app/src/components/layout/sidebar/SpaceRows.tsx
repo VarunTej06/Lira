@@ -1,6 +1,7 @@
 import type { Space } from '../../../types/space';
 import { SpaceRow } from './parts';
 import type { SidebarState } from './useSidebarState';
+import { must } from '../../../utils/must';
 
 /** One row per space, wired to the sidebar's menus. The Spaces, Hidden and Archived sections all list spaces this way. */
 export function SpaceRows({ s, spaces, kind }: { s: SidebarState; spaces: Space[]; kind?: 'hidden' | 'archived' }) {
@@ -22,13 +23,13 @@ export function SpaceRows({ s, spaces, kind }: { s: SidebarState; spaces: Space[
           isHidden={kind === 'hidden'}
           isArchived={kind === 'archived'}
           onSelect={handleSpaceClick}
-          onMenuOpen={() => setOpenMenuId(openMenuId === space.id ? null : space.id!)}
+          onMenuOpen={() => setOpenMenuId(openMenuId === space.id ? null : must(space.id))}
           menuOpen={openMenuId === space.id}
-          onStar={e => toggleStar(space.id!, e)}
+          onStar={e => toggleStar(must(space.id), e)}
           onDelete={e => handleDelete(space, e)}
           onEdit={() => { onEditSpace?.(space); setOpenMenuId(null); }}
-          onToggleHide={fromMenu(onToggleHideSpace, space.id!)}
-          onToggleArchive={fromMenu(onToggleArchiveSpace, space.id!)}
+          onToggleHide={fromMenu(onToggleHideSpace, must(space.id))}
+          onToggleArchive={fromMenu(onToggleArchiveSpace, must(space.id))}
         />
       ))}
     </>

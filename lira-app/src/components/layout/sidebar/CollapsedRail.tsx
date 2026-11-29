@@ -2,6 +2,7 @@ import { SpaceIcon } from '../../common/SpaceIcon';
 import { pageLink, spaceLink } from '../../../utils/links';
 import { ChevronRight, Plus } from 'lucide-react';
 import type { SidebarState } from './useSidebarState';
+import { must } from '../../../utils/must';
 
 /** The narrow icon-only version of the sidebar. */
 export function CollapsedRail(s: SidebarState) {
@@ -9,7 +10,7 @@ export function CollapsedRail(s: SidebarState) {
   return (
         <div key="rail" className="relative z-10 flex flex-col items-center w-full gap-2 py-3 animate-sidebar-in">
           {/* Expand button with smooth animated chevron */}
-          <button
+          <button type="button"
             onClick={expand}
             className="p-2 rounded hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer group"
             title="Expand sidebar"
@@ -43,7 +44,7 @@ export function CollapsedRail(s: SidebarState) {
           <div className="w-8 h-px bg-white/20 mx-auto" />
 
           {/* + New space button */}
-          <button
+          <button type="button"
             onClick={onCreateSpace}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="New space"
@@ -56,7 +57,7 @@ export function CollapsedRail(s: SidebarState) {
             {visibleSpaces.map(space => (
               <button
                 key={space.id}
-                onClick={() => handleSpaceClick(space.id!)} {...spaceLink(space.key)}
+                onClick={() => handleSpaceClick(must(space.id))} {...spaceLink(space.key)}
                 className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm transition-all cursor-pointer flex-shrink-0 ${
                   activeSpaceId === space.id
                     ? 'ring-2 ring-white/60 bg-white/20 text-white'
@@ -73,7 +74,7 @@ export function CollapsedRail(s: SidebarState) {
                 {hiddenSpaces.map(space => (
                   <button
                     key={space.id}
-                    onClick={() => handleSpaceClick(space.id!)} {...spaceLink(space.key)}
+                    onClick={() => handleSpaceClick(must(space.id))} {...spaceLink(space.key)}
                     className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm transition-all cursor-pointer flex-shrink-0 relative ${
                       activeSpaceId === space.id
                         ? 'ring-2 ring-amber-400 bg-white/20 text-white'

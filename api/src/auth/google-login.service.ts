@@ -9,6 +9,7 @@ import { MetricsService } from '../observability/metrics.service';
 import { AuthService } from './auth.service';
 import { verifyIdToken, type GoogleClaims, type Jwk } from './google-id-token';
 import { newToken, sessionSeconds } from './session';
+import { must } from '../common/must';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -16,6 +17,8 @@ const CERTS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 export const LOGIN_COOKIE = 'lira_oauth';
 const LOGIN_MINUTES = 10;
 const KEYS_MINUTES = 60;
+/** How long a call to Google may take before the sign-in is given up and the person sent back to the log-in page. */
+const GOOGLE_TIMEOUT_MS = 10_000;
 
 /** Signing up asks, once, for what a new owner will need (Meet links and invitation email); logging in asks only who the person is. */
 export type Intent = 'login' | 'signup';
@@ -36,6 +39,8 @@ const b64 = (bytes: number): string => randomBytes(bytes).toString('base64url');
 @Injectable()
 export class GoogleLoginService {
   private keys: { list: Jwk[]; until: number } | null = null;
+  /** One fetch of Google's keys at a time: callbacks that arrive together wait for the same answer. */
+  private keysLoading: Promise<Jwk[]> | null = null;
 
   constructor(
     @Inject(CONFIG) private readonly config: Config, @Inject(DbService) private readonly db: DbService, @Inject(AuditService) private readonly audit: AuditService,
@@ -47,10 +52,10 @@ export class GoogleLoginService {
   /** The address Google sends the person back to: always our own first allowed origin, which is registered in the Google project. */
   get redirectUri(): string { return `${this.config.allowedOrigins[0] ?? ''}/api/auth/google/callback`; }
 
-  private mac(value: string): string { return createHmac('sha256', parseKey(this.config.google!.tokenKey)).update(`login:${value}`).digest('base64url'); }
+  private mac(value: string): string { return createHmac('sha256', parseKey(must(this.config.google).tokenKey)).update(`login:${value}`).digest('base64url'); }
 
   start(intent: Intent = 'login', now = Date.now()): GoogleStart {
-    const g = this.config.google!;
+    const g = must(this.config.google);
     const state = b64(24), nonce = b64(24), verifier = b64(32);
     const payload = Buffer.from(JSON.stringify({ s: state, n: nonce, v: verifier, i: intent, e: now + LOGIN_MINUTES * 60_000 })).toString('base64url');
     const signup = intent === 'signup';
@@ -74,26 +79,46 @@ export class GoogleLoginService {
     } catch { return null; }
   }
 
-  private async signingKeys(now: number): Promise<Jwk[]> {
-    if (this.keys && this.keys.until > now) return this.keys.list;
-    const res = await this.http(CERTS_URL);
-    const body = (await res.json().catch(() => null)) as { keys?: Jwk[] } | null;
-    if (!res.ok || !Array.isArray(body?.keys)) return this.keys?.list ?? [];
-    this.keys = { list: body.keys, until: now + KEYS_MINUTES * 60_000 };
-    return body.keys;
+  private signingKeys(now: number): Promise<Jwk[]> {
+    if (this.keys && this.keys.until > now) return Promise.resolve(this.keys.list);
+    this.keysLoading ??= this.loadKeys(now).finally(() => { this.keysLoading = null; });
+    return this.keysLoading;
+  }
+
+  /** Google's current keys; the last ones known (or none, so every token fails its check) when Google cannot be reached. */
+  private async loadKeys(now: number): Promise<Jwk[]> {
+    try {
+      const res = await this.http(CERTS_URL, { signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS) });
+      const body = (await res.json().catch(() => null)) as { keys?: Jwk[] } | null;
+      if (!res.ok || !Array.isArray(body?.keys)) return this.keys?.list ?? [];
+      this.keys = { list: body.keys, until: now + KEYS_MINUTES * 60_000 };
+      return body.keys;
+    } catch {
+      return this.keys?.list ?? []; // unreachable or too slow: the same as no keys
+    }
+  }
+
+  /** The code exchanged for tokens, or null when Google says no, answers nonsense, cannot be reached or takes too long. */
+  private async exchange(code: string, verifier: string): Promise<{ id_token?: unknown; refresh_token?: unknown; scope?: unknown } | null> {
+    const g = must(this.config.google);
+    try {
+      const res = await this.http(TOKEN_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
+        body: new URLSearchParams({ code, client_id: g.clientId, client_secret: g.clientSecret, redirect_uri: this.redirectUri, grant_type: 'authorization_code', code_verifier: verifier }).toString(),
+      });
+      return res.ok ? ((await res.json().catch(() => null)) as { id_token?: unknown; refresh_token?: unknown; scope?: unknown } | null) : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Completes the sign-in. Resolves a new session, or null when anything is not right (nothing is said about why). */
   async finish(code: string, state: string, cookie: string | undefined, ip: string, now = Date.now()): Promise<GoogleDone | null> {
-    const g = this.config.google!;
+    const g = must(this.config.google);
     const started = this.readCookie(cookie, now);
     const sameState = started && Buffer.from(started.s).length === Buffer.from(state).length && timingSafeEqual(Buffer.from(started.s), Buffer.from(state));
     if (!started || !sameState) return this.refused(ip, 'state');
-    const res = await this.http(TOKEN_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ code, client_id: g.clientId, client_secret: g.clientSecret, redirect_uri: this.redirectUri, grant_type: 'authorization_code', code_verifier: started.v }).toString(),
-    });
-    const tokens = res.ok ? ((await res.json().catch(() => null)) as { id_token?: unknown; refresh_token?: unknown; scope?: unknown } | null) : null;
+    const tokens = await this.exchange(code, started.v);
     if (typeof tokens?.id_token !== 'string') return this.refused(ip, 'exchange');
     const claims = verifyIdToken(tokens.id_token, { clientId: g.clientId, nonce: started.n, keys: await this.signingKeys(now), now });
     if (!claims) return this.refused(ip, 'token');
@@ -154,7 +179,7 @@ export class GoogleLoginService {
     await tx.query(
       `INSERT INTO google_connections (org_id, google_email, refresh_token, connected_by, scopes) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (org_id) DO UPDATE SET google_email = EXCLUDED.google_email, refresh_token = EXCLUDED.refresh_token, connected_by = EXCLUDED.connected_by, scopes = EXCLUDED.scopes, connected_at = now()`,
-      [orgId, email, encryptToken(refreshToken, parseKey(this.config.google!.tokenKey)), userId, scopes]);
+      [orgId, email, encryptToken(refreshToken, parseKey(must(this.config.google).tokenKey)), userId, scopes]);
     await this.audit.record({ actor: userId, orgId, action: 'google.connect', outcome: 'ok', sourceIp: ip, detail: { via: 'sign-up' } }, tx);
   }
 }

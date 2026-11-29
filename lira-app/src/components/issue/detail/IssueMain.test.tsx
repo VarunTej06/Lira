@@ -3,27 +3,28 @@ import { act } from 'react';
 import { byText, cleanup, click, mount, q, typeInto, wait } from '../../../test/render';
 import type { TicketPickerProps } from '../../common/TicketPicker';
 
-vi.mock('../../common/CopyButton', () => ({ CopyButton: ({ getText }: { getText: () => string }) => <button data-testid="copy" onClick={() => document.body.setAttribute('data-copied', getText())}>copy</button> }));
+vi.mock('../../common/CopyButton', () => ({ CopyButton: ({ getText }: { getText: () => string }) => <button type="button" data-testid="copy" onClick={() => document.body.setAttribute('data-copied', getText())}>copy</button> }));
 vi.mock('../../common/richtext/RichTextEditor', () => ({ RichTextEditor: ({ value }: { value: string }) => <div data-testid="editor">{value}</div> }));
 vi.mock('../IssueSubtasks', () => ({ IssueSubtasks: () => <div data-testid="subtasks" /> }));
 vi.mock('../IssueAttachments', () => ({ IssueAttachments: ({ fromComments }: { fromComments: unknown[] }) => <div data-testid="attachments">{fromComments.length}</div> }));
 vi.mock('../IssueActivityFeed', () => ({ IssueActivityFeed: ({ draft }: { draft: { html: string } }) => <div data-testid="feed">{draft.html}</div> }));
 vi.mock('../ChildIssues', () => ({ ChildIssues: ({ childIssues }: { childIssues: unknown[] }) => <div data-testid="children">{childIssues.length}</div> }));
-vi.mock('../LinkedIssues', () => ({ LinkedIssues: ({ links, onRemove }: { links: unknown[]; onRemove: (l: unknown) => void }) => <button data-testid="links" onClick={() => onRemove(links[0])}>{links.length}</button> }));
+vi.mock('../LinkedIssues', () => ({ LinkedIssues: ({ links, onRemove }: { links: unknown[]; onRemove: (l: unknown) => void }) => <button type="button" data-testid="links" onClick={() => onRemove(links[0])}>{links.length}</button> }));
 // The picker itself is tested in TicketPicker.test.tsx; here it only shows what it was given and passes choices back
 vi.mock('../../common/TicketPicker', () => ({
   TicketPicker: (p: TicketPickerProps) => (p.open ? (
     <div data-testid={`${p.testId}-picker`} data-candidates={p.candidates.map(c => c.key).join(',')} data-relations={(p.relations ?? []).map(r => r.value).join(',')}>
       <span data-testid="picker-title">{p.title}</span>
-      {p.create && <button data-testid="create" onClick={() => p.create!.onCreate('New one')}>{p.create.label}</button>}
-      <button data-testid="pick" onClick={() => p.onPick(p.candidates.slice(0, 2).map(issue => ({ issue, relation: p.relations?.[1]?.value })))}>pick</button>
-      <button data-testid="close" onClick={p.onClose}>close</button>
+      {p.create && <button type="button" data-testid="create" onClick={() => must(p.create).onCreate('New one')}>{p.create.label}</button>}
+      <button type="button" data-testid="pick" onClick={() => p.onPick(p.candidates.slice(0, 2).map(issue => ({ issue, relation: p.relations?.[1]?.value })))}>pick</button>
+      <button type="button" data-testid="close" onClick={p.onClose}>close</button>
     </div>
   ) : null),
 }));
 
 import { IssueMain } from './IssueMain';
 import type { IssueDetailState } from './useIssueDetail';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -46,20 +47,20 @@ function show(over: Record<string, unknown> = {}, local: Record<string, unknown>
   mount(<IssueMain {...state} />);
   return h;
 }
-const btn = (t: string | RegExp) => byText('button', t)!;
-const candidates = (id: string) => q(`[data-testid="${id}-picker"]`)!.getAttribute('data-candidates');
+const btn = (t: string | RegExp) => must(byText('button', t));
+const candidates = (id: string) => must(q(`[data-testid="${id}-picker"]`)).getAttribute('data-candidates');
 
 describe('IssueMain', () => {
   describe('title', () => {
     it('shows the title; clicking it starts editing', async () => {
       const h = show();
-      expect(q('h1')!.textContent).toBe('Fix login');
-      await click(q('h1'));
+      expect(must(q('h1')).textContent).toBe('Fix login');
+      await click(q('h1 button'));
       expect(h.setEditingTitle).toHaveBeenCalledWith(true);
     });
     it('edits in a box: typing, Enter and leaving save, Escape cancels and restores', async () => {
       const h = show({ editingTitle: true });
-      const input = q<HTMLInputElement>('input')!;
+      const input = must(q<HTMLInputElement>('input'));
       await typeInto(input, 'New');
       expect(h.setTitleVal).toHaveBeenCalledWith('New');
       await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(0); });
@@ -89,7 +90,7 @@ describe('IssueMain', () => {
     it('creates a new child one level down from only a name: a task under an epic, a subtask under a task', async () => {
       const h = show({}, { type: 'epic' });
       await click(btn('Child issue'));
-      expect(q('[data-testid="create"]')!.textContent).toBe('Create task');
+      expect(must(q('[data-testid="create"]')).textContent).toBe('Create task');
       await click(q('[data-testid="create"]'));
       expect(h.handleCreateChildIssue).toHaveBeenCalledWith('New one', 'task');
       expect(q('[data-testid="child-picker"]')).toBeNull(); // it closes
@@ -118,7 +119,7 @@ describe('IssueMain', () => {
       show();
       await click(btn('Link issue'));
       expect(candidates('link')).toBe('AAA-2,AAA-3,AAA-4,AAA-5,AAA-6,AAA-20');
-      expect(q('[data-testid="link-picker"]')!.getAttribute('data-relations')).toBe('relates_to,blocks,blocked_by,duplicates');
+      expect(must(q('[data-testid="link-picker"]')).getAttribute('data-relations')).toBe('relates_to,blocks,blocked_by,duplicates');
     });
     it('adds each chosen ticket with its relation to the draft and closes', async () => {
       const h = show();
@@ -144,7 +145,7 @@ describe('IssueMain', () => {
     it('shows the parent and opens it', async () => {
       const parent = { id: 9, key: 'AAA-9', title: 'Big thing', type: 'epic' };
       const h = show({ resolvedParent: parent });
-      const b = q('button[title^="Parent:"]')!;
+      const b = must(q('button[title^="Parent:"]'));
       expect(b.textContent).toContain('AAA-9');
       expect(b.textContent).toContain('Big thing');
       await click(b);
@@ -155,7 +156,7 @@ describe('IssueMain', () => {
   describe('description', () => {
     it('shows the editor, and hides it when collapsed', () => {
       show();
-      expect(q('[data-testid="editor"]')!.textContent).toBe('hello');
+      expect(must(q('[data-testid="editor"]')).textContent).toBe('hello');
       cleanup();
       show({ descCollapsed: true });
       expect(q('[data-testid="editor"]')).toBeNull();
@@ -176,7 +177,7 @@ describe('IssueMain', () => {
     it('counts the ticket\'s files and the ones from comments', () => {
       show({}, { attachments: [{ id: 'a' }], comments: [{ author: 'VY', createdAt: 1, attachments: [{ id: 'b' }, { id: 'c' }] }, { attachments: undefined }] });
       expect(btn(/Attachments/).textContent).toContain('(3)');
-      expect(q('[data-testid="attachments"]')!.textContent).toBe('2');
+      expect(must(q('[data-testid="attachments"]')).textContent).toBe('2');
     });
     it('shows no count with no files, and collapses', async () => {
       const h = show();
@@ -193,10 +194,10 @@ describe('IssueMain', () => {
     it('sits right below the attachments, for every type that can have children, also with no children yet', () => {
       for (const type of ['epic', 'task', 'bug']) {
         show({}, { type });
-        const section = q('[data-testid="child-section"]')!;
+        const section = must(q('[data-testid="child-section"]'));
         expect(section, type).not.toBeNull();
-        expect(section.previousElementSibling!.textContent).toContain('Attachments');
-        expect(q('[data-testid="children"]')!.textContent).toBe('0');
+        expect(must(section.previousElementSibling).textContent).toContain('Attachments');
+        expect(must(q('[data-testid="children"]')).textContent).toBe('0');
         cleanup();
       }
       show({}, { type: 'subtask' });
@@ -206,8 +207,8 @@ describe('IssueMain', () => {
       show({ childCount: 4, doneChildCount: 1, childProgress: 25, childIssues: [{}, {}, {}, {}] });
       expect(btn(/Child issues/).textContent).toContain('(1/4 done)');
       expect(document.body.textContent).toContain('25% Done');
-      expect(q('.bg-lira-green')!.getAttribute('style')).toContain('width: 25%');
-      expect(q('[data-testid="children"]')!.textContent).toBe('4');
+      expect(must(q('.bg-lira-green')).getAttribute('style')).toContain('width: 25%');
+      expect(must(q('[data-testid="children"]')).textContent).toBe('4');
     });
     it('shows no progress without children, collapses, and its Add button opens the child picker', async () => {
       const h = show();
@@ -225,11 +226,11 @@ describe('IssueMain', () => {
   describe('linked issues section', () => {
     it('is always shown, with the number of links', () => {
       show({}, { type: 'subtask' });
-      expect(q('[data-testid="linked-section"]')!.textContent).toContain('Linked issues');
-      expect(q('[data-testid="links"]')!.textContent).toBe('0');
+      expect(must(q('[data-testid="linked-section"]')).textContent).toContain('Linked issues');
+      expect(must(q('[data-testid="links"]')).textContent).toBe('0');
       cleanup();
       show({}, { linkedIssues: [{ id: 'a', issueId: 2, linkType: 'blocks' }, { id: 'b', issueId: 3, linkType: 'relates_to' }] });
-      expect(q('[data-testid="linked-section"] h3')!.textContent).toContain('(2)');
+      expect(must(q('[data-testid="linked-section"] h3')).textContent).toContain('(2)');
     });
     it('removes a link from the draft, and its button opens the link picker', async () => {
       const link = { id: 'a', issueId: 2, linkType: 'blocks' };
@@ -244,7 +245,7 @@ describe('IssueMain', () => {
   it('shows the checklist for tasks only, and always the activity feed with the comment being written', () => {
     show({ commentDraft: { html: 'half a thought', files: [] } }, { type: 'task' });
     expect(q('[data-testid="subtasks"]')).not.toBeNull();
-    expect(q('[data-testid="feed"]')!.textContent).toBe('half a thought');
+    expect(must(q('[data-testid="feed"]')).textContent).toBe('half a thought');
     cleanup();
     show({}, { type: 'epic' });
     expect(q('[data-testid="subtasks"]')).toBeNull();

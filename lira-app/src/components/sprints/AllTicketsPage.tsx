@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import type React from 'react';
+import { useMemo, useState } from 'react';
 import { Search, Ticket, CalendarClock } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { allSprintKeys, currentSprintKey, getIssueSprint, sprintLabel } from '../../utils/sprintUtils';
 import { SprintSelect, TicketRow } from './sprintParts';
 import { STATUS_META } from '../../utils/status';
+import { must } from '../../utils/must';
 
 interface AllTicketsPageProps {
   spaces: Space[];
@@ -25,7 +27,7 @@ export const AllTicketsPage: React.FC<AllTicketsPageProps> = ({ spaces, issues, 
   const [groupBySprint, setGroupBySprint] = useState(true);
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const spaceById = useMemo(() => new Map(spaces.map(s => [s.id!, s])), [spaces]);
+  const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
   const keys = useMemo(() => allSprintKeys(issues), [issues]);
 
   const filtered = useMemo(() => {
@@ -77,7 +79,7 @@ export const AllTicketsPage: React.FC<AllTicketsPageProps> = ({ spaces, issues, 
             </p>
           </div>
           {onOpenSprints && (
-            <button onClick={onOpenSprints} className="flex items-center gap-1.5 text-sm px-3 py-1.5 border border-lira-border rounded-md bg-white text-lira-text hover:bg-gray-50 cursor-pointer">
+            <button type="button" onClick={onOpenSprints} className="flex items-center gap-1.5 text-sm px-3 py-1.5 border border-lira-border rounded-md bg-white text-lira-text hover:bg-gray-50 cursor-pointer">
               <CalendarClock className="w-4 h-4" /> Sprint planning
             </button>
           )}
@@ -137,7 +139,7 @@ export const AllTicketsPage: React.FC<AllTicketsPageProps> = ({ spaces, issues, 
         )}
 
         {filtered.length > visible.length && (
-          <button onClick={() => setLimit(l => l + PAGE_SIZE)} className="w-full text-sm py-2 border border-lira-border rounded-md bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
+          <button type="button" onClick={() => setLimit(l => l + PAGE_SIZE)} className="w-full text-sm py-2 border border-lira-border rounded-md bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
             Show {Math.min(PAGE_SIZE, filtered.length - visible.length)} more
           </button>
         )}

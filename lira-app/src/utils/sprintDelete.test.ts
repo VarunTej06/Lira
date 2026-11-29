@@ -6,6 +6,7 @@ import {
   addPlannedSprint, allSprintKeys, canDeleteSprint, deleteSprint, getDeletedSprints, getPlannedSprints, getSprintMeta,
   setSprintMeta, sprintDeleteTarget,
 } from './sprintUtils'
+import { must } from './must'
 
 beforeEach(async () => {
   localStorage.clear()
@@ -19,7 +20,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 const add = async (o: Parameters<typeof makeIssue>[0]) => {
   const i = makeIssue({ ...o, id: undefined })
   const id = await db.issues.add(i as never) as number
-  return (await db.issues.get(id))!
+  return must((await db.issues.get(id)))
 }
 
 describe('deleting a sprint', () => {
@@ -42,10 +43,10 @@ describe('deleting a sprint', () => {
     expect(moved).toBe(2)
     const after = await db.issues.toArray()
     expect(after).toHaveLength(3) // nothing deleted
-    expect(after.find(i => i.id === a.id)!.sprint).toBe('2026-11')
-    expect(after.find(i => i.id === b.id)!.sprint).toBe('2026-11')
-    expect(after.find(i => i.id === a.id)!.sprintHistory ?? []).not.toContain('2027-02') // moved back in time: no carry-over mark
-    expect(after.find(i => i.id === keep.id)!.sprint).toBe('2027-04')
+    expect(must(after.find(i => i.id === a.id)).sprint).toBe('2026-11')
+    expect(must(after.find(i => i.id === b.id)).sprint).toBe('2026-11')
+    expect(must(after.find(i => i.id === a.id)).sprintHistory ?? []).not.toContain('2027-02') // moved back in time: no carry-over mark
+    expect(must(after.find(i => i.id === keep.id)).sprint).toBe('2027-04')
 
     // February is hidden although it lies between November and April
     const keys = allSprintKeys(after)
@@ -72,7 +73,7 @@ describe('deleting a sprint', () => {
     expect(await deleteSprint('2026-11', [a])).toBe(0)
     expect(await deleteSprint('2026-12', [])).toBe(0)
     expect(getDeletedSprints()).toEqual([])
-    expect((await db.issues.get(a.id!))!.sprint).toBe('2026-11')
+    expect(must((await db.issues.get(must(a.id)))).sprint).toBe('2026-11')
   })
 
   it('a deleted sprint comes back when a ticket is put in it, or when it is created again', async () => {

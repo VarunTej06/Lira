@@ -1,7 +1,7 @@
-import crypto from 'crypto'
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 /**
  * Protection for the local /api/* routes. Lira runs on your own computer, but any web page you have open can still
@@ -92,7 +92,7 @@ export function loadLanToken(dataDir: string): string {
   } catch { /* first run */ }
   const token = crypto.randomBytes(16).toString('hex')
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, token + '\n')
+  fs.writeFileSync(file, `${token}\n`)
   return token
 }
 

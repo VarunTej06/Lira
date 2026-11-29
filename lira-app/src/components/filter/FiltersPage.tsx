@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useFiltersState, type FiltersPageProps } from './page/useFiltersState';
 import { FiltersHeader } from './page/FiltersHeader';
 import { FilterControls } from './page/FilterControls';

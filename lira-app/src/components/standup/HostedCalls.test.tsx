@@ -5,6 +5,7 @@ import { byText, cleanup, click, mount, q, qa, settle } from '../../test/render'
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { forgetCallAccess } from './useCallAccess';
 import { StandupButton } from './StandupButton';
+import { must } from '../../utils/must';
 
 const edition = vi.hoisted(() => ({ hosted: true }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => edition.hosted }));
@@ -35,13 +36,13 @@ const render = async () => {
   await settle(40);
 };
 const typeInto = async (el: HTMLInputElement, value: string) => {
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { must(must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); });
 };
 
 beforeEach(() => {
   edition.hosted = true;
   forgetCallAccess();
-  Object.values({ ...access, ...api, ...dialog }).forEach(f => f.mockClear());
+  Object.values({ ...access, ...api, ...dialog }).forEach(f => { f.mockClear(); });
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([projectCall, otherCall, standup]));
@@ -75,11 +76,11 @@ describe('the popup of a call button', () => {
 
   it('lists the calls of that one project, and not those of another project or the stand-ups, each with a Join link that opens safely', async () => {
     await open();
-    const body = q('[role="dialog"]')?.textContent ?? document.body.textContent!;
+    const body = q('[role="dialog"]')?.textContent ?? must(document.body.textContent);
     expect(body).toContain('Weekly sync');
     expect(body).not.toContain('Beta sync');
     expect(body).not.toContain('Daily');
-    const join = qa<HTMLAnchorElement>('a').find(a => a.textContent === 'Join call')!;
+    const join = must(qa<HTMLAnchorElement>('a').find(a => a.textContent === 'Join call'));
     expect(join.getAttribute('href')).toBe(projectCall.link);
     expect(join.getAttribute('target')).toBe('_blank');
     expect(join.getAttribute('rel')).toContain('noopener');
@@ -98,7 +99,7 @@ describe('the popup of a call button', () => {
     await click(byText('button', 'Delete'));
     expect(api.deleteStandup).toHaveBeenCalledWith('org-1', 'c1');
     await click(byText('button', 'Manage calls'));
-    expect(q('#where')!.textContent).toBe('/settings/calls');
+    expect(must(q('#where')).textContent).toBe('/settings/calls');
   });
 
   it('lets an Owner or Admin schedule a call for that project right there, with its scope fixed', async () => {
@@ -108,7 +109,7 @@ describe('the popup of a call button', () => {
     expect(document.body.textContent).toContain('No project sync is scheduled here.');
     await click(byText('button', 'Schedule a project sync'));
     expect(q('select[aria-label="What is this call for"]')).toBeNull(); // the popup is for this project only
-    await typeInto(q<HTMLInputElement>('input[aria-label="First day"]')!, '2026-12-01');
+    await typeInto(must(q<HTMLInputElement>('input[aria-label="First day"]')), '2026-12-01');
     await click(qa<HTMLInputElement>('form fieldset input')[0]);
     await click(byText('button', 'Schedule'));
     await settle(30);

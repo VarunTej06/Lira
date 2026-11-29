@@ -7,6 +7,7 @@ import { byText, choose, cleanup, click, mount, q, qa, settle, typeInto } from '
 import { setActiveOrg } from '../../utils/hostedOrg';
 import type { StoryBox } from '../../utils/storybox';
 import { StoryBoxBoard } from './StoryBoxBoard';
+import { must } from '../../utils/must';
 
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
 vi.mock('../common/dialogStore', () => dialog);
@@ -31,15 +32,15 @@ function show(box: StoryBox, canManage = true) {
   const handle = mount(render(box));
   rerender = next => handle.rerender(render(next));
 }
-const lane = (name: string) => q(`section[aria-label="${name}"]`)!;
-const stage = () => q('section[aria-label="Estimation window"]')!;
+const lane = (name: string) => must(q(`section[aria-label="${name}"]`));
+const stage = () => must(q('section[aria-label="Estimation window"]'));
 const start = (key: string) => click(q(`button[aria-label="Start voting on ${key}"]`));
-const hand = (value: number) => q<HTMLButtonElement>(`button[aria-label="Vote ${value}"]`)!;
+const hand = (value: number) => must(q<HTMLButtonElement>(`button[aria-label="Vote ${value}"]`));
 
 beforeEach(async () => {
   dialog.confirmDialog.mockReset(); dialog.confirmDialog.mockResolvedValue(true);
   hosted.on = false; setActiveOrg(null); localStorage.clear(); current = baseBox();
-  Object.values(api).forEach(f => f.mockReset());
+  Object.values(api).forEach(f => { f.mockReset(); });
   await db.issues.clear(); await db.issues.bulkPut(issues);
 });
 afterEach(cleanup);
@@ -72,7 +73,7 @@ describe('putting a ticket up for voting (local edition)', () => {
   it('starts with a button, shows the countdown, and takes the ticket out of the lanes', async () => {
     show(baseBox());
     await start('AAA-1');
-    expect(q('[role="timer"]')!.textContent).toMatch(/0[23]:\d\d/);
+    expect(must(q('[role="timer"]')).textContent).toMatch(/0[23]:\d\d/);
     expect(stage().textContent).toContain('AAA-1');
     expect(lane('Yet to be sized').textContent).not.toContain('AAA-1');
     expect(q('button[aria-label="Start voting on AAA-3"]')).toBeNull(); // one ticket at a time
@@ -121,13 +122,13 @@ describe('putting a ticket up for voting (local edition)', () => {
     expect(byText('td', 'Hidden')).toBeDefined(); // the participants table keeps points hidden
     await click(byText('button', 'Reveal points'));
     expect(stage().textContent).toContain('Average 5');
-    expect(q<HTMLSelectElement>('select[aria-label="Final points"]')!.value).toBe('5'); // the suggested value is chosen
+    expect(must(q<HTMLSelectElement>('select[aria-label="Final points"]')).value).toBe('5'); // the suggested value is chosen
     expect(byText('td', 'Hidden')).toBeUndefined();
     await choose(q<HTMLSelectElement>('select[aria-label="Final points"]'), '8');
     await click(byText('button', 'Confirm'));
     await settle(700);
-    expect((await db.issues.get(10))!.storyPoints).toBe(8);
-    expect(current.localRounds![10].finalPoints).toBe(8);
+    expect(must((await db.issues.get(10))).storyPoints).toBe(8);
+    expect(must(current.localRounds)[10].finalPoints).toBe(8);
     expect(stage().textContent).toContain('Drag a ticket here'); // the next one can be put up
   });
 
@@ -147,7 +148,7 @@ describe('putting a ticket up for voting (local edition)', () => {
     await start('AAA-1');
     await click(byText('button', 'Reveal points'));
     expect(stage().textContent).toContain('Nobody voted.');
-    expect(byText<HTMLButtonElement>('button', 'Confirm')!.disabled).toBe(true);
+    expect(must(byText<HTMLButtonElement>('button', 'Confirm')).disabled).toBe(true);
   });
 
   it('can put a sized ticket up again', async () => {
@@ -160,7 +161,7 @@ describe('putting a ticket up for voting (local edition)', () => {
 describe('before any ticket is put up', () => {
   it('already lists who is taking part, ready to vote, and says voting starts when a ticket is put up', () => {
     show(baseBox());
-    const table = q('section[aria-label="Participants"]')!;
+    const table = must(q('section[aria-label="Participants"]'));
     expect(table.textContent).toContain('1 taking part');
     expect(table.textContent).toContain('Voting starts when a ticket is put up');
     expect(table.textContent).toContain('Ready');
@@ -219,7 +220,7 @@ describe('the time to vote', () => {
     expect(document.body.textContent).toContain('8 min');
     expect(stage().textContent).toContain('8 minutes');
     await start('AAA-1');
-    expect(q('[role="timer"]')!.textContent).toMatch(/0[78]:\d\d/);
+    expect(must(q('[role="timer"]')).textContent).toMatch(/0[78]:\d\d/);
   });
   it('can be left as it was', async () => {
     show(baseBox());
@@ -273,17 +274,17 @@ describe('who may do what', () => {
   it('shows who is taking part and whether they voted, with the points hidden until the reveal', async () => {
     show(baseBox());
     await start('AAA-1');
-    const table = q('section[aria-label="Participants"]')!;
+    const table = must(q('section[aria-label="Participants"]'));
     expect(table.textContent).toContain('0 of 1 have voted');
     expect(table.textContent).toContain('Waiting');
     await click(hand(3));
-    expect(q('section[aria-label="Participants"]')!.textContent).toContain('1 of 1 have voted');
-    expect(q('section[aria-label="Participants"]')!.textContent).toContain('Hidden');
+    expect(must(q('section[aria-label="Participants"]')).textContent).toContain('1 of 1 have voted');
+    expect(must(q('section[aria-label="Participants"]')).textContent).toContain('Hidden');
   });
 
   it('has no stage and no way to start in a closed box', () => {
     show(baseBox({ status: 'closed' }));
-    expect(stage()).toBeNull();
+    expect(q('section[aria-label="Estimation window"]')).toBeNull();
     expect(qa('button[aria-label^="Start voting"]')).toHaveLength(0);
     expect(document.body.textContent).toContain('This box is closed');
   });
@@ -300,7 +301,7 @@ describe('in the hosted edition', () => {
     await settle(40);
     expect(api.getRoom).toHaveBeenCalledWith('org-1', 'b1');
     expect(hand(5).getAttribute('aria-pressed')).toBe('true');
-    const table = q('section[aria-label="Participants"]')!;
+    const table = must(q('section[aria-label="Participants"]'));
     expect(table.textContent).toContain('Asha');
     expect(table.textContent).toContain('Maya');
     expect(table.textContent).toContain('1 of 2 have voted');
@@ -326,9 +327,9 @@ describe('in the hosted edition', () => {
     api.getRoom.mockResolvedValue(reply({ rounds: [{ ticketId: 10, phase: 'revealed', endsAt: new Date().toISOString(), finalPoints: null, voted: 2 }], votes: [{ ticketId: 10, userId: 'u1', name: 'Asha', points: 5, mine: true }, { ticketId: 10, userId: 'u2', name: 'Maya', points: 8 }] }));
     show(baseBox());
     await settle(40);
-    expect(q('section[aria-label="Participants"]')!.textContent).toContain('8');
+    expect(must(q('section[aria-label="Participants"]')).textContent).toContain('8');
     expect(stage().textContent).toContain('Average 6.5');
-    expect(q<HTMLSelectElement>('select[aria-label="Final points"]')!.value).toBe('8'); // halfway goes up
+    expect(must(q<HTMLSelectElement>('select[aria-label="Final points"]')).value).toBe('8'); // halfway goes up
   });
 
   it('confirms through the server and puts the points on the ticket', async () => {
@@ -339,7 +340,7 @@ describe('in the hosted edition', () => {
     await click(byText('button', 'Confirm'));
     await settle(700);
     expect(api.confirmRound).toHaveBeenCalledWith('org-1', 'b1', 10, 5);
-    expect((await db.issues.get(10))!.storyPoints).toBe(5);
+    expect(must((await db.issues.get(10))).storyPoints).toBe(5);
   });
 
   it('does not put points on the ticket when the server refuses to confirm, and says why', async () => {
@@ -349,8 +350,8 @@ describe('in the hosted edition', () => {
     await settle(40);
     await click(byText('button', 'Confirm'));
     await settle(700);
-    expect((await db.issues.get(10))!.storyPoints).toBeUndefined();
-    expect(q('[role="alert"]')!.textContent).toContain('do not have access');
+    expect(must((await db.issues.get(10))).storyPoints).toBeUndefined();
+    expect(must(q('[role="alert"]')).textContent).toContain('do not have access');
   });
 
   it('shows the server\'s reason when a vote is refused, such as the time being up', async () => {
@@ -359,7 +360,7 @@ describe('in the hosted edition', () => {
     show(baseBox());
     await settle(40);
     await click(hand(3));
-    expect(q('[role="alert"]')!.textContent).toContain('has ended');
+    expect(must(q('[role="alert"]')).textContent).toContain('has ended');
   });
 
   it('reads the room again every couple of seconds while the box is open', async () => {

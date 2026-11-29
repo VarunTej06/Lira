@@ -4,6 +4,7 @@ import { deleteAttachment, downloadAddress, listAttachments, uploadAttachment, t
 import { formatBytes } from '../../utils/attachments';
 import { activeOrg } from '../../utils/hostedOrg';
 import { Skeleton } from '../common/Skeleton';
+import { must } from '../../utils/must';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; files: ServerAttachment[] };
 
@@ -42,12 +43,12 @@ export function HostedAttachments({ ticketId }: { ticketId: number }) {
   };
 
   const download = async (file: ServerAttachment) => {
-    const r = await downloadAddress(org!, file.id);
+    const r = await downloadAddress(must(org), file.id);
     if (r.ok) window.location.assign(r.data.url); else setProblem(r.message);
   };
 
   const remove = async (file: ServerAttachment) => {
-    const r = await deleteAttachment(org!, file.id);
+    const r = await deleteAttachment(must(org), file.id);
     if (r.ok) refresh(); else setProblem(r.message);
   };
 
@@ -61,15 +62,16 @@ export function HostedAttachments({ ticketId }: { ticketId: number }) {
         <input ref={input} type="file" multiple hidden aria-label="Choose files" onChange={e => { void add(e.target.files); e.target.value = ''; }} />
       </div>
 
-      <div
+      <button
+        type="button"
         onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
         onDrop={e => { e.preventDefault(); setDragging(false); void add(e.dataTransfer.files); }}
         onClick={() => input.current?.click()}
-        className={`border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all ${dragging ? 'border-lira-blue bg-lira-blue-light' : 'border-lira-border hover:border-lira-blue hover:bg-gray-50'}`}
+        className={`w-full border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all ${dragging ? 'border-lira-blue bg-lira-blue-light' : 'border-lira-border hover:border-lira-blue hover:bg-gray-50'}`}
       >
         <Upload className="w-5 h-5 mx-auto mb-2 text-lira-muted" />
-        <p className="text-xs text-lira-muted">Drop files here or <span className="text-lira-blue font-medium">browse</span>. Up to 25 MB each.</p>
-      </div>
+        <span className="block text-xs text-lira-muted">Drop files here or <span className="text-lira-blue font-medium">browse</span>. Up to 25 MB each.</span>
+      </button>
 
       {busy > 0 && <p role="status" className="text-xs text-lira-muted">Uploading {busy} {busy === 1 ? 'file' : 'files'}</p>}
       {problem && <p role="alert" className="text-xs text-red-600">{problem}</p>}

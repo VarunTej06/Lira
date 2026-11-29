@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Client, Pool } from 'pg';
+import { type Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
+import { SIGNUP_ADDRESS_LIMIT, attemptKey } from './rate-limit';
 import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
+import { must } from '../common/must';
 
 /**
  * Tests against a real PostgreSQL. Set TEST_DATABASE_URL to the server admin's connection; without it these are skipped.
@@ -13,6 +15,7 @@ import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testD
  */
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
 const ORIGIN = 'https://test.liraspaces.com';
+const METRICS_TOKEN = 'metrics-token-for-tests-only-0000';
 
 
 interface Reply { status: number; body: unknown; cookie: string | undefined; headers: Headers }
@@ -41,10 +44,10 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
   const good = (email: string) => ({ name: 'Asha Rao', email, password: 'a-long-enough-password' });
 
   beforeAll(async () => {
-    db = await createTestDatabase(ADMIN_URL!);
+    db = await createTestDatabase(must(ADMIN_URL));
     admin = db.admin;
 
-    app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));
+    app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, METRICS_TOKEN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }));
     await app.listen(0, '127.0.0.1');
     base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
     appPool = new Pool({ connectionString: db.appUrl, ssl: testSsl() });
@@ -143,6 +146,17 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect(denied.length).toBeGreaterThan(0);
   });
 
+  it('refuses more sign-ups from one address once the limit is reached, creates nothing, and records it', async () => {
+    // Filled in directly, so the rest of this file keeps its own sign-ups; both spellings of the loopback address are covered.
+    const keys = ['127.0.0.1', '::ffff:127.0.0.1'].map(ip => attemptKey('signup', ip));
+    await admin.query('INSERT INTO login_attempts (key_hash, ok) SELECT k, false FROM unnest($1::text[]) k, generate_series(1, $2)', [keys, SIGNUP_ADDRESS_LIMIT]);
+    const refused = await call('POST', '/api/auth/signup', good('burst@example.com'));
+    await admin.query('DELETE FROM login_attempts WHERE key_hash = ANY($1)', [keys]);
+    expect([refused.status, refused.cookie]).toEqual([429, undefined]);
+    expect(await rows("SELECT 1 FROM users WHERE email = 'burst@example.com'")).toHaveLength(0);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'auth.signup' AND detail->>'reason' = 'rate_limited'")).toHaveLength(1);
+  });
+
   it('logs out: the cookie is cleared and the old session stops working', async () => {
     const signup = await call('POST', '/api/auth/signup', good('out@example.com'));
     const out = await call('POST', '/api/auth/logout', undefined, cookieHeader(signup.cookie));
@@ -191,8 +205,10 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect(JSON.stringify(r.body)).not.toMatch(/at .*\.ts|node_modules|stack/i);
   });
 
-  it('keeps counts of what matters, at /metrics', async () => {
-    const r = await call('GET', '/metrics');
+  it('keeps counts of what matters, at /metrics, for a scraper with the token only', async () => {
+    expect((await call('GET', '/metrics')).status).toBe(401);
+    expect((await call('GET', '/metrics', undefined, { Authorization: 'Bearer wrong-token' })).status).toBe(401);
+    const r = await call('GET', '/metrics', undefined, { Authorization: `Bearer ${METRICS_TOKEN}` });
     expect(r.status).toBe(200);
     expect(String(r.body)).toMatch(/auth_signup_total\{outcome="ok"\} \d+/);
     expect(String(r.body)).toMatch(/auth_login_total\{outcome="wrong"\} \d+/);

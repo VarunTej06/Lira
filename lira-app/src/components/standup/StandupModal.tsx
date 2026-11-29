@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { CalendarPlus, Users, ListChecks } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { CALL_TITLE, type StandupScope } from '../../utils/standupUtils';
@@ -36,7 +36,7 @@ export const StandupModal: React.FC<StandupModalProps> = ({ isOpen, onClose, sco
 
         <div className="px-6 flex gap-1 border-b border-lira-border">
           {tabs.map(({ id, label, icon }) => (
-            <button
+            <button type="button"
               key={id}
               onClick={() => s.setTab(id)}
               className={`flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer ${s.tab === id ? 'text-lira-blue border-lira-blue' : 'text-lira-muted border-transparent hover:text-lira-text'}`}

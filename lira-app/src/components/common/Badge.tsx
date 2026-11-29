@@ -1,6 +1,7 @@
 import { STATUS_META } from '../../utils/status';
-import React from 'react';
+import type React from 'react';
 import { PALETTE } from '../../theme/palette';
+import { toneStyle } from '../../utils/tone';
 
 interface BadgeProps {
   label: string;
@@ -22,7 +23,7 @@ const Badge: React.FC<BadgeProps> = ({
       className={`inline-flex items-center font-semibold rounded-full ${
         size === 'sm' ? 'px-2 py-0.5 text-2xs' : 'px-3 py-1 text-xs'
       } ${className}`}
-      style={{ color, backgroundColor: bgColor }}
+      style={toneStyle(color, bgColor)}
     >
       {label}
     </span>

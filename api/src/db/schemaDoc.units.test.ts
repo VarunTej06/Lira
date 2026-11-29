@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readMigrations, readRepeatables, MIGRATIONS_DIR } from './migrate';
 import { parseColumn, parseMigrations, splitStatements, splitTop } from './schemaDoc';
 import { erDiagram, renderSchema } from './schemaRender';
+import { must } from '../common/must';
 
 const sample = [
   { version: 1, sql: `-- People who sign in. Passwords are never stored here in clear.
@@ -48,14 +49,14 @@ describe('reading SQL', () => {
 
 describe('the tables after every migration', () => {
   const tables = parseMigrations(sample);
-  const byName = (n: string) => tables.find(t => t.name === n)!;
+  const byName = (n: string) => must(tables.find(t => t.name === n));
   it('finds each table, in which migration it began, and the comment that explains it', () => {
     expect(tables.map(t => [t.name, t.since])).toEqual([['users', 1], ['notes', 2]]);
     expect(byName('users').purpose).toContain('People who sign in');
   });
   it('applies later changes: added columns, dropped NOT NULL, indexes, constraints and privileges', () => {
     expect(byName('notes').columns.map(c => c.name)).toEqual(['id', 'user_id', 'body', 'pinned']);
-    expect(byName('users').columns.find(c => c.name === 'email')!.required).toBe(false);
+    expect(must(byName('users').columns.find(c => c.name === 'email')).required).toBe(false);
     expect(byName('users').columns.map(c => c.name)).toContain('google_sub');
     expect(byName('users').indexes).toEqual(['unique users_email (lower(email))']);
     expect(byName('users').constraints).toEqual(['UNIQUE (email)']);

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deleteAttachment, downloadAddress, listAttachments, uploadAttachment } from './attachmentsApi';
+import { must } from '../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const grant = { attachment: { id: 'a1', ticketId: 4, name: 'plan.png', size: 3, type: 'image/png', createdAt: '2026-11-20T10:00:00Z' }, upload: { url: 'https://store.blob.core.windows.net/attachments/o/4/x?sig=1', method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': 'image/png' } } };
@@ -20,10 +21,10 @@ describe('uploading a file', () => {
     expect(r).toEqual({ ok: true, data: grant.attachment });
     const [ask, put, confirm] = f.mock.calls;
     expect(ask[0]).toBe('/api/orgs/org%201/tickets/4/attachments');
-    expect(JSON.parse(ask[1]!.body as string)).toEqual({ name: 'plan.png', size: 3, type: 'image/png' });
+    expect(JSON.parse(must(ask[1]).body as string)).toEqual({ name: 'plan.png', size: 3, type: 'image/png' });
     expect(put[0]).toBe(grant.upload.url);
     expect(put[1]).toMatchObject({ method: 'PUT', headers: grant.upload.headers, body: file });
-    expect(put[1]!.credentials).toBeUndefined(); // the storage address gets no session cookie
+    expect(must(put[1]).credentials).toBeUndefined(); // the storage address gets no session cookie
     expect(confirm[0]).toBe('/api/orgs/org%201/attachments/a1/confirm');
   });
 
@@ -48,7 +49,7 @@ describe('uploading a file', () => {
   it('names a file that has no name', async () => {
     const f = stub(() => json(400, { error: { message: 'x' } }));
     await uploadAttachment('o', 4, new File(['a'], '', { type: 'text/plain' }));
-    expect(JSON.parse(f.mock.calls[0][1]!.body as string).name).toBe('pasted-file');
+    expect(JSON.parse(must(f.mock.calls[0][1]).body as string).name).toBe('pasted-file');
   });
 });
 
@@ -58,7 +59,7 @@ describe('the other calls', () => {
     await listAttachments('o', 4);
     await downloadAddress('o', 'a1');
     await deleteAttachment('o', 'a1');
-    expect(f.mock.calls.map(c => [c[0], c[1]!.method])).toEqual([['/api/orgs/o/tickets/4/attachments', 'GET'], ['/api/orgs/o/attachments/a1/download', 'GET'], ['/api/orgs/o/attachments/a1', 'DELETE']]);
-    expect(f.mock.calls.every(c => c[1]!.credentials === 'same-origin')).toBe(true);
+    expect(f.mock.calls.map(c => [c[0], must(c[1]).method])).toEqual([['/api/orgs/o/tickets/4/attachments', 'GET'], ['/api/orgs/o/attachments/a1/download', 'GET'], ['/api/orgs/o/attachments/a1', 'DELETE']]);
+    expect(f.mock.calls.every(c => must(c[1]).credentials === 'same-origin')).toBe(true);
   });
 });

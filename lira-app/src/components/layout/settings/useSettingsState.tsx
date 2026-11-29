@@ -1,5 +1,6 @@
 import { notifySaved } from '../../common/savedToastStore';
-import React, { useState, useRef } from 'react';
+import type React from 'react';
+import { useState, useRef } from 'react';
 import { applyTheme, getPalette, getTheme, isThemeChange, type Theme } from '../../../utils/theme';
 import type { ThemeName } from '../../../theme/palette';
 import { useBackupState } from './useBackupState';

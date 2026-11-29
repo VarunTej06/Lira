@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { securityHeaders } from './guard.ts';
+import { must } from '../src/utils/must.ts';
 
 const APP = process.cwd();
 const nginx = fs.readFileSync(path.join(APP, 'nginx.conf'), 'utf-8');
@@ -9,8 +10,11 @@ const dockerfile = fs.readFileSync(path.join(APP, 'Dockerfile'), 'utf-8');
 const workflow = fs.readFileSync(path.join(APP, '..', '.github', 'workflows', 'web-image.yml'), 'utf-8');
 const dockerignore = fs.readFileSync(path.join(APP, '.dockerignore'), 'utf-8').split(/\r?\n/);
 
-const csp = () => header('Content-Security-Policy')!;
+const csp = () => must(header('Content-Security-Policy'));
 const header = (name: string) => new RegExp(`add_header ${name} "([^"]*)" always;`).exec(nginx)?.[1];
+
+/** How the nginx template names a setting that is filled in when the container starts (envsubst): `${NAME}`. */
+const setting = (name: string) => `$\{${name}}`;
 
 describe('web container of the hosted edition', () => {
   it('sends every security header the app server sends, with the same values, apart from the content policy', () => {
@@ -21,12 +25,12 @@ describe('web container of the hosted edition', () => {
   });
 
   it('has a content policy that allows no inline script, no eval, no framing and no outside connection', () => {
-    const csp = header('Content-Security-Policy')!;
+    const csp = must(header('Content-Security-Policy'));
     expect(csp).toContain("script-src 'self';");
     expect(csp).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
-    expect(csp).toContain("connect-src 'self' ${STORAGE_ORIGIN};"); // the page may talk to itself and to the one storage address, nothing else
+    expect(csp).toContain(`connect-src 'self' ${setting('STORAGE_ORIGIN')};`); // the page may talk to itself and to the one storage address, nothing else
   });
 
   it('fills in the storage address from the environment, and the image has an empty default so the policy stays valid without one', () => {
@@ -47,7 +51,7 @@ describe('web container of the hosted edition', () => {
 
   it('forwards /api/ to the API under the API\'s own name, never under the web app\'s Host header', () => {
     const block = /location \/api\/ \{([\s\S]*?)\n {2}\}/.exec(nginx)?.[1] ?? '';
-    expect(block).toContain('proxy_pass http://${API_UPSTREAM};');
+    expect(block).toContain(`proxy_pass http://${setting('API_UPSTREAM')};`);
     expect(block).not.toMatch(/^\s*proxy_set_header Host /m);
     expect(block).toContain('X-Forwarded-For');
     expect(block).toContain('client_max_body_size');

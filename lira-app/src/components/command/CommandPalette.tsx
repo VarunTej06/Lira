@@ -42,8 +42,9 @@ export function CommandPalette({ commands, onSearch, onClose }: { commands: (que
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] bg-black/50" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={key} className="w-full max-w-xl mx-4 bg-lira-surface text-lira-text border border-lira-border rounded-lg overflow-hidden">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] bg-black/50">
+      <button type="button" tabIndex={-1} aria-label="Close" onMouseDown={onClose} className="absolute inset-0 cursor-default" />
+      <div role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={key} className="relative w-full max-w-xl mx-4 bg-lira-surface text-lira-text border border-lira-border rounded-lg overflow-hidden">
         <input ref={input} role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={results[at] ? `palette-${results[at].id}` : undefined} aria-label="Search pages, spaces and tickets"
           value={query} onChange={e => { setQuery(e.target.value); setChosen(0); onSearch?.(e.target.value); }} placeholder="Search pages, spaces and tickets, or type a command"
           className="w-full px-4 py-3 bg-transparent text-sm outline-none border-b border-lira-border placeholder:text-lira-muted" />
@@ -52,19 +53,20 @@ export function CommandPalette({ commands, onSearch, onClose }: { commands: (que
           {GROUP_ORDER.map(group => {
             const rows = results.filter(r => r.group === group);
             return rows.length === 0 ? null : (
-              <div key={group} role="group" aria-label={group}>
+              <fieldset key={group} aria-label={group}>
                 <p className="px-4 pt-2 pb-1 text-3xs font-bold uppercase tracking-wider text-lira-muted">{group}</p>
                 {rows.map(r => {
                   const selected = results[at]?.id === r.id;
                   return (
-                    <div key={r.id} id={`palette-${r.id}`} role="option" aria-selected={selected} onMouseMove={() => setChosen(results.indexOf(r))} onClick={() => run(r)}
+                    <div key={r.id} id={`palette-${r.id}`} role="option" aria-selected={selected} tabIndex={-1} onMouseMove={() => setChosen(results.indexOf(r))} onClick={() => run(r)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(r); } }}
                       className={`flex items-center gap-3 px-4 py-2 text-ui cursor-pointer ${selected ? 'bg-lira-blue-light' : ''}`}>
                       <span className="flex-1 truncate">{r.label}</span>
                       {r.detail && <span className="text-lira-muted text-2xs shrink-0">{r.detail}</span>}
                     </div>
                   );
                 })}
-              </div>
+              </fieldset>
             );
           })}
         </div>

@@ -9,6 +9,7 @@ import { ISSUE_TYPE_CONFIG } from '../../../types/issue';
 import { formatRelativeDate } from '../../../utils/dateUtils';
 import { getStatusBadgeClass } from './badges';
 import type { DetailCtx } from './detailContext';
+import { pressable } from '../../../utils/pressable';
 
 type Stats = DetailCtx['stats'];
 
@@ -164,14 +165,14 @@ export function OverviewTab(ctx: DetailCtx) {
       <Card
         title="Recent Activity"
         subtitle="Last 5 recently modified issues in this project"
-        action={<button onClick={() => setActiveTab('tickets')} className="text-xs font-semibold text-lira-blue hover:underline cursor-pointer">View all ({stats.total}) →</button>}
+        action={<button type="button" onClick={() => setActiveTab('tickets')} className="text-xs font-semibold text-lira-blue hover:underline cursor-pointer">View all ({stats.total}) →</button>}
       >
         {recentIssues.length === 0 ? (
           <EmptyNote>No issues available to display.</EmptyNote>
         ) : (
           <div className="divide-y divide-gray-100 border border-lira-border rounded-xl overflow-hidden">
             {recentIssues.map(issue => (
-              <div key={issue.id || issue.key} onClick={() => onIssueClick?.(issue)} className="p-3.5 hover:bg-lira-blue-light/50 transition-colors cursor-pointer flex items-center justify-between gap-3 group">
+              <div key={issue.id || issue.key} {...pressable(() => onIssueClick?.(issue))} className="p-3.5 hover:bg-lira-blue-light/50 transition-colors cursor-pointer flex items-center justify-between gap-3 group">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-base" title={ISSUE_TYPE_CONFIG[issue.type]?.label || issue.type}><TypeIcon type={issue.type} className="w-4 h-4" /></span>
                   <span className="font-mono text-xs font-bold text-lira-blue group-hover:underline whitespace-nowrap">{issue.key}</span>

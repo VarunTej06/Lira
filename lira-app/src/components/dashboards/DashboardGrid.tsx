@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, GripVertical, Settings2, X, ChevronsUpDown } from 'lucide-react';
 import type { Dashboard, DashboardWidget, WidgetSize } from '../../utils/dashboards/types';
 import { SIZE_LABEL, SIZE_ORDER } from '../../utils/dashboards/types';

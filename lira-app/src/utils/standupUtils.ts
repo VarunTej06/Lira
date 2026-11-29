@@ -1,6 +1,7 @@
 import type { Issue } from '../types/issue';
 import { isDone, getIssueSprint } from './sprintUtils';
 import { appStorage } from './appStorage';
+import { must } from './must';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -102,7 +103,7 @@ function allTeamStorageKeys(): string[] {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(TEAM_PREFIX)) keys.push(k.slice(TEAM_PREFIX.length));
+      if (k?.startsWith(TEAM_PREFIX)) keys.push(k.slice(TEAM_PREFIX.length));
     }
   } catch { /* storage unavailable */ }
   return keys;
@@ -112,7 +113,7 @@ export function loadScopeExtras(scope: StandupScope): string[] {
   // A sprint across all spaces includes the added people of every space
   const owners = scope.type === 'sprint' && scope.spaceId === undefined ? allTeamStorageKeys() : ownerKeys(scope);
   const out = new Set<string>();
-  owners.forEach(o => read<string[]>(TEAM_PREFIX + o, []).forEach(k => out.add(k)));
+  owners.forEach(o => { read<string[]>(TEAM_PREFIX + o, []).forEach(k => { out.add(k); }); });
   return Array.from(out);
 }
 
@@ -123,7 +124,7 @@ export function addScopeExtra(scope: StandupScope, memberKey: string) {
 
 export function removeScopeExtra(scope: StandupScope, memberKey: string) {
   const owners = scope.type === 'sprint' && scope.spaceId === undefined ? allTeamStorageKeys() : ownerKeys(scope);
-  owners.forEach(o => write(TEAM_PREFIX + o, read<string[]>(TEAM_PREFIX + o, []).filter(k => k !== memberKey)));
+  owners.forEach(o => { write(TEAM_PREFIX + o, read<string[]>(TEAM_PREFIX + o, []).filter(k => k !== memberKey)); });
 }
 
 /** The key of the row that holds tickets nobody is assigned to. */
@@ -162,7 +163,7 @@ interface Agenda {
 }
 
 export function buildAgenda(scoped: Issue[], everything: Issue[], now = Date.now()): Agenda {
-  const byId = new Map(everything.map(i => [i.id!, i]));
+  const byId = new Map(everything.map(i => [must(i.id), i]));
   const open = scoped.filter(i => !isDone(i));
   const status = (i: Issue) => i.status?.toLowerCase();
   const touched = (i: Issue) => new Date(i.updatedAt || i.createdAt).getTime();

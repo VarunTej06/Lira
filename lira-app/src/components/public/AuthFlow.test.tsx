@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { byText, cleanup, click, mount, q, qa, settle, typeInto } from '../../test/render';
 import { PublicSite } from './PublicSite';
+import { must } from '../../utils/must';
 
 const go = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/navigate', () => ({ goTo: go }));
@@ -53,8 +54,8 @@ describe('log in', () => {
     await settle(50);
     expect(alerts()).toContain('The email or password is not correct.');
     expect(go).not.toHaveBeenCalled();
-    expect(q<HTMLInputElement>('#email')!.value).toBe('asha@example.com');
-    expect(byText<HTMLButtonElement>('button', 'Log in')!.disabled).toBe(false);
+    expect(must(q<HTMLInputElement>('#email')).value).toBe('asha@example.com');
+    expect(must(byText<HTMLButtonElement>('button', 'Log in')).disabled).toBe(false);
   });
 
   it('says so when the server cannot be reached', async () => {
@@ -74,7 +75,7 @@ describe('log in', () => {
     await typeInto(q<HTMLInputElement>('#email'), 'asha@example.com');
     await typeInto(q<HTMLInputElement>('#password'), 'whatever-password');
     await click(byText('button', 'Log in'));
-    const busy = byText<HTMLButtonElement>('button', 'Signing in')!;
+    const busy = must(byText<HTMLButtonElement>('button', 'Signing in'));
     expect(busy.disabled).toBe(true);
     await click(busy);
     expect(logins()).toHaveLength(1);
@@ -117,7 +118,7 @@ describe('sign up', () => {
     await click(byText('button', 'Create account'));
     await settle(50);
     expect(alerts()).toContain('An account with this email already exists.');
-    expect(q('[role="dialog"]')!.textContent).toContain('Already have an account? Log in');
+    expect(must(q('[role="dialog"]')).textContent).toContain('Already have an account? Log in');
     expect(go).not.toHaveBeenCalled();
   });
 
@@ -128,7 +129,7 @@ describe('sign up', () => {
     await typeInto(q<HTMLInputElement>('#password'), 'a-long-enough-password');
     await click(byText('button', 'Create account'));
     await settle(50);
-    expect(q('#name-error')!.textContent).toBe('Use at most 100 characters.');
+    expect(must(q('#name-error')).textContent).toBe('Use at most 100 characters.');
   });
 });
 

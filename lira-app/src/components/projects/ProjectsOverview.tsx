@@ -1,6 +1,7 @@
 import { isHosted } from '../../utils/edition';
 import { filterProjects, type ProjectSort } from '../../utils/projectFilter';
-import React, { useState, useMemo, useCallback } from 'react';
+import type React from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import {
   FolderKanban, Plus, Search, Layers, SlidersHorizontal
 } from 'lucide-react';

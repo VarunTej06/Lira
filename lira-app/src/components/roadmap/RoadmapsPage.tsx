@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { RoadmapsHome } from './RoadmapsHome';

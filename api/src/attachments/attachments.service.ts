@@ -5,6 +5,7 @@ import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
 import { BLOB_STORE, type BlobStore } from './blob-store';
 import { IMAGE_TYPES, type RequestUpload } from './schemas';
+import { must } from '../common/must';
 
 export interface AttachmentOut { id: string; ticketId: number; name: string; size: number; type: string; createdAt: string }
 export interface UploadOut { attachment: AttachmentOut; upload: { url: string; method: 'PUT'; headers: Record<string, string>; expiresAt: string } }
@@ -116,6 +117,6 @@ export class AttachmentsService {
   /** Removes stored files after their rows are gone. A file that cannot be removed is only logged by the store; the row is already deleted. */
   async removeFiles(paths: string[]): Promise<void> {
     if (!this.store) return;
-    await Promise.allSettled(paths.map(path => this.store!.remove(path)));
+    await Promise.allSettled(paths.map(path => must(this.store).remove(path)));
   }
 }

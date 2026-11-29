@@ -7,6 +7,7 @@ import { MIND_COLORS } from '../../theme/palette';
 import { addChild, newMap, type MindMap } from '../../utils/mindmap';
 import { MindMapEditor } from './MindMapEditor';
 import { addShape, EMPTY_FREE, newShape } from '../../utils/mindFree';
+import { must } from '../../utils/must';
 
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
 vi.mock('../common/dialogStore', () => dialog);
@@ -28,9 +29,9 @@ const seedFree = (free: object) => {
   localStorage.setItem(KEY, JSON.stringify([{ id: 'm1', name: 'Product ideas', nodes, ...free, createdAt: '2026-11-20T00:00:00Z', updatedAt: '2026-11-20T00:00:00Z' }]));
 };
 const seedWithShape = () => seedFree(addShape(EMPTY_FREE, { ...newShape('box', 'sx', 100, 100), text: 'Old box' }));
-const node = (text: string) => qa('g[data-node-id]').find(g => g.textContent?.includes(text))!;
+const node = (text: string) => must(qa('g[data-node-id]').find(g => g.textContent?.includes(text)));
 const pick = async (text: string) => { await act(async () => { node(text).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); }); };
-const tool = (name: string) => q<HTMLButtonElement>(`[role="toolbar"] button[aria-label="${name}"]`)!;
+const tool = (name: string) => must(q<HTMLButtonElement>(`[role="toolbar"] button[aria-label="${name}"]`));
 const texts = () => saved()[0].nodes.map(n => n.text);
 
 beforeEach(() => { localStorage.clear(); seed(); dialog.confirmDialog.mockReset(); dialog.confirmDialog.mockResolvedValue(true); files.download.mockReset(); });
@@ -39,7 +40,7 @@ afterEach(cleanup);
 describe('the page of one storyboard', () => {
   it('shows the map under its name, with the ideas around the central one, and no panel until an idea is selected', () => {
     open();
-    expect(q<HTMLInputElement>('input[aria-label="Storyboard name"]')!.value).toBe('Product ideas');
+    expect(must(q<HTMLInputElement>('input[aria-label="Storyboard name"]')).value).toBe('Product ideas');
     expect(qa('g[data-node-id]')).toHaveLength(4);
     expect(q('aside[aria-label="Selected idea"]')).toBeNull();
     expect(tool('Add an idea').disabled).toBe(false); // with nothing selected it adds a branch to the central idea
@@ -50,13 +51,13 @@ describe('the page of one storyboard', () => {
     open('nope');
     expect(document.body.textContent).toContain('not here any more');
     await click(byText('button', 'All storyboards'));
-    expect(q('#where')!.textContent).toBe('/mindmaps');
+    expect(must(q('#where')).textContent).toBe('/mindmaps');
   });
 
   it('goes back to the list from the bar', async () => {
     open();
     await click(q('button[aria-label="All storyboards"]'));
-    expect(q('#where')!.textContent).toBe('/mindmaps');
+    expect(must(q('#where')).textContent).toBe('/mindmaps');
   });
 });
 
@@ -75,7 +76,7 @@ describe('changing the map', () => {
     await pick('Alpha');
     expect(tool('Add an idea').disabled).toBe(false);
     await click(tool('Add an idea'));
-    const input = q<HTMLInputElement>('input[aria-label="Idea text"]')!;
+    const input = must(q<HTMLInputElement>('input[aria-label="Idea text"]'));
     expect(input.value).toBe('New idea');
     input.value = 'Fresh';
     await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
@@ -102,7 +103,7 @@ describe('changing the map', () => {
   it('sets what the panel offers: the text, a colour, a note and a ticket', async () => {
     open();
     await pick('Alpha');
-    const panel = () => q('aside[aria-label="Selected idea"]')!;
+    const panel = () => must(q('aside[aria-label="Selected idea"]'));
     expect(panel()).not.toBeNull();
     await typeInto(q<HTMLInputElement>('#idea-text'), 'Alpha renamed');
     await click(q(`button[aria-label="Colour ${MIND_COLORS[3]}"]`));
@@ -111,14 +112,14 @@ describe('changing the map', () => {
     expect(saved()[0].nodes.find(n => n.id === 'a')).toMatchObject({ text: 'Alpha renamed', color: MIND_COLORS[3], note: 'Check the budget', ticketKey: 'LIRA-4' });
     expect(panel().textContent).toContain('Offline mode (todo)');
     await click(q('button[aria-label="No colour"]'));
-    expect(saved()[0].nodes.find(n => n.id === 'a')!.color).toBeUndefined();
+    expect(must(saved()[0].nodes.find(n => n.id === 'a')).color).toBeUndefined();
   });
 
   it('does not let the text of an idea be emptied', async () => {
     open();
     await pick('Alpha');
     await typeInto(q<HTMLInputElement>('#idea-text'), '   ');
-    expect(saved()[0].nodes.find(n => n.id === 'a')!.text).toBe('Alpha');
+    expect(must(saved()[0].nodes.find(n => n.id === 'a')).text).toBe('Alpha');
   });
 
   it('colours a branch from the tool, and goes back to the colour of its branch', async () => {
@@ -126,10 +127,10 @@ describe('changing the map', () => {
     await pick('Alpha');
     await click(tool('Colour'));
     await click(q(`[aria-label="Colour of the branch"] button[aria-label="Colour ${MIND_COLORS[5]}"]`));
-    expect(saved()[0].nodes.find(n => n.id === 'a')!.color).toBe(MIND_COLORS[5]);
+    expect(must(saved()[0].nodes.find(n => n.id === 'a')).color).toBe(MIND_COLORS[5]);
     await click(tool('Colour'));
     await click(q('[aria-label="Colour of the branch"] button[aria-label="Branch colour"]'));
-    expect(saved()[0].nodes.find(n => n.id === 'a')!.color).toBeUndefined();
+    expect(must(saved()[0].nodes.find(n => n.id === 'a')).color).toBeUndefined();
   });
 
   it('deletes an idea with its branch from the tool and from the panel, never the central idea', async () => {
@@ -147,7 +148,7 @@ describe('changing the map', () => {
   it('folds and unfolds every branch', async () => {
     open();
     await click(tool('Fold every branch'));
-    expect(saved()[0].nodes.find(n => n.id === 'a')!.collapsed).toBe(true);
+    expect(must(saved()[0].nodes.find(n => n.id === 'a')).collapsed).toBe(true);
     expect(qa('g[data-node-id]')).toHaveLength(3);
     await click(tool('Unfold every branch'));
     expect(qa('g[data-node-id]')).toHaveLength(4);
@@ -155,7 +156,7 @@ describe('changing the map', () => {
 
   it('undoes and redoes from the corner, keeping what is saved in step', async () => {
     open();
-    expect(q<HTMLButtonElement>('button[aria-label="Undo"]')!.disabled).toBe(true);
+    expect(must(q<HTMLButtonElement>('button[aria-label="Undo"]')).disabled).toBe(true);
     await pick('Alpha');
     await click(tool('Delete'));
     expect(texts()).toEqual(['Product ideas', 'Beta']);
@@ -178,7 +179,7 @@ describe('templates and imports', () => {
     await settle(20);
     expect(texts()).toContain('Top picks');
     expect(texts()).not.toContain('Alpha');
-    expect(saved()[0].shapes!.filter(sh => sh.kind === 'note').length).toBe(12); // a wall of sticky notes came with it
+    expect(must(saved()[0].shapes).filter(sh => sh.kind === 'note').length).toBe(12); // a wall of sticky notes came with it
   });
 
   it('imports an outline in place of the map, and keeps the map when the text has no ideas', async () => {
@@ -247,10 +248,10 @@ describe('adding ideas and drawing', () => {
     for (const [name, kind] of [['Box', 'box'], ['Sticky note', 'note'], ['Ellipse', 'ellipse'], ['Text', 'text']] as const) {
       await click(tool(name));
       expect(tool(name).getAttribute('aria-pressed')).toBe('true');
-      await act(async () => { q('svg.touch-none')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 300, clientY: 300 })); });
+      await act(async () => { must(q('svg.touch-none')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 300, clientY: 300 })); });
       await settle(10);
-      await act(async () => { q('textarea[aria-label="Text of the shape"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-      expect(saved()[0].shapes!.at(-1)!.kind).toBe(kind);
+      await act(async () => { must(q('textarea[aria-label="Text of the shape"]')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+      expect(must(must(saved()[0].shapes).at(-1)).kind).toBe(kind);
     }
     expect(saved()[0].shapes).toHaveLength(4);
   });
@@ -259,14 +260,14 @@ describe('adding ideas and drawing', () => {
     seedWithShape();
     open();
     await act(async () => { qa('g[data-shape-id]')[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); });
-    const panel = () => q('aside[aria-label="Selected shape"]')!;
+    const panel = () => must(q('aside[aria-label="Selected shape"]'));
     expect(panel().textContent).toContain('Box');
     await typeInto(q<HTMLTextAreaElement>('#shape-text'), 'Decision');
     await click(q('button[aria-label="Bold text"]'));
     await click(q('button[aria-label="Underline text"]'));
     await click(byText('button', 'Large'));
     await click(q(`button[aria-label="Shape colour ${MIND_COLORS[1]}"]`));
-    expect(saved()[0].shapes![0]).toMatchObject({ text: 'Decision', bold: true, underline: true, size: 'large', color: MIND_COLORS[1] });
+    expect(must(saved()[0].shapes)[0]).toMatchObject({ text: 'Decision', bold: true, underline: true, size: 'large', color: MIND_COLORS[1] });
     await click(byText('button', 'Delete the shape'));
     expect(saved()[0].shapes).toEqual([]);
     expect(q('aside[aria-label="Selected shape"]')).toBeNull();
@@ -281,7 +282,7 @@ describe('adding ideas and drawing', () => {
     expect(saved()[0].nodes.find(n => n.id === 'a')).toMatchObject({ bold: true, italic: true, underline: true });
     expect(tool('Bold').getAttribute('aria-pressed')).toBe('true');
     await click(tool('Bold'));
-    expect(saved()[0].nodes.find(n => n.id === 'a')!.bold).toBe(false);
+    expect(must(saved()[0].nodes.find(n => n.id === 'a')).bold).toBe(false);
   });
 
   it('has the text style tools off until something that can be styled is selected', async () => {
@@ -295,11 +296,11 @@ describe('adding ideas and drawing', () => {
     const free = { ...addShape(addShape(EMPTY_FREE, { ...newShape('box', 'sa', 100, 100), text: 'One' }), { ...newShape('box', 'sb', 400, 100), text: 'Two' }), links: [{ id: 'l1', from: 'sa', to: 'sb', arrow: false }] };
     seedFree(free);
     open();
-    await act(async () => { q('g[data-link-id]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
-    await click(byText('label', 'Arrowhead')!.querySelector('input'));
-    await click(byText('label', 'Dashed')!.querySelector('input'));
+    await act(async () => { must(q('g[data-link-id]')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+    await click(must(byText('label', 'Arrowhead')).querySelector('input'));
+    await click(must(byText('label', 'Dashed')).querySelector('input'));
     await click(q(`button[aria-label="Line colour ${MIND_COLORS[3]}"]`));
-    expect(saved()[0].links![0]).toMatchObject({ arrow: true, dashed: true, color: MIND_COLORS[3] });
+    expect(must(saved()[0].links)[0]).toMatchObject({ arrow: true, dashed: true, color: MIND_COLORS[3] });
     await click(byText('button', 'Delete the line'));
     expect(saved()[0].links).toEqual([]);
     expect(saved()[0].shapes).toHaveLength(2);
@@ -308,9 +309,9 @@ describe('adding ideas and drawing', () => {
   it('undoes and redoes shapes too, along with the ideas', async () => {
     open();
     await click(tool('Box'));
-    await act(async () => { q('svg.touch-none')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 300, clientY: 300 })); });
+    await act(async () => { must(q('svg.touch-none')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 300, clientY: 300 })); });
     await settle(10);
-    await act(async () => { q('textarea[aria-label="Text of the shape"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    await act(async () => { must(q('textarea[aria-label="Text of the shape"]')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(saved()[0].shapes).toHaveLength(1);
     await click(q('button[aria-label="Undo"]'));
     expect(saved()[0].shapes).toEqual([]);
@@ -336,12 +337,12 @@ describe('adding ideas and drawing', () => {
     await click(tool('Start from a template'));
     await click(byText('button', /^Meeting notes/));
     await settle(20);
-    expect(saved()[0].shapes!.some(sh => sh.text === 'Agenda')).toBe(true);
-    expect(saved()[0].shapes!.some(sh => sh.text === 'Old box')).toBe(false);
+    expect(must(saved()[0].shapes).some(sh => sh.text === 'Agenda')).toBe(true);
+    expect(must(saved()[0].shapes).some(sh => sh.text === 'Old box')).toBe(false);
     await click(byText('button', 'Export'));
     await click(byText('button', 'Data (JSON)'));
-    const json = JSON.parse(files.download.mock.calls.at(-1)![2] as string);
-    expect(json.shapes.length).toBe(saved()[0].shapes!.length);
+    const json = JSON.parse(must(files.download.mock.calls.at(-1))[2] as string);
+    expect(json.shapes.length).toBe(must(saved()[0].shapes).length);
   });
 
   it('reads a map saved before shapes existed, and ignores shapes that are not well formed', () => {
@@ -372,13 +373,13 @@ describe('arranging by hand', () => {
     const free = { ...addShape(addShape(EMPTY_FREE, { ...newShape('box', 'sa', 100, 100), text: 'One' }), { ...newShape('box', 'sb', 400, 100), text: 'Two' }), links: [{ id: 'l1', from: 'sa', to: 'sb', arrow: true }] };
     seedFree(free);
     open();
-    await act(async () => { q('g[data-link-id]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
-    const slider = q<HTMLInputElement>('#line-curve')!;
-    const set = async (v: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider, v); slider.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { must(q('g[data-link-id]')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+    const slider = must(q<HTMLInputElement>('#line-curve'));
+    const set = async (v: string) => act(async () => { must(must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(slider, v); slider.dispatchEvent(new Event('input', { bubbles: true })); });
     await set('120');
-    expect(saved()[0].links![0].bend).toBe(120);
+    expect(must(saved()[0].links)[0].bend).toBe(120);
     await set('0');
-    expect(saved()[0].links![0].bend).toBeUndefined();
+    expect(must(saved()[0].links)[0].bend).toBeUndefined();
   });
 
   it('keeps what a template gave, so it can be moved and changed like anything else', async () => {
@@ -386,12 +387,12 @@ describe('arranging by hand', () => {
     await click(tool('Start from a template'));
     await click(byText('button', /^Meeting notes/));
     await settle(20);
-    const shapes = saved()[0].shapes!;
+    const shapes = must(saved()[0].shapes);
     expect(shapes.length).toBeGreaterThan(8);
     await act(async () => { qa('g[data-shape-id]')[4].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10 })); });
     await act(async () => { window.dispatchEvent(new PointerEvent('pointermove', { clientX: 70, clientY: 10 })); });
     await act(async () => { window.dispatchEvent(new PointerEvent('pointerup', { clientX: 70, clientY: 10 })); });
-    expect(saved()[0].shapes![4].x).toBe(shapes[4].x + 60);
+    expect(must(saved()[0].shapes)[4].x).toBe(shapes[4].x + 60);
     expect(q('aside[aria-label="Selected shape"]')).not.toBeNull(); // and it can be changed in the panel too
   });
 });

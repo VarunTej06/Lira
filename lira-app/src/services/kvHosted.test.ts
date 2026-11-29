@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { diffForServer, flushKv, refreshCollections, resetHostedKv, startHostedKv } from './kvMirror';
+import { must } from '../utils/must';
 
 const api = vi.hoisted(() => ({ readKv: vi.fn(), writeKv: vi.fn(), listObjects: vi.fn(), saveObject: vi.fn(), deleteObject: vi.fn() }));
 vi.mock('./workspaceApi', () => api);
@@ -7,7 +8,7 @@ vi.mock('./workspaceApi', () => api);
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 const down = { ok: false as const, status: 0, message: 'Could not reach the server.' };
 
-beforeEach(() => { localStorage.clear(); resetHostedKv(); Object.values(api).forEach(f => f.mockReset()); api.writeKv.mockResolvedValue(ok(undefined)); api.listObjects.mockResolvedValue(ok([])); api.saveObject.mockResolvedValue(ok({ version: 1 })); api.deleteObject.mockResolvedValue(ok(undefined)); });
+beforeEach(() => { localStorage.clear(); resetHostedKv(); Object.values(api).forEach(f => { f.mockReset(); }); api.writeKv.mockResolvedValue(ok(undefined)); api.listObjects.mockResolvedValue(ok([])); api.saveObject.mockResolvedValue(ok({ version: 1 })); api.deleteObject.mockResolvedValue(ok(undefined)); });
 afterEach(() => resetHostedKv());
 
 describe('diffForServer', () => {
@@ -107,7 +108,7 @@ describe('projects, roadmaps and dashboards in the hosted edition', () => {
     api.readKv.mockResolvedValue(ok({ shared: { lira_projects: '[{"id":"old-kv"}]' }, mine: {} }));
     api.listObjects.mockImplementation(async (_org: string, kind: string) => ok(kind === 'project' ? [{ id: 'p1', position: 0, doc: { id: 'p1', name: 'Real' }, version: 1, level: 'manage' }] : []));
     expect(await startHostedKv('org-1')).toBe(true);
-    expect(JSON.parse(localStorage.getItem('lira_projects')!)).toEqual([{ id: 'p1', name: 'Real' }]);
+    expect(JSON.parse(must(localStorage.getItem('lira_projects')))).toEqual([{ id: 'p1', name: 'Real' }]);
     expect(localStorage.getItem('lira_roadmaps')).toBeNull();
   });
 
@@ -178,8 +179,8 @@ describe('another person changes a project, roadmap, dashboard, storyboard or st
     window.addEventListener('storage', listener);
     await refreshCollections();
     window.removeEventListener('storage', listener);
-    expect(JSON.parse(localStorage.getItem('lira_roadmaps')!)).toEqual([{ id: 'r1', name: 'Renamed by someone' }]);
-    expect(JSON.parse(localStorage.getItem('lira_mindmaps')!)).toEqual([{ id: 'm1', name: 'New map' }]);
+    expect(JSON.parse(must(localStorage.getItem('lira_roadmaps')))).toEqual([{ id: 'r1', name: 'Renamed by someone' }]);
+    expect(JSON.parse(must(localStorage.getItem('lira_mindmaps')))).toEqual([{ id: 'm1', name: 'New map' }]);
     expect(heard.sort()).toEqual(['lira_mindmaps', 'lira_roadmaps']); // only the lists that changed
   });
 
@@ -189,7 +190,7 @@ describe('another person changes a project, roadmap, dashboard, storyboard or st
     api.listObjects.mockClear();
     await refreshCollections();
     expect(api.listObjects).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem('lira_roadmaps')!)).toEqual([{ id: 'r1', name: 'My edit, not sent yet' }]);
+    expect(JSON.parse(must(localStorage.getItem('lira_roadmaps')))).toEqual([{ id: 'r1', name: 'My edit, not sent yet' }]);
     await flushKv();
   });
 

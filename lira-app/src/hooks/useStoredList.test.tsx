@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { cleanup, mount, q, qa } from '../test/render';
 import { readList, useStoredList, writeList } from './useStoredList';
+import { must } from '../utils/must';
 
 interface Item { id: string; name: string }
 const KEY = 'lira_test_list';
@@ -28,14 +29,14 @@ describe('a stored list', () => {
     localStorage.setItem(KEY, JSON.stringify([{ id: 'a', name: 'First' }]));
     mount(<><Probe name="x" /><Probe name="y" /></>);
     expect(qa('li').map(l => l.textContent)).toEqual(['First', 'First']);
-    await act(async () => { q<HTMLButtonElement>('button')!.click(); });
+    await act(async () => { must(q<HTMLButtonElement>('button')).click(); });
     expect(qa('li').map(l => l.textContent)).toEqual(['First', 'x', 'First', 'x']);
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual([{ id: 'a', name: 'First' }, { id: 'i1', name: 'x' }]);
+    expect(JSON.parse(must(localStorage.getItem(KEY)))).toEqual([{ id: 'a', name: 'First' }, { id: 'i1', name: 'x' }]);
   });
 
   it('writes from outside a component too', async () => {
     mount(<Probe name="x" />);
     await act(async () => { writeList<Item>(KEY, [{ id: 'z', name: 'From outside' }]); });
-    expect(q('li')!.textContent).toBe('From outside');
+    expect(must(q('li')).textContent).toBe('From outside');
   });
 });

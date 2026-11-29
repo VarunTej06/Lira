@@ -23,7 +23,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
         className="pl-8 pr-3 py-1.5 text-sm border border-lira-border rounded bg-white focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue transition-all w-48"
       />
       {value && (
-        <button onClick={() => onChange('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-lira-muted hover:text-lira-text">
+        <button type="button" onClick={() => onChange('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-lira-muted hover:text-lira-text">
           <X className="w-3 h-3" />
         </button>
       )}
@@ -34,7 +34,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
 function GroupMenu({ s, menuRef }: { s: ActionBarState; menuRef: ActionBarState['groupRef'] }) {
   return (
     <div className="relative" ref={menuRef}>
-      <button
+      <button type="button"
         onClick={() => s.setShowGroup(!s.showGroup)}
         className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-lira-muted border border-lira-border rounded hover:bg-gray-50 transition-colors"
       >
@@ -46,7 +46,7 @@ function GroupMenu({ s, menuRef }: { s: ActionBarState; menuRef: ActionBarState[
         <div className="absolute top-full left-0 mt-1 bg-white border border-lira-border rounded-xl z-30 py-1 min-w-[180px]">
           <p className="text-xs font-semibold text-lira-muted uppercase tracking-wide px-3 pt-2 pb-1">Group by</p>
           {GROUP_OPTIONS.map(opt => (
-            <button
+            <button type="button"
               key={opt.value}
               onClick={() => s.handleGroupChange(opt.value)}
               className={`w-full text-left px-3 py-2 text-sm transition-colors ${s.groupBy === opt.value ? 'text-lira-blue bg-lira-blue-light font-medium' : 'text-lira-text hover:bg-gray-50'}`}
@@ -63,7 +63,7 @@ function GroupMenu({ s, menuRef }: { s: ActionBarState; menuRef: ActionBarState[
 /** One row of the ... menu. */
 function MenuItem({ icon: Icon, iconClass = 'text-lira-muted', onClick, children }: { icon: Icon; iconClass?: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button onClick={onClick} className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-lira-text hover:bg-gray-50 transition-colors cursor-pointer">
+    <button type="button" onClick={onClick} className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-lira-text hover:bg-gray-50 transition-colors cursor-pointer">
       <Icon className={`w-3.5 h-3.5 ${iconClass}`} />
       {children}
     </button>
@@ -86,7 +86,7 @@ function WipRow({ s }: { s: ActionBarState }) {
         <WipIcon className={`w-3.5 h-3.5 ${s.wipEnabled ? 'text-lira-blue' : 'text-lira-muted'}`} />
         WIP limits: {s.wipEnabled ? 'ON' : 'OFF'}
       </button>
-      <button
+      <button type="button"
         onClick={s.handleWipToggle}
         className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${s.wipEnabled ? 'bg-lira-blue' : 'bg-gray-300'}`}
         aria-label="Toggle WIP limits"
@@ -120,7 +120,7 @@ function SpaceItems({ s }: { s: ActionBarState }) {
 function OverflowMenu({ s, menuRef }: { s: ActionBarState; menuRef: ActionBarState['overflowRef'] }) {
   return (
     <div className="relative ml-auto" ref={menuRef}>
-      <button onClick={() => s.setShowOverflow(!s.showOverflow)} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="More options">
+      <button type="button" onClick={() => s.setShowOverflow(!s.showOverflow)} className="p-1.5 rounded hover:bg-gray-100 text-lira-muted transition-colors" title="More options">
         <MoreHorizontal className="w-4 h-4" />
       </button>
       {s.showOverflow && (
@@ -144,7 +144,7 @@ export function SearchAndFilterBar(s: ActionBarState) {
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-2">
       <SearchBox value={s.searchQuery} onChange={s.onSearchChange} />
-      <button
+      <button type="button"
         onClick={s.onFilterAssigneeToggle}
         className={`flex items-center gap-1 transition-all rounded-full p-0.5 ${s.filterAssignee ? 'ring-2 ring-lira-blue ring-offset-1' : 'opacity-70 hover:opacity-100'}`}
         title={s.filterAssignee ? 'Show all assignees' : 'Filter by me (VY)'}
@@ -167,7 +167,7 @@ export function SearchAndFilterBar(s: ActionBarState) {
         emptyText="No labels in this space yet"
       />
       {s.activeFilterCount > 0 && (
-        <button onClick={s.handleClearFilters} className="text-xs font-medium text-lira-muted hover:text-red-500 transition-colors px-1 cursor-pointer" data-testid="clear-filters">Clear filters</button>
+        <button type="button" onClick={s.handleClearFilters} className="text-xs font-medium text-lira-muted hover:text-red-500 transition-colors px-1 cursor-pointer" data-testid="clear-filters">Clear filters</button>
       )}
       <GroupMenu s={s} menuRef={s.groupRef} />
       <OverflowMenu s={s} menuRef={s.overflowRef} />

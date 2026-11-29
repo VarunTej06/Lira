@@ -6,7 +6,7 @@ export const EMAIL_LIMIT = 5;
 export const ADDRESS_LIMIT = 20;
 
 /** A hash of the email or address, so the attempts table never holds the value itself. */
-export const attemptKey = (kind: 'email' | 'address' | 'reset', value: string): string =>
+export const attemptKey = (kind: 'email' | 'address' | 'reset' | 'signup', value: string): string =>
   createHash('sha256').update(`${kind}:${value.trim().toLowerCase()}`).digest('hex');
 
 export const isLocked = (emailFailures: number, addressFailures: number): boolean =>
@@ -16,3 +16,5 @@ export const isLocked = (emailFailures: number, addressFailures: number): boolea
 export const RESET_ADDRESS_LIMIT = 10;
 /** Emails of one kind sent to one account in an hour; more are held back. */
 export const EMAILS_PER_HOUR = 3;
+/** New accounts allowed per network address in the window, so a script cannot fill the database with sign-ups. */
+export const SIGNUP_ADDRESS_LIMIT = 20;

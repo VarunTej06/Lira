@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Client } from 'pg';
+import type { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
 import { FakeMailer } from '../testing/fake-mailer';
 import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
+import { must } from '../common/must';
 
 /** Confirming an address and resetting a password, on a real PostgreSQL (TEST_DATABASE_URL), with a fake email service. */
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
@@ -39,7 +40,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
   const settle = () => new Promise(resolve => setTimeout(resolve, 150));
 
   beforeAll(async () => {
-    db = await createTestDatabase(ADMIN_URL!);
+    db = await createTestDatabase(must(ADMIN_URL));
     admin = db.admin;
     app = await createApp(loadConfig({ DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable' }), { systemMailer: mail });
     await app.listen(0, '127.0.0.1');
@@ -67,7 +68,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     expect(mail.sent[0].text).toContain(`${ORIGIN}/verify-email?token=`);
     expect(((await call('GET', '/api/me', undefined, cookieOf(s.cookie))).body.user as { emailVerified: boolean }).emailVerified).toBe(false);
 
-    const token = mail.tokenFor(s.email)!;
+    const token = must(mail.tokenFor(s.email));
     expect((await call('POST', '/api/auth/verify-email', { token })).status).toBe(204);
     expect(((await call('GET', '/api/me', undefined, cookieOf(s.cookie))).body.user as { emailVerified: boolean }).emailVerified).toBe(true);
     const again = await call('POST', '/api/auth/verify-email', { token });
@@ -86,7 +87,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
 
   it('refuses a link that is expired, unknown, the wrong kind, or not shaped like one', async () => {
     const s = await signUp();
-    const token = mail.tokenFor(s.email)!;
+    const token = must(mail.tokenFor(s.email));
     await admin.query("UPDATE email_tokens SET expires_at = now() - interval '1 minute'");
     expect((await call('POST', '/api/auth/verify-email', { token })).status).toBe(400);
     expect((await call('POST', '/api/auth/verify-email', { token: randomBytes(32).toString('base64url') })).status).toBe(400);
@@ -94,7 +95,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     expect((await call('POST', '/api/auth/verify-email', { token, extra: 1 })).status).toBe(400);
     await call('POST', '/api/auth/forgot-password', { email: s.email });
     await settle();
-    const resetToken = mail.tokenFor(s.email)!;
+    const resetToken = must(mail.tokenFor(s.email));
     expect((await call('POST', '/api/auth/verify-email', { token: resetToken })).status).toBe(400); // a reset link cannot confirm an address
   });
 
@@ -105,7 +106,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     expect((await call('POST', '/api/auth/resend-verification', undefined, cookieOf(s.cookie))).status).toBe(204);
     expect(mail.sent).toHaveLength(3); // sign-up and two more
     expect((await call('POST', '/api/auth/resend-verification', undefined, cookieOf(s.cookie))).status).toBe(429);
-    await call('POST', '/api/auth/verify-email', { token: mail.tokenFor(s.email)! });
+    await call('POST', '/api/auth/verify-email', { token: must(mail.tokenFor(s.email)) });
     mail.sent.length = 0;
     expect((await call('POST', '/api/auth/resend-verification', undefined, cookieOf(s.cookie))).status).toBe(204);
     expect(mail.sent).toHaveLength(0);
@@ -138,7 +139,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     const other = await call('POST', '/api/auth/login', { email: s.email, password: PASSWORD });
     await call('POST', '/api/auth/forgot-password', { email: s.email });
     await settle();
-    const token = mail.tokenFor(s.email)!;
+    const token = must(mail.tokenFor(s.email));
     mail.sent.length = 0;
 
     expect((await call('POST', '/api/auth/reset-password', { token, password: 'short' })).status).toBe(400);
@@ -165,7 +166,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
 
   it('does not let a verification link reset a password, and ends nothing when the link is wrong', async () => {
     const s = await signUp();
-    const verifyToken = mail.tokenFor(s.email)!;
+    const verifyToken = must(mail.tokenFor(s.email));
     expect((await call('POST', '/api/auth/reset-password', { token: verifyToken, password: NEW_PASSWORD })).status).toBe(400);
     expect((await call('GET', '/api/me', undefined, cookieOf(s.cookie))).status).toBe(200);
     expect((await call('POST', '/api/auth/login', { email: s.email, password: PASSWORD })).status).toBe(200);
@@ -190,7 +191,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     const s = await signUp();
     await call('POST', '/api/auth/forgot-password', { email: s.email });
     await settle();
-    const token = mail.tokenFor(s.email)!;
+    const token = must(mail.tokenFor(s.email));
     await admin.query("UPDATE users SET google_sub = $2, password_hash = NULL WHERE email = $1", [s.email, `sub-late-${nth}`]);
     expect((await call('POST', '/api/auth/reset-password', { token, password: NEW_PASSWORD })).status).toBe(400);
     expect((await rows<{ password_hash: string | null }>('SELECT password_hash FROM users WHERE email = $1', [s.email]))[0].password_hash).toBeNull();
@@ -205,7 +206,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     const g = await signUp(guest);
     const refused = await call('POST', '/api/invitations/accept', { token }, cookieOf(g.cookie));
     expect([refused.status, refused.body.error]).toEqual([403, expect.objectContaining({ code: 'email_not_verified' })]);
-    await call('POST', '/api/auth/verify-email', { token: mail.tokenFor(guest)! });
+    await call('POST', '/api/auth/verify-email', { token: must(mail.tokenFor(guest)) });
     expect((await call('POST', '/api/invitations/accept', { token }, cookieOf(g.cookie))).status).toBe(200);
   });
 });

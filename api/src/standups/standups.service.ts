@@ -174,7 +174,8 @@ Also in Liraspaces, under Calls.`, location: call.link, startsAt: call.starts_at
   private async setInvitees(tx: Queryable, id: string, list: Invitee[]): Promise<void> {
     await tx.query('DELETE FROM standup_invitees WHERE call_id = $1', [id]);
     const unique = [...new Map(list.map(i => [`${i.type}:${i.id}`, i])).values()];
-    for (const i of unique) await tx.query('INSERT INTO standup_invitees (call_id, subject_type, subject_id) VALUES ($1, $2, $3)', [id, i.type, i.id]);
+    await tx.query('INSERT INTO standup_invitees (call_id, subject_type, subject_id) SELECT $1, t, s FROM unnest($2::text[], $3::uuid[]) AS x(t, s)',
+      [id, unique.map(i => i.type), unique.map(i => i.id)]);
   }
 
   /** Emails every invited person once (teams are expanded; the maker is left out). Resolves how many went out; none when no email account is connected. */

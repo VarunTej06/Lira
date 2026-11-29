@@ -5,6 +5,7 @@ import { makeIssue, makeSpace } from '../test/factories';
 import { setActiveOrg } from '../utils/hostedOrg';
 import { flushHostedSync, initHostedSync, resetHostedSync } from './hostedSync';
 import { refreshFromServer } from './hostedRefresh';
+import { must } from '../utils/must';
 
 const api = vi.hoisted(() => ({
   listSpaces: vi.fn(), listTickets: vi.fn(), createSpaceOnServer: vi.fn(), createTicketOnServer: vi.fn(),
@@ -20,7 +21,7 @@ const titles = async () => (await db.issues.toArray()).map(i => i.title).sort();
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  Object.values(api).forEach(f => f.mockReset());
+  Object.values(api).forEach(f => { f.mockReset(); });
   await db.issues.clear(); await db.spaces.clear();
   resetHostedSync();
   setActiveOrg('org-1');
@@ -54,7 +55,7 @@ describe('bringing other people\'s changes into the cache', () => {
     await db.issues.update(10, { title: 'Mine, not sent yet' });
     api.listTickets.mockResolvedValue(ok([t(10, 1, { title: 'Theirs', version: 2 }), t(11, 1)]));
     await refreshFromServer(1);
-    expect((await db.issues.get(10))!.title).toBe('Mine, not sent yet');
+    expect(must((await db.issues.get(10))).title).toBe('Mine, not sent yet');
     await flushHostedSync();
     expect(api.updateTicketOnServer).toHaveBeenCalledTimes(1); // and it is still sent
   });

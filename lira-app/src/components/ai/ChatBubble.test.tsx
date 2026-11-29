@@ -3,6 +3,7 @@ import type { ChatMessage } from '../../services/aiAgentService';
 import type { Issue } from '../../types/issue';
 import { byText, cleanup, click, mount, q, qa } from '../../test/render';
 import { ChatBubble } from './ChatBubble';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -44,18 +45,18 @@ describe('ChatBubble', () => {
 
     it('says what was decided once answered, with no buttons left', () => {
       show(message({ pending: { prompt: 'x', state: 'confirmed' } }));
-      expect(q('[data-testid="viva-confirm"]')!.textContent).toContain('Confirmed');
+      expect(must(q('[data-testid="viva-confirm"]')).textContent).toContain('Confirmed');
       expect(byText('button', 'Confirm')).toBeUndefined();
       cleanup();
       show(message({ pending: { prompt: 'x', state: 'cancelled' } }));
-      expect(q('[data-testid="viva-confirm"]')!.textContent).toContain('Cancelled, nothing changed');
+      expect(must(q('[data-testid="viva-confirm"]')).textContent).toContain('Cancelled, nothing changed');
     });
   });
 
   describe('undo', () => {
     it('offers Undo with the number of tickets changed, and asks to undo this message', async () => {
       const h = show(message({ undo: { state: 'available', changed: 2 } as ChatMessage['undo'] }));
-      const button = byText('button', /Undo \(2 tickets\)/)!;
+      const button = must(byText('button', /Undo \(2 tickets\)/));
       expect(button).toBeTruthy();
       await click(button);
       expect(h.onUndo).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }));
@@ -68,15 +69,15 @@ describe('ChatBubble', () => {
 
     it('says "Undone" afterwards', () => {
       show(message({ undo: { state: 'undone', changed: 2 } as ChatMessage['undo'] }));
-      expect(q('[data-testid="viva-undo"]')!.textContent).toContain('Undone');
-      expect(qa('button', q('[data-testid="viva-undo"]')!)).toHaveLength(0);
+      expect(must(q('[data-testid="viva-undo"]')).textContent).toContain('Undone');
+      expect(qa('button', must(q('[data-testid="viva-undo"]')))).toHaveLength(0);
     });
   });
 
   describe('links', () => {
     it('opens the dashboard Viva built', async () => {
       const h = show(message({ actionTaken: { type: 'dashboard', dashboardId: 'd1', details: 'Sprint health' } as ChatMessage['actionTaken'] }));
-      expect(q('[data-testid="viva-dashboard"]')!.textContent).toContain('Sprint health');
+      expect(must(q('[data-testid="viva-dashboard"]')).textContent).toContain('Sprint health');
       await click(q('[data-testid="viva-open-dashboard"]'));
       expect(h.onOpenDashboard).toHaveBeenCalledWith('d1');
     });

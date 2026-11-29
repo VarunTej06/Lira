@@ -13,6 +13,8 @@ export class FakeGoogle {
   /** The ID token Google hands back in exchange for the sign-in code. A test sets it with `signIdToken`. */
   idToken: string | null = null;
   failExchange = false;
+  /** Every call fails as if Google could not be reached. */
+  unreachable = false;
   /** The permissions Google says were granted when the code is exchanged. */
   grantedScope = 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/meetings.space.created https://www.googleapis.com/auth/gmail.send';
   omitRefreshToken = false;
@@ -37,6 +39,7 @@ export class FakeGoogle {
 
   /** The same shape as fetch, so the service can use it in place of it. */
   fetch = async (url: string, init?: RequestInit): Promise<Response> => {
+    if (this.unreachable) throw new TypeError('fetch failed');
     const body = typeof init?.body === 'string' ? init.body : '';
     this.requests.push({ url, method: init?.method ?? 'GET', body, authorization: new Headers(init?.headers).get('authorization') });
     const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });

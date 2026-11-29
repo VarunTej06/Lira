@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { byText, cleanup, click, mount, qa } from '../../../test/render';
 import { SystemSettingsModal } from './SystemSettingsModal';
 import { getPalette, getTheme } from '../../../utils/theme';
+import { must } from '../../../utils/must';
 
 const root = document.documentElement;
 
@@ -9,8 +10,8 @@ beforeEach(() => { localStorage.clear(); root.classList.remove('dark'); delete r
 afterEach(cleanup);
 
 const open = () => mount(<SystemSettingsModal isOpen onClose={vi.fn()} importing={false} importStatus={null} onExport={vi.fn()} onImportClick={vi.fn()} />);
-const pill = (label: string) => byText<HTMLButtonElement>('button[aria-pressed]', label)!;
-const save = () => byText<HTMLButtonElement>('button', 'Save')!;
+const pill = (label: string) => must(byText<HTMLButtonElement>('button[aria-pressed]', label));
+const save = () => must(byText<HTMLButtonElement>('button', 'Save'));
 const palettes = () => qa('[aria-label="Palette"] button').map(b => b.textContent?.trim());
 
 describe('System settings: theme', () => {

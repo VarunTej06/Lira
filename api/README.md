@@ -4,7 +4,7 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 
 | Address | What it does |
 |---|---|
-| `POST /api/auth/signup` | Creates the account, an organisation of one (the person is its owner) and a session |
+| `POST /api/auth/signup` | Creates the account, an organisation of one (the person is its owner) and a session. At most 20 sign-ups per network address in 15 minutes; more get 429 before any password is checked, and each refusal is audited (`auth.signup`, reason `rate_limited`) |
 | `POST /api/auth/login` | Checks the password and starts a session (`remember` makes it last 30 days) |
 | `POST /api/auth/logout` | Ends the session |
 | `GET /api/orgs/:orgId/ai/providers`, `POST /api/orgs/:orgId/ai/ask` | Viva on the server (a read-and-answer first step). `providers` lists the allowed model providers (name and model, never a key). `ask` takes `{ question, spaceId?, provider? }`, builds the context from only the tickets the caller may view (title, type, status, priority, assignee; at most 75, newest changes first, text flattened and marked as data), asks one provider and returns `{ answer, provider, model }`. A model never changes a record. A space the caller may not view is 404; no provider allowed is 503; a provider failure is 502 with no provider text; more than `AI_PER_USER_PER_HOUR` questions an hour is 429. The audit log keeps provider, model, token counts, ticket count and question length, never the question, the answer or ticket text |
@@ -42,7 +42,7 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 | `GET /api/orgs/:orgId/google`, `POST .../google/connect`, `DELETE .../google`, `GET /api/google/callback` | The organisation's connected Google account (the Owner connects it; Admins may see its status). Keeps only an encrypted refresh token. Makes Meet links and sends invitation emails. See `docs/03-sop/google-setup.md` |
 | `GET /api/auth/providers`, `GET /api/auth/google/start`, `GET /api/auth/google/callback` | Signing up and in with Google (OpenID Connect, code flow with PKCE, state and nonce in a short signed cookie; the ID token is checked for signature, issuer, audience, expiry, nonce and a verified email). Needs the `GOOGLE_*` settings. With `?intent=signup` (the landing page button) it also asks for the Meet and Gmail permissions and keeps the refresh token, encrypted, for the new owner's organisation; log-in asks only for identity. A new person gets an account and an organisation as owner; an earlier password account for the same address is taken over and its password removed |
 | `GET /health`, `GET /ready` | The process is up; the database answers |
-| `GET /metrics` | Counters as text. Not forwarded by the public web server |
+| `GET /metrics` | Counters as text, for a scraper that sends `Authorization: Bearer <METRICS_TOKEN>` (401 without it; 404 when `METRICS_TOKEN` is not set). Not forwarded by the public web server either |
 
 Calls that change something must come from an allowed origin and carry `X-Requested-With: liraspaces`.
 
@@ -58,6 +58,7 @@ Calls that change something must come from an allowed origin and carry `X-Reques
 | `SESSION_HOURS`, `REMEMBER_DAYS` | Session lengths | `12`, `30` |
 | `PORT` | | `8080` |
 | `STORAGE_ACCOUNT`, `STORAGE_KEY` | Blob Storage account and key for attachments, set together. Without them the attachment routes answer 503 | none |
+| `METRICS_TOKEN` | At least 32 characters; a scraper sends it to read `/metrics`. Keep it in Key Vault. Unset: `/metrics` is off | none |
 | `AI_PROVIDERS` | Which model providers Viva may use, from `openai`, `anthropic`, `gemini`, comma-separated (the administrator's allow-list). Each listed one needs its key below, or the server does not start. Empty: Viva on the server is off | none |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | The provider keys, from the secret store (Key Vault), never from a file in the repository | none |
 | `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `GEMINI_MODEL` | Model names (letters, digits, `.`, `_`, `-` only, because the Gemini name goes into its address). Check the defaults against what your key can use | `gpt-4o-mini`, `claude-sonnet-5-5`, `gemini-2.0-flash` |

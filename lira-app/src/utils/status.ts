@@ -17,7 +17,7 @@ export const STATUS_META: Record<KnownStatus, StatusMeta> = {
   backlog: { id: 'backlog', label: 'Backlog', color: '#505F79', bg: '#EBECF0' },
   todo: { id: 'todo', label: 'To Do', color: PALETTE.textStrong, bg: PALETTE.border },
   inprogress: { id: 'inprogress', label: 'In Progress', color: PALETTE.brand, bg: PALETTE.brandBg },
-  done: { id: 'done', label: 'Done', color: '#006644', bg: '#E3FCEF' },
+  done: { id: 'done', label: 'Done', color: PALETTE.successText, bg: PALETTE.successBg },
 };
 
 /** How a blocked ticket is coloured. */

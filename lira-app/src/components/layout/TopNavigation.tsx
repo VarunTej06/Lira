@@ -1,5 +1,6 @@
 import { BrandMark } from './BrandMark';
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import type React from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Settings, Plus, HardDrive, CheckCircle2, AlertCircle } from 'lucide-react';
 import { exportBackup, importBackup } from '../../db/storageService';
 import { subscribeToSyncStatus, saveToDiskNow } from '../../services/localDiskSync';
@@ -128,7 +129,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
           />
         </div>
         <OmniSearch issues={issues} spaces={spaces} onSelectIssue={onSelectIssue} />
-        <button
+        <button type="button"
           onClick={onCreateIssue}
           className="flex items-center gap-1.5 px-4 py-2 bg-lira-blue hover:bg-lira-blue-hover text-lira-on-blue text-sm font-semibold rounded-xl transition-colors duration-150 ml-1 cursor-pointer"
           title="Create a ticket. You'll choose the space"
@@ -179,7 +180,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
         <NotificationsBell issues={issues} onSelectIssue={onSelectIssue} />
 
         {/* Wired Settings Gear Icon Button */}
-        <button
+        <button type="button"
           onClick={() => {
             setSettingsInitialSection(FIRST_SECTION);
             setShowUnifiedSettingsModal(true);

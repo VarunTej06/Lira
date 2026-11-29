@@ -34,12 +34,12 @@ export function AgendaTab(s: StandupState) {
       <div className="flex items-center gap-2">
         <div className="inline-flex rounded-xl border border-lira-border overflow-hidden text-xs">
           {(['status', 'person'] as const).map(v => (
-            <button key={v} onClick={() => setView(v)} className={`px-3 py-1.5 cursor-pointer ${view === v ? 'bg-lira-blue text-lira-on-blue' : 'bg-white text-lira-muted hover:text-lira-text'}`}>
+            <button type="button" key={v} onClick={() => setView(v)} className={`px-3 py-1.5 cursor-pointer ${view === v ? 'bg-lira-blue text-lira-on-blue' : 'bg-white text-lira-muted hover:text-lira-text'}`}>
               {v === 'status' ? 'By status' : 'By person'}
             </button>
           ))}
         </div>
-        <button onClick={copyAgenda} className="ml-auto flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
+        <button type="button" onClick={copyAgenda} className="ml-auto flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer">
           {copied ? <><Check className="w-3.5 h-3.5 text-emerald-500" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy call notes</>}
         </button>
       </div>
@@ -85,8 +85,8 @@ export function AgendaTab(s: StandupState) {
       )}
 
       <div>
-        <label className={LABEL}>Notes & action items (saved for today)</label>
-        <textarea rows={3} value={notes} onChange={e => changeNotes(e.target.value)} placeholder="Decisions, blockers to chase, parking lot…" className={FIELD} />
+        <label htmlFor="agenda-tab-notes-action-items-saved" className={LABEL}>Notes & action items (saved for today)</label>
+        <textarea id="agenda-tab-notes-action-items-saved" rows={3} value={notes} onChange={e => changeNotes(e.target.value)} placeholder="Decisions, blockers to chase, parking lot…" className={FIELD} />
       </div>
     </>
   );

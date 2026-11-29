@@ -5,9 +5,10 @@ import type { Project } from '../../types/project';
 import type { Space } from '../../types/space';
 import { cleanup, click, mount, q } from '../../test/render';
 
-vi.mock('../standup/StandupButton', () => ({ StandupButton: () => <button data-testid="standup">standup</button> }));
+vi.mock('../standup/StandupButton', () => ({ StandupButton: () => <button type="button" data-testid="standup">standup</button> }));
 
 import { ProjectCard } from './ProjectCard';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -21,12 +22,12 @@ function show(p: Project, spaces: Space[], issues: Issue[] = []) {
   mount(<ProjectCard project={p} spaces={spaces} issues={issues} onOpen={onOpen} />);
   return onOpen;
 }
-const text = () => document.body.textContent!;
+const text = () => must(document.body.textContent);
 
 describe('ProjectCard', () => {
   it('shows name, key, category and description', () => {
     show(project(), [space()]);
-    expect(q('h2')!.textContent).toBe('Lira Core');
+    expect(must(q('h2')).textContent).toBe('Lira Core');
     expect(text()).toContain('AAA');
     expect(text()).toContain('Platform');
     expect(text()).toContain('About it');
@@ -36,11 +37,12 @@ describe('ProjectCard', () => {
     expect(text()).toContain('Software');
     expect(text()).toContain('No project description provided.');
   });
-  it('opens on click, but not from the standup button', async () => {
+  it('opens from its name, a button stretched over the whole card, but not from the standup button above it', async () => {
     const onOpen = show(project(), [space()]);
     await click(q('[data-testid="standup"]'));
     expect(onOpen).not.toHaveBeenCalled();
-    await click(q('h2'));
+    expect(must(q('h2 button')).className).toContain('after:inset-0');
+    await click(q('h2 button'));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
   });
   describe('space', () => {

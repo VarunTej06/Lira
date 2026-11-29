@@ -3,6 +3,8 @@ import { ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import { STATUS_META, laneColor, resolveItem, type Roadmap, type buildPlannerRows } from '../../utils/roadmapUtils';
 import { PALETTE } from '../../theme/palette';
+import { must } from '../../utils/must';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 type Rows = ReturnType<typeof buildPlannerRows>['rows'];
 type Row = Rows[number];
@@ -32,7 +34,7 @@ interface Props {
 
 function LaneRow({ row: r, roadmap, collapsed, onToggle }: { row: LaneRowData; roadmap: Roadmap; collapsed: boolean; onToggle: () => void }) {
   return (
-    <button onClick={onToggle} className="w-full flex items-center gap-2 px-3 text-left bg-lira-bg/70 border-b border-lira-border/70 cursor-pointer hover:bg-lira-bg" style={{ height: r.h }}>
+    <button type="button" onClick={onToggle} className="w-full flex items-center gap-2 px-3 text-left bg-lira-bg/70 border-b border-lira-border/70 cursor-pointer hover:bg-lira-bg" style={{ height: r.h }}>
       <ChevronDown className={`w-3.5 h-3.5 text-lira-muted transition-transform ${collapsed ? '-rotate-90' : ''}`} />
       <span className="w-2.5 h-2.5 rounded-sm" style={{ background: laneColor(roadmap, r.lane) }} />
       <span className="text-xs font-semibold text-lira-text truncate">{r.lane}</span>
@@ -43,9 +45,10 @@ function LaneRow({ row: r, roadmap, collapsed, onToggle }: { row: LaneRowData; r
 
 /** The box that takes the title of a new task for an epic: Enter adds, Escape or leaving the box cancels. */
 function AddTaskInput({ epicKey, text, onText, onSubmit, onCancel }: { epicKey?: string; text: string; onText: (text: string) => void; onSubmit: () => void; onCancel: () => void }) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   return (
     <input
-      autoFocus
+      ref={focusRef}
       value={text}
       onChange={e => onText(e.target.value)}
       onKeyDown={e => { if (e.key === 'Enter') onSubmit(); if (e.key === 'Escape') onCancel(); }}
@@ -60,9 +63,9 @@ function AddTaskInput({ epicKey, text, onText, onSubmit, onCancel }: { epicKey?:
 function EpicBadges({ row: r, status, onAdd }: { row: EpicRowData; status: keyof typeof STATUS_META; onAdd: () => void }) {
   return (
     <>
-      <span className="text-3xs px-1.5 py-0.5 rounded-full font-semibold flex-shrink-0" style={{ background: STATUS_META[status].color + '22', color: STATUS_META[status].color }}>{STATUS_META[status].label}</span>
+      <span className="text-3xs px-1.5 py-0.5 rounded-full font-semibold flex-shrink-0" style={{ background: `${STATUS_META[status].color}22`, color: STATUS_META[status].color }}>{STATUS_META[status].label}</span>
       {r.tickets.length > 0 && <span className="text-3xs text-lira-muted flex-shrink-0">{r.tickets.length}</span>}
-      {r.epic && <button onClick={onAdd} className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-lira-muted hover:text-lira-blue hover:bg-lira-bg cursor-pointer flex-shrink-0" title="Add a task to this epic" aria-label="Add a task to this epic"><Plus className="w-3.5 h-3.5" /></button>}
+      {r.epic && <button type="button" onClick={onAdd} className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-lira-muted hover:text-lira-blue hover:bg-lira-bg cursor-pointer flex-shrink-0" title="Add a task to this epic" aria-label="Add a task to this epic"><Plus className="w-3.5 h-3.5" /></button>}
     </>
   );
 }
@@ -72,15 +75,15 @@ function EpicRow({ row: r, issues, today, adding, setAdding, submitAdd, toggleEp
   const isAdding = adding?.id === r.item.id;
   return (
     <div className="group flex items-center gap-1.5 pl-5 pr-2 border-b border-lira-border/50 hover:bg-lira-bg/50" style={{ height: r.h }}>
-      <button onClick={() => toggleEpic(r.item.id)} disabled={r.tickets.length === 0} className="p-0.5 text-lira-muted disabled:opacity-30 cursor-pointer" aria-label={r.expanded ? 'Collapse epic' : 'Expand epic'}>
+      <button type="button" onClick={() => toggleEpic(r.item.id)} disabled={r.tickets.length === 0} className="p-0.5 text-lira-muted disabled:opacity-30 cursor-pointer" aria-label={r.expanded ? 'Collapse epic' : 'Expand epic'}>
         {r.expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
       </button>
       <span className="w-4 h-4 rounded flex items-center justify-center text-4xs bg-lira-blue-light text-lira-blue flex-shrink-0" title="Epic"><Zap className="w-3 h-3" /></span>
       {isAdding ? (
-        <AddTaskInput epicKey={r.epic?.key} text={adding!.text} onText={text => setAdding({ id: r.item.id, text })} onSubmit={submitAdd} onCancel={() => setAdding(null)} />
+        <AddTaskInput epicKey={r.epic?.key} text={must(adding).text} onText={text => setAdding({ id: r.item.id, text })} onSubmit={submitAdd} onCancel={() => setAdding(null)} />
       ) : (
         <>
-          <button onClick={() => onOpenItem(r.item.id)} className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer" title={r.item.title}>
+          <button type="button" onClick={() => onOpenItem(r.item.id)} className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer" title={r.item.title}>
             <span className="text-3xs font-mono text-lira-muted flex-shrink-0">{r.epic?.key || r.item.epicKey || 'no epic'}</span>
             <span className="text-xs font-medium text-lira-text truncate">{r.item.title}</span>
           </button>

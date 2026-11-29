@@ -2,6 +2,7 @@ import { issueLink } from '../../../utils/links';
 import { Clock, AlertTriangle } from 'lucide-react';
 import { Avatar } from '../../common/Avatar';
 import type { CapacityState } from './useCapacityState';
+import { pressable } from '../../../utils/pressable';
 
 /** Workload grouped by person. */
 export function GroupByAssignee(s: CapacityState) {
@@ -112,7 +113,7 @@ export function GroupByAssignee(s: CapacityState) {
                       {inProgressIssues.slice(0, 4).map(task => (
                         <div
                           key={task.id}
-                          onClick={() => onIssueClick?.(task)} {...issueLink(task)}
+                          {...pressable(() => onIssueClick?.(task))} {...issueLink(task)}
                           className="flex items-center justify-between p-2 rounded-lg border border-lira-border bg-gray-50/70 hover:bg-white hover:border-lira-blue transition-all cursor-pointer text-xs group"
                         >
                           <span className="font-bold text-lira-blue truncate mr-2 font-mono group-hover:underline">

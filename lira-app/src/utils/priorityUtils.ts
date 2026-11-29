@@ -25,13 +25,13 @@ export const PRIORITY_CONFIG: Record<Priority, PriorityConfig> = {
   medium: {
     label: 'Medium',
     color: PALETTE.orange,
-    bgColor: '#FFF7D6',
+    bgColor: PALETTE.warningBg,
     borderColor: PALETTE.orange,
   },
   low: {
     label: 'Low',
     color: PALETTE.success,
-    bgColor: '#E3FCEF',
+    bgColor: PALETTE.successBg,
     borderColor: PALETTE.success,
   },
   lowest: {

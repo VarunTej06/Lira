@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layoutMap } from './mindLayout';
 import { childrenOf, rootOf } from './mindmap';
 import { fromTemplate, MIND_TEMPLATES } from './mindTemplates';
+import { must } from './must';
 
 const ids = () => { let n = 0; return () => `n${++n}`; };
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -31,8 +32,8 @@ describe('storyboard templates', () => {
     const { nodes, free } = fromTemplate('meeting', ids());
     expect(free.shapes.filter(s => s.kind === 'note').length).toBeGreaterThanOrEqual(8);
     expect(free.shapes.filter(s => s.kind === 'box').map(s => s.text)).toEqual(['Agenda', 'Notes', 'Decisions', 'Actions']);
-    expect(rootOf(nodes)!.text).toBe('Decisions');
-    expect(childrenOf(nodes, rootOf(nodes)!.id).length).toBeGreaterThanOrEqual(3);
+    expect(must(rootOf(nodes)).text).toBe('Decisions');
+    expect(childrenOf(nodes, must(rootOf(nodes)).id).length).toBeGreaterThanOrEqual(3);
     expect(free.links).toEqual([]); // nothing is drawn across the notes
   });
 
@@ -57,7 +58,7 @@ describe('storyboard templates', () => {
   it('the plain ones keep their size: blank is the central idea alone, the storyboard has at least three branches', () => {
     expect(fromTemplate('blank', ids()).nodes).toHaveLength(1);
     const { nodes } = fromTemplate('mindmap', ids());
-    expect(childrenOf(nodes, rootOf(nodes)!.id).length).toBeGreaterThanOrEqual(3);
+    expect(childrenOf(nodes, must(rootOf(nodes)).id).length).toBeGreaterThanOrEqual(3);
   });
 
   it('gives the blank board for a template that does not exist, and every id different', () => {

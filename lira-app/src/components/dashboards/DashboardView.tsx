@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bell, CalendarClock, Copy, Download, FileJson, ImageDown, MoreHorizontal, Pencil, Plus, Printer, Share2, Star, Trash2, Check, AlertTriangle, LayoutDashboard } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -18,6 +19,7 @@ import { DashboardGrid } from './DashboardGrid';
 import { DrillModal, GoalsModal, SnapshotModal, WidgetGallery, WidgetSettings } from './DashboardModals';
 import { useDashboardData } from './useDashboardData';
 import { currentTime } from '../../utils/clock';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface Props { dashboardId: string; issues: Issue[]; spaces: Space[]; onOpenIssue: (issue: Issue) => void }
 
@@ -37,13 +39,14 @@ function MissingDashboard({ onBack }: { onBack: () => void }) {
       <LayoutDashboard className="w-10 h-10 text-lira-muted" />
       <h1 className="text-lg font-bold text-lira-text">This dashboard does not exist</h1>
       <p className="text-sm text-lira-muted">It may have been deleted, or the link was made on another computer.</p>
-      <button onClick={onBack} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">All dashboards</button>
+      <button type="button" onClick={onBack} className="px-4 py-2 text-sm font-semibold text-lira-on-blue bg-lira-blue hover:bg-lira-blue-hover rounded-lg cursor-pointer">All dashboards</button>
     </div>
   );
 }
 
 /** The name (click to rename), the star, the alert badge and the one-line description. */
 function DashboardTitle({ dashboard, breached, onChange }: { dashboard: Dashboard; breached: number; onChange: (fn: (d: Dashboard) => Dashboard) => void }) {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const scenario = scenarioById(dashboard.scenario);
@@ -57,11 +60,11 @@ function DashboardTitle({ dashboard, breached, onChange }: { dashboard: Dashboar
     <div className="min-w-0 flex-1 basis-[240px]">
       <div className="flex items-center gap-2">
         {renaming ? (
-          <input autoFocus value={nameDraft} onChange={e => setNameDraft(e.target.value)} onBlur={commitName} aria-label="Dashboard name"
+          <input ref={focusRef} value={nameDraft} onChange={e => setNameDraft(e.target.value)} onBlur={commitName} aria-label="Dashboard name"
             onKeyDown={e => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { e.stopPropagation(); setRenaming(false); } }}
             className="text-xl font-bold text-lira-text border-b-2 border-lira-blue outline-none bg-transparent min-w-[200px]" data-testid="dashboard-name-input" />
         ) : (
-          <h1 className="text-xl font-bold text-lira-text truncate cursor-text hover:bg-gray-100 rounded px-1 -mx-1" onClick={() => { setNameDraft(dashboard.name); setRenaming(true); }} title="Click to rename" data-testid="dashboard-name">{dashboard.name}</h1>
+          <h1 className="text-xl font-bold text-lira-text min-w-0"><button type="button" onClick={() => { setNameDraft(dashboard.name); setRenaming(true); }} title="Click to rename" data-testid="dashboard-name" className="max-w-full truncate text-left cursor-text hover:bg-gray-100 rounded px-1 -mx-1">{dashboard.name}</button></h1>
         )}
         <button type="button" aria-label={dashboard.starred ? 'Remove star' : 'Star this dashboard'} aria-pressed={!!dashboard.starred} onClick={() => onChange(d => ({ ...d, starred: !d.starred }))} className={`p-1 rounded cursor-pointer ${dashboard.starred ? 'text-yellow-400' : 'text-lira-muted hover:text-yellow-400'}`}><Star className="w-4 h-4" fill={dashboard.starred ? 'currentColor' : 'none'} /></button>
         {breached > 0 && <span className="flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5" data-testid="alert-badge"><AlertTriangle className="w-3 h-3" />{breached} alert{breached === 1 ? '' : 's'}</span>}
@@ -78,10 +81,10 @@ function ExportMenu({ open, onToggle, onClose, onPng, onMarkdown, onJson }: { op
       <Btn onClick={onToggle} testId="export-menu"><Download className="w-4 h-4" /> Export</Btn>
       <AnimatePresence>{open && (
         <motion.div {...menuPop} className={`${MENU_PANEL} w-56`} role="menu" style={{ transformOrigin: 'top right' }}>
-          <button role="menuitem" onClick={onPng} data-testid="export-png" className={MENU_ITEM}><ImageDown className="w-4 h-4 text-lira-muted" /> Picture (PNG)</button>
-          <button role="menuitem" onClick={() => { onClose(); window.print(); }} data-testid="export-print" className={MENU_ITEM}><Printer className="w-4 h-4 text-lira-muted" /> Print or save as PDF</button>
-          <button role="menuitem" onClick={() => { onClose(); onMarkdown(); }} className={MENU_ITEM}><Download className="w-4 h-4 text-lira-muted" /> Markdown summary</button>
-          <button role="menuitem" onClick={() => { onClose(); onJson(); }} className={MENU_ITEM}><FileJson className="w-4 h-4 text-lira-muted" /> Dashboard file (JSON)</button>
+          <button type="button" role="menuitem" onClick={onPng} data-testid="export-png" className={MENU_ITEM}><ImageDown className="w-4 h-4 text-lira-muted" /> Picture (PNG)</button>
+          <button type="button" role="menuitem" onClick={() => { onClose(); window.print(); }} data-testid="export-print" className={MENU_ITEM}><Printer className="w-4 h-4 text-lira-muted" /> Print or save as PDF</button>
+          <button type="button" role="menuitem" onClick={() => { onClose(); onMarkdown(); }} className={MENU_ITEM}><Download className="w-4 h-4 text-lira-muted" /> Markdown summary</button>
+          <button type="button" role="menuitem" onClick={() => { onClose(); onJson(); }} className={MENU_ITEM}><FileJson className="w-4 h-4 text-lira-muted" /> Dashboard file (JSON)</button>
         </motion.div>
       )}</AnimatePresence>
     </div>
@@ -95,8 +98,8 @@ function MoreMenu({ open, onToggle, onDuplicate, onDelete }: { open: boolean; on
       <button type="button" aria-label="More" onClick={onToggle} className="p-2 rounded-lg border border-lira-border bg-white hover:bg-gray-50 text-lira-muted cursor-pointer" data-testid="more-menu"><MoreHorizontal className="w-4 h-4" /></button>
       <AnimatePresence>{open && (
         <motion.div {...menuPop} className={`${MENU_PANEL} w-48`} role="menu" style={{ transformOrigin: 'top right' }}>
-          <button role="menuitem" onClick={onDuplicate} className={MENU_ITEM}><Copy className="w-4 h-4 text-lira-muted" /> Duplicate</button>
-          <button role="menuitem" data-testid="delete-dashboard" onClick={onDelete} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-red-50 text-red-600 cursor-pointer text-left"><Trash2 className="w-4 h-4" /> Delete</button>
+          <button type="button" role="menuitem" onClick={onDuplicate} className={MENU_ITEM}><Copy className="w-4 h-4 text-lira-muted" /> Duplicate</button>
+          <button type="button" role="menuitem" data-testid="delete-dashboard" onClick={onDelete} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-red-50 text-red-600 cursor-pointer text-left"><Trash2 className="w-4 h-4" /> Delete</button>
         </motion.div>
       )}</AnimatePresence>
     </div>

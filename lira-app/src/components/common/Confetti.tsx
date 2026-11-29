@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CELEBRATE_EVENT, type CelebrateKind } from '../../utils/celebrate';
 import { PALETTE } from '../../theme/palette';

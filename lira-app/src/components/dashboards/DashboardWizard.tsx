@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Star } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -7,12 +8,13 @@ import { notifySaved } from '../common/savedToastStore';
 import { FilterMultiSelect } from '../common/FilterMultiSelect';
 import { addDashboard, buildDashboard } from '../../utils/dashboards/store';
 import { CATALOG, CATEGORY_ORDER, SCENARIOS, scenarioById, scenarioFilters, widgetFromEntry } from '../../utils/dashboards/catalog';
-import { type DashboardFilters, type DateRange, type ScenarioId } from '../../utils/dashboards/types';
+import type { DashboardFilters, DateRange, ScenarioId } from '../../utils/dashboards/types';
 import type { DashboardPlan } from '../../utils/dashboards/promptBuilder';
 import { allSprintKeys, currentSprintKey, sprintName } from '../../utils/sprintUtils';
 import { DashboardGrid } from './DashboardGrid';
 import { ScenarioIcon } from './scenarioIcons';
 import { useDashboardData } from './useDashboardData';
+import { must } from '../../utils/must';
 
 const STEPS = ['Goal', 'Scope', 'Focus', 'Widgets'];
 const RANGES: { value: DateRange; label: string }[] = [{ value: 'all', label: 'All time' }, { value: '7d', label: 'Last 7 days' }, { value: '30d', label: 'Last 30 days' }, { value: '90d', label: 'Last 90 days' }];
@@ -115,7 +117,7 @@ export const DashboardWizard: React.FC<{ issues: Issue[]; spaces: Space[] }> = (
               <>
                 <Section title="Which spaces?" hint="Leave all off to include every space.">
                   <div className="flex flex-wrap gap-2">
-                    {spaces.filter(s => s.id).map(s => <Chip key={s.id} on={filters.spaceIds.includes(s.id!)} onClick={() => set({ spaceIds: toggle(filters.spaceIds, s.id!) })} testId={`space-${s.key}`}>{s.name}</Chip>)}
+                    {spaces.filter(s => s.id).map(s => <Chip key={s.id} on={filters.spaceIds.includes(must(s.id))} onClick={() => set({ spaceIds: toggle(filters.spaceIds, must(s.id)) })} testId={`space-${s.key}`}>{s.name}</Chip>)}
                   </div>
                 </Section>
                 <Section title="Which sprint?">

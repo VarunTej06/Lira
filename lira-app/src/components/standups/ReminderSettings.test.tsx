@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { cleanup, mount, q, qa, settle } from '../../test/render';
 import { ReminderSettings } from './ReminderSettings';
+import { must } from '../../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -27,7 +28,7 @@ describe('reminder switches', () => {
     expect([box(0).checked, box(1).checked]).toEqual([true, true]);
     await act(async () => { box(0).click(); });
     await settle(20);
-    const put = fetchMock.mock.calls.find(c => (c[1] as RequestInit).method === 'PUT')!;
+    const put = must(fetchMock.mock.calls.find(c => (c[1] as RequestInit).method === 'PUT'));
     expect(put[0]).toBe('/api/me/reminders');
     expect(JSON.parse((put[1] as RequestInit).body as string)).toEqual({ calls: false });
     expect(box(0).checked).toBe(false);
@@ -38,7 +39,7 @@ describe('reminder switches', () => {
     serve({ calls: true, due: true, available: false });
     mount(<ReminderSettings />);
     await settle(30);
-    expect(q('section')!.textContent).toContain('Email is not set up');
+    expect(must(q('section')).textContent).toContain('Email is not set up');
     expect(box(0).disabled && box(1).disabled).toBe(true);
   });
 
@@ -48,7 +49,7 @@ describe('reminder switches', () => {
     await settle(30);
     await act(async () => { box(1).click(); });
     await settle(20);
-    expect(q('[role="alert"]')!.textContent).toContain('Something went wrong');
+    expect(must(q('[role="alert"]')).textContent).toContain('Something went wrong');
     expect(box(1).checked).toBe(true);
   });
 });

@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Issue } from '../../../types/issue';
 import { issueLink } from '../../../utils/links';
+import { pressable } from '../../../utils/pressable';
 
 /** A ticket card inside a capacity column. `tag` is the small label at the top right; `compact` is the tighter spacing. */
 export function WorkItemCard({ issue, tag, compact, onOpen }: { issue: Issue; tag: ReactNode; compact?: boolean; onOpen?: (issue: Issue) => void }) {
   return (
     <div
-      onClick={() => onOpen?.(issue)} {...issueLink(issue)}
+      {...pressable(() => onOpen?.(issue))} {...issueLink(issue)}
       className={`${compact ? 'p-2.5 hover:bg-lira-blue-light/30 space-y-1' : 'p-3 hover:bg-lira-blue-light/20 space-y-1.5'} rounded-lg border border-lira-border hover:border-lira-blue transition-all cursor-pointer text-xs bg-white group`}
     >
       <div className="flex items-center justify-between">

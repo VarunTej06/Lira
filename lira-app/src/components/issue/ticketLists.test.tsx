@@ -9,13 +9,14 @@ vi.mock('../../hooks/useIssues', () => ({ updateIssue }));
 import { ChildIssues } from './ChildIssues';
 import { LinkedIssues } from './LinkedIssues';
 import { LabelAdder } from './detail/detailParts';
+import { must } from '../../utils/must';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('ChildIssues', () => {
   it('says so when there are none', () => {
     mount(<ChildIssues childIssues={[]} onIssueClick={vi.fn()} />);
-    expect(q('[data-testid="no-children"]')!.textContent).toBe('No tickets linked.');
+    expect(must(q('[data-testid="no-children"]')).textContent).toBe('No tickets linked.');
     expect(q('[data-testid="child-issues"]')).toBeNull();
   });
 
@@ -46,7 +47,7 @@ describe('LinkedIssues', () => {
 
   it('says so when there are none', () => {
     mount(<LinkedIssues links={[]} tickets={tickets} onOpen={vi.fn()} onRemove={vi.fn()} />);
-    expect(q('[data-testid="no-links"]')!.textContent).toBe('No tickets linked.');
+    expect(must(q('[data-testid="no-links"]')).textContent).toBe('No tickets linked.');
   });
 
   it('shows each linked ticket with how it is linked and its status; a link to a deleted ticket is left out', () => {
@@ -82,12 +83,12 @@ describe('LabelAdder', () => {
   it('Enter adds the label and the box stays open and empty for the next one', async () => {
     const onAdd = await open();
     await typeInto(box(), 'aws');
-    await key(box()!, 'Enter');
+    await key(must(box()), 'Enter');
     expect(onAdd).toHaveBeenCalledWith('aws');
     expect(box()).not.toBeNull();
-    expect(box()!.value).toBe('');
+    expect(must(box()).value).toBe('');
     await typeInto(box(), 'cloud');
-    await key(box()!, 'Enter');
+    await key(must(box()), 'Enter');
     expect(onAdd).toHaveBeenLastCalledWith('cloud');
     expect(box()).not.toBeNull();
   });
@@ -95,23 +96,23 @@ describe('LabelAdder', () => {
   it('a comma does the same as Enter, and is not typed into the box', async () => {
     const onAdd = await open();
     await typeInto(box(), 'k8s');
-    await key(box()!, ',');
+    await key(must(box()), ',');
     expect(onAdd).toHaveBeenCalledWith('k8s');
-    expect(box()!.value).toBe('');
+    expect(must(box()).value).toBe('');
   });
 
   it('adds nothing for an empty box', async () => {
     const onAdd = await open();
-    await key(box()!, 'Enter');
+    await key(must(box()), 'Enter');
     await typeInto(box(), '   ');
-    await key(box()!, ',');
+    await key(must(box()), ',');
     expect(onAdd).not.toHaveBeenCalled();
   });
 
   it('Escape closes the box without adding what was typed', async () => {
     const onAdd = await open();
     await typeInto(box(), 'half');
-    await key(box()!, 'Escape');
+    await key(must(box()), 'Escape');
     expect(box()).toBeNull();
     expect(onAdd).not.toHaveBeenCalled();
   });
@@ -119,7 +120,7 @@ describe('LabelAdder', () => {
   it('clicking away keeps what was typed as a label, then closes', async () => {
     const onAdd = await open();
     await typeInto(box(), 'kept');
-    await act(async () => { box()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); await wait(0); });
+    await act(async () => { must(box()).dispatchEvent(new FocusEvent('focusout', { bubbles: true })); await wait(0); });
     expect(onAdd).toHaveBeenCalledWith('kept');
     expect(box()).toBeNull();
   });

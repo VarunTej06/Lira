@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Issue } from '../../../types/issue';
 import { cleanup, click, mount, q } from '../../../test/render';
 import { useIssueDraft } from './useIssueDraft';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -12,11 +13,11 @@ function Probe({ issue }: { issue: Issue | null }) {
   return (
     <div>
       <span data-testid="s">{JSON.stringify({ local: d.local?.title ?? null, title: d.titleVal, desc: d.descVal, editing: d.editingTitle, detach: d.detachChildren, comments: d.local?.comments?.length ?? null, same: d.local === issue })}</span>
-      <button data-testid="edit" onClick={() => { d.setTitleVal('Typed'); d.setEditingTitle(true); d.setDetachChildren(true); }} />
+      <button type="button" data-testid="edit" onClick={() => { d.setTitleVal('Typed'); d.setEditingTitle(true); d.setDetachChildren(true); }} />
     </div>
   );
 }
-const state = () => JSON.parse(q('[data-testid="s"]')!.textContent!);
+const state = () => JSON.parse(must(must(q('[data-testid="s"]')).textContent));
 const edit = () => click(q('[data-testid="edit"]'));
 
 describe('useIssueDraft', () => {

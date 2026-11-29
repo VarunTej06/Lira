@@ -9,6 +9,10 @@ import type { FakeGoogle } from './fake-google';
 import { MemoryBlobStore } from './memory-blob-store';
 import { loadConfig } from '../config';
 import { createTestDatabase, testSsl } from './testDatabase';
+import { attemptKey } from '../auth/rate-limit';
+import { must } from '../common/must';
+
+const SIGNUP_KEYS = ['127.0.0.1', '::ffff:127.0.0.1'].map(ip => attemptKey('signup', ip));
 
 /** The server admin's connection for tests against a real PostgreSQL. Without it the database tests are skipped. */
 export const ADMIN_URL = process.env.TEST_DATABASE_URL;
@@ -45,7 +49,7 @@ export interface RealDb {
  * are the ones tested. Shared by every test that needs the database.
  */
 export async function startRealDb(options: { google?: FakeGoogle; systemMailer?: SystemMailer; breachHttp?: BreachHttp; aiHttp?: AiHttp; env?: Record<string, string> } = {}): Promise<RealDb> {
-  const db = await createTestDatabase(ADMIN_URL!);
+  const db = await createTestDatabase(must(ADMIN_URL));
   const admin = db.admin;
 
   const blobs = new MemoryBlobStore();
@@ -76,6 +80,9 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
   const rows: RealDb['rows'] = async (sql, params = []) => (await admin.query(sql, params)).rows as never;
   const signUp: RealDb['signUp'] = async email => {
     const r = await call('POST', '/api/auth/signup', { name: 'Test Person', email, password: 'a-long-enough-password' });
+    if (r.status !== 201) throw new Error(`signing up ${email} for the test failed: ${r.status} ${JSON.stringify(r.body)}`);
+    // Every test person signs up from this one address; the per-address sign-up limit is tested in auth.int.test.ts, not here.
+    await admin.query('DELETE FROM login_attempts WHERE key_hash = ANY($1)', [SIGNUP_KEYS]);
     const body = r.body as { user: { id: string }; organisations: { orgId: string }[] };
     return { orgId: body.organisations[0].orgId, userId: body.user.id, session: { Cookie: `lira_session=${/lira_session=([^;]*)/.exec(r.cookie ?? '')?.[1] ?? ''}` } };
   };

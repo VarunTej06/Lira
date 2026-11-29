@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blankRoadmap, duplicateRoadmap, LIRA_SCHEDULE_VERSION, migrateLiraSchedule, roadmapSpan, seedLiraRoadmap } from './seed';
+import { must } from '../must';
 
 describe('the built-in roadmap', () => {
   const rm = seedLiraRoadmap();
@@ -81,7 +82,7 @@ describe('moving an old copy of the built-in roadmap to the November plan', () =
     expect(up.description).toBe(fresh.description);
     expect(up.items[0]).toMatchObject({ start: fresh.items[0].start, end: fresh.items[0].end });
     expect(up.items[1]).toEqual(old.items[1]);
-    expect(up.milestones.find(m => m.id === fresh.milestones[0].id)!.date).toBe(fresh.milestones[0].date);
+    expect(must(up.milestones.find(m => m.id === fresh.milestones[0].id)).date).toBe(fresh.milestones[0].date);
     expect(up.milestones.some(m => m.id === 'ms-mine')).toBe(true);
     for (const m of fresh.milestones) expect(up.milestones.some(x => x.id === m.id)).toBe(true); // a milestone added since is brought in
   });

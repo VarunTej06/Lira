@@ -13,8 +13,7 @@ import { getSystemInstruction } from './settings';
  * prompt tells the model to treat them as data. The model cannot change tickets anyway: writes are made by Lira's own engine.
  */
 export function untrusted(text: string | undefined, max = 200): string {
-  // eslint-disable-next-line no-control-regex
-  return (text || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  return (text || '').replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
 export function buildPromptText(

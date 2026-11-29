@@ -1,4 +1,4 @@
-import { type Zoom, type RoadmapItem, type Roadmap } from './types';
+import type { Zoom, RoadmapItem, Roadmap } from './types';
 import { parseDay, addDays, daysBetween } from './dates';
 
 /** Timeline scale, header cells and swimlane layout. */
@@ -19,7 +19,7 @@ export const fitPpd = (zoom: Zoom, days: number, room: number): number => Math.m
 export function computeRange(rm: Roadmap, today = new Date(), extra: Date[] = []): TimeRange {
   const dates: Date[] = [today, ...extra];
   rm.items.forEach(i => { dates.push(parseDay(i.start), parseDay(i.end)); });
-  rm.milestones.forEach(m => dates.push(parseDay(m.date)));
+  rm.milestones.forEach(m => { dates.push(parseDay(m.date)); });
   const min = new Date(Math.min(...dates.map(d => d.getTime())));
   const max = new Date(Math.max(...dates.map(d => d.getTime())));
   const start = addDays(new Date(min.getFullYear(), min.getMonth(), min.getDate()), -RANGE_PAD_DAYS);

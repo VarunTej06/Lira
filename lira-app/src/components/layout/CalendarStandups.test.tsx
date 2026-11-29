@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q, qa, settle } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { CalendarView } from './CalendarView';
+import { must } from '../../utils/must';
 
 const edition = vi.hoisted(() => ({ hosted: true }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => edition.hosted }));
@@ -32,7 +33,7 @@ describe('stand-ups in the calendar', () => {
     expect(chips[0].getAttribute('target')).toBe('_blank');
     expect(chips[0].getAttribute('rel')).toContain('noopener');
     expect(chips[0].closest('[data-date]')).not.toBeNull();
-    expect(new Set(chips.map(c => c.closest('[data-date]')!.getAttribute('data-date'))).size).toBe(5);
+    expect(new Set(chips.map(c => must(c.closest('[data-date]')).getAttribute('data-date'))).size).toBe(5);
   });
 
   it('are not links when the address is not a meeting, and are not asked for at all in the local edition', async () => {

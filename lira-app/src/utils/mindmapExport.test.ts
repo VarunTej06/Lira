@@ -21,7 +21,7 @@ describe('the picture of a map', () => {
     expect(svg).not.toContain('<script>');
     expect(svg).toContain('&lt;script&gt;');
     expect(svg).toContain('&amp;');
-    expect(svg).not.toMatch(/<text[^>]*>[^<]*<\//.source.replace('/', '') + 'x'); // no stray tag inside a label
+    expect(svg).not.toMatch(`${/<text[^>]*>[^<]*<\//.source.replace('/', '')}x`); // no stray tag inside a label
   });
 
   it('draws a branch in the colour of the idea, or of its branch, and leaves out what is folded away', () => {

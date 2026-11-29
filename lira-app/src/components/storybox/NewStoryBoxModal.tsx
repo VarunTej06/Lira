@@ -65,14 +65,14 @@ export function NewStoryBoxModal({ isOpen, onClose, onCreate, spaces, sprints }:
             <p className="text-3xs text-lira-muted">Owners and Admins always take part, and so does anyone who can see the space. Invite teams or people on top of that.</p>
             {invitable.teams.length === 0 && invitable.people.length === 0 && <p className="text-xs text-lira-muted">There are no teams or other people to invite yet.</p>}
             {invitable.teams.length > 0 && (
-              <div role="group" aria-label="Teams" className="flex flex-wrap gap-1.5">
+              <fieldset aria-label="Teams" className="flex flex-wrap gap-1.5">
                 {invitable.teams.map(t => <label key={t.id} className={`text-xs rounded-full border px-3 py-1 cursor-pointer ${teams.includes(t.id) ? 'border-lira-blue bg-lira-blue-light text-lira-text' : 'border-lira-border bg-white text-lira-muted'}`}><input type="checkbox" className="sr-only" checked={teams.includes(t.id)} onChange={() => setTeams(l => flip(l, t.id))} />Team {t.name}</label>)}
-              </div>
+              </fieldset>
             )}
             {invitable.people.length > 0 && (
-              <div role="group" aria-label="People" className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+              <fieldset aria-label="People" className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                 {invitable.people.map(m => <label key={m.userId} className={`text-xs rounded-full border px-3 py-1 cursor-pointer ${users.includes(m.userId) ? 'border-lira-blue bg-lira-blue-light text-lira-text' : 'border-lira-border bg-white text-lira-muted'}`}><input type="checkbox" className="sr-only" checked={users.includes(m.userId)} onChange={() => setUsers(l => flip(l, m.userId))} />{m.name}</label>)}
-              </div>
+              </fieldset>
             )}
           </fieldset>
         )}

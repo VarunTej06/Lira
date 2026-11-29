@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byText, choose, cleanup, click, mount, q, qa, typeInto } from '../../../test/render';
 import { FilterControls } from './FilterControls';
 import type { FiltersState } from './useFiltersState';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -38,16 +39,16 @@ describe('FilterControls', () => {
       expect(h.setSearchQuery).toHaveBeenCalledWith('AI-18');
       cleanup();
       const h2 = show({ searchQuery: 'x' });
-      await click(q('input[type="text"]')!.parentElement!.querySelector('button'));
+      await click(must(must(q('input[type="text"]')).parentElement).querySelector('button'));
       expect(h2.setSearchQuery).toHaveBeenCalledWith('');
     });
     it('has four presets with counts, the active one filled, and applies one on click', async () => {
       const h = show({ activePreset: 'open' });
       const labels = ['All Issues', 'Open Issues', 'Completed', 'Recently Updated'];
-      labels.forEach(l => expect(byText('button', new RegExp(l))).toBeDefined());
-      expect(byText('button', /Open Issues/)!.className).toContain('bg-lira-blue');
-      expect(byText('button', /All Issues/)!.className).not.toContain('bg-lira-blue');
-      expect(byText('button', /Completed/)!.textContent).toContain('1');
+      labels.forEach(l => { expect(byText('button', new RegExp(l))).toBeDefined(); });
+      expect(must(byText('button', /Open Issues/)).className).toContain('bg-lira-blue');
+      expect(must(byText('button', /All Issues/)).className).not.toContain('bg-lira-blue');
+      expect(must(byText('button', /Completed/)).textContent).toContain('1');
       await click(byText('button', /Completed/));
       expect(h.applyPreset).toHaveBeenCalledWith('completed');
     });
@@ -101,15 +102,15 @@ describe('FilterControls', () => {
   describe('panels', () => {
     it('space: lists spaces and toggles one in and out', async () => {
       const h = show({ openDropdown: 'space', selectedSpaces: [2] });
-      await click(byText('button', /Alpha/, q('.top-full')!));
+      await click(byText('button', /Alpha/, must(q('.top-full'))));
       expect(h.lists.spaces).toEqual([2, 1]);
-      await click(byText('button', /Beta/, q('.top-full')!));
+      await click(byText('button', /Beta/, must(q('.top-full'))));
       expect(h.lists.spaces).toEqual([]);
     });
     it('status: five statuses, a tick on the chosen ones', async () => {
       const h = show({ openDropdown: 'status', selectedStatuses: ['todo'] });
       for (const l of ['Backlog', 'To Do', 'In Progress', 'Blocked (flag)', 'Done']) expect(byText('button', new RegExp(l.replace('(', '\\(').replace(')', '\\)')))).toBeDefined();
-      expect(byText('button', /To Do/)!.className).toContain('bg-lira-blue-light text-lira-blue');
+      expect(must(byText('button', /To Do/)).className).toContain('bg-lira-blue-light text-lira-blue');
       await click(byText('button', /Done/));
       expect(h.lists.statuses).toEqual(['todo', 'done']);
     });
@@ -143,8 +144,8 @@ describe('FilterControls', () => {
     });
     it('tags: marks chosen labels', () => {
       show({ openDropdown: 'tags', selectedLabels: ['ui'] });
-      expect(byText('button', '#ui')!.className).toContain('bg-lira-blue');
-      expect(byText('button', '#bug')!.className).toContain('bg-lira-blue-light');
+      expect(must(byText('button', '#ui')).className).toContain('bg-lira-blue');
+      expect(must(byText('button', '#bug')).className).toContain('bg-lira-blue-light');
     });
   });
 });

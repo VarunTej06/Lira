@@ -1,3 +1,4 @@
+import { withKeys } from '../../utils/listKeys';
 /**
  * The two scenes at the bottom corners of the log-in page, drawn flat in the theme's own colours: a work board on the left, a
  * place of learning on the right. They are decoration only (hidden from screen readers), and light mode (Sorrel) and dark mode
@@ -37,7 +38,7 @@ export function BoardArt({ className = '' }: { className?: string }) {
       {columns.map(col => (
         <g key={col.x}>
           <rect x={col.x} y="98" width="74" height={col.tickets.length === 3 ? 150 : 112} rx="6" className="fill-lira-bg stroke-lira-border" />
-          {col.tickets.map((tone, i) => <Ticket key={i} x={col.x + 6} y={106 + i * 40} tone={tone} />)}
+          {withKeys(col.tickets).map(({ key, item: tone, index: i }) => <Ticket key={key} x={col.x + 6} y={106 + i * 40} tone={tone} />)}
         </g>
       ))}
 

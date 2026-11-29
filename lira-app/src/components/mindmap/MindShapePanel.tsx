@@ -12,21 +12,21 @@ const SIZES: readonly { size: FontSize; label: string }[] = [{ size: 'small', la
 export function StyleToggles({ value, onToggle, readOnly }: { value: Record<StyleKey, boolean>; onToggle: (key: StyleKey) => void; readOnly: boolean }) {
   const items = [['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline]] as const;
   return (
-    <div role="group" aria-label="Text style" className="flex gap-1.5">
+    <fieldset aria-label="Text style" className="flex gap-1.5">
       {items.map(([key, label, Icon]) => (
         <button key={key} type="button" disabled={readOnly} aria-pressed={value[key]} aria-label={`${label} text`} title={label} onClick={() => onToggle(key)} className={`${ICON_BTN} ${value[key] ? 'border-lira-blue bg-lira-blue-light text-lira-text' : 'border-lira-border bg-white text-lira-muted'}`}><Icon className="w-4 h-4" /></button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 
 /** Swatches of the palette, with a first one for "none". */
 function Swatches({ value, label, onPick, readOnly }: { value: string | undefined; label: string; onPick: (color: string | undefined) => void; readOnly: boolean }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+    <fieldset aria-label={label} className="flex flex-wrap gap-1.5">
       <button type="button" disabled={readOnly} aria-pressed={!value} aria-label={`No ${label.toLowerCase()}`} onClick={() => onPick(undefined)} className={`h-7 px-2 rounded-lg border text-3xs text-lira-muted cursor-pointer ${value ? 'border-lira-border' : 'border-lira-text'}`}>None</button>
       {MIND_COLORS.map(c => <button key={c} type="button" disabled={readOnly} aria-pressed={value === c} aria-label={`${label} ${c}`} onClick={() => onPick(c)} className={`w-7 h-7 rounded-lg border-2 cursor-pointer ${value === c ? 'border-lira-text' : 'border-transparent'}`} style={{ backgroundColor: c }} />)}
-    </div>
+    </fieldset>
   );
 }
 
@@ -39,12 +39,12 @@ export function ShapePanel({ shape, onPatch, onRemove, readOnly }: { shape: Shap
       <div className="text-xs font-semibold text-lira-muted uppercase tracking-wide">{KIND_NAME[shape.kind]}</div>
       <div><label className={LABEL} htmlFor="shape-text">Text</label><textarea id="shape-text" readOnly={readOnly} rows={4} maxLength={500} value={shape.text} onChange={e => onPatch({ text: e.target.value })} className={FIELD} /></div>
       <div><div className={LABEL}>Style</div><StyleToggles value={{ bold: !!shape.bold, italic: !!shape.italic, underline: !!shape.underline }} readOnly={readOnly} onToggle={k => onPatch({ [k]: !shape[k] })} /></div>
-      <div role="group" aria-label="Text size">
+      <fieldset aria-label="Text size">
         <div className={LABEL}>Size</div>
         <div className="inline-flex rounded-xl border border-lira-border overflow-hidden text-xs">
           {SIZES.map(s => <button key={s.size} type="button" disabled={readOnly} aria-pressed={(shape.size ?? 'medium') === s.size} onClick={() => onPatch({ size: s.size })} className={`px-3 py-1.5 cursor-pointer ${(shape.size ?? 'medium') === s.size ? 'bg-lira-blue text-lira-on-blue' : 'bg-white text-lira-muted hover:text-lira-text'}`}>{s.label}</button>)}
         </div>
-      </div>
+      </fieldset>
       <div><div className={LABEL}>Colour</div><Swatches value={shape.color} label="Shape colour" readOnly={readOnly} onPick={color => onPatch({ color })} /></div>
       {!readOnly && <button type="button" onClick={onRemove} className={DELETE}><Trash2 className="w-3.5 h-3.5" />Delete the shape</button>}
     </aside>

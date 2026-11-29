@@ -1,7 +1,8 @@
 import { notifySaved } from '../common/savedToastStore';
-import React, { useState, useEffect } from 'react';
+import type React from 'react';
+import { useState, useEffect } from 'react';
 import {
-  GripVertical, MoreHorizontal, User, Map, Folder, Ticket, CalendarClock, LayoutDashboard, EyeOff as HiddenIcon,
+  GripVertical, MoreHorizontal, User, Map as MapIcon, Folder, Ticket, CalendarClock, LayoutDashboard, EyeOff as HiddenIcon,
   ChevronUp, ChevronDown, Check, ArrowUp, ArrowDown, Eye, EyeOff, RotateCcw, FolderKanban, Network, Layers,
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
@@ -28,7 +29,7 @@ const NAV_ITEMS: Record<string, SidebarItemDef> = {
   projects: { key: 'projects', label: 'Projects', icon: <FolderKanban className="w-4 h-4 text-lira-blue" /> },
   sprints: { key: 'sprints', label: 'Sprints', icon: <CalendarClock className="w-4 h-4 text-teal-500" /> },
   allTickets: { key: 'allTickets', label: 'All tickets', icon: <Ticket className="w-4 h-4 text-yellow-500" /> },
-  roadmaps: { key: 'roadmaps', label: 'Roadmaps', icon: <Map className="w-4 h-4 text-orange-500" /> },
+  roadmaps: { key: 'roadmaps', label: 'Roadmaps', icon: <MapIcon className="w-4 h-4 text-orange-500" /> },
   dashboards: { key: 'dashboards', label: 'Dashboards', icon: <LayoutDashboard className="w-4 h-4 text-lira-blue" /> },
   mindMaps: { key: 'mindMaps', label: 'Storyboards', icon: <Network className="w-4 h-4 text-lira-blue" /> },
   storyBoxes: { key: 'storyBoxes', label: 'Story boxes', icon: <Layers className="w-4 h-4 text-lira-blue" /> },
@@ -118,7 +119,7 @@ export const CustomiseSidebarModal: React.FC<CustomiseSidebarModalProps> = ({ is
   const renderList = (section: Section, order: string[], defs: Record<string, SidebarItemDef>) => {
     const first = section === 'nav' ? 1 : 0; // For you is fixed at index 0 in the nav block
     return (
-      <div className="space-y-1">
+      <ul className="space-y-1">
         {order.map((key, idx) => {
           const item = defs[key];
           if (!item) return null;
@@ -126,10 +127,8 @@ export const CustomiseSidebarModal: React.FC<CustomiseSidebarModalProps> = ({ is
           const canUp = idx > first;
           const canDown = idx < order.length - 1;
           return (
-            <div
+            <li
               key={key}
-              draggable={!item.locked}
-              onDragStart={() => setDraggedKey(key)}
               onDragOver={(e) => {
                 e.preventDefault();
                 if (draggedKey && draggedKey !== key && !item.locked) {
@@ -137,7 +136,6 @@ export const CustomiseSidebarModal: React.FC<CustomiseSidebarModalProps> = ({ is
                   if (fromIdx >= first && idx >= first) moveItem(section, fromIdx, idx);
                 }
               }}
-              onDragEnd={() => setDraggedKey(null)}
               className={`group relative flex items-center justify-between p-2 rounded-lg transition-colors border ${
                 isVisible ? 'bg-lira-blue-light/20 border-lira-border hover:bg-lira-blue-light/40' : 'bg-white border-transparent hover:bg-gray-50'
               } ${draggedKey === key ? 'opacity-50 ring-2 ring-lira-blue' : ''}`}
@@ -149,9 +147,10 @@ export const CustomiseSidebarModal: React.FC<CustomiseSidebarModalProps> = ({ is
                   </div>
                 ) : (
                   <div className="flex items-center gap-0.5 text-gray-400">
-                    <div className="cursor-grab active:cursor-grabbing p-0.5 hover:text-lira-blue" title="Drag to reorder">
+                    <button type="button" draggable onDragStart={() => setDraggedKey(key)} onDragEnd={() => setDraggedKey(null)}
+                      className="cursor-grab active:cursor-grabbing p-0.5 hover:text-lira-blue" title="Drag to reorder" aria-label={`Drag to reorder ${item.label}`}>
                       <GripVertical className="w-3.5 h-3.5" />
-                    </div>
+                    </button>
                     <div className="flex flex-col">
                       <button type="button" onClick={() => moveItem(section, idx, idx - 1)} disabled={!canUp} className="p-0.2 hover:text-lira-blue disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed" title="Move up">
                         <ChevronUp className="w-3 h-3" />
@@ -186,7 +185,7 @@ export const CustomiseSidebarModal: React.FC<CustomiseSidebarModalProps> = ({ is
                   </button>
 
                   {openMenuKey === key && (
-                    <div className="absolute right-0 top-full mt-1 w-44 bg-white border border-lira-border rounded-lg py-1 z-50 text-xs text-lira-text animate-scale-in" onClick={(e) => e.stopPropagation()}>
+                    <div role="menu" className="absolute right-0 top-full mt-1 w-44 bg-white border border-lira-border rounded-lg py-1 z-50 text-xs text-lira-text animate-scale-in">
                       <button type="button" onClick={() => moveItem(section, idx, idx - 1)} disabled={!canUp} className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-gray-50 text-left disabled:opacity-40 cursor-pointer">
                         <ArrowUp className="w-3.5 h-3.5" /> Move up
                       </button>
@@ -208,10 +207,10 @@ export const CustomiseSidebarModal: React.FC<CustomiseSidebarModalProps> = ({ is
                   )}
                 </div>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     );
   };
 

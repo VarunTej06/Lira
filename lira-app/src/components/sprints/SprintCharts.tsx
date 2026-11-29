@@ -1,8 +1,9 @@
-import React from 'react';
-import { burndown, sprintLabel, sprintName } from '../../utils/sprintUtils';
+import type React from 'react';
+import { type burndown, sprintLabel, sprintName } from '../../utils/sprintUtils';
 import { GrowColumn } from '../common/motion';
 import { motion } from '../common/motionPresets';
 import { PALETTE } from '../../theme/palette';
+import { must } from '../../utils/must';
 
 interface Velocity {
   rows: { key: string; done: number; total: number }[];
@@ -19,7 +20,7 @@ export const BurndownChart: React.FC<{ data: ReturnType<typeof burndown>; total:
   const y = (v: number) => P.t + ih - (total ? (v / total) * ih : 0);
   const ideal = data.map(p => `${x(p.day)},${y(p.ideal)}`).join(' ');
   const actualPts = data.filter(p => p.actual !== null);
-  const actual = actualPts.map(p => `${x(p.day)},${y(p.actual!)}`).join(' ');
+  const actual = actualPts.map(p => `${x(p.day)},${y(must(p.actual))}`).join(' ');
   if (total === 0) return <p className="text-xs text-lira-muted py-10 text-center">No tickets to chart.</p>;
   return (
     <div>
@@ -53,7 +54,7 @@ export const VelocityChart: React.FC<{ velocity: Velocity; sprint: string; onPic
     </div>
     <div className="flex items-end gap-3 h-32">
       {velocity.rows.map((r, n) => (
-        <button key={r.key} onClick={() => onPick(r.key)} className="flex-1 flex flex-col items-center justify-end h-full gap-1 cursor-pointer group" title={`${sprintName(r.key)}: ${r.done}/${r.total} done`}>
+        <button type="button" key={r.key} onClick={() => onPick(r.key)} className="flex-1 flex flex-col items-center justify-end h-full gap-1 cursor-pointer group" title={`${sprintName(r.key)}: ${r.done}/${r.total} done`}>
           <div className="w-full flex items-end justify-center gap-0.5 flex-1">
             <GrowColumn className="w-1/2 bg-gray-300 rounded-t" delay={n * 0.08} heightPercent={(r.total / velocity.max) * 100} />
             <GrowColumn className="w-1/2 bg-green-500 rounded-t" delay={n * 0.08 + 0.1} heightPercent={(r.done / velocity.max) * 100} />

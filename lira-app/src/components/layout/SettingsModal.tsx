@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useSettingsState, type SettingsModalProps } from './settings/useSettingsState';
 import { SettingsNav } from './settings/SettingsNav';
 import { AppearanceSection } from './settings/AppearanceSection';

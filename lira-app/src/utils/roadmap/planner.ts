@@ -1,5 +1,5 @@
 import type { Issue } from '../../types/issue';
-import { type RoadmapItem } from './types';
+import type { RoadmapItem } from './types';
 import { epicFor, epicTickets, ticketDate } from './progress';
 
 /** Planner rows: lane > epic > tickets. */

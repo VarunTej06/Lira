@@ -34,9 +34,8 @@ export function NotificationsSection(s: SettingsState) {
                     desc: 'Only highlight tickets when explicitly tagged or assigned',
                   },
                 ].map(item => (
-                  <div
+                  <label
                     key={item.key}
-                    onClick={() => setNotificationPrefs(p => ({ ...p, [item.key]: !p[item.key] }))}
                     className="flex items-center justify-between p-3.5 bg-gray-50 hover:bg-lira-blue-light/20 rounded-xl border border-lira-border cursor-pointer transition-colors"
                   >
                     <div>
@@ -46,10 +45,10 @@ export function NotificationsSection(s: SettingsState) {
                     <input
                       type="checkbox"
                       checked={notificationPrefs[item.key]}
-                      onChange={() => {}}
+                      onChange={() => setNotificationPrefs(p => ({ ...p, [item.key]: !p[item.key] }))}
                       className="w-4 h-4 text-lira-blue rounded border-gray-300 pointer-events-none"
                     />
-                  </div>
+                  </label>
                 ))}
               </div>
 

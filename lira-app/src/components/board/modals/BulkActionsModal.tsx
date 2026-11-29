@@ -1,6 +1,7 @@
 import { statusLabel } from '../../../utils/status';
 import { confirmDialog } from '../../common/dialogStore';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Trash2, Check } from 'lucide-react';
 import { Modal } from '../../common/Modal';
 import { db } from '../../../db/db';
@@ -8,6 +9,7 @@ import { saveToDiskNow } from '../../../services/localDiskSync';
 import { updateIssue } from '../../../hooks/useIssues';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
+import { must } from '../../../utils/must';
 
 const STATUSES = [['backlog', 'Backlog'], ['todo', 'To Do'], ['inprogress', 'In Progress'], ['done', 'Done']];
 const PRIORITIES = [['highest', 'Highest'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['lowest', 'Lowest']];
@@ -19,7 +21,7 @@ function ApplyRow({ label, value, onChange, options, disabled, onApply }: {
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-3xs font-bold text-lira-muted uppercase">{label}</label>
+      <span className="text-3xs font-bold text-lira-muted uppercase">{label}</span>
       <div className="flex gap-1.5">
         <select value={value} onChange={e => onChange(e.target.value)} className="flex-1 px-2 py-1.5 text-xs border border-lira-border rounded-lg bg-white">
           {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
@@ -42,7 +44,7 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
   const count = selectedIds.size;
   const allSelected = issues.length > 0 && count === issues.length;
-  const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(issues.map(i => i.id!).filter(Boolean)));
+  const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(issues.map(i => must(i.id)).filter(Boolean)));
   const toggleSelect = (id: number) => setSelectedIds(prev => { const next = new Set(prev); if (!next.delete(id)) next.add(id); return next; });
 
   /** Runs one change for every selected ticket, shows the result (or the error), and closes after a moment. */
@@ -102,11 +104,11 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
         <div className="max-h-64 overflow-y-auto border border-lira-border rounded-xl divide-y divide-lira-border">
           {issues.map(issue => {
-            const checked = selectedIds.has(issue.id!);
+            const checked = selectedIds.has(must(issue.id));
             return (
-              <div key={issue.id} onClick={() => toggleSelect(issue.id!)} className={`p-2.5 flex items-center justify-between text-xs cursor-pointer transition-colors ${checked ? 'bg-lira-blue-light/70' : 'hover:bg-gray-50'}`}>
+              <label key={issue.id} className={`p-2.5 flex items-center justify-between text-xs cursor-pointer transition-colors ${checked ? 'bg-lira-blue-light/70' : 'hover:bg-gray-50'}`}>
                 <div className="flex items-center gap-3 min-w-0 flex-1 pr-3">
-                  <input type="checkbox" checked={checked} onChange={() => {}} className="w-4 h-4 text-lira-blue rounded border-gray-300 pointer-events-none" />
+                  <input type="checkbox" checked={checked} onChange={() => toggleSelect(must(issue.id))} className="w-4 h-4 text-lira-blue rounded border-gray-300 pointer-events-none" />
                   <span className="font-mono font-bold text-lira-blue flex-shrink-0">{issue.key}</span>
                   <span className="truncate text-lira-text font-medium">{issue.title}</span>
                 </div>
@@ -114,7 +116,7 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                   <span className="text-3xs uppercase font-semibold px-2 py-0.5 rounded bg-gray-100 text-lira-muted">{statusLabel(issue.status)}</span>
                   <span className="text-3xs uppercase font-semibold px-2 py-0.5 rounded bg-gray-100 text-lira-muted">{issue.priority}</span>
                 </div>
-              </div>
+              </label>
             );
           })}
         </div>

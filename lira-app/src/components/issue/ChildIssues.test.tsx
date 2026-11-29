@@ -6,6 +6,7 @@ import { choose, cleanup, click, mount, q, qa, settle } from '../../test/render'
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { forgetAssignees } from '../../hooks/useAssignees';
 import { ChildIssues } from './ChildIssues';
+import { must } from '../../utils/must';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => hosted.on }));
@@ -17,7 +18,7 @@ const children = [
   makeIssue({ id: 11, key: 'LIRA-11', title: 'Design', type: 'task', spaceId: 1, assignee: 'Asha Rao', assigneeInitials: 'AR' }),
   makeIssue({ id: 12, key: 'LIRA-12', title: 'Build', type: 'task', spaceId: 1 }),
 ];
-const who = (key: string) => q<HTMLSelectElement>(`select[aria-label="Assignee of ${key}"]`)!;
+const who = (key: string) => must(q<HTMLSelectElement>(`select[aria-label="Assignee of ${key}"]`));
 
 beforeEach(async () => {
   hosted.on = false; setActiveOrg(null); forgetAssignees(); write.updateIssue.mockClear(); localStorage.clear();

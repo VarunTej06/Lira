@@ -9,6 +9,7 @@ import { ISSUE_TYPE_OPTIONS, PRIORITY_OPTIONS, safeArr, toDateInputValue } from 
 import { ActivityBox, AssigneeRow, ParentRow, StatusBlock, TimeTracking } from './sidebarParts';
 import type { IssueDetailState } from './useIssueDetail';
 import { currentUser } from '../../../utils/currentUser';
+import { must } from '../../../utils/must';
 
 const icon = (I: typeof Layers) => <I className="w-3.5 h-3.5" />;
 const noonOf = (v: string) => (v ? new Date(`${v}T12:00:00`) : undefined);
@@ -43,7 +44,7 @@ export function IssueSidebar(s: IssueDetailState) {
               ) : (
                 <span key={label} className="flex items-center gap-1 px-1.5 py-0.5 text-xs bg-lira-blue-light text-lira-text rounded-full font-medium">
                   {label}
-                  <button onClick={() => patch({ labels: local.labels!.filter(l => l !== label) })} aria-label={`Remove ${label}`} className="hover:text-red-500">×</button>
+                  <button type="button" onClick={() => patch({ labels: must(local.labels).filter(l => l !== label) })} aria-label={`Remove ${label}`} className="hover:text-red-500">×</button>
                 </span>
               )))}
               <LabelAdder onAdd={typed => patch({ labels: addLabels(local.labels, typed) })} />

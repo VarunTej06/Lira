@@ -1,6 +1,8 @@
 import { Check, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useState, type PointerEvent } from 'react';
 import { pinAt, type Item, type MindComment } from '../../utils/mindFree';
+import { BoardButton } from './MindNodeView';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 /** The small round pins of the comments, drawn on the map so they move and zoom with it. Resolved ones are quiet. */
 export function CommentPins({ comments, items, selected, onPin }: { comments: readonly MindComment[]; items: ReadonlyMap<string, Item>; selected: string | null; onPin: (e: PointerEvent, id: string) => void }) {
@@ -9,9 +11,9 @@ export function CommentPins({ comments, items, selected, onPin }: { comments: re
       {comments.map((c, i) => {
         const p = pinAt(c, items);
         return (
-          <g key={c.id} data-comment-id={c.id} transform={`translate(${p.x} ${p.y})`} onPointerDown={e => onPin(e, c.id)} role="button" aria-label={`Comment ${i + 1}${c.resolved ? ', resolved' : ''}`} className="cursor-pointer">
-            <circle r={11} className={`${c.resolved ? 'fill-lira-muted' : 'fill-lira-blue'} ${selected === c.id ? 'stroke-lira-text' : 'stroke-lira-surface'}`} strokeWidth={2} />
-            <text textAnchor="middle" y={4} className="text-2xs fill-lira-on-blue font-semibold">{i + 1}</text>
+          <g key={c.id} data-comment-id={c.id} transform={`translate(${p.x} ${p.y})`} onPointerDown={e => onPin(e, c.id)}>
+            <BoardButton cx={0} cy={0} r={11} label={`Comment ${i + 1}${c.resolved ? ', resolved' : ''}`}
+              className={`${c.resolved ? 'bg-lira-muted' : 'bg-lira-blue'} text-lira-on-blue text-2xs font-semibold border-2 ${selected === c.id ? 'border-lira-text' : 'border-lira-surface'}`}>{i + 1}</BoardButton>
           </g>
         );
       })}
@@ -24,6 +26,7 @@ const BTN = 'p-1.5 rounded-lg text-lira-muted hover:bg-gray-100 hover:text-lira-
 
 /** A comment shown in a small box beside its pin: who and when, the words, and edit, resolve and delete. */
 export function CommentCard({ comment, x, y, onEdit, onResolve, onDelete, onClose }: { comment: MindComment; x: number; y: number; onEdit: (text: string) => void; onResolve: () => void; onDelete: () => void; onClose: () => void }) {
+  const focusRef = useFocusOnMount<HTMLTextAreaElement>();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(comment.text);
   return (
@@ -35,7 +38,7 @@ export function CommentCard({ comment, x, y, onEdit, onResolve, onDelete, onClos
       </header>
       {editing ? (
         <form onSubmit={e => { e.preventDefault(); onEdit(text); setEditing(false); }} className="space-y-2">
-          <textarea aria-label="Edit the comment" autoFocus rows={3} maxLength={1000} value={text} onChange={e => setText(e.target.value)} className="w-full text-sm border border-lira-border rounded-xl px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue" />
+          <textarea aria-label="Edit the comment" ref={focusRef} rows={3} maxLength={1000} value={text} onChange={e => setText(e.target.value)} className="w-full text-sm border border-lira-border rounded-xl px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue" />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { setText(comment.text); setEditing(false); }} className="px-3 py-1 text-xs rounded-lg border border-lira-border bg-white cursor-pointer">Cancel</button>
             <button type="submit" disabled={!text.trim()} className="px-3 py-1 text-xs font-semibold rounded-lg bg-lira-blue text-lira-on-blue disabled:opacity-50 cursor-pointer">Save</button>
@@ -72,10 +75,11 @@ export function CommentOverlay({ comments, selected, composer, items, toScreen, 
 
 /** The small box to write a new comment in, where the pin will go. */
 export function CommentComposer({ x, y, onSubmit, onCancel }: { x: number; y: number; onSubmit: (text: string) => void; onCancel: () => void }) {
+  const focusRef = useFocusOnMount<HTMLTextAreaElement>();
   const [text, setText] = useState('');
   return (
     <form aria-label="New comment" style={{ left: x, top: y }} onSubmit={e => { e.preventDefault(); onSubmit(text); }} className="absolute z-10 w-64 bg-white border border-lira-border rounded-2xl p-3 space-y-2">
-      <textarea aria-label="Write a comment" autoFocus rows={3} maxLength={1000} placeholder="Write a comment" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') onCancel(); }} className="w-full text-sm border border-lira-border rounded-xl px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue" />
+      <textarea aria-label="Write a comment" ref={focusRef} rows={3} maxLength={1000} placeholder="Write a comment" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') onCancel(); }} className="w-full text-sm border border-lira-border rounded-xl px-3 py-2 bg-white text-lira-text focus:outline-none focus:border-lira-blue" />
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="px-3 py-1 text-xs rounded-lg border border-lira-border bg-white text-lira-text cursor-pointer">Cancel</button>
         <button type="submit" disabled={!text.trim()} className="px-3 py-1 text-xs font-semibold rounded-lg bg-lira-blue text-lira-on-blue disabled:opacity-50 cursor-pointer">Comment</button>

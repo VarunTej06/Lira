@@ -6,8 +6,7 @@ import type { FormsState } from './useFormsState';
 export function FormsList(s: FormsState) {
   const { space, forms, setActiveTab, setPreviewForm,  handleDeleteForm } = s;
   return (
-    <>
-            <div className="space-y-4">
+    <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-lira-text">Space Intake Forms</h3>
@@ -59,7 +58,7 @@ export function FormsList(s: FormsState) {
                               {form.title}
                             </h4>
                           </div>
-                          <button
+                          <button type="button"
                             onClick={() => handleDeleteForm(form.id)}
                             className="p-1 text-lira-muted hover:text-red-600 rounded transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
                             title="Delete form"
@@ -82,7 +81,7 @@ export function FormsList(s: FormsState) {
                       </div>
 
                       <div className="pt-4 border-t border-lira-border/60 mt-3 flex items-center justify-between">
-                        <button
+                        <button type="button"
                           onClick={() => setPreviewForm(form)}
                           className="text-xs font-semibold text-lira-blue hover:underline flex items-center gap-1 cursor-pointer"
                         >
@@ -95,6 +94,5 @@ export function FormsList(s: FormsState) {
                 </div>
               )}
             </div>
-    </>
   );
 }

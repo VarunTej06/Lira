@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLatest } from './useLatest';
 import type { Project } from '../types/project';
 import type { Space } from '../types/space';
 import { appStorage } from '../utils/appStorage';
@@ -83,8 +84,10 @@ export function writeProjects(list: Project[]): void {
 export function useProjects(spaces: Space[]): Project[] {
   const [projects, setProjects] = useState<Project[]>(() => readProjects(spaces));
   const hasSpaces = spaces.length > 0;
+  const latestSpaces = useLatest(spaces);
+  // Read again when the spaces first arrive (not on every change to them), and on every change to the projects.
   useEffect(() => {
-    const refresh = () => setProjects(readProjects(spaces));
+    const refresh = () => setProjects(readProjects(hasSpaces ? latestSpaces.current : []));
     refresh();
     window.addEventListener(PROJECTS_EVENT, refresh);
     window.addEventListener('storage', refresh);
@@ -92,7 +95,6 @@ export function useProjects(spaces: Space[]): Project[] {
       window.removeEventListener(PROJECTS_EVENT, refresh);
       window.removeEventListener('storage', refresh);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasSpaces]);
+  }, [hasSpaces, latestSpaces]);
   return projects;
 }

@@ -32,8 +32,8 @@ export function ProfileSection(s: SettingsState) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Full Name</label>
-                  <input
+                  <label htmlFor="profile-section-full-name" className="block text-xs font-bold text-lira-muted uppercase mb-1">Full Name</label>
+                  <input id="profile-section-full-name"
                     type="text"
                     value={name}
                     onChange={e => setName(e.target.value)}
@@ -43,8 +43,8 @@ export function ProfileSection(s: SettingsState) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Email Address</label>
-                  <input
+                  <label htmlFor="profile-section-email-address" className="block text-xs font-bold text-lira-muted uppercase mb-1">Email Address</label>
+                  <input id="profile-section-email-address"
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
@@ -54,8 +54,8 @@ export function ProfileSection(s: SettingsState) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Initials (Avatar)</label>
-                  <input
+                  <label htmlFor="profile-section-initials-avatar" className="block text-xs font-bold text-lira-muted uppercase mb-1">Initials (Avatar)</label>
+                  <input id="profile-section-initials-avatar"
                     type="text"
                     maxLength={3}
                     value={initials}
@@ -66,8 +66,8 @@ export function ProfileSection(s: SettingsState) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-lira-muted uppercase mb-1">Job Title / Role</label>
-                  <input
+                  <label htmlFor="profile-section-job-title-role" className="block text-xs font-bold text-lira-muted uppercase mb-1">Job Title / Role</label>
+                  <input id="profile-section-job-title-role"
                     type="text"
                     value={role}
                     onChange={e => setRole(e.target.value)}

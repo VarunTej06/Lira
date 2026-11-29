@@ -41,29 +41,29 @@ export function CardActions({ issue, hasParent, eligibleParents, onOpen }: Props
   };
 
   return (
-    <div ref={menu} className="relative" onClick={e => e.stopPropagation()}>
-      <button onClick={e => { e.stopPropagation(); setMenuOpen(m => !m); }} className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-all" title="Card actions">
+    <div ref={menu} className="relative z-10">
+      <button type="button" onClick={e => { e.stopPropagation(); setMenuOpen(m => !m); }} className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-100 text-lira-muted hover:text-lira-text transition-all" title="Card actions">
         <MoreHorizontal className="w-3.5 h-3.5" />
       </button>
 
       {menuOpen && (
-        <div className="absolute right-0 bottom-6 z-30 bg-white border border-lira-border rounded-lg py-1 min-w-[160px] animate-scale-in">
-          <button onClick={() => { setMenuOpen(false); onOpen(issue); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
+        <div role="menu" className="absolute right-0 bottom-6 z-30 bg-white border border-lira-border rounded-lg py-1 min-w-[160px] animate-scale-in">
+          <button type="button" onClick={() => { setMenuOpen(false); onOpen(issue); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-lira-text">
             <Edit3 className="w-3.5 h-3.5 text-lira-muted" /> Open
           </button>
           {!hasParent && eligibleParents.length > 0 && (
-            <button onClick={() => { setMenuOpen(false); setLinkOpen(true); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 flex items-center gap-2 text-lira-text">
+            <button type="button" onClick={() => { setMenuOpen(false); setLinkOpen(true); }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 flex items-center gap-2 text-lira-text">
               <LinkIcon className="w-3.5 h-3.5 text-lira-muted" /> Link to parent...
             </button>
           )}
           <div className="px-3 pt-1.5 pb-0.5 text-3xs font-semibold text-lira-muted uppercase tracking-wide">Set status</div>
           {STATUS_LIST.map(m => m.id as string).map(s => (
-            <button key={s} onClick={e => setStatus(e, s)} className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 text-lira-text ${issue.status === s ? 'font-semibold text-lira-blue' : ''}`}>
+            <button type="button" key={s} onClick={e => setStatus(e, s)} className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 text-lira-text ${issue.status === s ? 'font-semibold text-lira-blue' : ''}`}>
               {statusLabel(s)}
             </button>
           ))}
           <div className="border-t border-lira-border my-1" />
-          <button onClick={e => { e.stopPropagation(); setMenuOpen(false); setConfirmDelete(true); }} className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 flex items-center gap-2 text-red-600">
+          <button type="button" onClick={e => { e.stopPropagation(); setMenuOpen(false); setConfirmDelete(true); }} className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 flex items-center gap-2 text-red-600">
             <Trash2 className="w-3.5 h-3.5" /> Delete
           </button>
         </div>
@@ -73,7 +73,7 @@ export function CardActions({ issue, hasParent, eligibleParents, onOpen }: Props
         <div ref={link} className="absolute right-0 bottom-6 z-40 bg-white border border-lira-border rounded-lg py-1 min-w-[200px] max-w-[260px] max-h-56 overflow-y-auto animate-scale-in">
           <div className="px-3 py-1 text-3xs font-semibold text-lira-muted uppercase tracking-wide border-b border-gray-100">Select Parent</div>
           {eligibleParents.map(p => (
-            <button
+            <button type="button"
               key={p.id}
               onClick={async () => { setLinkOpen(false); if (issue.id && p.id) await updateIssue(issue.id, parentFields(p)); }}
               className="w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 flex items-center gap-1.5 truncate text-lira-text"

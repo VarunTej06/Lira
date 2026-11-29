@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useTransform,
   type MotionValue,
 } from 'framer-motion';
 import { pop } from './motionPresets';
+import { withKeys } from '../../utils/listKeys';
 
 /**
  * Motion for the whole app, in one place so it feels the same everywhere.
@@ -123,8 +125,8 @@ export const SequenceBar: React.FC<{ segments: { percent: number; className: str
   const sizes = segments.map(s => Math.max(0, s.percent));
   return (
     <div ref={ref} className={`flex ${className}`} data-testid="sequence-bar">
-      {segments.map((s, i) => (
-        <SequenceSegment key={i} progress={progress} from={sizes.slice(0, i).reduce((a, b) => a + b, 0)} size={sizes[i]} className={s.className} />
+      {withKeys(segments, s => s.className).map(({ key, item: s, index: i }) => (
+        <SequenceSegment key={key} progress={progress} from={sizes.slice(0, i).reduce((a, b) => a + b, 0)} size={sizes[i]} className={s.className} />
       ))}
     </div>
   );

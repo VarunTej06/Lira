@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { must } from '../src/utils/must';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lira_onboarded', 'true'));
@@ -73,10 +74,10 @@ test('a storyboard: an idea dragged onto another moves with its branch, and the 
   const two = canvas.locator('g[data-node-id]', { hasText: /^Two$/ });
   const [a, b] = [await one.boundingBox(), await two.boundingBox()];
   expect(a && b).toBeTruthy();
-  await page.mouse.move(a!.x + a!.width / 2, a!.y + a!.height / 2);
+  await page.mouse.move(must(a).x + must(a).width / 2, must(a).y + must(a).height / 2);
   await page.mouse.down();
   await page.keyboard.down('Shift'); // Shift and drop on an idea puts the branch under it
-  await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2, { steps: 8 });
+  await page.mouse.move(must(b).x + must(b).width / 2, must(b).y + must(b).height / 2, { steps: 8 });
   await page.mouse.up();
   await page.keyboard.up('Shift');
   await page.getByRole('button', { name: 'Export' }).click();
@@ -102,7 +103,7 @@ test('a story box: make one with a voting time, put a ticket up, vote, reveal, c
   const sized = page.getByRole('region', { name: 'Sized', exact: true });
   await page.getByRole('button', { name: /Start voting on/ }).first().click();
   const stage = page.getByRole('region', { name: 'Estimation window' });
-  const key = (await stage.getByRole('heading', { level: 4 }).locator('span').first().innerText()).trim();
+  const key = (await stage.getByRole('heading', { level: 4 }).locator('span').first().textContent() ?? '').trim();
   await expect(stage.getByRole('timer')).toContainText(/0[12]:\d\d/);
   await stage.getByRole('button', { name: 'Vote 5', exact: true }).click();
   await expect(stage.getByRole('button', { name: 'Vote 5', exact: true })).toHaveAttribute('aria-pressed', 'true');

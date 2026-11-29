@@ -5,6 +5,7 @@ import {
   itemProgress, layoutRows, parseDay, PX_PER_DAY, fitPpd, resizeItem, seedLiraRoadmap, shiftItem, summarize, toCsv, xOf,
   type RoadmapItem,
 } from './roadmapUtils'
+import { must } from './must'
 
 const TODAY = new Date(2026, 10, 6) // 6 Nov 2026
 
@@ -81,7 +82,7 @@ describe('layoutRows', () => {
   it('puts a lane header before its items, items by start date', () => {
     const { rows, yOf } = layoutRows([a1, a2, b1], ['A', 'B'])
     expect(rows.map(r => (r.kind === 'lane' ? `lane:${r.lane}` : r.item.id))).toEqual(['lane:A', 'a2', 'a1', 'lane:B', 'b1'])
-    expect(yOf.get('a2')! < yOf.get('a1')!).toBe(true)
+    expect(must(yOf.get('a2')) < must(yOf.get('a1'))).toBe(true)
   })
 
   it('hides items of a collapsed lane and keeps unknown lanes', () => {
@@ -252,7 +253,7 @@ describe('roadmap collection helpers', () => {
     expect(copy.items.every(i => i.epicKey === undefined)).toBe(true)
     expect(copy.items.some(i => src.items.some(o => o.id === i.id))).toBe(false)
     expect(dependencyIssues(copy.items)).toEqual([])
-    expect(copy.items.find(i => i.title.startsWith('Phase 2'))!.deps).toHaveLength(1)
+    expect(must(copy.items.find(i => i.title.startsWith('Phase 2'))).deps).toHaveLength(1)
   })
   it('reports the span of a roadmap', () => {
     expect(roadmapSpan(seedLiraRoadmap())).toEqual({ start: '2026-11-02', end: '2026-11-22' })

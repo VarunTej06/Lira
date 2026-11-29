@@ -51,8 +51,8 @@ export function ProjectCard({ project, spaces, issues, onOpen }: { project: Proj
 
   return (
     <div
-      onClick={() => onOpen(project)} {...projectLink(project.id)}
-      className="bg-white rounded-xl border border-lira-border hover:border-lira-blue/60 p-5 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+      {...projectLink(project.id)}
+      className="relative bg-white rounded-xl border border-lira-border hover:border-lira-blue/60 p-5 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
     >
       <div>
         <div className="flex items-start justify-between gap-3 mb-2.5">
@@ -61,7 +61,7 @@ export function ProjectCard({ project, spaces, issues, onOpen }: { project: Proj
               <SpaceIcon icon={space?.icon} className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-lira-text group-hover:text-lira-blue transition-colors line-clamp-1">{project.name}</h2>
+              <h2 className="text-sm font-bold text-lira-text group-hover:text-lira-blue transition-colors line-clamp-1"><button type="button" onClick={() => onOpen(project)} className="text-left cursor-pointer focus-visible:outline-none focus-visible:underline after:absolute after:inset-0 after:content-[''] after:rounded-xl">{project.name}</button></h2>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="font-mono text-2xs font-bold bg-lira-blue-light text-lira-blue px-1.5 py-0.2 rounded border border-lira-border">{project.key}</span>
                 <span className="text-lira-muted text-2xs">·</span>
@@ -70,8 +70,8 @@ export function ProjectCard({ project, spaces, issues, onOpen }: { project: Proj
             </div>
           </div>
 
-          {/* The standup button must not open the card */}
-          <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
+          {/* Above the card's own click area, so the standup button does not open the card */}
+          <div className="relative z-10 flex items-center gap-1 flex-shrink-0">
             <StandupButton
               compact
               className="!px-2 !py-1"

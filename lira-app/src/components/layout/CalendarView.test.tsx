@@ -4,6 +4,7 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { byText, cleanup, click, mount, press, q, qa } from '../../test/render';
 import { CalendarView } from './CalendarView';
+import { must } from '../../utils/must';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -21,14 +22,14 @@ function show(issues: Issue[], sp: Space | null = space) {
   mount(<CalendarView issues={issues} space={sp ?? undefined} onSelectIssue={onSelectIssue} />);
   return onSelectIssue;
 }
-const day = (key: string) => q(`[data-date="${key}"]`)!;
+const day = (key: string) => must(q(`[data-date="${key}"]`));
 const chips = (key: string) => qa('[draggable="true"]', day(key));
 
 describe('CalendarView', () => {
   describe('header', () => {
     it('shows the month, the year and the space', () => {
       show([]);
-      expect(q('[data-testid="calendar-month-year"]')!.textContent).toContain('November 2026');
+      expect(must(q('[data-testid="calendar-month-year"]')).textContent).toContain('November 2026');
       expect(document.body.textContent).toContain('Alpha');
     });
     it('has no space chip without a space', () => {
@@ -42,16 +43,16 @@ describe('CalendarView', () => {
     it('moves a month back and forward and returns to today', async () => {
       show([]);
       await click(q('button[aria-label="Next month"]'));
-      expect(q('[data-testid="calendar-month-year"]')!.textContent).toContain('December 2026');
+      expect(must(q('[data-testid="calendar-month-year"]')).textContent).toContain('December 2026');
       await click(q('button[aria-label="Previous month"]'));
       await click(q('button[aria-label="Previous month"]'));
-      expect(q('[data-testid="calendar-month-year"]')!.textContent).toContain('October 2026');
+      expect(must(q('[data-testid="calendar-month-year"]')).textContent).toContain('October 2026');
       await click(byText('button', 'Today'));
-      expect(q('[data-testid="calendar-month-year"]')!.textContent).toContain('November 2026');
+      expect(must(q('[data-testid="calendar-month-year"]')).textContent).toContain('November 2026');
     });
     it('opens the month and year chooser, jumps to a month and closes', async () => {
       show([]);
-      const toggle = q('[data-testid="calendar-month-year"]')!;
+      const toggle = must(q('[data-testid="calendar-month-year"]'));
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
       await click(toggle);
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
@@ -61,7 +62,7 @@ describe('CalendarView', () => {
     });
     it('closes the chooser with Escape and on an outside click', async () => {
       show([]);
-      const toggle = q('[data-testid="calendar-month-year"]')!;
+      const toggle = must(q('[data-testid="calendar-month-year"]'));
       await click(toggle);
       await press('Escape');
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -85,7 +86,7 @@ describe('CalendarView', () => {
     });
     it('dims days of other months', () => {
       show([]);
-      const other = qa('[data-date]').find(c => !c.getAttribute('data-date')!.startsWith('2026-11'))!;
+      const other = must(qa('[data-date]').find(c => !must(c.getAttribute('data-date')).startsWith('2026-11')));
       expect(other.className).toContain('bg-gray-50/70');
     });
     it('puts tickets on their due day, with the count', () => {
@@ -137,7 +138,7 @@ describe('CalendarView', () => {
       const a = t({ key: 'AAA-9', title: 'Floating' });
       show([a, due(3)]);
       expect(document.body.textContent).toContain('Floating');
-      const toggle = byText('button', /Without a due date/)!;
+      const toggle = must(byText('button', /Without a due date/));
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
       await click(toggle);
       expect(document.body.textContent).not.toContain('Floating');
@@ -145,7 +146,7 @@ describe('CalendarView', () => {
     it('opens one on click', async () => {
       const a = t({ title: 'Floating' });
       const onSelect = show([a]);
-      await click(qa('[draggable="true"]').find(e => e.textContent!.includes('Floating')));
+      await click(qa('[draggable="true"]').find(e => must(e.textContent).includes('Floating')));
       expect(onSelect).toHaveBeenCalledWith(a);
     });
     it('says when every ticket has a date', () => {

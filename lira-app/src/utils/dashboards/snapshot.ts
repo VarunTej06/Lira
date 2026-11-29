@@ -53,7 +53,7 @@ const RENDER: { [K in WidgetData['kind']]: Render<K> } = {
     out.push(`**${r.value}${r.suffix}**${t}`);
   },
   groups: (data, out) => {
-    data.groups.forEach(g => out.push(`- ${g.label}: ${g.value}${data.measure === 'points' ? ' points' : ''}`)); if (!data.groups.length) out.push('_Nothing to show._');
+    data.groups.forEach(g => { out.push(`- ${g.label}: ${g.value}${data.measure === 'points' ? ' points' : ''}`); }); if (!data.groups.length) out.push('_Nothing to show._');
   },
   series: (data, out) => {
     out.push('| Week ending | Created | Finished | Open |', '| --- | --- | --- | --- |', ...data.points.map(p => `| ${p.label} | ${p.created} | ${p.done} | ${p.open} |`));
@@ -67,25 +67,25 @@ const RENDER: { [K in WidgetData['kind']]: Render<K> } = {
     out.push(last ? `${sprintName(data.sprint)} today: backlog ${last.backlog}, to do ${last.todo}, in progress ${last.inprogress}, done ${last.done}.` : `${sprintName(data.sprint)} has not started.`);
   },
   rows: (data, out) => {
-    data.rows.forEach(r => out.push(`- ${r.issue.key} ${r.issue.title} (${r.note})`)); if (!data.rows.length) out.push('_Nothing here._'); else if (data.total > data.rows.length) out.push(`- ...and ${data.total - data.rows.length} more`);
+    data.rows.forEach(r => { out.push(`- ${r.issue.key} ${r.issue.title} (${r.note})`); }); if (!data.rows.length) out.push('_Nothing here._'); else if (data.total > data.rows.length) out.push(`- ...and ${data.total - data.rows.length} more`);
   },
   blocked: (data, out) => {
-    data.rows.forEach(r => out.push(`- ${r.issue.key} ${r.issue.title}: blocked by ${r.blockers.map(b => b.key).join(', ') || 'unknown'} for ${r.days}d`)); if (!data.rows.length) out.push('_Nothing is blocked._');
+    data.rows.forEach(r => { out.push(`- ${r.issue.key} ${r.issue.title}: blocked by ${r.blockers.map(b => b.key).join(', ') || 'unknown'} for ${r.days}d`); }); if (!data.rows.length) out.push('_Nothing is blocked._');
   },
   progress: (data, out) => {
-    data.rows.forEach(r => out.push(`- ${r.label}: ${r.done}/${r.total} (${r.percent}%)`)); if (!data.rows.length) out.push('_Nothing to show._');
+    data.rows.forEach(r => { out.push(`- ${r.label}: ${r.done}/${r.total} (${r.percent}%)`); }); if (!data.rows.length) out.push('_Nothing to show._');
   },
   workload: (data, out) => {
     out.push('| Person | Open | Points | In progress | Blocked | Overdue |', '| --- | --- | --- | --- | --- | --- |', ...data.rows.map(r => `| ${esc(r.name)}${r.overloaded ? ' (overloaded)' : ''} | ${r.open} | ${r.points} | ${r.inProgress} | ${r.blocked} | ${r.overdue} |`));
   },
   due: (data, out) => {
-    data.days.filter(d => d.count).forEach(d => out.push(`- ${d.date.toDateString()}: ${d.count} due`)); if (!data.days.some(d => d.count)) out.push('_Nothing due in the next 14 days._');
+    data.days.filter(d => d.count).forEach(d => { out.push(`- ${d.date.toDateString()}: ${d.count} due`); }); if (!data.days.some(d => d.count)) out.push('_Nothing due in the next 14 days._');
   },
   roadmap: (data, out) => {
-    data.rows.forEach(r => out.push(`- ${r.roadmap}: ${r.title} is ${r.status} (${r.progress}%, ends ${r.end})`)); if (!data.rows.length) out.push('_No roadmap items._');
+    data.rows.forEach(r => { out.push(`- ${r.roadmap}: ${r.title} is ${r.status} (${r.progress}%, ends ${r.end})`); }); if (!data.rows.length) out.push('_No roadmap items._');
   },
   summary: (data, out) => {
-    data.lines.forEach(l => out.push(`- ${l}`));
+    data.lines.forEach(l => { out.push(`- ${l}`); });
   },
 };
 
@@ -114,12 +114,12 @@ export function snapshotMarkdown(d: Dashboard, ctx: DataCtx): string {
   const breached = d.goals.map(g => evaluateGoal(g, scopeIssues(ctx.issues, d.filters, ctx), ctx.now));
   if (breached.length) {
     lines.push('## Alerts', '');
-    breached.forEach(b => lines.push(`- ${b.breached ? 'ALERT' : 'ok'}: ${b.text}`));
+    breached.forEach(b => { lines.push(`- ${b.breached ? 'ALERT' : 'ok'}: ${b.text}`); });
     lines.push('');
   }
   lines.push('## Widgets', '');
-  d.widgets.forEach(w => lines.push(...dataMarkdown(w, widgetData(d, w, ctx))));
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
+  d.widgets.forEach(w => { lines.push(...dataMarkdown(w, widgetData(d, w, ctx))); });
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n')}\n`;
 }
 
 export async function saveSnapshotFile(name: string, markdown: string): Promise<{ ok: boolean; file?: string }> {

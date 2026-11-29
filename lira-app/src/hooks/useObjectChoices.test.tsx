@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, settle } from '../test/render';
 import { useObjectChoices } from './useObjectChoices';
 import type { ObjectChoices } from '../utils/accessRows';
+import { must } from '../utils/must';
 
 const work = vi.hoisted(() => ({ listSpaces: vi.fn(), listObjects: vi.fn() }));
 vi.mock('../services/workspaceApi', () => work);
@@ -18,7 +19,7 @@ describe('useObjectChoices', () => {
     mount(<Probe org="o1" />);
     expect(seen[0]).toBeNull();
     await settle(10);
-    const last = seen[seen.length - 1]!;
+    const last = must(seen[seen.length - 1]);
     expect(last.space).toEqual([{ id: '4', name: 'Lira (LIRA)' }]);
     expect(last.project).toEqual([{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'p2' }]);
     expect(last.mindmap).toEqual([]);

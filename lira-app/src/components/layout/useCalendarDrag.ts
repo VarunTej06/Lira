@@ -33,7 +33,7 @@ export function useCalendarDrag(issues: Issue[]) {
       });
       if (settled.length === 0) return prev;
       const next = { ...prev };
-      settled.forEach(id => delete next[id]);
+      settled.forEach(id => { delete next[id]; });
       return next;
     });
   });

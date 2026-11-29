@@ -1,4 +1,5 @@
-/**
+
+import { must } from './must';/**
  * The free-form layer of a storyboard, like the shapes of a drawing program: boxes, ellipses, notes and text placed anywhere, lines and
  * arrows between any two of them (or between ideas of the tree), and comments pinned to an item or a spot. Pure functions: each takes
  * the layer and gives back the next one.
@@ -113,7 +114,7 @@ export interface LinkShape {
 export function linkShape(link: Link, items: ReadonlyMap<string, Item>): LinkShape | null {
   const from = link.from === FREE ? undefined : items.get(link.from); const to = link.to === FREE ? undefined : items.get(link.to);
   if ((link.from !== FREE && !from) || (link.to !== FREE && !to)) return null;
-  const pa = from ? centre(from) : link.fromAt!; const pb = to ? centre(to) : link.toAt!;
+  const pa = from ? centre(from) : must(link.fromAt); const pb = to ? centre(to) : must(link.toAt);
   const m = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
   const n = unitNormal(pa, pb);
   const c = link.bend ? { x: m.x + n.x * link.bend * 2, y: m.y + n.y * link.bend * 2 } : null;

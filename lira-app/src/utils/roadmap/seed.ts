@@ -1,5 +1,6 @@
-import { type RoadmapChild, type RoadmapItem, type Roadmap } from './types';
+import type { RoadmapChild, RoadmapItem, Roadmap } from './types';
 import { newId } from './dependencies';
+import { must } from '../must';
 
 /** The built-in Lira roadmap, its one-time schedule upgrade, and creating or copying roadmaps. */
 export const LIRA_SCHEDULE_VERSION = 2;
@@ -141,7 +142,7 @@ export function blankRoadmap(o: { name: string; description?: string; spaceKey?:
     description: (o.description || '').trim(),
     spaceKey: o.spaceKey,
     projectKey: o.spaceKey,
-    lanes: o.lanes && o.lanes.length ? o.lanes : ['Product', 'Engineering', 'Design'],
+    lanes: o.lanes?.length ? o.lanes : ['Product', 'Engineering', 'Design'],
     items: [],
     milestones: [],
     createdAt: now.toISOString(),
@@ -162,7 +163,7 @@ export function duplicateRoadmap(rm: Roadmap, now = new Date()): Roadmap {
     updatedAt: now.toISOString(),
     items: rm.items.map(i => ({
       ...i,
-      id: idMap.get(i.id)!,
+      id: must(idMap.get(i.id)),
       epicKey: undefined,
       taskKey: undefined,
       deps: i.deps.map(d => idMap.get(d)).filter((d): d is string => !!d),
@@ -188,14 +189,14 @@ export function migrateLiraSchedule(rm: Roadmap): Roadmap {
   const fresh = seedLiraRoadmap();
   const dates = new Map(fresh.items.map(i => [i.id, i]));
   const ms = new Map(fresh.milestones.map(m => [m.id, m]));
-  const milestones = rm.milestones.map(m => (ms.has(m.id) ? { ...m, date: ms.get(m.id)!.date } : m));
+  const milestones = rm.milestones.map(m => (ms.has(m.id) ? { ...m, date: must(ms.get(m.id)).date } : m));
   for (const m of fresh.milestones) if (!milestones.some(x => x.id === m.id)) milestones.push(m);
   return {
     ...rm,
     description: fresh.description,
     scheduleVersion: LIRA_SCHEDULE_VERSION,
     pendingTicketSync: true,
-    items: rm.items.map(i => (dates.has(i.id) ? { ...i, start: dates.get(i.id)!.start, end: dates.get(i.id)!.end } : i)),
+    items: rm.items.map(i => (dates.has(i.id) ? { ...i, start: must(dates.get(i.id)).start, end: must(dates.get(i.id)).end } : i)),
     milestones,
   };
 }

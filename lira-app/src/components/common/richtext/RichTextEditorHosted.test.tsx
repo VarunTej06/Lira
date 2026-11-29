@@ -3,6 +3,7 @@ import { act } from 'react';
 import { cleanup, mount, q, qa, settle } from '../../../test/render';
 import { currentRequest } from '../dialogStore';
 import { RichTextEditor } from './RichTextEditor';
+import { must } from '../../../utils/must';
 
 vi.mock('../../../utils/edition', () => ({ isHosted: () => true }));
 afterEach(cleanup);
@@ -23,7 +24,7 @@ describe('rich text in the hosted edition', () => {
     const file = new File(['x'], 'shot.png', { type: 'image/png' });
     const paste = new Event('paste', { bubbles: true, cancelable: true }) as Event & { clipboardData: unknown };
     paste.clipboardData = { files: [file], items: [], getData: () => '', types: ['Files'] };
-    await act(async () => { q('[role="textbox"]')!.dispatchEvent(paste); });
+    await act(async () => { must(q('[role="textbox"]')).dispatchEvent(paste); });
     await settle(30);
     expect(onAttachments).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();

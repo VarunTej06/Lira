@@ -14,7 +14,7 @@ export function BulkBar({ bulk, issues }: { bulk: BulkSelection; issues: readonl
   return (
     <div className="px-4">
       {count > 0 && (
-        <div role="region" aria-label="Change the selected tickets" className="flex flex-wrap items-center gap-2 mb-2 rounded-lg border border-lira-blue bg-lira-blue-light px-3 py-2 text-ui text-lira-text">
+        <section aria-label="Change the selected tickets" className="flex flex-wrap items-center gap-2 mb-2 rounded-lg border border-lira-blue bg-lira-blue-light px-3 py-2 text-ui text-lira-text">
           <strong>{count} selected</strong>
           <select aria-label="Set status" value={change.status ?? ''} onChange={pick('status')} className={FIELD}>
             <option value="">Status: no change</option>{BULK_STATUSES.map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}
@@ -27,7 +27,7 @@ export function BulkBar({ bulk, issues }: { bulk: BulkSelection; issues: readonl
           </select>
           <button type="button" disabled={isEmptyChange(change) || bulk.busy} onClick={() => { void bulk.apply(change).then(() => setChange({})); }} className="rounded px-3 py-1.5 font-bold bg-lira-blue text-lira-on-blue disabled:opacity-50">{bulk.busy ? 'Applying…' : 'Apply'}</button>
           <button type="button" onClick={bulk.clear} className="rounded px-3 py-1.5 border border-lira-border bg-lira-surface">Clear</button>
-        </div>
+        </section>
       )}
       {bulk.result && (
         <p role="status" className="flex flex-wrap items-center gap-3 mb-2 text-ui text-lira-text">

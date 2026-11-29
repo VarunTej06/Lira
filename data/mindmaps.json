@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-26T11:48:30.832Z",
+  "updatedAt": "2026-11-29T09:04:22.498Z",
   "entries": {
     "lira_mindmaps": [
       {
@@ -273,12 +273,14 @@
         "links": [
           {
             "arrow": true,
+            "dashed": false,
             "from": "e8caa2ad-aa86-4665-8175-b7a83b422f34",
             "id": "0d615323-7e4a-4eda-9ecb-fda325b26e92",
             "to": "0175b96e-c58e-4a50-8057-70bbfcec3fbc"
           },
           {
             "arrow": true,
+            "dashed": false,
             "from": "0175b96e-c58e-4a50-8057-70bbfcec3fbc",
             "id": "62fb6828-4622-4c22-b4b2-0f11a69a892b",
             "to": "716b7881-2a8a-4072-bae0-94bb73a5349c"
@@ -287,6 +289,8 @@
         "name": "New storyboard",
         "nodes": [
           {
+            "dx": 27,
+            "dy": -10,
             "id": "0175b96e-c58e-4a50-8057-70bbfcec3fbc",
             "parentId": null,
             "text": "Decision"
@@ -367,7 +371,7 @@
             "y": 230
           }
         ],
-        "updatedAt": "2026-11-26T11:48:30.297Z"
+        "updatedAt": "2026-11-29T09:04:21.993Z"
       }
     ]
   }

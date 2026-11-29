@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lastStart, recurrenceOf, startsBetween, type CallRule } from './occurrences';
+import { must } from '../common/must';
 
 const at = (iso: string) => new Date(iso);
 const rule = (over: Partial<CallRule>): CallRule => ({ startsAt: at('2026-11-02T09:00:00Z'), repeat: 'none', repeatUntil: null, timeZone: 'UTC', ...over });
@@ -62,7 +63,7 @@ describe('a call as a calendar rule', () => {
 
   it('ends on the last day in the call\'s own time zone, even when that is already the next day in UTC', () => {
     const la = rule({ startsAt: at('2026-11-02T06:30:00Z'), repeat: 'daily', repeatUntil: '2026-11-05', timeZone: 'America/Los_Angeles' }); // 22:30 the evening before
-    expect(lastStart(la)!.toISOString()).toBe('2026-11-06T06:30:00.000Z');
+    expect(must(lastStart(la)).toISOString()).toBe('2026-11-06T06:30:00.000Z');
     expect(recurrenceOf(la)).toEqual(['RRULE:FREQ=DAILY;UNTIL=20261106T063000Z']);
   });
 

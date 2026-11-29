@@ -1,5 +1,6 @@
 import type { SuggestionOptions } from '@tiptap/suggestion';
 import { loadDirectory } from '../../../utils/standupUtils';
+import { must } from '../../../utils/must';
 
 interface MentionPerson { id: string; label: string }
 
@@ -46,7 +47,7 @@ export const mentionSuggestion: Omit<SuggestionOptions<MentionPerson>, 'editor'>
         b.className = `lira-mention-item${i === index ? ' is-selected' : ''}`;
         b.textContent = p.label;
         b.addEventListener('mousedown', e => { e.preventDefault(); command?.(p); });
-        el!.appendChild(b);
+        must(el).appendChild(b);
       });
     };
     const place = (rect: DOMRect | null | undefined) => {

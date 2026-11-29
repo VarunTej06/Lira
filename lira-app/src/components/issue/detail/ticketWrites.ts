@@ -5,6 +5,7 @@ import { db } from '../../../db/db';
 import { syncBlockLinks, syncLinks } from './blockLinks';
 import { parentFields, savedFields } from './ticketDraft';
 import { labelsUnder, propagateLabels } from '../../../services/labelPropagation';
+import { must } from '../../../utils/must';
 
 /**
  * Writes the edited ticket: detaches its children first when it became a subtask, saves the fields (with the labels of its parent),
@@ -18,10 +19,10 @@ export async function commitTicket(opts: { local: Issue; original: Issue | null;
       if (child.id) await updateIssue(child.id, { parentId: undefined, epicId: undefined, epicLink: undefined });
     }
   }
-  await updateIssue(local.id!, changes);
-  await syncBlockLinks(local.id!, original?.blocked ? original.blockedByIds ?? [] : [], local.blocked ? local.blockedByIds ?? [] : []);
-  await syncLinks(local.id!, original?.linkedIssues, local.linkedIssues);
-  await propagateLabels(local.id!);
+  await updateIssue(must(local.id), changes);
+  await syncBlockLinks(must(local.id), original?.blocked ? original.blockedByIds ?? [] : [], local.blocked ? local.blockedByIds ?? [] : []);
+  await syncLinks(must(local.id), original?.linkedIssues, local.linkedIssues);
+  await propagateLabels(must(local.id));
 }
 
 /** Creates a To Do child of the ticket, in its space, with the same assignee. Does nothing when the space is gone. */

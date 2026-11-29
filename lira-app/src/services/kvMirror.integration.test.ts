@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readStore, writeStore } from '../../server/diskStore.ts'
+import { must } from '../utils/must'
 
 /**
  * End to end: the real client mirror talking to the real disk store (a temp folder stands in for <repo>/data).
@@ -14,7 +15,7 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 beforeAll(() => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lira-e2e-'))
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-    if (url === '/api/kv' && (!init || !init.method || init.method === 'GET')) {
+    if (url === '/api/kv' && (!init?.method || init.method === 'GET')) {
       return new Response(JSON.stringify({ files: readStore(dataDir) }), { status: 200 })
     }
     if (url === '/api/kv' && init?.method === 'POST') {
@@ -77,10 +78,10 @@ describe('disk mirror end to end', () => {
     vi.resetModules()
     const fresh = await import('./kvMirror')
     await fresh.initKvMirror()
-    expect(JSON.parse(localStorage.getItem('lira_projects')!)).toEqual([{ id: 'p1', name: 'Old project' }])
-    expect(JSON.parse(localStorage.getItem('lira_planned_sprints')!)).toEqual(['2027-01', '2027-02'])
-    expect(JSON.parse(localStorage.getItem('lira_sprint_meta')!)).toEqual({ '1:2026-11': { goal: 'Ship it' } })
-    expect(JSON.parse(localStorage.getItem('lira_scope_team:space:1')!)).toEqual(['AB'])
+    expect(JSON.parse(must(localStorage.getItem('lira_projects')))).toEqual([{ id: 'p1', name: 'Old project' }])
+    expect(JSON.parse(must(localStorage.getItem('lira_planned_sprints')))).toEqual(['2027-01', '2027-02'])
+    expect(JSON.parse(must(localStorage.getItem('lira_sprint_meta')))).toEqual({ '1:2026-11': { goal: 'Ship it' } })
+    expect(JSON.parse(must(localStorage.getItem('lira_scope_team:space:1')))).toEqual(['AB'])
     expect(localStorage.getItem('lira_theme')).toBe('dark')
     expect(localStorage.getItem('lira_gemini_api_key')).toBe('sk-test')
     expect(localStorage.getItem('lira_standups')).toBeNull()

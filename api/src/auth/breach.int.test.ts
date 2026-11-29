@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeMailer } from '../testing/fake-mailer';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
 import { BREACHED, type BreachHttp } from './breach.service';
+import { must } from '../common/must';
 
 const LEAKED = 'password-that-leaked';
 const ending = createHash('sha1').update(LEAKED).digest('hex').toUpperCase();
@@ -42,7 +43,7 @@ describe.skipIf(!ADMIN_URL)('leaked passwords are refused, on a real database', 
     expect(s.status).toBe(201);
     await db.call('POST', '/api/auth/forgot-password', { email: 'reset-leak@example.com' });
     await new Promise(r => setTimeout(r, 200));
-    const token = mail.tokenFor('reset-leak@example.com')!;
+    const token = must(mail.tokenFor('reset-leak@example.com'));
     const r = await db.call('POST', '/api/auth/reset-password', { token, password: LEAKED });
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({ error: { code: 'breached_password' } });

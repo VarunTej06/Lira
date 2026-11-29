@@ -154,7 +154,7 @@ describe('The documents match the code', () => {
 });
 
 describe('Quality ratchets: things that were cleaned up must stay clean', () => {
-  const REMAINING_REACT_HOOK_SUPPRESSIONS = 9; // roadmap drag/scroll code and the ticket popup; lower this when one is fixed, never raise it
+  const REMAINING_REACT_HOOK_SUPPRESSIONS = 0; // all fixed with useLatest and useResetWhen; lower this when one is fixed, never raise it
 
   it('saved settings are read and written through appStorage, not by touching localStorage directly', () => {
     const allowed = ['services/kvMirror.ts', 'services/localDiskSync.ts', 'utils/appStorage.ts'];
@@ -192,7 +192,7 @@ describe('Quality ratchets: things that were cleaned up must stay clean', () => 
   });
 
   it('suppressions of the hooks rule do not grow', () => {
-    const count = src.reduce((n, p) => n + (read(p).match(/eslint-disable[^\n]*react-hooks/g)?.length ?? 0), 0);
+    const count = src.reduce((n, p) => n + (read(p).match(/eslint-disable[^\n]*react-hooks|biome-ignore[^\n]*useExhaustiveDependencies/g)?.length ?? 0), 0);
     expect(count).toBeLessThanOrEqual(REMAINING_REACT_HOOK_SUPPRESSIONS);
   });
 

@@ -48,7 +48,7 @@ export function useVivaChat(opts: { activeSpace: Space | undefined; spaces: Spac
 
   /** Confirm or cancel a change Viva has previewed. */
   const resolvePending = async (msg: ChatMessage, confirm: boolean) => {
-    if (!msg.pending || msg.pending.state !== 'waiting') return;
+    if (msg.pending?.state !== 'waiting') return;
     const mark = (state: 'confirmed' | 'cancelled') => patch(msg.id, m => (m.pending ? { ...m, pending: { ...m.pending, state } } : m));
     if (!confirm) return mark('cancelled');
     mark('confirmed');
@@ -65,7 +65,7 @@ export function useVivaChat(opts: { activeSpace: Space | undefined; spaces: Spac
 
   /** Put back what an action changed. */
   const undo = async (msg: ChatMessage) => {
-    if (!msg.undo || msg.undo.state !== 'available') return;
+    if (msg.undo?.state !== 'available') return;
     const n = await undoAction(msg.undo.id);
     patch(msg.id, m => (m.undo ? { ...m, undo: { ...m.undo, state: 'undone' as const } } : m));
     addMessage(reply(n === null ? 'I can no longer undo that one (it was too long ago, or the page was reloaded).' : `**Undone.** ${n} ticket${n === 1 ? '' : 's'} put back as they were.`));

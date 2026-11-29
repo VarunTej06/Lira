@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import type React from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Zap, Clock, CheckCircle2, Filter, ArrowRight } from 'lucide-react';
 import { useClickOutside, useHoverMenu, canHoverDevice } from './shared';
 
@@ -35,7 +36,7 @@ export const FiltersDropdown: React.FC<{
 
   return (
     <div ref={ref} className="relative" {...hover}>
-      <button
+      <button type="button"
         onClick={() => setOpen(v => (canHoverDevice() ? true : !v))}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-ui font-medium whitespace-nowrap transition-colors duration-100 cursor-pointer ${
           open ? 'bg-white/15 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'
@@ -47,7 +48,7 @@ export const FiltersDropdown: React.FC<{
       {open && (
         <div className="absolute top-full left-0 mt-2 w-72 bg-lira-nav border border-white/10 rounded-2xl z-50 animate-scale-in origin-top-left p-2 transition-all duration-150">
           {/* Prominent Action to Open Full Filter Page */}
-          <button
+          <button type="button"
             onClick={() => { setOpen(false); onNavigateToFilters?.(); }}
             className="w-full flex items-center justify-between px-3 py-2.5 bg-lira-nav-accent/15 hover:bg-lira-nav-accent/25 text-lira-nav-accent border border-lira-nav-accent/30 rounded-lg text-xs font-semibold mb-2 transition-all cursor-pointer"
           >
@@ -60,7 +61,7 @@ export const FiltersDropdown: React.FC<{
 
           <p className="text-3xs font-semibold text-white/40 uppercase tracking-wider px-2 py-1">Preset filters</p>
           {presets.map(({ id, label, desc, icon }) => (
-            <button
+            <button type="button"
               key={id}
               onClick={() => handleSelect(id)}
               className={`w-full flex items-start gap-2.5 px-2 py-2 rounded-lg text-left transition-all duration-150 cursor-pointer ${

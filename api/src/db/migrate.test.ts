@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readMigrations, MIGRATIONS_DIR } from './migrate';
+import { must } from '../common/must';
 
 const dirs: string[] = [];
 function folder(files: Record<string, string>): string {
@@ -11,7 +12,7 @@ function folder(files: Record<string, string>): string {
   for (const [name, sql] of Object.entries(files)) writeFileSync(join(dir, name), sql);
   return dir;
 }
-afterEach(() => { while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true }); });
+afterEach(() => { while (dirs.length) rmSync(must(dirs.pop()), { recursive: true, force: true }); });
 
 describe('readMigrations', () => {
   it('reads numbered files in order, ignoring other files', () => {

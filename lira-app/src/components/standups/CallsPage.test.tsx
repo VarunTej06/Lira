@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { byText, cleanup, click, mount, q, qa, settle } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
 import { StandupsPage } from './StandupsPage';
+import { must } from '../../utils/must';
 
 const access = vi.hoisted(() => ({ myAccess: vi.fn() }));
 vi.mock('../../services/accessApi', () => access);
@@ -30,7 +31,7 @@ const calls = [
 ];
 
 beforeEach(() => {
-  Object.values({ ...access, ...api }).forEach(f => f.mockReset());
+  Object.values({ ...access, ...api }).forEach(f => { f.mockReset(); });
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok(calls));
@@ -40,12 +41,12 @@ beforeEach(() => {
 afterEach(() => { cleanup(); setActiveOrg(null); });
 
 const open = async () => { mount(<MemoryRouter><StandupsPage /></MemoryRouter>); await settle(40); };
-const upcoming = () => q('section[aria-label="Upcoming"]')!.textContent!;
+const upcoming = () => must(must(q('section[aria-label="Upcoming"]')).textContent);
 
 describe('the Manage calls page', () => {
   it('lists every kind of call together, each labelled with what it is for', async () => {
     await open();
-    expect(q('h1')!.textContent).toBe('Calls');
+    expect(must(q('h1')).textContent).toBe('Calls');
     expect(upcoming()).toContain('Stand-up');
     expect(upcoming()).toContain('Project sync: Alpha');
     expect(upcoming()).toContain('Sprint call: November 2026 Sprint');
@@ -62,17 +63,17 @@ describe('the Manage calls page', () => {
     expect(upcoming()).not.toContain('Weekly sync');
     await click(byText('button', 'All calls'));
     expect(qa('section[aria-label="Upcoming"] li')).toHaveLength(3);
-    expect(byText('button', 'Project syncs')!.getAttribute('aria-pressed')).toBe('false');
+    expect(must(byText('button', 'Project syncs')).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('lets an Owner or Admin pick what a new call is for, from the organisation, spaces, projects and sprints', async () => {
     api.createStandup.mockResolvedValue(ok({ ...calls[1], emailed: { sent: 0, total: 0 } }));
     await open();
     await click(byText('button', 'Schedule a call'));
-    const select = q<HTMLSelectElement>('select[aria-label="What is this call for"]')!;
+    const select = must(q<HTMLSelectElement>('select[aria-label="What is this call for"]'));
     expect([...select.options].map(o => o.textContent)).toEqual(['Whole organisation (stand-up)', 'Space call: Lira', 'Project sync: Alpha', 'Sprint call: November 2026 Sprint']);
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, 'project:project:proj-a'); select.dispatchEvent(new Event('change', { bubbles: true })); });
-    await act(async () => { const d = q<HTMLInputElement>('input[aria-label="First day"]')!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(d, '2026-12-01'); d.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { must(must(Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')).set).call(select, 'project:project:proj-a'); select.dispatchEvent(new Event('change', { bubbles: true })); });
+    await act(async () => { const d = must(q<HTMLInputElement>('input[aria-label="First day"]')); must(must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(d, '2026-12-01'); d.dispatchEvent(new Event('input', { bubbles: true })); });
     await click(qa<HTMLInputElement>('form fieldset input')[0]);
     await click(byText('button', 'Schedule'));
     await settle(30);
@@ -83,7 +84,7 @@ describe('the Manage calls page', () => {
     api.createStandup.mockResolvedValue(ok({ ...calls[0], emailed: { sent: 0, total: 0 } }));
     await open();
     await click(byText('button', 'Schedule a call'));
-    await act(async () => { const d = q<HTMLInputElement>('input[aria-label="First day"]')!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(d, '2026-12-01'); d.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { const d = must(q<HTMLInputElement>('input[aria-label="First day"]')); must(must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(d, '2026-12-01'); d.dispatchEvent(new Event('input', { bubbles: true })); });
     await click(qa<HTMLInputElement>('form fieldset input')[0]);
     await click(byText('button', 'Schedule'));
     await settle(30);

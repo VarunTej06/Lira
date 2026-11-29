@@ -30,7 +30,7 @@ export function ShareModal(s: ActionBarState) {
           {/* Exports */}
           <div className="border-t border-lira-border pt-4 space-y-2">
             <p className="text-xs font-semibold text-lira-muted uppercase tracking-wide mb-2">Export</p>
-            <button
+            <button type="button"
               onClick={handleExportCSV}
               className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-lira-text border border-lira-border rounded-lg hover:bg-gray-50 transition-colors"
             >
@@ -38,7 +38,7 @@ export function ShareModal(s: ActionBarState) {
               Export CSV
               <Download className="w-3.5 h-3.5 ml-auto text-lira-muted" />
             </button>
-            <button
+            <button type="button"
               onClick={handleExportJSON}
               className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-lira-text border border-lira-border rounded-lg hover:bg-gray-50 transition-colors"
             >

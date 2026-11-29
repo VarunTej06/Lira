@@ -11,6 +11,7 @@ import { CountUp, GrowBar } from '../common/motion';
 import { PhaseBadge } from './sprintParts';
 import { STATUS_META } from '../../utils/status';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { toneColor } from '../../utils/tone';
 
 interface Props {
   sprint: string;
@@ -59,16 +60,16 @@ function SprintHeading({ sprint, scope, list, meta, phase, involvedNames, involv
         <p className="text-xs text-lira-muted mt-1">{sprintFacts(sprint, phase, meta.completedAt)}</p>
         <p className="text-xs text-lira-muted mt-1" data-testid="sprint-spaces">
           Spaces: {spacesText(involvedNames, involvedCount)}
-          {' '}<button onClick={onEditSpaces} className="text-lira-blue hover:underline cursor-pointer">Edit</button>
+          {' '}<button type="button" onClick={onEditSpaces} className="text-lira-blue hover:underline cursor-pointer">Edit</button>
         </p>
       </div>
       <div className="flex items-center gap-2">
         {onAddIssue && phase !== 'past' && (
-          <button onClick={() => onAddIssue('todo', { sprint, spaceId: scope === 'all' ? undefined : scope })} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-lira-border bg-white hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={() => onAddIssue('todo', { sprint, spaceId: scope === 'all' ? undefined : scope })} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-lira-border bg-white hover:bg-gray-50 cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> Create ticket
           </button>
         )}
-        <button
+        <button type="button"
           onClick={onComplete}
           disabled={list.length === 0 && !completed}
           className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-md bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
@@ -105,8 +106,8 @@ function GoalField({ sprint, scope, savedGoal, onGoalSaved }: { sprint: string; 
       />
       {goalDraft.trim() !== savedGoal && (
         <>
-          <button onClick={() => setGoalDraft(savedGoal)} className="px-2.5 py-1.5 text-xs text-lira-muted hover:text-lira-text cursor-pointer">Cancel</button>
-          <button onClick={saveGoal} className="px-3 py-1.5 text-xs font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover cursor-pointer">Save goal</button>
+          <button type="button" onClick={() => setGoalDraft(savedGoal)} className="px-2.5 py-1.5 text-xs text-lira-muted hover:text-lira-text cursor-pointer">Cancel</button>
+          <button type="button" onClick={saveGoal} className="px-3 py-1.5 text-xs font-semibold bg-lira-blue text-lira-on-blue rounded-lg hover:bg-lira-blue-hover cursor-pointer">Save goal</button>
         </>
       )}
     </div>
@@ -149,7 +150,7 @@ function StatTiles({ stats }: { stats: Stats }) {
     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
       {tiles.map(t => (
         <div key={t.label} className="border border-lira-border rounded-md px-2.5 py-1.5 min-w-0">
-          <div className="text-lg font-semibold leading-tight" style={{ color: t.color }}><CountUp value={t.value} /></div>
+          <div className="text-lg font-semibold leading-tight" style={{ color: toneColor(t.color) }}><CountUp value={t.value} /></div>
           <div className="text-2xs text-lira-muted truncate">{t.label}</div>
         </div>
       ))}

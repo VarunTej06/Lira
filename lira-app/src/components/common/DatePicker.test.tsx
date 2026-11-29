@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DatePicker } from './DatePicker';
 import { byText, cleanup, click, mount, press, q, qa, settle } from '../../test/render';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
-const trigger = () => q<HTMLButtonElement>('button[aria-haspopup=dialog]')!;
-const day = (n: number) => qa<HTMLButtonElement>('[role=gridcell]').find(b => b.textContent === String(n) && !b.className.includes('text-lira-muted'))!;
+const trigger = () => must(q<HTMLButtonElement>('button[aria-haspopup=dialog]'));
+const day = (n: number) => must(qa<HTMLButtonElement>('[role=dialog] td button').find(b => b.textContent === String(n) && !b.className.includes('text-lira-muted')));
 
 describe('Date picker', () => {
   it('shows the chosen date in a readable form, and a placeholder when empty', () => {
@@ -20,9 +21,9 @@ describe('Date picker', () => {
     mount(<DatePicker value="2026-11-10" onChange={() => {}} />);
     await click(trigger());
     await settle();
-    expect(q('[role=dialog][aria-label="Choose a date"]')!.textContent).toContain('November 2026');
-    expect(qa('[role=dialog] .grid-cols-7')[0].textContent).toMatch(/^MoTuWeThFrSaSu/);
-    expect(qa('[role=gridcell]')).toHaveLength(42);
+    expect(must(q('[role=dialog][aria-label="Choose a date"]')).textContent).toContain('November 2026');
+    expect(must(q('[role=dialog] thead')).textContent).toMatch(/^MoTuWeThFrSaSu/);
+    expect(qa('[role=dialog] td button')).toHaveLength(42);
   });
 
   it('picking a day returns it as YYYY-MM-DD and closes the calendar', async () => {
@@ -60,8 +61,8 @@ describe('Date picker', () => {
     await click(q('[data-testid=month-year-toggle]'));
     expect(q('[data-testid=month-year-grid]')).not.toBeNull();
     await click(q('[aria-label="Next year"]'));
-    await click(byText('button', 'Mar', q('[data-testid=month-year-grid]')!));
-    expect(q('[data-testid=month-year-toggle]')!.textContent).toContain('March 2027');
+    await click(byText('button', 'Mar', must(q('[data-testid=month-year-grid]'))));
+    expect(must(q('[data-testid=month-year-toggle]')).textContent).toContain('March 2027');
     expect(q('[data-testid=month-year-grid]')).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { type RoadmapItem } from './types';
+import type { RoadmapItem } from './types';
 import { parseDay, fmtDay, addDays } from './dates';
 
 /** Dependencies between items, and moving or resizing an item. */
@@ -24,7 +24,7 @@ export function dependencyIssues(items: RoadmapItem[]): DepIssue[] {
     for (const d of byId.get(id)?.deps || []) if (byId.has(d)) visit(d, [...path, id]);
     state.set(id, 2);
   };
-  items.forEach(i => visit(i.id, []));
+  items.forEach(i => { visit(i.id, []); });
   return out;
 }
 
@@ -38,10 +38,10 @@ export const shiftItem = (item: RoadmapItem, days: number): RoadmapItem => ({
 export function resizeItem(item: RoadmapItem, edge: 'start' | 'end', days: number): RoadmapItem {
   if (edge === 'start') {
     const ns = addDays(parseDay(item.start), days);
-    return { ...item, start: fmtDay(ns > parseDay(item.end) ? parseDay(item.end) : ns) };
+    return { ...item, start: fmtDay(new Date(Math.min(ns.getTime(), parseDay(item.end).getTime()))) };
   }
   const ne = addDays(parseDay(item.end), days);
-  return { ...item, end: fmtDay(ne < parseDay(item.start) ? parseDay(item.start) : ne) };
+  return { ...item, end: fmtDay(new Date(Math.max(ne.getTime(), parseDay(item.start).getTime()))) };
 }
 
 let idCounter = 0;

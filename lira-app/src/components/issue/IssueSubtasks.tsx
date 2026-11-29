@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Plus, Trash2, Check } from 'lucide-react';
 import type { Subtask } from '../../types/issue';
 import { v4 as uuidv4 } from 'uuid';
 import { PALETTE } from '../../theme/palette';
+import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
 interface IssueSubtasksProps {
   subtasks: Subtask[];
@@ -10,6 +12,7 @@ interface IssueSubtasksProps {
 }
 
 export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate }) => {
+  const focusRef = useFocusOnMount<HTMLInputElement>();
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
 
@@ -44,7 +47,7 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
           Child Issues
           {total > 0 && <span className="ml-2 text-lira-muted font-normal text-xs">({completed}/{total})</span>}
         </h3>
-        <button
+        <button type="button"
           onClick={() => setAdding(true)}
           className="flex items-center gap-1 text-xs text-lira-blue hover:text-lira-text font-medium"
         >
@@ -76,7 +79,7 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
             key={subtask.id}
             className="group flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors"
           >
-            <button
+            <button type="button"
               onClick={() => handleToggle(subtask.id)}
               className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border-2 transition-all ${
                 subtask.completed
@@ -91,7 +94,7 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
             }`}>
               {subtask.title}
             </span>
-            <button
+            <button type="button"
               onClick={() => handleDelete(subtask.id)}
               className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 text-lira-muted hover:text-red-500 transition-all"
             >
@@ -106,7 +109,7 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
         <div className="flex items-center gap-2">
           <input
             type="text"
-            autoFocus
+            ref={focusRef}
             value={newTitle}
             onChange={e => setNewTitle(e.target.value)}
             onKeyDown={e => {
@@ -116,13 +119,13 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
             placeholder="What needs to be done?"
             className="flex-1 text-sm border border-lira-border rounded px-3 py-1.5 focus:outline-none focus:border-lira-blue focus:ring-1 focus:ring-lira-blue"
           />
-          <button
+          <button type="button"
             onClick={handleAdd}
             className="px-3 py-1.5 text-xs bg-lira-blue text-lira-on-blue rounded hover:bg-lira-blue-hover font-medium"
           >
             Add
           </button>
-          <button
+          <button type="button"
             onClick={() => { setAdding(false); setNewTitle(''); }}
             className="px-2 py-1.5 text-xs text-lira-muted hover:text-lira-text"
           >
@@ -131,7 +134,7 @@ export const IssueSubtasks: React.FC<IssueSubtasksProps> = ({ subtasks, onUpdate
         </div>
       ) : (
         total === 0 && (
-          <button
+          <button type="button"
             onClick={() => setAdding(true)}
             className="w-full text-xs text-lira-muted hover:text-lira-text py-2 border border-dashed border-lira-border rounded-lg hover:border-lira-blue transition-colors"
           >

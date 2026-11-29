@@ -7,8 +7,7 @@ import type { FormsState } from './useFormsState';
 export function FormBuilder(s: FormsState) {
   const {  setActiveTab, formTitle, setFormTitle, formDesc, setFormDesc, fields, setFields, fieldName, setFieldName, fieldType, setFieldType, fieldRequired, setFieldRequired, fieldOptions, setFieldOptions, builderError, handleAddField, handleRemoveField, handleSaveForm } = s;
   return (
-    <>
-            <form onSubmit={handleSaveForm} className="space-y-5">
+    <form onSubmit={handleSaveForm} className="space-y-5">
               {builderError && (
                 <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200 flex items-center gap-2 font-medium">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -21,10 +20,10 @@ export function FormBuilder(s: FormsState) {
                 <h4 className="text-xs font-bold uppercase tracking-wider text-lira-muted">Form Details</h4>
                 <div className="space-y-2">
                   <div>
-                    <label className="block text-xs font-semibold text-lira-text mb-1">
+                    <label htmlFor="form-builder-form-title" className="block text-xs font-semibold text-lira-text mb-1">
                       Form Title <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <input id="form-builder-form-title"
                       type="text"
                       placeholder="e.g. User Feedback & Suggestions"
                       value={formTitle}
@@ -33,10 +32,10 @@ export function FormBuilder(s: FormsState) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-lira-text mb-1">
+                    <label htmlFor="form-builder-description-optional" className="block text-xs font-semibold text-lira-text mb-1">
                       Description (optional)
                     </label>
-                    <input
+                    <input id="form-builder-description-optional"
                       type="text"
                       placeholder="Instructions for submitter..."
                       value={formDesc}
@@ -57,8 +56,8 @@ export function FormBuilder(s: FormsState) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                   <div className="sm:col-span-6 space-y-1">
-                    <label className="block text-2xs font-semibold text-lira-text">Field Name</label>
-                    <input
+                    <label htmlFor="form-builder-field-name" className="block text-2xs font-semibold text-lira-text">Field Name</label>
+                    <input id="form-builder-field-name"
                       type="text"
                       placeholder="e.g. Account Number, Error Log"
                       value={fieldName}
@@ -69,8 +68,8 @@ export function FormBuilder(s: FormsState) {
                   </div>
 
                   <div className="sm:col-span-4 space-y-1">
-                    <label className="block text-2xs font-semibold text-lira-text">Field Type</label>
-                    <select
+                    <label htmlFor="form-builder-field-type" className="block text-2xs font-semibold text-lira-text">Field Type</label>
+                    <select id="form-builder-field-type"
                       value={fieldType}
                       onChange={e => setFieldType(e.target.value as FormFieldType)}
                       className="w-full px-2.5 py-1.5 text-xs border border-lira-border rounded-lg bg-white focus:outline-none focus:border-lira-blue"
@@ -97,10 +96,10 @@ export function FormBuilder(s: FormsState) {
 
                 {fieldType === 'select' && (
                   <div className="space-y-1 pt-1">
-                    <label className="block text-2xs font-semibold text-lira-text">
+                    <label htmlFor="form-builder-options-comma-separated" className="block text-2xs font-semibold text-lira-text">
                       Options (comma separated)
                     </label>
-                    <input
+                    <input id="form-builder-options-comma-separated"
                       type="text"
                       placeholder="Option A, Option B, Option C"
                       value={fieldOptions}
@@ -194,6 +193,5 @@ export function FormBuilder(s: FormsState) {
                 </Button>
               </div>
             </form>
-    </>
   );
 }

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeGoogle } from '../testing/fake-google';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
+import { must } from '../common/must';
 
 describe.skipIf(!ADMIN_URL)('Google connection, Meet links and invitation emails on a real database', () => {
   const google = new FakeGoogle();
@@ -10,7 +11,7 @@ describe.skipIf(!ADMIN_URL)('Google connection, Meet links and invitation emails
 
   type Person = Awaited<ReturnType<RealDb['signUp']>>;
   const base = (p: Person) => `/api/orgs/${p.orgId}/google`;
-  const stateOf = (url: string) => new URL(url).searchParams.get('state')!;
+  const stateOf = (url: string) => must(new URL(url).searchParams.get('state'));
   /** The owner signs in at Google and is sent back with a code. */
   const connect = async (owner: Person) => {
     const started = await db.call('POST', `${base(owner)}/connect`, undefined, owner.session);
@@ -27,7 +28,7 @@ describe.skipIf(!ADMIN_URL)('Google connection, Meet links and invitation emails
     const started = await db.call('POST', `${base(owner)}/connect`, undefined, owner.session);
     const url = new URL((started.body as { url: string }).url);
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-    expect(url.searchParams.get('scope')!.split(' ').sort()).toEqual(['email', 'https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/meetings.space.created', 'openid']);
+    expect(must(url.searchParams.get('scope')).split(' ').sort()).toEqual(['email', 'https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/meetings.space.created', 'openid']);
     expect(url.searchParams.get('access_type')).toBe('offline');
     expect(url.searchParams.get('redirect_uri')).toContain('/api/google/callback');
     expect(url.toString()).not.toContain('client-secret');
@@ -42,7 +43,7 @@ describe.skipIf(!ADMIN_URL)('Google connection, Meet links and invitation emails
     const stored = await db.rows<{ refresh_token: string }>('SELECT refresh_token FROM google_connections WHERE org_id = $1', [owner.orgId]);
     expect(stored[0].refresh_token).toMatch(/^v1\./);
     expect(stored[0].refresh_token).not.toContain('refresh-secret-1');
-    const exchange = google.requests.find(r => r.body.includes('grant_type=authorization_code'))!;
+    const exchange = must(google.requests.find(r => r.body.includes('grant_type=authorization_code')));
     expect(exchange.body).toContain('client_secret=client-secret-123456');
     expect((await db.rows("SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'google.connect'", [owner.orgId])).length).toBe(1);
   });
@@ -93,7 +94,7 @@ describe.skipIf(!ADMIN_URL)('Google connection, Meet links and invitation emails
     expect(mails[0].from).toBe('owner@gmail.com');
     expect(mails[0].text).toContain(link);
     expect(mails[0].text).toContain('Asia/Kolkata');
-    const call = google.requests.filter(r => r.url === 'https://meet.googleapis.com/v2/spaces').at(-1)!;
+    const call = must(google.requests.filter(r => r.url === 'https://meet.googleapis.com/v2/spaces').at(-1));
     expect(call.authorization).toBe('Bearer access-2');
     expect((await db.rows<{ audit: string }>("SELECT detail::text AS audit FROM audit_log WHERE org_id = $1 AND action = 'standup.create'", [owner.orgId]))[0].audit).not.toContain('meet.google.com');
   });

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useCapacityState, type CapacityViewProps } from './capacity/useCapacityState';
 import { CapacityBanner } from './capacity/CapacityBanner';
 import { QuickFilterChips } from './capacity/QuickFilterChips';

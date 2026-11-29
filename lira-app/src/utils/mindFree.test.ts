@@ -3,6 +3,7 @@ import {
   addComment, addLink, arrowHead, mergeBounds, pinAt, addShape, bendFor, edgePoint, editComment, EMPTY_FREE, FREE, freeBounds, HANDLES, linkShape, MAX_COMMENTS, MAX_LINKS, MAX_SHAPES, MIN_H, MIN_W, moveShape, newShape,
   readFree, removeItem, resizeFrom, setLinkEnd, toggleResolved, updateLink, updateShape, wrapLines, type FreeDoc, type Link, type MindComment,
 } from './mindFree';
+import { must } from './must';
 
 const comment = (id: string, over: Partial<MindComment> = {}): MindComment => ({ id, targetId: null, x: 0, y: 0, text: 'Hello', author: 'Asha', at: '2026-11-24T10:00:00Z', ...over });
 const link = (id: string, from: string, to: string): Link => ({ id, from, to, arrow: true });
@@ -55,11 +56,11 @@ describe('lines', () => {
   it('ends each line on the edge of the items it joins, not in their middle, and gives nothing for an item that is missing', () => {
     const f = addLink(two(), known, link('l1', 'a', 'b'));
     const items = new Map(f.shapes.map(s => [s.id, { x: s.x, y: s.y, w: s.w, h: s.h, ellipse: s.kind === 'ellipse' }]));
-    const ends = linkShape(f.links[0], items)!;
-    const a = items.get('a')!;
+    const ends = must(linkShape(f.links[0], items));
+    const a = must(items.get('a'));
     expect(ends.a.x).toBeCloseTo(a.x + a.w, 5); // the right edge of the box, level with its middle
     expect(ends.a.y).toBeCloseTo(a.y + a.h / 2, 5);
-    expect(ends.b.x).toBeLessThan(items.get('b')!.x + items.get('b')!.w / 2);
+    expect(ends.b.x).toBeLessThan(must(items.get('b')).x + must(items.get('b')).w / 2);
     expect(linkShape(link('x', 'a', 'gone'), items)).toBeNull();
   });
 });
@@ -69,14 +70,14 @@ describe('bent lines and lines with a free end', () => {
   const base = (over: Partial<Link> = {}): Link => ({ id: 'l', from: 'a', to: 'b', arrow: true, ...over });
 
   it('is straight when it has no bend, with its middle halfway between its ends', () => {
-    const s = linkShape(base(), items)!;
+    const s = must(linkShape(base(), items));
     expect(s.c).toBeNull();
     expect(s.d).toMatch(/^M[\d. -]+L[\d. -]+$/);
     expect(s.mid).toEqual({ x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 });
   });
   it('is a curve when it has a bend: the middle is pushed to one side, the other way for a negative bend, and the ends turn towards the curve', () => {
-    const up = linkShape(base({ bend: 80 }), items)!;
-    const down = linkShape(base({ bend: -80 }), items)!;
+    const up = must(linkShape(base({ bend: 80 }), items));
+    const down = must(linkShape(base({ bend: -80 }), items));
     expect(up.d).toContain('Q');
     expect(Math.sign(up.mid.y - 25)).toBe(-Math.sign(down.mid.y - 25)); // either side of the straight line
     expect(Math.abs(up.mid.y - 25)).toBeGreaterThan(50);
@@ -87,16 +88,16 @@ describe('bent lines and lines with a free end', () => {
     const l = base();
     const bend = bendFor(l, items, { x: 250, y: 25 - 100 });
     expect(Math.abs(bend)).toBeCloseTo(100, 0);
-    const back = linkShape({ ...l, bend }, items)!;
+    const back = must(linkShape({ ...l, bend }, items));
     expect(back.mid.y).toBeLessThan(25 - 60); // it now bulges the way it was dragged
     expect(bendFor(l, items, { x: 250, y: 25 + 3 })).toBe(0);
   });
   it('lets an end rest on a place of its own, and joins an item to such a place', () => {
     const l = base({ to: FREE, toAt: { x: 700, y: 25 } });
-    const s = linkShape(l, items)!;
+    const s = must(linkShape(l, items));
     expect(s.b).toEqual({ x: 700, y: 25 });
     expect(s.a.x).toBeCloseTo(100, 5); // it leaves the right edge of the first item
-    const both = linkShape({ id: 'x', from: FREE, to: FREE, arrow: false, fromAt: { x: 0, y: 0 }, toAt: { x: 30, y: 40 } }, items)!;
+    const both = must(linkShape({ id: 'x', from: FREE, to: FREE, arrow: false, fromAt: { x: 0, y: 0 }, toAt: { x: 30, y: 40 } }, items));
     expect([both.a, both.b]).toEqual([{ x: 0, y: 0 }, { x: 30, y: 40 }]);
   });
   it('gives nothing for a line whose item is gone, but keeps one whose end is a place of its own', () => {
@@ -299,7 +300,7 @@ describe('joining two areas', () => {
 describe('the space the shapes cover', () => {
   it('is the box around all of them, or nothing when there are none', () => {
     expect(freeBounds([])).toBeNull();
-    const b = freeBounds(two().shapes)!;
+    const b = must(freeBounds(two().shapes));
     expect(b.x).toBe(20);
     expect(b.w).toBeGreaterThan(300);
   });

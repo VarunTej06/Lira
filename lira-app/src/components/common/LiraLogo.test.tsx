@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, mount, q, qa } from '../../test/render';
 import { LiraLogo } from './LiraLogo';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -9,7 +10,7 @@ const pages = () => qa<SVGGElement>('[data-logo-page]').map((g) => g.getAttribut
 describe('LiraLogo', () => {
   it('is a picture named Liraspaces, drawn in the page, with no image file', () => {
     mount(<LiraLogo />);
-    expect(q('svg[role="img"]')!.getAttribute('aria-label')).toBe('Liraspaces');
+    expect(must(q('svg[role="img"]')).getAttribute('aria-label')).toBe('Liraspaces');
     expect(q('img')).toBeNull();
   });
 
@@ -33,8 +34,8 @@ describe('LiraLogo', () => {
 
   it('takes its size and the colour of the book from the caller, and the hexagon from the text colour', () => {
     mount(<LiraLogo className="w-16 h-16" accentClassName="fill-lira-blue" />);
-    expect(q('svg')!.getAttribute('class')).toBe('w-16 h-16');
+    expect(must(q('svg')).getAttribute('class')).toBe('w-16 h-16');
     expect(pages().every((c) => c.includes('fill-lira-blue'))).toBe(true);
-    expect(q('svg > path')!.getAttribute('class')).toBe('fill-current');
+    expect(must(q('svg > path')).getAttribute('class')).toBe('fill-current');
   });
 });

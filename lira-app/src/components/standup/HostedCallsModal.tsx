@@ -11,6 +11,7 @@ import { Modal } from '../common/Modal';
 import { Skeleton } from '../common/Skeleton';
 import { StandupForm } from '../standups/StandupForm';
 import { BUTTON } from '../teams/teamsUi';
+import { must } from '../../utils/must';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; calls: Standup[]; audience: Audience | null };
 
@@ -48,7 +49,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   const reload = () => setReloads(n => n + 1);
   const remove = async (call: Standup) => {
     if (!(await confirmDialog({ title: `Delete "${call.title}"?`, message: 'It disappears for everyone invited.', confirmLabel: 'Delete', tone: 'danger' }))) return;
-    const r = await deleteStandup(org!, call.id);
+    const r = await deleteStandup(must(org), call.id);
     if (r.ok) reload(); else setProblem(r.message);
   };
   const manage = () => { onClose(); navigate('/settings/calls'); };
@@ -63,7 +64,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
         {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
 
         {load.state === 'ready' && form && load.audience && (
-          <StandupForm org={org!} audience={load.audience} editing={form.editing} fixedScope={scope} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
+          <StandupForm org={must(org)} audience={load.audience} editing={form.editing} fixedScope={scope} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
         )}
 
         {load.state === 'ready' && !form && (

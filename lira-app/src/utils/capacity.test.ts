@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Issue } from '../types/issue';
 import { buildWorkloads, filterCapacityIssues, groupByEpic, groupByPriority, groupByStatus, hasCapacityFilters, teamTotals, type CapacityFilter } from './capacity';
+import { must } from './must';
 
 const NOW = new Date(2026, 10, 10);
 let n = 0;
@@ -95,8 +96,8 @@ describe('groupByStatus', () => {
     const list = [t({ status: 'todo', blocked: true }), t({ status: 'done', storyPoints: 3 }), t({ status: 'backlog' })];
     const g = groupByStatus(list, 5);
     expect(g.map(x => x.id)).toEqual(['backlog', 'todo', 'inprogress', 'blocked', 'done']);
-    expect(g.find(x => x.id === 'blocked')!.items).toHaveLength(1);
-    expect(g.find(x => x.id === 'todo')!.items).toHaveLength(1);
+    expect(must(g.find(x => x.id === 'blocked')).items).toHaveLength(1);
+    expect(must(g.find(x => x.id === 'todo')).items).toHaveLength(1);
     expect(g.find(x => x.id === 'done')).toMatchObject({ points: 3, pct: 60 });
   });
   it('gives 0 percent when the team has no points', () => {
@@ -108,8 +109,8 @@ describe('groupByPriority', () => {
   it('has four groups and puts low and lowest together', () => {
     const g = groupByPriority([t({ priority: 'highest', storyPoints: 2 }), t({ priority: 'low' }), t({ priority: 'lowest' }), t({ priority: 'medium' })]);
     expect(g.map(x => x.id)).toEqual(['highest', 'high', 'medium', 'low']);
-    expect(g.find(x => x.id === 'low')!.items).toHaveLength(2);
-    expect(g.find(x => x.id === 'highest')!.points).toBe(2);
+    expect(must(g.find(x => x.id === 'low')).items).toHaveLength(2);
+    expect(must(g.find(x => x.id === 'highest')).points).toBe(2);
   });
 });
 

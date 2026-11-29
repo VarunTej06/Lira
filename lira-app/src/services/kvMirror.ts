@@ -14,6 +14,7 @@
 import { isHosted } from '../utils/edition'
 import { COLLECTIONS, isCollectionKey, loadCollection, resetHostedObjects, syncCollection } from './hostedObjects'
 import { readKv, writeKv, type KvChanges } from './workspaceApi'
+import { must } from '../utils/must'
 
 const MIRROR_PREFIX = 'lira_'
 const INTERNAL_PREFIX = 'lira__'
@@ -171,12 +172,12 @@ function installStoragePatch() {
   const origClear = proto.clear
   proto.setItem = function (this: Storage, key: string, value: string) {
     const before = this === localStorage && isMirroredKey(key) ? this.getItem(key) : null
-    rawSet!.call(this, key, value)
+    must(rawSet).call(this, key, value)
     if (this === localStorage && isMirroredKey(key) && before !== String(value)) markDirty()
   }
   proto.removeItem = function (this: Storage, key: string) {
     const had = this === localStorage && isMirroredKey(key) && this.getItem(key) !== null
-    rawRemove!.call(this, key)
+    must(rawRemove).call(this, key)
     if (had) markDirty()
   }
   proto.clear = function (this: Storage) {
@@ -217,7 +218,7 @@ export async function initKvMirror(): Promise<void> {
     }
     const dirty = localStorage.getItem(DIRTY_KEY) !== null
     const { apply, push } = reconcile(local, flattenFiles(files), dirty)
-    for (const [k, v] of Object.entries(apply)) rawSet!.call(localStorage, k, v) // bypass the mirror: already on disk
+    for (const [k, v] of Object.entries(apply)) must(rawSet).call(localStorage, k, v) // bypass the mirror: already on disk
 
     enabled = true
     ready = true
@@ -265,16 +266,16 @@ export async function startHostedKv(orgId: string): Promise<boolean> {
   const r = await readKv(orgId)
   if (!r.ok) return false
   const chosenLook = LOOK_KEYS.flatMap(k => { const v = localStorage.getItem(k); return v === null ? [] : [[k, v] as const] })
-  syncedKeys().forEach(k => rawRemove!.call(localStorage, k))
-  rawRemove!.call(localStorage, DIRTY_KEY)
+  syncedKeys().forEach(k => { must(rawRemove).call(localStorage, k); })
+  must(rawRemove).call(localStorage, DIRTY_KEY)
   mayShare = r.data.shared !== null
   // projects, roadmaps and dashboards come from their own rows below, never from this shared data
   serverHas = Object.fromEntries(Object.entries({ ...(r.data.shared ?? {}), ...r.data.mine }).filter(([k]) => !isCollectionKey(k)))
-  for (const [k, v] of Object.entries(serverHas)) rawSet!.call(localStorage, k, v)
+  for (const [k, v] of Object.entries(serverHas)) must(rawSet).call(localStorage, k, v)
   for (const key of Object.keys(COLLECTIONS)) {
     const loaded = await loadCollection(orgId, key)
     if (!loaded) return false
-    if (loaded.text !== null) rawSet!.call(localStorage, key, loaded.text)
+    if (loaded.text !== null) must(rawSet).call(localStorage, key, loaded.text)
   }
   hostedOrg = orgId
   enabled = true
@@ -302,13 +303,13 @@ async function flushToServer(sent: number): Promise<boolean> {
     const pairs = Object.entries(changes[scope])
     for (let i = 0; i < pairs.length; i += MAX_ENTRIES_PER_REQUEST) {
       const chunk = Object.fromEntries(pairs.slice(i, i + MAX_ENTRIES_PER_REQUEST))
-      const r = await writeKv(hostedOrg!, { [scope]: chunk })
+      const r = await writeKv(must(hostedOrg), { [scope]: chunk })
       if (!r.ok) { console.warn('[KvMirror] Could not save to the server, will retry:', r.message); scheduleFlush(); return false }
       for (const [k, v] of Object.entries(chunk)) { if (v === null) delete serverHas[k]; else serverHas[k] = v }
     }
   }
   for (const key of Object.keys(COLLECTIONS)) {
-    const outcome = await syncCollection(hostedOrg!, key, localStorage.getItem(key))
+    const outcome = await syncCollection(must(hostedOrg), key, localStorage.getItem(key))
     if (outcome === 'retry') { scheduleFlush(); return false }
     if (outcome === 'reload') await reloadCollection(key)
   }
@@ -319,9 +320,9 @@ async function flushToServer(sent: number): Promise<boolean> {
 
 /** The server refused a change to one list: the server's copy replaces the browser's, so the screen shows what is really saved. */
 async function reloadCollection(key: string) {
-  const loaded = await loadCollection(hostedOrg!, key)
+  const loaded = await loadCollection(must(hostedOrg), key)
   if (!loaded) return
-  if (loaded.text === null) rawRemove!.call(localStorage, key); else rawSet!.call(localStorage, key, loaded.text)
+  if (loaded.text === null) must(rawRemove).call(localStorage, key); else must(rawSet).call(localStorage, key, loaded.text)
   changeListener?.()
 }
 

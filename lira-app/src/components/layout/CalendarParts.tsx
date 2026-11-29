@@ -17,21 +17,22 @@ interface DragHandlers {
 export function IssueChip({ issue, drag, onSelect }: { issue: Issue; drag: DragHandlers; onSelect: (issue: Issue) => void }) {
   const isDone = issue.status === 'done';
   return (
-    <div
+    <button
+      type="button"
       draggable
       onDragStart={e => drag.onDragStart(e, issue)}
       onDragEnd={drag.onDragEnd}
       onClick={() => onSelect(issue)} {...issueLink(issue)}
-      className={`text-2xs px-1.5 py-1 rounded-md leading-tight cursor-grab active:cursor-grabbing transition-all group select-none ${chipTone(issue)} ${drag.draggingId === issue.id ? 'opacity-40 scale-95' : ''} ${isDone ? 'opacity-70' : ''}`}
+      className={`block w-full text-left text-2xs px-1.5 py-1 rounded-md leading-tight cursor-grab active:cursor-grabbing transition-all group select-none ${chipTone(issue)} ${drag.draggingId === issue.id ? 'opacity-40 scale-95' : ''} ${isDone ? 'opacity-70' : ''}`}
       title={`${issue.key} · ${issue.title}. Drag to change the due date.`}
     >
-      <div className="flex items-center gap-1 min-w-0">
+      <span className="flex items-center gap-1 min-w-0">
         <TypeIcon type={issue.type} className="w-3 h-3" />
         <span className={`font-mono text-3xs font-semibold text-lira-text ${isDone ? 'line-through' : ''}`}>{issue.key}</span>
         {isDone && <CheckCircle2 className="w-3 h-3 text-emerald-500 ml-auto flex-shrink-0" />}
-      </div>
-      <div className="truncate text-3xs text-lira-muted mt-0.5">{issue.title}</div>
-    </div>
+      </span>
+      <span className="block truncate text-3xs text-lira-muted mt-0.5">{issue.title}</span>
+    </button>
   );
 }
 
@@ -54,7 +55,8 @@ export function StandupChip({ call }: { call: CalendarStandup }) {
 /** A ticket with no due date, in the tray under the calendar. */
 export function UnscheduledChip({ issue, drag, onSelect }: { issue: Issue; drag: DragHandlers; onSelect: (issue: Issue) => void }) {
   return (
-    <div
+    <button
+      type="button"
       draggable
       onDragStart={e => drag.onDragStart(e, issue)}
       onDragEnd={drag.onDragEnd}
@@ -66,14 +68,14 @@ export function UnscheduledChip({ issue, drag, onSelect }: { issue: Issue; drag:
       <TypeIcon type={issue.type} className="w-3.5 h-3.5" />
       <span className="font-mono font-bold text-lira-blue">{issue.key}</span>
       <span className="truncate max-w-[180px] text-lira-text text-2xs font-medium">{issue.title}</span>
-    </div>
+    </button>
   );
 }
 
 /** The "+N more" / "Show less" link under a busy day. */
 export function MoreToggle({ expanded, hidden, onToggle }: { expanded: boolean; hidden: number; onToggle: () => void }): ReactNode {
   return (
-    <button onClick={onToggle} className="w-full text-left text-3xs font-semibold text-lira-blue hover:underline px-1 cursor-pointer">
+    <button type="button" onClick={onToggle} className="w-full text-left text-3xs font-semibold text-lira-blue hover:underline px-1 cursor-pointer">
       {expanded ? 'Show less' : `+${hidden} more`}
     </button>
   );

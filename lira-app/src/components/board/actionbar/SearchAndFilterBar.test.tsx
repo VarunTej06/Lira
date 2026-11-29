@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byText, cleanup, click, mount, q, qa, typeInto } from '../../../test/render';
 import { SearchAndFilterBar } from './SearchAndFilterBar';
 import type { ActionBarState } from './useActionBarState';
+import { must } from '../../../utils/must';
 
 afterEach(cleanup);
 
@@ -31,11 +32,11 @@ describe('SearchAndFilterBar', () => {
     });
     it('shows a clear button only while there is text, and it empties the search', async () => {
       show();
-      expect(q('input[placeholder="Search board"]')!.parentElement!.querySelector('button')).toBeNull();
+      expect(must(must(q('input[placeholder="Search board"]')).parentElement).querySelector('button')).toBeNull();
       cleanup();
       const h = show({ searchQuery: 'abc' });
-      expect(q<HTMLInputElement>('input[placeholder="Search board"]')!.value).toBe('abc');
-      await click(q('input[placeholder="Search board"]')!.parentElement!.querySelector('button'));
+      expect(must(q<HTMLInputElement>('input[placeholder="Search board"]')).value).toBe('abc');
+      await click(must(must(q('input[placeholder="Search board"]')).parentElement).querySelector('button'));
       expect(h.onSearchChange).toHaveBeenCalledWith('');
     });
   });
@@ -43,12 +44,12 @@ describe('SearchAndFilterBar', () => {
   describe('assignee and filters', () => {
     it('toggles the "me" filter and says what it does', async () => {
       const h = show();
-      const b = q('button[title="Filter by me (VY)"]')!;
+      const b = must(q('button[title="Filter by me (VY)"]'));
       await click(b);
       expect(h.onFilterAssigneeToggle).toHaveBeenCalled();
       cleanup();
       show({ filterAssignee: true });
-      expect(q('button[title="Show all assignees"]')!.className).toContain('ring-2');
+      expect(must(q('button[title="Show all assignees"]')).className).toContain('ring-2');
     });
     it('has Priority, Status and Labels dropdowns', () => {
       show();
@@ -130,7 +131,7 @@ describe('SearchAndFilterBar', () => {
       cleanup();
       show({ showOverflow: true, wipEnabled: true });
       expect(document.body.textContent).toContain('WIP limits: ON');
-      expect(q('button[aria-label="Toggle WIP limits"]')!.className).toContain('bg-lira-blue');
+      expect(must(q('button[aria-label="Toggle WIP limits"]')).className).toContain('bg-lira-blue');
     });
   });
 });

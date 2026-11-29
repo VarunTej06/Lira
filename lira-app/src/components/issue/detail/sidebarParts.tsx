@@ -6,6 +6,7 @@ import { DetailRow } from './detailParts';
 import { STATUS_OPTIONS } from './issueOptions';
 import { AssigneeSelect } from '../AssigneeSelect';
 import type { IssueDetailState } from './useIssueDetail';
+import { toneStyle } from '../../../utils/tone';
 
 const FIELD = 'w-full text-xs text-lira-text bg-white border border-lira-border hover:border-gray-400 rounded px-2 py-1 outline-none focus:border-lira-blue transition-colors cursor-pointer';
 
@@ -16,15 +17,15 @@ export function StatusBlock(s: IssueDetailState) {
     <div className="px-4 pt-4 pb-3 border-b border-lira-border space-y-2">
       <p id="issue-status-label" className="text-xs font-semibold text-lira-muted uppercase tracking-wider">Status</p>
       <div ref={statusMenuRef} className="relative">
-        <button onClick={() => setShowStatusMenu(m => !m)} className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all w-full" style={{ backgroundColor: statusStyle.bg, color: statusStyle.text }}>
+        <button type="button" onClick={() => setShowStatusMenu(m => !m)} className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all w-full" style={toneStyle(statusStyle.text, statusStyle.bg)}>
           <span className="flex-1 text-left">{STATUS_OPTIONS.find(o => o.value === local.status)?.label ?? local.status}</span>
           <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" />
         </button>
         {showStatusMenu && (
           <div className="absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-lira-border rounded-lg py-1 animate-scale-in">
             {STATUS_OPTIONS.map(opt => (
-              <button key={opt.value} onClick={() => { patch({ status: opt.value as IssueStatus }); setShowStatusMenu(false); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ color: opt.color, backgroundColor: opt.bgColor }}>{opt.label}</span>
+              <button type="button" key={opt.value} onClick={() => { patch({ status: opt.value as IssueStatus }); setShowStatusMenu(false); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={toneStyle(opt.color, opt.bgColor)}>{opt.label}</span>
                 {local.status === opt.value && <span className="ml-auto text-lira-blue text-xs">✓</span>}
               </button>
             ))}

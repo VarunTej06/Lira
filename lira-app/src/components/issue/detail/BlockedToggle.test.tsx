@@ -4,6 +4,7 @@ import { BlockedToggle } from './BlockedToggle';
 import { db } from '../../../db/db';
 import { makeIssue } from '../../../test/factories';
 import { byText, cleanup, click, mount, press, q, qa, settle, typeInto } from '../../../test/render';
+import { must } from '../../../utils/must';
 
 const me = makeIssue({ id: 100, key: 'LIRA-100', title: 'The ticket being edited', spaceId: 1 });
 const a = makeIssue({ id: 101, key: 'LIRA-101', title: 'Set up the database', type: 'task' });
@@ -26,12 +27,12 @@ const toggle = (props: Partial<React.ComponentProps<typeof BlockedToggle>> = {})
 describe('Blocked switch', () => {
   it('is a two-part pill: Not blocked | Blocked, with the current one selected', () => {
     toggle();
-    expect(q('[data-testid=blocked-off]')!.getAttribute('aria-checked')).toBe('true');
-    expect(q('[data-testid=blocked-on]')!.getAttribute('aria-checked')).toBe('false');
+    expect(must(q<HTMLInputElement>('[data-testid=blocked-off]')).checked).toBe(true);
+    expect(must(q<HTMLInputElement>('[data-testid=blocked-on]')).checked).toBe(false);
     cleanup();
     toggle({ blocked: true, blockers: [a] });
-    expect(q('[data-testid=blocked-on]')!.getAttribute('aria-checked')).toBe('true');
-    expect(q('[data-testid=blocked-pill]')!.className).toContain('lira-fire'); // the flames burn while it is on
+    expect(must(q<HTMLInputElement>('[data-testid=blocked-on]')).checked).toBe(true);
+    expect(must(q('[data-testid=blocked-pill]')).className).toContain('lira-fire'); // the flames burn while it is on
   });
 
   it('turning it on asks which tickets block it, lists open ones only, and never the ticket itself', async () => {
@@ -50,7 +51,7 @@ describe('Blocked switch', () => {
     const onChange = toggle();
     await click(q('[data-testid=blocked-on]'));
     await settle(300);
-    const confirm = () => q<HTMLButtonElement>('[data-testid=blocker-confirm]')!;
+    const confirm = () => must(q<HTMLButtonElement>('[data-testid=blocker-confirm]'));
     expect(confirm().disabled).toBe(true);
     await click(q('[data-testid="blocker-LIRA-101"] input'));
     await click(q('[data-testid="blocker-LIRA-103"] input'));
@@ -95,7 +96,7 @@ describe('Blocked switch', () => {
 
   it('one blocker shows as a card; two or more show as boxes with a cross each', async () => {
     toggle({ blocked: true, blockers: [a] });
-    expect(q('[data-testid=blocked-by]')!.textContent).toContain('LIRA-101');
+    expect(must(q('[data-testid=blocked-by]')).textContent).toContain('LIRA-101');
     expect(q('[data-testid=blocker-chips]')).toBeNull();
     cleanup();
     toggle({ blocked: true, blockers: [a, b] });
@@ -123,7 +124,7 @@ describe('Blocked switch', () => {
 
   it('a ticket that blocks others lists them under "This ticket is blocking"', () => {
     toggle({ blocking: [b] });
-    expect(q('[data-testid=blocking-list]')!.textContent).toContain('LIRA-102');
+    expect(must(q('[data-testid=blocking-list]')).textContent).toContain('LIRA-102');
     cleanup();
     toggle();
     expect(q('[data-testid=blocking-list]')).toBeNull();

@@ -1,4 +1,5 @@
 import type { Issue } from '../types/issue';
+import { must } from './must';
 
 export type NotificationKind = 'created' | 'edited' | 'closed';
 export interface Notification {
@@ -46,7 +47,7 @@ function fallbackEntries(issue: Issue): Notification[] {
   const created: Notification = { id: `${issue.key}-created`, issue, author: issue.reporter || 'VY', category: 'created', actionText: `created ${issue.type}`, createdAt: issue.createdAt };
   const edited = !!issue.updatedAt && when(issue.updatedAt) > when(issue.createdAt) + MINUTE && issue.status !== 'done';
   if (!edited) return [created];
-  return [created, { id: `${issue.key}-edited`, issue, author: issue.assigneeInitials || 'VY', category: 'edited', actionText: `edited priority to ${issue.priority} & updated fields`, createdAt: issue.updatedAt! }];
+  return [created, { id: `${issue.key}-edited`, issue, author: issue.assigneeInitials || 'VY', category: 'edited', actionText: `edited priority to ${issue.priority} & updated fields`, createdAt: must(issue.updatedAt) }];
 }
 
 /** Everything on one ticket that belongs in the bell: finished, activity entries, and creation and edits when there is no activity. */

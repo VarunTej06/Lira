@@ -1,6 +1,9 @@
 import { stackMilestones } from '../../utils/roadmap/milestoneLabels';
 import { useElementWidth } from '../../hooks/useElementWidth';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLatest } from '../../hooks/useLatest';
+import { currentTime } from '../../utils/clock';
 import { TimelineHeader } from './TimelineHeader';
 import { ChevronDown, Flag, Diamond } from 'lucide-react';
 import type { Issue } from '../../types/issue';
@@ -10,6 +13,7 @@ import {
   type Roadmap, type RoadmapItem, type Zoom,
 } from '../../utils/roadmapUtils';
 import { PALETTE } from '../../theme/palette';
+import { must } from '../../utils/must';
 
 const LABEL_W = 270;
 const HEADER_H = 52;
@@ -33,10 +37,16 @@ interface TimelineViewProps {
 interface Drag { id: string; mode: 'move' | 'start' | 'end'; originX: number; delta: number; moved: boolean }
 
 /** Gantt-style timeline: swimlanes, draggable / resizable bars, progress, dependencies, milestones and a today line. */
+/** Where a bar is drawn while it is being dragged: moved or stretched by the drag so far. */
+function viewWhileDragging(item: RoadmapItem, drag: Drag | null): RoadmapItem {
+  if (!drag || drag.id !== item.id || drag.delta === 0) return item;
+  return drag.mode === 'move' ? shiftItem(item, drag.delta) : resizeItem(item, drag.mode, drag.delta);
+}
+
 export const TimelineView: React.FC<TimelineViewProps> = ({
   roadmap, items, issues, zoom, showDeps, collapsedLanes, onToggleLane, onChangeItem, onOpenItem, onOpenMilestone, scrollToTodayKey,
 }) => {
-  const today = useMemo(() => new Date(), []);
+  const [today] = useState(currentTime);
   const scrollRef = useRef<HTMLDivElement>(null);
   const range = useMemo(() => computeRange(roadmap, today), [roadmap, today]);
   const ppd = fitPpd(zoom, range.days, useElementWidth(scrollRef) - LABEL_W); // the calendar fills the panel
@@ -44,35 +54,38 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const { rows, height, yOf } = useMemo(() => layoutRows(items, roadmap.lanes, collapsedLanes), [items, roadmap.lanes, collapsedLanes]);
   const width = range.days * ppd;
   const [drag, setDrag] = useState<Drag | null>(null);
-  const dragRef = useRef<Drag | null>(null);
-  dragRef.current = drag;
+  const dragRef = useLatest(drag);
 
   const todayX = xOf(range, today, ppd) + ppd / 2;
+  const latestTodayX = useLatest(todayX);
 
   // Scroll so today sits about a quarter in from the left
+  // Runs only when asked (Today) or the zoom changes, not on every redraw
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = Math.max(0, todayX - el.clientWidth * 0.25);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollToTodayKey, zoom]);
+    if (el) el.scrollLeft = Math.max(0, latestTodayX.current - el.clientWidth * 0.25);
+  }, [scrollToTodayKey, zoom, latestTodayX]);
 
+  const dropTo = useLatest({ ppd, items, onOpenItem, onChangeItem });
+  const dragging = drag !== null;
   // Drag handling (window level so the pointer can leave the bar)
   useEffect(() => {
-    if (!drag) return;
+    if (!dragging) return;
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
       if (!d) return;
-      const delta = Math.round((e.clientX - d.originX) / ppd);
+      const delta = Math.round((e.clientX - d.originX) / dropTo.current.ppd);
       if (delta !== d.delta) setDrag({ ...d, delta, moved: d.moved || delta !== 0 });
     };
     const onUp = () => {
       const d = dragRef.current;
       setDrag(null);
       if (!d) return;
-      const base = items.find(i => i.id === d.id);
+      const { items: list, onOpenItem: open, onChangeItem: change } = dropTo.current;
+      const base = list.find(i => i.id === d.id);
       if (!base) return;
-      if (!d.moved || d.delta === 0) { onOpenItem(d.id); return; }
-      onChangeItem(d.mode === 'move' ? shiftItem(base, d.delta) : resizeItem(base, d.mode, d.delta));
+      if (!d.moved || d.delta === 0) { open(d.id); return; }
+      change(d.mode === 'move' ? shiftItem(base, d.delta) : resizeItem(base, d.mode, d.delta));
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -80,16 +93,12 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!drag, ppd, items]);
+  }, [dragging, dropTo, dragRef]);
 
-  const view = (item: RoadmapItem): RoadmapItem => {
-    if (!drag || drag.id !== item.id || drag.delta === 0) return item;
-    return drag.mode === 'move' ? shiftItem(item, drag.delta) : resizeItem(item, drag.mode, drag.delta);
-  };
+  const view = (item: RoadmapItem): RoadmapItem => viewWhileDragging(item, drag);
 
   const problems = useMemo(() => dependencyIssues(roadmap.items), [roadmap.items]);
-  const conflictKey = new Set(problems.filter(p => p.kind === 'conflict').map(p => `${p.from}>${p.to}`));
+  const conflictKey = useMemo(() => new Set(problems.filter(p => p.kind === 'conflict').map(p => `${p.from}>${p.to}`)), [problems]);
 
   // Milestone labels are stacked in as many rows as it takes for none to overlap
   const { milestones, milestoneH } = useMemo(() => {
@@ -100,10 +109,10 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   // Dependency arrows between visible bars
   const arrows = useMemo(() => {
     if (!showDeps) return [];
-    const byId = new Map(items.map(i => [i.id, view(i)]));
+    const byId = new Map(items.map(i => [i.id, viewWhileDragging(i, drag)]));
     const out: { id: string; d: string; conflict: boolean }[] = [];
     for (const item of items) {
-      const to = byId.get(item.id)!;
+      const to = must(byId.get(item.id));
       const y2 = yOf.get(item.id);
       if (y2 === undefined) continue;
       for (const depId of item.deps) {
@@ -122,8 +131,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       }
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, drag, showDeps, range, ppd, yOf]);
+  }, [items, drag, showDeps, range, ppd, yOf, conflictKey]);
 
   const startDrag = (e: React.PointerEvent, id: string, mode: Drag['mode']) => {
     e.preventDefault();
@@ -143,7 +151,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           </div>
           <div className="relative border-b border-lira-border" style={{ width }}>
             {milestones.map(m => (
-              <button key={m.id} onClick={() => onOpenMilestone(m.id)} className="absolute -translate-x-[6px] flex flex-col items-start cursor-pointer hover:opacity-80 transition-opacity" style={{ left: m.x, top: 4 + m.tier * MILESTONE_TIER_H }} title={`${m.title} · ${fmtShort(m.date)}`}>
+              <button type="button" key={m.id} onClick={() => onOpenMilestone(m.id)} className="absolute -translate-x-[6px] flex flex-col items-start cursor-pointer hover:opacity-80 transition-opacity" style={{ left: m.x, top: 4 + m.tier * MILESTONE_TIER_H }} title={`${m.title} · ${fmtShort(m.date)}`}>
                 <div className="flex items-center gap-1 whitespace-nowrap text-3xs font-medium text-lira-text">
                   {m.kind === 'release'
                     ? <Flag className="w-3 h-3 text-emerald-500 fill-emerald-500/30" />
@@ -160,7 +168,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         <div className="flex" style={{ height }}>
           <div className="sticky left-0 z-20 bg-lira-surface border-r border-lira-border" style={{ width: LABEL_W }}>
             {rows.map(r => r.kind === 'lane' ? (
-              <button
+              <button type="button"
                 key={`l-${r.lane}`}
                 onClick={() => onToggleLane(r.lane)}
                 className="w-full flex items-center gap-2 px-3 text-left bg-lira-bg/70 border-b border-lira-border/70 cursor-pointer hover:bg-lira-bg"
@@ -172,7 +180,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <span className="ml-auto text-3xs text-lira-muted bg-lira-surface border border-lira-border rounded-full px-1.5">{r.count}</span>
               </button>
             ) : (
-              <button
+              <button type="button"
                 key={r.item.id}
                 onClick={() => onOpenItem(r.item.id)}
                 className="w-full flex items-center gap-2 pl-8 pr-3 text-left border-b border-lira-border/50 cursor-pointer hover:bg-lira-bg/60"
@@ -188,7 +196,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
           <div className="relative" style={{ width, height }}>
             {/* period gridlines */}
-            {header.bottom.map((c, i) => <div key={i} className="absolute top-0 bottom-0 border-r border-lira-border/40" style={{ left: c.x + c.width - 1 }} />)}
+            {header.bottom.map(c => <div key={c.x} className="absolute top-0 bottom-0 border-r border-lira-border/40" style={{ left: c.x + c.width - 1 }} />)}
             {/* weekend / lane bands */}
             {rows.map(r => r.kind === 'lane' ? (
               <div key={`b-${r.lane}`} className="absolute left-0 right-0 bg-lira-bg/70 border-b border-lira-border/70" style={{ top: r.y, height: r.h }}>
@@ -211,7 +219,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
             {/* dependency arrows */}
             {showDeps && (
-              <svg className="absolute inset-0 pointer-events-none z-10" width={width} height={height}>
+              <svg className="absolute inset-0 pointer-events-none z-10" width={width} height={height} aria-hidden="true">
                 <defs>
                   <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8590A2" /></marker>
                   <marker id="arr-bad" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill={PALETTE.criticalDeep} /></marker>
@@ -235,7 +243,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 <div
                   key={it.id}
                   className={`absolute group rounded-md select-none ${dragging ? 'z-20 ring-2 ring-white/60' : 'z-[15]'}`}
-                  style={{ left, width: w, top: r.y + (r.h - BAR_H) / 2, height: BAR_H, background: color + '33', border: `1px solid ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
+                  style={{ left, width: w, top: r.y + (r.h - BAR_H) / 2, height: BAR_H, background: `${color}33`, border: `1px solid ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
                   onPointerDown={e => startDrag(e, it.id, 'move')}
                   title={`${it.title}\n${fmtShort(it.start)} → ${fmtShort(it.end)} · ${progress}%`}
                 >

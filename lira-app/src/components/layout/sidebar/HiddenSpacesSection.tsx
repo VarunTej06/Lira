@@ -11,7 +11,7 @@ export function HiddenSpacesSection(s: SidebarState) {
       {/* ── Hidden Spaces Section ── */}
       <div className="py-2 border-b border-white/10">
         <div className="flex items-center justify-between px-3 py-1">
-          <button
+          <button type="button"
             onClick={() => setHiddenSpacesExpanded(!hiddenSpacesExpanded)}
             className="flex items-center gap-1.5 text-white/50 hover:text-white/80 text-3xs font-semibold uppercase tracking-wider transition-colors cursor-pointer group"
           >
@@ -25,7 +25,7 @@ export function HiddenSpacesSection(s: SidebarState) {
 
           {/* Hidden Spaces Header 3-Dots Menu */}
           <div className="relative" ref={hiddenMenuRef} data-menu-root="hidden-header">
-            <button
+            <button type="button"
               data-menu-trigger
               onClick={(e) => {
                 e.stopPropagation();

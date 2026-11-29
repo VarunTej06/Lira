@@ -5,6 +5,7 @@ import {
   ownerKeys, removeScopeExtra, rrule, saveNotes, startEnd, teamFromIssues, teamsUrl,
   type Standup, type StandupScope, type TeamMember,
 } from './standupUtils'
+import { must } from './must'
 
 const NOW = new Date('2026-11-10T12:00:00').getTime()
 const DAY = 86_400_000
@@ -26,14 +27,14 @@ describe('buildAgenda', () => {
     const a = buildAgenda([overdue, idle, dueSoon, unassigned, stale, fresh], [], NOW)
 
     const byId = Object.fromEntries(a.needsUpdate.map(x => [x.issue.id, x]))
-    expect(byId[overdue.id!].reason).toBe('Overdue by 3d')
-    expect(byId[overdue.id!].severity).toBe('high')
-    expect(byId[idle.id!].reason).toBe('In progress, no update for 6d')
-    expect(byId[idle.id!].severity).toBe('high')
-    expect(byId[dueSoon.id!].reason).toBe('Due within 2 days')
-    expect(byId[unassigned.id!].reason).toBe('In progress but unassigned')
-    expect(byId[stale.id!].severity).toBe('low')
-    expect(byId[fresh.id!]).toBeUndefined()
+    expect(byId[must(overdue.id)].reason).toBe('Overdue by 3d')
+    expect(byId[must(overdue.id)].severity).toBe('high')
+    expect(byId[must(idle.id)].reason).toBe('In progress, no update for 6d')
+    expect(byId[must(idle.id)].severity).toBe('high')
+    expect(byId[must(dueSoon.id)].reason).toBe('Due within 2 days')
+    expect(byId[must(unassigned.id)].reason).toBe('In progress but unassigned')
+    expect(byId[must(stale.id)].severity).toBe('low')
+    expect(byId[must(fresh.id)]).toBeUndefined()
     expect(a.needsUpdate[0].severity).toBe('high') // most severe first
   })
 
@@ -52,10 +53,10 @@ describe('buildAgenda', () => {
     const finished = makeIssue({ status: 'done' })
     const blocked = makeIssue({
       status: 'inprogress', assigneeInitials: 'A', updatedAt: ago(0),
-      linkedIssues: [{ id: 'l1', issueId: blocker.id!, linkType: 'blocked_by' }],
+      linkedIssues: [{ id: 'l1', issueId: must(blocker.id), linkType: 'blocked_by' }],
     })
     const notBlocked = makeIssue({
-      status: 'todo', linkedIssues: [{ id: 'l2', issueId: finished.id!, linkType: 'blocked_by' }],
+      status: 'todo', linkedIssues: [{ id: 'l2', issueId: must(finished.id), linkType: 'blocked_by' }],
     })
     const a = buildAgenda([blocked, notBlocked], [blocker, finished, blocked, notBlocked], NOW)
     expect(a.blocked).toHaveLength(1)

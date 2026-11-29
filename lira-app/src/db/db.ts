@@ -72,7 +72,7 @@ export const db = new LiraDatabase();
 
 // Request durable storage on initialization
 export async function requestDurableStorage(): Promise<boolean> {
-  if (navigator.storage && navigator.storage.persist) {
+  if (navigator.storage?.persist) {
     const isPersisted = await navigator.storage.persisted();
     if (!isPersisted) {
       return await navigator.storage.persist();

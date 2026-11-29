@@ -1,7 +1,7 @@
 import { issueLink } from '../../utils/links';
 import { BLOCKED_META } from '../../utils/status';
 import { TypeIcon, PriorityIcon } from '../common/Icons';
-import React from 'react';
+import type React from 'react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import { ISSUE_TYPE_CONFIG } from '../../types/issue';
@@ -11,6 +11,7 @@ import {
   getIssueSprint, sprintLabel, sprintPhase, sprintName, moveIssuesToSprint, currentSprintKey, nextSprint,
 } from '../../utils/sprintUtils';
 import { statusMeta } from './statusMeta';
+import { toneStyle } from '../../utils/tone';
 
 
 export const PhaseBadge: React.FC<{ sprint: string }> = ({ sprint }) => {
@@ -84,8 +85,8 @@ export const TicketRow: React.FC<TicketRowProps> = ({
 
   return (
     <div
-      onClick={() => onClick(issue)} {...issueLink(issue)}
-      className={`flex items-center gap-3 px-3 py-2 border-b border-lira-border last:border-0 hover:bg-gray-50 cursor-pointer transition-colors ${
+      {...issueLink(issue)}
+      className={`relative flex items-center gap-3 px-3 py-2 border-b border-lira-border last:border-0 hover:bg-gray-50 cursor-pointer transition-colors ${
         selected ? 'bg-lira-blue-light' : ''
       }`}
     >
@@ -95,17 +96,18 @@ export const TicketRow: React.FC<TicketRowProps> = ({
           checked={!!selected}
           onChange={() => onToggleSelect(issue)}
           onClick={e => e.stopPropagation()}
-          className="cursor-pointer flex-shrink-0"
+          className="relative z-10 cursor-pointer flex-shrink-0"
           aria-label={`Select ${issue.key}`}
         />
       )}
       <span title={type.label} className="flex-shrink-0"><TypeIcon type={issue.type} className="w-4 h-4" /></span>
       <span className="text-xs font-medium text-lira-muted w-20 flex-shrink-0">{issue.key}</span>
-      <span className="flex-1 min-w-0 text-sm text-lira-text truncate">{issue.title}</span>
-      {issue.blocked && <span className="flex-shrink-0 px-1.5 py-0.5 text-3xs font-bold uppercase rounded" style={{ color: BLOCKED_META.color, backgroundColor: BLOCKED_META.bg }}>Blocked</span>}
+      <button type="button" onClick={() => onClick(issue)} className="flex-1 min-w-0 text-sm text-lira-text truncate text-left cursor-pointer after:absolute after:inset-0 after:content-['']">{issue.title}</button>
+      {issue.blocked && <span className="flex-shrink-0 px-1.5 py-0.5 text-3xs font-bold uppercase rounded" style={toneStyle(BLOCKED_META.color, BLOCKED_META.bg)}>Blocked</span>}
       {showSpace && space && (
         <span
-          className="text-3xs font-semibold px-1.5 py-0.5 rounded flex-shrink-0 bg-gray-200 text-gray-800"          title={space.name}
+          className="text-3xs font-semibold px-1.5 py-0.5 rounded flex-shrink-0 bg-gray-200 text-gray-800"
+          title={space.name}
         >
           {space.key}
         </span>
@@ -120,7 +122,7 @@ export const TicketRow: React.FC<TicketRowProps> = ({
       <span title={pri.label} className="flex-shrink-0"><PriorityIcon priority={issue.priority} /></span>
       <span
         className="text-3xs font-semibold px-2 py-0.5 rounded flex-shrink-0 w-[78px] text-center"
-        style={{ color: st.color, backgroundColor: st.bg }}
+        style={toneStyle(st.color, st.bg)}
       >
         {st.label}
       </span>
@@ -156,9 +158,9 @@ export const SprintFilterBar: React.FC<{
   return (
     <div className="flex items-center gap-2 px-4 py-2 border-b border-lira-border bg-white">
       <span className="text-xs text-lira-muted">Sprint:</span>
-      <button className={chip(value === 'all')} onClick={() => onChange('all')}>All</button>
-      <button className={chip(value === cur)} onClick={() => onChange(cur)}>Current ({sprintLabel(cur, true)})</button>
-      <button className={chip(value === nextSprint(cur))} onClick={() => onChange(nextSprint(cur))}>Next</button>
+      <button type="button" className={chip(value === 'all')} onClick={() => onChange('all')}>All</button>
+      <button type="button" className={chip(value === cur)} onClick={() => onChange(cur)}>Current ({sprintLabel(cur, true)})</button>
+      <button type="button" className={chip(value === nextSprint(cur))} onClick={() => onChange(nextSprint(cur))}>Next</button>
       <SprintSelect
         value={options.includes(value) ? value : 'all'}
         options={options}
@@ -167,7 +169,7 @@ export const SprintFilterBar: React.FC<{
         className="!rounded-full"
       />
       {onManage && (
-        <button onClick={onManage} className="ml-auto text-xs text-lira-blue hover:underline cursor-pointer">
+        <button type="button" onClick={onManage} className="ml-auto text-xs text-lira-blue hover:underline cursor-pointer">
           Plan sprints →
         </button>
       )}

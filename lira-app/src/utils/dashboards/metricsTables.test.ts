@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Issue } from '../../types/issue';
 import { DEFAULT_FILTERS, type StatMetric } from './types';
 import { METRIC_IDS, groupIssues, metricIssues, metricValue, scopeIssues } from './metrics';
+import { must } from '../must';
 
 const NOW = new Date(2026, 10, 9, 12, 0, 0);
 const day = (offset: number) => new Date(2026, 10, 9 + offset, 9, 0, 0);
@@ -64,13 +65,13 @@ describe('groupIssues', () => {
   it('sorts other groupings by size and counts a ticket under each of its labels', () => {
     const groups = groupIssues(ISSUES, 'label', 'count', ctx);
     expect(groups[0]).toMatchObject({ key: '(none)', value: 4 });
-    expect(groups.find(g => g.key === 'x')!.value).toBe(2);
-    expect(groups.find(g => g.key === 'y')!.value).toBe(1);
+    expect(must(groups.find(g => g.key === 'x')).value).toBe(2);
+    expect(must(groups.find(g => g.key === 'y')).value).toBe(1);
   });
 
   it('can count story points instead of tickets', () => {
     const groups = groupIssues(ISSUES, 'assignee', 'points', ctx);
-    expect(groups.find(g => g.key === 'Ann')!.value).toBe(7);
+    expect(must(groups.find(g => g.key === 'Ann')).value).toBe(7);
   });
 
   it('folds the smallest groups into one "Other" group when there are too many', () => {

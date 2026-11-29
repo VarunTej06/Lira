@@ -21,7 +21,7 @@ export function normalizeDashboard(raw: Partial<Dashboard>): Dashboard {
     description: raw.description,
     scenario: (raw.scenario as ScenarioId) || 'custom',
     filters: { ...DEFAULT_FILTERS, ...(raw.filters ?? {}) },
-    widgets: Array.isArray(raw.widgets) ? raw.widgets.filter(w => w && w.type && w.id) : [],
+    widgets: Array.isArray(raw.widgets) ? raw.widgets.filter(w => w?.type && w.id) : [],
     goals: Array.isArray(raw.goals) ? raw.goals : [],
     snapshot: raw.snapshot,
     starred: !!raw.starred,

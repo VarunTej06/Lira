@@ -3,7 +3,7 @@
   "spaceId": 6,
   "spaceKey": "LIRA",
   "spaceName": "Lira",
-  "updatedAt": "2026-11-28T13:28:06.331Z",
+  "updatedAt": "2026-11-29T05:20:57.609Z",
   "issueCount": 104,
   "space": {
     "id": 6,
@@ -4087,7 +4087,7 @@
       "title": "Vibe Check",
       "description": "- Slope (Slopdar)\n- Security checks\n- Policy Checks\n- License\n- T&C\n- Privacy\n- User Data\n- UI Refactoring\n- Remove all emojis except for Boards\n- Compliance\n- vulnerabilities\n- Unit tests\n- Code is visible in Network tab in response for many files\n- nA",
       "type": "epic",
-      "status": "todo",
+      "status": "inprogress",
       "priority": "high",
       "assignee": "VY",
       "assigneeInitials": "VY",
@@ -4114,9 +4114,9 @@
       "attachments": [],
       "linkedIssues": [],
       "sprint": "2026-11",
-      "rank": 900,
+      "rank": 2050,
       "createdAt": "2026-11-07T17:04:47.021Z",
-      "updatedAt": "2026-11-28T13:20:49.965Z",
+      "updatedAt": "2026-11-29T05:20:56.559Z",
       "watchers": [
         "VY"
       ],
@@ -4161,8 +4161,15 @@
           "from": "done",
           "to": "todo",
           "at": "2026-11-28T13:20:50.297Z"
+        },
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-29T05:20:45.932Z"
         }
-      ]
+      ],
+      "storyPoints": 2,
+      "inheritedLabels": []
     },
     {
       "spaceId": 6,
@@ -4173,7 +4180,7 @@
       "title": "UI and Dropdown bugs",
       "description": "<ol><li><p>Dropdown box when clicked on three dots for each item in Side Bar settings is not closing when clicked on outside. Have to click on three dots only to minimise it. It hsould not work like that. Should be close if clicked anywhere on screen.</p></li><li><p>Dark mode is being applied right after selecting the theme, but should be applied only if clicked Done / Save whatever button we have. We can change dark mode form two places i think it should apply at both places. if popup is closed then dark mode should not be applied.</p></li><li><p>Any ticket or anything i am updating in Lira it should be updated only after i click save button.</p></li><li><p>Remove all the instances or placeholders wherever the old product name is mentioned in our entire codebase and readme and architectures. There should be no traces of it.</p></li><li><p>Whenever we are creating issues - It is asking for summary. But it should be named as Title.</p></li><li><p>Update all the placeholders of calender we are using in LIRA. Current Calender is not looking good.</p></li><li><p>Delete for Projects/ Roadmaps is still showing chrome popup for confirmation. It should be like delete space popup only.</p></li><li><p>Remove all the emojis in the codebase files. Except the emojios or icon we used for spaces. You can have icons for all that will be visible in the UI like we used under the navigation for \"for you, projects, roadmaps, projects, tickets\" in the side bar</p></li><li><p>Once clicked on Save changes the popup should close for any screen - Ticket screen, etc.</p></li><li><p>I should be able to add attachments insdie the description as well. And give the Edit text related features as well like Bold Itlaic, Bullet points, checkboxes, Underline, Strikethrough, Headings, Add files, Tag users using @, Colors to text, highlight text, etc..</p></li><li><p>See the comments section for more bugs</p></li></ol><p></p>",
       "type": "bug",
-      "status": "inprogress",
+      "status": "done",
       "priority": "high",
       "assignee": "VY",
       "assigneeInitials": "VY",
@@ -4311,7 +4318,7 @@
       "sprint": "2026-11",
       "rank": 800,
       "createdAt": "2026-11-07T17:24:29.304Z",
-      "updatedAt": "2026-11-13T10:53:54.647Z",
+      "updatedAt": "2026-11-29T02:43:41.890Z",
       "watchers": [
         "VY"
       ],
@@ -4332,6 +4339,11 @@
           "from": "todo",
           "to": "inprogress",
           "at": "2026-11-08T06:47:14.351Z"
+        },
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-11-29T02:43:41.891Z"
         }
       ],
       "storyPoints": 6,
@@ -4340,7 +4352,8 @@
       "inheritedLabels": [
         "Bugs",
         "v3.x.x"
-      ]
+      ],
+      "resolvedAt": "2026-11-29T02:43:41.891Z"
     },
     {
       "spaceId": 6,
@@ -4348,7 +4361,7 @@
       "title": "LIRA v3.x.x - Fixes and New enhancements",
       "description": "",
       "type": "epic",
-      "status": "inprogress",
+      "status": "done",
       "priority": "highest",
       "assignee": "VY",
       "assigneeInitials": "VY",
@@ -4394,12 +4407,21 @@
       "sprint": "2026-11",
       "rank": 700,
       "createdAt": "2026-11-11T09:52:44.437Z",
-      "updatedAt": "2026-11-13T10:53:52.924Z",
+      "updatedAt": "2026-11-29T02:44:29.389Z",
       "watchers": [
         "VY"
       ],
       "id": 183,
-      "inheritedLabels": []
+      "inheritedLabels": [],
+      "storyPoints": 1,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-11-29T02:44:29.401Z"
+        }
+      ],
+      "resolvedAt": "2026-11-29T02:44:29.401Z"
     },
     {
       "spaceId": 6,

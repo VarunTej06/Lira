@@ -1,5 +1,6 @@
 import { sprintLink } from '../../utils/links';
-import React, { useMemo } from 'react';
+import type React from 'react';
+import { useMemo } from 'react';
 import { CalendarClock, Plus, AlertTriangle, TrendingUp, Layers, Target, ArrowRight } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
@@ -74,8 +75,8 @@ export const SprintsOverview: React.FC<SprintsOverviewProps> = ({ spaces, issues
             <p className="text-xs text-lira-muted mt-0.5">Monthly, weekly, bi-weekly or a set number of days. Pick one to plan it, move tickets, or close it.</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={onOpenAllTickets} className="text-sm px-3 py-1.5 border border-lira-border rounded-xl bg-white text-lira-text hover:bg-gray-50 cursor-pointer">All tickets</button>
-            <button onClick={onCreateSprint} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-xl bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">
+            <button type="button" onClick={onOpenAllTickets} className="text-sm px-3 py-1.5 border border-lira-border rounded-xl bg-white text-lira-text hover:bg-gray-50 cursor-pointer">All tickets</button>
+            <button type="button" onClick={onCreateSprint} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-xl bg-lira-blue text-lira-on-blue hover:bg-lira-blue-hover cursor-pointer">
               <Plus className="w-3.5 h-3.5" /> New sprint
             </button>
           </div>

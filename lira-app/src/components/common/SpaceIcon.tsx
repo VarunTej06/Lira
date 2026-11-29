@@ -22,7 +22,7 @@ export function SpaceIcon({ icon, className = 'w-4 h-4' }: { icon: string | null
 export function SpaceIconPicker({ value, onChange }: { value: string; onChange: (key: SpaceIconKey) => void }) {
   const chosen = spaceIconKey(value);
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Space icon">
+    <fieldset className="flex flex-wrap gap-1.5" aria-label="Space icon">
       {SPACE_ICON_KEYS.map(key => (
         <button
           key={key}
@@ -37,6 +37,6 @@ export function SpaceIconPicker({ value, onChange }: { value: string; onChange: 
           <SpaceIcon icon={key} />
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }

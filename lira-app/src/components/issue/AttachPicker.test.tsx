@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { AttachPicker } from './AttachPicker';
 import { byText, cleanup, click, mount, press, q, qa, settle, typeInto, wait } from '../../test/render';
+import { must } from '../../utils/must';
 
 afterEach(cleanup);
 
@@ -12,8 +13,8 @@ const setup = async () => {
   await settle();
   return { onAdd, onClose };
 };
-const source = (name: string) => byText('[data-testid=attach-picker] nav button', new RegExp(name))!;
-const confirm = () => q<HTMLButtonElement>('[data-testid=attach-confirm]')!;
+const source = (name: string) => must(byText('[data-testid=attach-picker] nav button', new RegExp(name)));
+const confirm = () => must(q<HTMLButtonElement>('[data-testid=attach-confirm]'));
 
 describe('Attach window', () => {
   it('offers the five places a file can come from', async () => {
@@ -55,13 +56,13 @@ describe('Attach window', () => {
     for (const bad of ['javascript:alert(1)', 'data:text/html,hi', 'not a url at all']) {
       await typeInto(q<HTMLInputElement>('#attach-url'), bad);
       expect(confirm().disabled, bad).toBe(true);
-      expect(q('[data-testid=attach-picker]')!.textContent).toContain('not a web address');
+      expect(must(q('[data-testid=attach-picker]')).textContent).toContain('not a web address');
     }
   });
 
   it('stages files from this computer, shows their size, lets one be removed, then attaches them with their contents', async () => {
     const { onAdd } = await setup();
-    const input = q<HTMLInputElement>('[data-testid=attach-file-input]')!;
+    const input = must(q<HTMLInputElement>('[data-testid=attach-file-input]'));
     const files = [new File(['hello'], 'notes.txt', { type: 'text/plain' }), new File(['abc'], 'b.txt', { type: 'text/plain' })];
     await act(async () => {
       Object.defineProperty(input, 'files', { value: files, configurable: true });
@@ -69,7 +70,7 @@ describe('Attach window', () => {
       await wait(0);
     });
     expect(qa('[aria-label="Files to attach"] li')).toHaveLength(2);
-    expect(q('[aria-label="Files to attach"]')!.textContent).toContain('5 B');
+    expect(must(q('[aria-label="Files to attach"]')).textContent).toContain('5 B');
     await click(q('[aria-label="Remove b.txt"]'));
     expect(qa('[aria-label="Files to attach"] li')).toHaveLength(1);
     await click(confirm());

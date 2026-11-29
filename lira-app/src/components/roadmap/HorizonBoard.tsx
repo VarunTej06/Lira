@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { CalendarRange, GitBranch } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import {
@@ -39,7 +39,7 @@ export const HorizonBoard: React.FC<Props> = ({ roadmap, items, issues, onOpenIt
             <div className="space-y-2.5">
               {list.length === 0 && <div className="text-xs text-lira-muted italic px-1 py-3">Nothing here</div>}
               {list.map(({ item, progress, status }) => (
-                <button
+                <button type="button"
                   key={item.id}
                   onClick={() => onOpenItem(item.id)}
                   className="w-full text-left rounded-xl border border-lira-border bg-lira-surface p-3 transition-all cursor-pointer"
@@ -54,7 +54,7 @@ export const HorizonBoard: React.FC<Props> = ({ roadmap, items, issues, onOpenIt
                     <div className="h-full rounded-full" style={{ width: `${progress}%`, background: STATUS_META[status].color }} />
                   </div>
                   <div className="flex items-center justify-between mt-1.5">
-                    <span className="text-3xs font-semibold px-1.5 py-0.5 rounded-full" style={{ background: STATUS_META[status].color + '22', color: STATUS_META[status].color }}>{STATUS_META[status].label}</span>
+                    <span className="text-3xs font-semibold px-1.5 py-0.5 rounded-full" style={{ background: `${STATUS_META[status].color}22`, color: STATUS_META[status].color }}>{STATUS_META[status].label}</span>
                     <span className="text-2xs text-lira-muted tabular-nums">{progress}%</span>
                   </div>
                 </button>

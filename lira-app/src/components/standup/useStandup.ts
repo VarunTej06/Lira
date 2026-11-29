@@ -67,7 +67,11 @@ export function useStandup(isOpen: boolean, scope: StandupScope, onClose: () => 
     const fromTickets = teamFromIssues(scoped, dir);
     const manual = extras.map(k => dir[k]).filter((m): m is TeamMember => !!m);
     const seen = new Set<string>();
-    return [...fromTickets, ...manual].filter(m => (seen.has(m.key) ? false : (seen.add(m.key), true)));
+    return [...fromTickets, ...manual].filter(m => {
+      if (seen.has(m.key)) return false;
+      seen.add(m.key);
+      return true;
+    });
   }, [scoped, dir, extras]);
 
   // Everyone is invited by default; the person can untick people

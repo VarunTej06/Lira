@@ -32,7 +32,7 @@ These are the owner's own standing requirements; they apply to every change.
 
 | Check | Command |
 |---|---|
-| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 2782 tests, data health) |
+| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 2809 tests, data health) |
 | Types | `npx tsc -b` |
 | Lint | `npm run lint` (must report 0 warnings) |
 | Browser tests (33) | `npm run e2e`: the real app in Chromium (Playwright) against a throwaway data folder in the system's temp directory, never `data/`; page smoke tests, the storyboard and story box flows, and an accessibility scan of every page (needs `npx playwright install chromium` once; not part of `test:all`) |
@@ -50,7 +50,7 @@ These are the owner's own standing requirements; they apply to every change.
 
 ## Code standards
 
-- TypeScript strict. **No new `any`**; use `unknown` and narrow. No `@ts-ignore`; no lint-disable without a one-line reason.
+- TypeScript strict (`strict` is on in every tsconfig). **No new `any`**; use `unknown` and narrow. No `!` non-null assertion: use `must()`. No `@ts-ignore`; no lint-disable without a one-line reason (and today there are none).
 - Limits for new or changed code (a ratchet: never make an existing offender worse): cyclomatic complexity ≤ 12, cognitive complexity ≤ 15, function ≤ 80 lines, ≤ 5 parameters, file ≤ 400 lines.
 - Components render; logic lives in hooks or pure functions in `src/utils/` with unit tests.
 - Effects: do not call `setState` synchronously in an effect, do not read refs or call `Date.now()`/`new Date()` during render, do not silence `exhaustive-deps`. Fix the cause. To restart a draft when a prop or the open state changes use `hooks/useResetWhen.ts`; for a handler that must see the newest value use `hooks/useLatest.ts`. Lint must report 0 warnings.
@@ -93,7 +93,7 @@ These are the habits that took the slop score from 36 to 26. Follow them for eve
 
 - **Characterise, then change.** Before restructuring a component or function, write tests that pin what it does today and run them on the original. Refactor. Run the *same* tests again. Never change a test to make a refactor pass.
 - **Split by meaning, not by size.** Replace repeated blocks with a table (`TABS`, `COMPARERS`, `HEADERS`) and long `if/else` chains with a lookup or a small pure function in `utils/`. Move JSX into named subcomponents without changing it.
-- **One home per idea.** Before adding a hook or helper, search `hooks/`, `utils/` and `components/common/`. Shared seams: `useResetWhen`, `useLatest`, `useDismiss`, `appStorage`, `clock`, `NO_ISSUES`, `palette`, `filterPlacement`, `dialogStore`, `SpaceIcon` (with `utils/spaceIcon.ts`), `appVersion`, `TicketPicker`, `isEditable`, `labels`, `ticketLinks`, `useElementWidth`.
+- **One home per idea.** Before adding a hook or helper, search `hooks/`, `utils/` and `components/common/`. Shared seams: `useResetWhen`, `useLatest`, `useDismiss`, `appStorage`, `clock`, `NO_ISSUES`, `palette`, `filterPlacement`, `dialogStore`, `SpaceIcon` (with `utils/spaceIcon.ts`), `appVersion`, `TicketPicker`, `isEditable`, `labels`, `ticketLinks`, `useElementWidth`, `pressable` (a clickable row that holds no other control: Tab stop, button role, Enter and Space), `must` (a value known to be there, in place of a `!` assertion; `api/src/common/must.ts` in the API), `withKeys` and `placeholderKeys` (`utils/listKeys.ts`: React keys from an item's own text, never its position), `useFocusOnMount` (focus a field the person just opened; never the `autoFocus` attribute), `boardTarget` (`utils/mindTarget.ts`: what a click on the storyboard landed on).
 - **No padding.** No wrapper that only forwards, no option nobody asked for, no comment that repeats the code, no commented-out code. If it fits in 10 to 20 lines, write it in 10 to 20 lines.
 - **Ratchets only go down.** Complexity, suppression count (`hygiene.test.ts`), `any`, hard-coded hex/sizes and warning count may fall, never rise. If you remove a suppression, lower the cap in the same change.
 - **Fix the cause.** A lint warning is fixed in the logic (derive state, reset on key, use the hook), not silenced.
@@ -101,6 +101,41 @@ These are the habits that took the slop score from 36 to 26. Follow them for eve
 - **Report the real numbers.** Run `npm run test:all` and `node scripts/vibe-check.mjs`; quote the output, including what did not improve.
 - **The 30 design tells.** `docs/04-quality/vibe-check.md` section 4 lists the 30 things that make a site look vibe-coded (stock icon set, harsh gradients, pure white pages, rainbow colours, drop shadows, three feature cards in a row, emoji, glass blur, em dashes, Inter or Geist, side stripes, fake testimonials, bento grids, terminal windows, "it's not X, it's Y", checkmark bullets, three pricing tiers, no real product demo, very round corners, purple and black, no skeleton loaders, radial orbs, dot grids, sparkle icons, animated arrows, no Terms, no Privacy Policy, hover animations, neon, basic pastels). Do not introduce any of them. Landing pages, forms and new screens are checked against all 30 before they are done. `node scripts/vibe-check.mjs` counts the ones a scan can see, with each limit at today's count; lower the limit when you remove some, never raise it.
 - **Criteria from outside.** `docs/04-quality/vibe-check.md` lists the rubric. When an external vibe or AI-code report points at something, add its criterion there and to `scripts/vibe-check.mjs`, then fix the findings.
+
+## Before you say "done" (the checks external scanners run)
+
+VibeDoctor (and scanners like it) found 3,098 issues in Nov 2026; all the real ones are fixed. These rules keep them from coming back, on every branch, for every change, small or large.
+
+- **Scan what the scanners scan, here, with no paid service.** From the repo root: `npx --yes @biomejs/biome@2.6.6 lint .` (it reads `biome.jsonc`; it must report **0 findings**, as it has since 29 Nov 2026, and no `biome-ignore` is allowed), then `npm run test:all`, `node scripts/vibe-check.mjs` and `npm run e2e` (its accessibility scan) in `lira-app/`, and the API tests against a throwaway database (below). VibeDoctor, when someone has it, is a second opinion, not the gate.
+- **Icons.** Lucide (`lucide-react`) is Lira's one icon set (owner's decision, 29 Nov 2026). No second icon package.
+- **TypeScript.** `strict` everywhere. No `!`: use `must()`. No `any`. Type-only imports are `import type`.
+- **React.** No `autoFocus` attribute: `useFocusOnMount`. A card opens through its title as a button stretched over it (`after:absolute after:inset-0`), with its own controls above (`relative z-10`); a choice of one is radio inputs in a fieldset, a choice of several is checkboxes. No hook-rule suppressions (the cap is 0): `useLatest` for the newest value inside an effect, `useResetWhen` instead of setState in an effect, the clock for dates (never `new Date()` while rendering), no ref writes while rendering. List keys come from the item (an id, or `withKeys`), never the index.
+- **Accessible markup.** Every `<button>` has a `type`. Every field has a `<label htmlFor>` or wraps it. Something clickable is a `<button>` or a link; a row without controls inside may use `pressable`; a row around a checkbox is a `<label>`. A group of buttons is a `<fieldset>`, a list is `<ul>`/`<li>`, a region is `<section aria-label>`. Decorative SVGs get `aria-hidden`. `npm run e2e` includes an accessibility scan of every page: it must pass.
+- **API.** No database query inside a loop: one statement with `unnest` or `= ANY`. Every route needs a session except `/health` and `/ready`; `/metrics` needs `METRICS_TOKEN`. Auth routes that cost something (sign-up, log-in, reset) are rate-limited per address and per account. Every outbound call has a timeout (`AbortSignal.timeout`) and a caught failure that ends in a clear answer, never a bare 500.
+- **Database tests run, not skip.** Before an API change is done, run its tests against a throwaway PostgreSQL. On this machine: `wsl -d Ubuntu-26.04 -- docker run -d --rm --name lira-test-pg -e POSTGRES_PASSWORD=testonly -p 127.0.0.1:55432:5432 postgres:16-alpine` (keep Ubuntu running, for example with `wsl -d Ubuntu-26.04 -- sleep 3600` in another window), then in `api/`: `TEST_DATABASE_URL=postgres://postgres:testonly@127.0.0.1:55432/postgres TEST_DATABASE_SSL=disable npm test`. Remove it afterwards: `wsl -d Ubuntu-26.04 -- docker rm -f lira-test-pg`.
+- **Secrets and test values.** No key, token or password in the repo. A test value never looks like a real key (`fake-provider-key-for-tests`, not `sk-...`).
+- **Small things scanners catch.** Regexes use `\p{Cc}` with the `u` flag for control characters, never literal control bytes. `Number.isNaN`, `parseInt(x, 10)`, `node:` imports. A helper may not be named like a test hook (`after`, `before`) or a focused test (`fit`, `fdescribe`). Test components live at module level, not inside `it`.
+
+### Who does the work (models)
+
+The owner's rule (29 Nov 2026), for every task: **Opus advises, Sonnet builds, Haiku reads.**
+
+- **Opus** (the main session) plans, splits the work, reviews what comes back, decides, and runs the final checks. It does not do bulk coding itself when a worker can.
+- **Sonnet** workers write and change code, write tests, and run builds and test suites. Start them with the Agent tool and `model: "sonnet"` (a general-purpose agent, not a fork: a fork always runs on Opus).
+- **Haiku** workers read and summarise: searching the code, reading docs or web pages, listing where something is used. Start them with `model: "haiku"`.
+- Give each worker a self-contained brief: the goal, the exact files it may touch (no two workers on the same file), the rules from this file that apply, the checks to run, and what to report. Workers do not commit, push or run `npm run e2e` in parallel (it uses one port); the main session runs the full suites at the end.
+
+### Which skill to use
+
+| The change | Use |
+|---|---|
+| A bug fix or small change | `ponytail` while writing (smallest change), then `/code-review low` |
+| A feature or refactor (over ~3 files) | Plan first, `ponytail` while writing, then `/simplify` and `/code-review medium` |
+| Anything touching auth, sessions, data access, uploads or secrets | `/security-review` before the PR; `security-audit` for a larger change |
+| A new or changed screen | `impeccable` (critique and audit against the 30 tells and the design tokens); `hallmark` only for a new public page |
+| Before merging a branch | `/code-review high` (or `ponytail-review`), then a VibeDoctor scan |
+| Once a month, or before a release | `ponytail-audit` and `security-audit` on the whole repo |
+| To see the change working in the real app | `run` |
 
 ## Docs
 

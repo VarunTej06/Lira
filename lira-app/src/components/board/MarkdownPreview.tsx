@@ -1,3 +1,4 @@
+import { withKeys } from '../../utils/listKeys';
 const CHECK = /^- \[([ xX])\] /;
 
 /** One line of the notes: a heading, a checklist item, a bullet, a numbered item, a blank gap or a paragraph. */
@@ -23,5 +24,5 @@ function PreviewLine({ line }: { line: string }) {
 
 /** A small reader for the notes: headings, checklists, bullets, numbers and paragraphs. */
 export function MarkdownPreview({ text }: { text: string }) {
-  return <>{text.split('\n').map((line, idx) => <PreviewLine key={idx} line={line} />)}</>;
+  return <>{withKeys(text.split('\n')).map(({ key, item: line }) => <PreviewLine key={key} line={line} />)}</>;
 }

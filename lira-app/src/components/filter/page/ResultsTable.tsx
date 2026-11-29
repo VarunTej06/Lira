@@ -8,6 +8,7 @@ import type { Issue } from '../../../types/issue';
 import { BulkBar } from './BulkBar';
 import type { FiltersState } from './useFiltersState';
 import { useBulkSelection, type BulkSelection } from './useBulkSelection';
+import { must } from '../../../utils/must';
 
 type SortField = Parameters<FiltersState['toggleSort']>[0];
 type SpaceInfo = FiltersState['spaceMap'][number] | undefined;
@@ -29,7 +30,7 @@ function EmptyResults({ onReset }: { onReset: () => void }) {
       <p className="text-xs text-lira-muted mt-1 max-w-sm mx-auto">
         Try widening your search terms or clearing some of your status, priority, or space filters.
       </p>
-      <button
+      <button type="button"
         onClick={onReset}
         className="mt-4 px-4 py-2 bg-lira-blue text-lira-on-blue rounded-lg text-xs font-semibold hover:bg-lira-blue-hover transition-colors cursor-pointer"
       >
@@ -110,13 +111,13 @@ function AssigneeCell({ issue }: { issue: Issue }) {
 
 /** The tick box of a row, beside its type. A ticket the person may only view cannot be ticked, and says why. */
 function TickBox({ issue, bulk }: { issue: Issue; bulk: BulkSelection }) {
-  const locked = bulk.lockedIds.has(issue.id!);
-  return <input type="checkbox" className="mr-2 align-middle" aria-label={`Select ${issue.key}`} checked={bulk.picked.has(issue.id!) && !locked} disabled={locked} title={locked ? 'You can only view this space' : undefined} onClick={e => e.stopPropagation()} onChange={() => bulk.toggle(issue.id!)} />;
+  const locked = bulk.lockedIds.has(must(issue.id));
+  return <input type="checkbox" className="mr-2 align-middle" aria-label={`Select ${issue.key}`} checked={bulk.picked.has(must(issue.id)) && !locked} disabled={locked} title={locked ? 'You can only view this space' : undefined} onClick={e => e.stopPropagation()} onChange={() => bulk.toggle(must(issue.id))} />;
 }
 
 function ResultRow({ issue, space, bulk, onSelectIssue, onSelectSpace }: { issue: Issue; space: SpaceInfo; bulk: BulkSelection; onSelectIssue: (issue: Issue) => void; onSelectSpace?: (spaceId: number) => void }) {
   return (
-    <tr onClick={() => onSelectIssue(issue)} {...issueLink(issue)} className={`hover:bg-lira-blue-light/40 transition-colors cursor-pointer group${bulk.picked.has(issue.id!) && !bulk.lockedIds.has(issue.id!) ? ' bg-lira-blue-light/60' : ''}`}>
+    <tr onClick={() => onSelectIssue(issue)} {...issueLink(issue)} className={`hover:bg-lira-blue-light/40 transition-colors cursor-pointer group${bulk.picked.has(must(issue.id)) && !bulk.lockedIds.has(must(issue.id)) ? ' bg-lira-blue-light/60' : ''}`}>
       <td className="py-3 px-4 text-center font-bold text-sm">
         {bulk.hasEditable && <TickBox issue={issue} bulk={bulk} />}
         <span className="inline-flex align-middle"><TypeIcon type={issue.type} className="w-4 h-4" /></span>

@@ -1,6 +1,7 @@
 import { db, restoringIssuesExactly } from '../../db/db';
 import { triggerDiskSync } from '../localDiskSync';
 import type { Issue } from '../../types/issue';
+import { must } from '../../utils/must';
 
 /**
  * Undo for Viva's writes. Before an action runs, every ticket is copied; afterwards the differences are kept.
@@ -24,8 +25,8 @@ export async function runWithUndo<T>(label: string, action: () => Promise<T>): P
   const before = await db.issues.toArray();
   const result = await action();
   const after = await db.issues.toArray();
-  const was = new Map(before.map(i => [i.id!, i]));
-  const now = new Map(after.map(i => [i.id!, i]));
+  const was = new Map(before.map(i => [must(i.id), i]));
+  const now = new Map(after.map(i => [must(i.id), i]));
   const restore: Issue[] = [];
   const remove: number[] = [];
   for (const [id, i] of now) {

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { CalendarDays } from 'lucide-react';
 import type { Issue } from '../../types/issue';
 import {
@@ -6,6 +6,7 @@ import {
 } from '../../utils/roadmapUtils';
 import { PALETTE } from '../../theme/palette';
 import { liveItem, type Drag } from './plannerDrag';
+import { must } from '../../utils/must';
 
 type Range = ReturnType<typeof computeRange>;
 type StartDrag = (e: React.PointerEvent, kind: Drag['kind'], id: string | number, mode: Drag['mode']) => void;
@@ -28,7 +29,7 @@ export function EpicBar({ item, y, h, drag, issues, today, range, ppd, onStart }
   return (
     <div
               className={`absolute group rounded-md select-none ${dragging ? 'z-20 ring-2 ring-white/60' : 'z-[15]'}`}
-      style={{ left, width: w, top: y + 8, height: h - 16, background: color + '33', border: `1px solid ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
+      style={{ left, width: w, top: y + 8, height: h - 16, background: `${color}33`, border: `1px solid ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
       onPointerDown={e => onStart(e, 'epic', item.id, 'move')}
       title={`${item.title}\n${fmtShort(live.start)} → ${fmtShort(live.end)} · ${progress}%`}
     >
@@ -49,14 +50,14 @@ export function TicketBar({ issue, y, h, drag, range, ppd, onStart }: BarPlace &
   const t = issue;
   const base = ticketDate(t);
   const dragging = drag?.kind === 'ticket' && drag.id === t.id && drag.moved;
-  const date = dragging ? movedDate(base.date, drag!.delta) : base.date;
+  const date = dragging ? movedDate(base.date, must(drag).delta) : base.date;
   const x = xOf(range, date, ppd);
   const color = ticketColor(t.status);
   return (
     <div
       className={`absolute flex items-center gap-1.5 rounded-full select-none pl-1.5 pr-2.5 text-2xs whitespace-nowrap ${dragging ? 'z-20 ring-2 ring-white/60' : 'z-[15]'}`}
-      style={{ left: x, top: y + 5, height: h - 10, maxWidth: 260, background: color + '26', border: `1px ${base.scheduled ? 'solid' : 'dashed'} ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
-      onPointerDown={e => onStart(e, 'ticket', t.id!, 'move')}
+      style={{ left: x, top: y + 5, height: h - 10, maxWidth: 260, background: `${color}26`, border: `1px ${base.scheduled ? 'solid' : 'dashed'} ${color}`, cursor: dragging ? 'grabbing' : 'grab' }}
+      onPointerDown={e => onStart(e, 'ticket', must(t.id), 'move')}
       title={`${t.key} · ${t.title}\n${base.scheduled ? `Due ${fmtDay(base.date)}` : 'No due date: drag to schedule'}`}
     >
       <CalendarDays className="w-3 h-3 flex-shrink-0" style={{ color }} />

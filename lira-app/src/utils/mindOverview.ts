@@ -1,4 +1,5 @@
 import type { MindMap } from './mindmap';
+import { must } from './must';
 
 export type MindTab = 'all' | 'starred';
 export type MindSort = 'updated' | 'name' | 'ideas';
@@ -32,5 +33,5 @@ export function visibleMaps(maps: readonly MindMap[], tab: MindTab, query: strin
 /** A copy of a map with new ids all through, so it can be changed without touching the first. */
 export function copyOf(map: MindMap, newId: () => string, now: string): MindMap {
   const ids = new Map(map.nodes.map(n => [n.id, newId()]));
-  return { ...map, id: newId(), name: `${map.name} (copy)`.slice(0, 100), starred: false, createdAt: now, updatedAt: now, nodes: map.nodes.map(n => ({ ...n, id: ids.get(n.id)!, parentId: n.parentId === null ? null : ids.get(n.parentId)! })) };
+  return { ...map, id: newId(), name: `${map.name} (copy)`.slice(0, 100), starred: false, createdAt: now, updatedAt: now, nodes: map.nodes.map(n => ({ ...n, id: must(ids.get(n.id)), parentId: n.parentId === null ? null : must(ids.get(n.parentId)) })) };
 }

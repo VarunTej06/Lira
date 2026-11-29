@@ -34,7 +34,7 @@ export function useActiveIndicator(measureKey: string, disabled: boolean) {
     raf = requestAnimationFrame(loop);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined;
     ro?.observe(panel);
-    Array.from(panel.children).forEach(c => ro?.observe(c));
+    Array.from(panel.children).forEach(c => { ro?.observe(c); });
     document.fonts?.ready.then(measure).catch(() => undefined);
     return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
   }, [measureKey, disabled]);

@@ -4,6 +4,7 @@ import { cleanup, mount, q, settle } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
 import type { StoryBox } from '../../utils/storybox';
 import { useStoryRoom } from './useStoryRoom';
+import { must } from '../../utils/must';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => hosted.on }));
@@ -19,17 +20,17 @@ function Probe({ b }: { b: StoryBox }) {
   useEffect(() => { latest = room; });
   return <p id="state">{room.room.activeTicketId ?? 'none'}|{room.room.offsetMs}|{room.problem}</p>;
 }
-const text = () => q('#state')!.textContent;
+const text = () => must(q('#state')).textContent;
 
-beforeEach(() => { hosted.on = false; changed = null; setActiveOrg(null); Object.values(api).forEach(f => f.mockReset()); vi.useRealTimers(); });
+beforeEach(() => { hosted.on = false; changed = null; setActiveOrg(null); Object.values(api).forEach(f => { f.mockReset(); }); vi.useRealTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('the room in the local edition', () => {
   it('keeps rounds in the box: starts one, refuses a second ticket with a reason, and never calls the server', async () => {
     mount(<Probe b={box()} />);
     await act(async () => { expect(await latest.start(7)).toBe(true); });
-    expect(changed!.localRounds![7]).toBeDefined();
-    cleanup(); mount(<Probe b={changed!} />);
+    expect(must(must(changed).localRounds)[7]).toBeDefined();
+    cleanup(); mount(<Probe b={must(changed)} />);
     expect(text()).toBe('7|0|');
     await act(async () => { expect(await latest.start(8)).toBe(false); });
     expect(text()).toContain('Another ticket is being voted on');
@@ -39,14 +40,14 @@ describe('the room in the local edition', () => {
   it('gives points while voting is open, reveals, and confirms only after the reveal', async () => {
     mount(<Probe b={box()} />);
     await act(async () => { await latest.start(7); });
-    const started = changed!;
+    const started = must(changed);
     cleanup(); mount(<Probe b={started} />);
     await act(async () => { await latest.vote(7, 2); });
-    expect(changed!.localVotes).toEqual({ '7': 2 });
+    expect(must(changed).localVotes).toEqual({ '7': 2 });
     await act(async () => { await latest.finalise(7, 2); });
-    expect(changed!.localRounds![7].finalPoints).toBeUndefined(); // not revealed, so nothing is confirmed
+    expect(must(must(changed).localRounds)[7].finalPoints).toBeUndefined(); // not revealed, so nothing is confirmed
     await act(async () => { await latest.reveal(7); });
-    expect(changed!.localRounds![7].revealed).toBe(true);
+    expect(must(must(changed).localRounds)[7].revealed).toBe(true);
   });
 });
 
@@ -59,7 +60,7 @@ describe('the room in the hosted edition', () => {
     mount(<Probe b={box()} />);
     await settle(30);
     expect(api.getRoom).toHaveBeenCalledWith('org-1', 'b1');
-    const [active, offset] = text()!.split('|');
+    const [active, offset] = must(text()).split('|');
     expect(active).toBe('7');
     expect(Number(offset)).toBeGreaterThan(55_000);
     expect(Number(offset)).toBeLessThan(65_000);

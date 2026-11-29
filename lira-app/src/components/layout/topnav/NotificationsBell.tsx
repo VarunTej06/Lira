@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import type React from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Bell, ExternalLink } from 'lucide-react';
 import { Avatar } from '../../common/Avatar';
 import type { Issue } from '../../../types/issue';
 import { useClickOutside, relativeTime } from './shared';
 import { buildNotifications, type Notification } from '../../../utils/notifications';
+import { pressable } from '../../../utils/pressable';
 
 const BADGE = {
   closed: { color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', label: '✓ Closed' },
@@ -16,7 +18,7 @@ const TABS = [{ id: 'all' as const, label: 'All' }, { id: 'created' as const, la
 function NotificationRow({ notif, hasUnread, onOpen }: { notif: Notification; hasUnread: boolean; onOpen: (issue: Issue) => void }) {
   const badge = BADGE[notif.category];
   return (
-    <div onClick={() => onOpen(notif.issue)} className="flex items-start gap-2.5 px-3.5 py-2.5 hover:bg-white/10 transition-colors cursor-pointer group">
+    <div {...pressable(() => onOpen(notif.issue))} className="flex items-start gap-2.5 px-3.5 py-2.5 hover:bg-white/10 transition-colors cursor-pointer group">
       <Avatar initials={notif.author.slice(0, 2).toUpperCase()} size="xs" className="mt-0.5 flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -73,7 +75,7 @@ export const NotificationsBell: React.FC<{
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <button type="button"
         onClick={() => setOpen(v => !v)}
         className={`relative w-10 h-10 rounded-full flex items-center justify-center bg-lira-nav border border-white/10 hover:border-white/30 transition-colors cursor-pointer ${
           open ? 'text-white ring-1 ring-white/40' : 'text-white/75 hover:text-white'
@@ -105,7 +107,7 @@ export const NotificationsBell: React.FC<{
                 <span>Only unread</span>
               </label>
               {hasUnread && (
-                <button
+                <button type="button"
                   onClick={() => setHasUnread(false)}
                   className="text-2xs text-lira-nav-accent hover:text-lira-nav-accent transition-colors cursor-pointer"
                 >
@@ -118,7 +120,7 @@ export const NotificationsBell: React.FC<{
           {/* Action Filter Tabs (All / Created / Edited / Closed) */}
           <div className="flex border-b border-white/10 px-2 pt-1.5 gap-1 bg-white/[0.02]">
             {TABS.map(tab => (
-              <button
+              <button type="button"
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-t-lg transition-colors cursor-pointer ${

@@ -35,7 +35,7 @@ export function SubViewTabs(s: ActionBarState) {
             </button>
           ))}
           <div className="relative" ref={moreRef}>
-            <button
+            <button type="button"
               onClick={() => setShowMore(!showMore)}
               aria-haspopup="menu"
               aria-expanded={showMore}
@@ -59,10 +59,10 @@ export function SubViewTabs(s: ActionBarState) {
                   </button>
                 ))}
                 <div className="border-t border-lira-border my-1" />
-                <button className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
+                <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
                   Archived work items
                 </button>
-                <button className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
+                <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
                   Shortcuts
                 </button>
               </div>

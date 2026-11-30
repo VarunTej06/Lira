@@ -13,12 +13,13 @@ const FIELD = 'w-full text-xs text-lira-text bg-white border border-lira-border 
 /** The status button and its menu, with the Blocked switch under it. */
 export function StatusBlock(s: IssueDetailState) {
   const { local, showStatusMenu, setShowStatusMenu, statusMenuRef, statusStyle, patch, blockers, blocking, handleBlockedChange, onNavigateToIssue } = s;
+  const statusName = STATUS_OPTIONS.find(o => o.value === local.status)?.label ?? local.status;
   return (
     <div className="px-4 pt-4 pb-3 border-b border-lira-border space-y-2">
       <p id="issue-status-label" className="text-xs font-semibold text-lira-muted uppercase tracking-wider">Status</p>
       <div ref={statusMenuRef} className="relative">
-        <button type="button" onClick={() => setShowStatusMenu(m => !m)} className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all w-full" style={toneStyle(statusStyle.text, statusStyle.bg)}>
-          <span className="flex-1 text-left">{STATUS_OPTIONS.find(o => o.value === local.status)?.label ?? local.status}</span>
+        <button type="button" aria-label={statusName} aria-haspopup="true" aria-expanded={showStatusMenu} onClick={() => setShowStatusMenu(m => !m)} className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all w-full" style={toneStyle(statusStyle.text, statusStyle.bg)}>
+          <span className="flex-1 text-left">{statusName}</span>
           <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" />
         </button>
         {showStatusMenu && (

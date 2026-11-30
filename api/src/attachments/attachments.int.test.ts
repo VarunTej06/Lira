@@ -6,6 +6,7 @@ const ticket = {
   title: 'With files', type: 'task', status: 'todo', priority: 'medium', rank: 1, description: '', reporter: 'A', reporterInitials: 'A',
   labels: [], subtasks: [], comments: [], activity: [], linkedIssues: [], watchers: [],
 };
+const START: Record<string, Buffer> = { 'image/png': Buffer.from('89504e470d0a1a0a', 'hex'), 'application/pdf': Buffer.from('%PDF-1.7') };
 const png = { name: 'plan.png', size: 2048, type: 'image/png' };
 
 describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
@@ -26,7 +27,7 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
   const upload = async (p: Person, t: number, body: { name: string; size: number; type: string } = png) => {
     const asked = (await ask(p, t, body)).body as Asked;
     const path = must(db.blobs.issued.at(-1)).path;
-    db.blobs.put(path, body.size);
+    db.blobs.put(path, body.size, START[body.type]);
     return { id: asked.attachment.id, path, asked };
   };
 
@@ -45,7 +46,7 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
     const list = () => db.call('GET', `/api/orgs/${p.orgId}/tickets/${t}/attachments`, undefined, p.session);
     expect((await list()).body).toEqual([]);
     expect((await confirm(p, body.attachment.id)).status).toBe(409);
-    db.blobs.put(path.path, 2048);
+    db.blobs.put(path.path, 2048, START['image/png']);
     const done = await confirm(p, body.attachment.id);
     expect(done.status).toBe(200);
     expect(done.body).toMatchObject({ name: 'plan.png', size: 2048, type: 'image/png', ticketId: t });
@@ -62,6 +63,20 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
     expect((r.body as { error: { code: string } }).error.code).toBe('size_mismatch');
     expect(db.blobs.files.has(path)).toBe(false);
     expect((await db.rows('SELECT 1 FROM attachments WHERE id = $1', [asked.attachment.id])).length).toBe(0);
+  });
+
+  it('error: removes a file whose content is not the declared kind, with its row, and audits it as denied', async () => {
+    const { p, t } = await setup('content@example.com');
+    const asked = (await ask(p, t)).body as Asked;
+    const path = must(db.blobs.issued.at(-1)).path;
+    db.blobs.put(path, 2048, Buffer.from('<!doctype html><script>'));
+    const r = await confirm(p, asked.attachment.id);
+    expect(r.status).toBe(409);
+    expect((r.body as { error: { code: string } }).error.code).toBe('content_mismatch');
+    expect(db.blobs.files.has(path)).toBe(false);
+    expect((await db.rows('SELECT 1 FROM attachments WHERE id = $1', [asked.attachment.id])).length).toBe(0);
+    const audit = await db.rows<{ outcome: string; detail: { reason: string } }>("SELECT outcome, detail FROM audit_log WHERE action = 'attachment.add' AND org_id = $1", [p.orgId]);
+    expect(audit).toMatchObject([{ outcome: 'denied', detail: { reason: 'content_mismatch' } }]);
   });
 
   it('downloads only as a download: a picture keeps its type, anything else is a plain file, and the link is short', async () => {

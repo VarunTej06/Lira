@@ -3,6 +3,7 @@ import { ConflictException, Inject, Injectable, NotFoundException, ServiceUnavai
 import { AuditService } from '../audit/audit.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
+import { matchesDeclaredType } from './file-signature';
 import { BLOB_STORE, type BlobStore } from './blob-store';
 import { IMAGE_TYPES, type RequestUpload } from './schemas';
 import { must } from '../common/must';
@@ -19,6 +20,8 @@ const UPLOAD_SECONDS = 600;
 const DOWNLOAD_SECONDS = 300;
 /** A ticket holds at most this many files, counting ones still being uploaded, so a loop cannot fill the storage. */
 const MAX_PER_TICKET = 50;
+/** How much of the start of a file is read to check it is what it was declared as. */
+const SIGNATURE_BYTES = 16;
 
 @Injectable()
 export class AttachmentsService {
@@ -65,9 +68,14 @@ export class AttachmentsService {
     const stored = await store.size(row.blob_path);
     if (stored === null) throw new ConflictException({ code: 'not_uploaded', message: 'The file has not arrived yet. Upload it, then confirm.' });
     if (stored !== Number(row.size)) {
-      await store.remove(row.blob_path);
-      await this.db.query('DELETE FROM attachments WHERE org_id = $1 AND id = $2', [orgId, id]);
+      await this.discard(orgId, id, row.blob_path);
       throw new ConflictException({ code: 'size_mismatch', message: 'The uploaded file is not the size that was declared, so it was removed.' });
+    }
+    const start = await store.head(row.blob_path, SIGNATURE_BYTES);
+    if (!start || !matchesDeclaredType(row.content_type, start)) {
+      await this.discard(orgId, id, row.blob_path);
+      await this.audit.record({ actor, orgId, action: 'attachment.add', outcome: 'denied', sourceIp: ip, detail: { attachmentId: id, ticketId: Number(row.ticket_id), reason: 'content_mismatch' } });
+      throw new ConflictException({ code: 'content_mismatch', message: 'The file is not the kind it was declared as, so it was removed.' });
     }
     await this.db.transaction(async tx => {
       await tx.query("UPDATE attachments SET status = 'ready' WHERE org_id = $1 AND id = $2", [orgId, id]);
@@ -75,6 +83,11 @@ export class AttachmentsService {
     });
     this.metrics.inc('attachment_writes_total', { action: 'add' });
     return out(row);
+  }
+
+  /** Drops a refused upload: the stored file and its row do not depend on each other, so both go at once. */
+  private async discard(orgId: string, id: string, path: string): Promise<void> {
+    await Promise.all([must(this.store).remove(path), this.db.query('DELETE FROM attachments WHERE org_id = $1 AND id = $2', [orgId, id])]);
   }
 
   /** The ticket an attachment belongs to, for deciding access. */
@@ -113,11 +126,9 @@ export class AttachmentsService {
     this.metrics.inc('attachment_writes_total', { action: 'delete' });
   }
 
-  /** The stored paths of the files of one ticket, or of every ticket in a space. Read before the rows are deleted by the cascade. */
-  async pathsOf(at: Queryable, orgId: string, scope: { ticketId: number } | { spaceId: number }): Promise<string[]> {
-    const rows = 'ticketId' in scope
-      ? await at.query<{ blob_path: string }>('SELECT blob_path FROM attachments WHERE org_id = $1 AND ticket_id = $2', [orgId, scope.ticketId])
-      : await at.query<{ blob_path: string }>('SELECT a.blob_path FROM attachments a JOIN tickets t ON t.id = a.ticket_id WHERE a.org_id = $1 AND t.space_id = $2', [orgId, scope.spaceId]);
+  /** The stored paths of the files of one ticket. Read before the rows are deleted by the cascade. */
+  async pathsOf(at: Queryable, orgId: string, ticketId: number): Promise<string[]> {
+    const rows = await at.query<{ blob_path: string }>('SELECT blob_path FROM attachments WHERE org_id = $1 AND ticket_id = $2', [orgId, ticketId]);
     return rows.rows.map(r => r.blob_path);
   }
 
@@ -125,5 +136,12 @@ export class AttachmentsService {
   async removeFiles(paths: string[]): Promise<void> {
     if (!this.store) return;
     await Promise.allSettled(paths.map(path => must(this.store).remove(path)));
+  }
+
+  /** Deletes uploads requested but never confirmed within a day, in every organisation, then their stored files. Returns how many. */
+  async removeAbandoned(): Promise<number> {
+    const gone = await this.db.query<{ blob_path: string }>("DELETE FROM attachments WHERE status = 'pending' AND created_at < now() - interval '1 day' RETURNING blob_path");
+    await this.removeFiles(gone.rows.map(r => r.blob_path));
+    return gone.rows.length;
   }
 }

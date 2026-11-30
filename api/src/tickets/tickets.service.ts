@@ -105,7 +105,7 @@ export class TicketsService {
   async remove(orgId: string, id: number, actor: string, version: number, ip: string): Promise<void> {
     let spaceId: number | null = null;
     const paths = await this.db.transaction(async tx => {
-      const stored = await this.files.pathsOf(tx, orgId, { ticketId: id });
+      const stored = await this.files.pathsOf(tx, orgId, id);
       spaceId = Number((await tx.query<{ space_id: string }>('SELECT space_id FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id])).rows[0]?.space_id ?? NaN) || null;
       const gone = await tx.query('DELETE FROM tickets WHERE org_id = $1 AND id = $2 AND version = $3', [orgId, id, version]);
       if (gone.rowCount === 0) {

@@ -93,11 +93,15 @@ export class SpacesService {
 
   async remove(orgId: string, id: number, actor: string, version: number, ip: string): Promise<void> {
     const paths = await this.db.transaction(async tx => {
-      const stored = await this.files.pathsOf(tx, orgId, { spaceId: id });
-      const gone = await tx.query('DELETE FROM spaces WHERE org_id = $1 AND id = $2 AND version = $3', [orgId, id, version]);
-      if (gone.rowCount === 0) await this.refuse(tx, orgId, id);
+      // One statement: every part of it reads the same snapshot, so the file paths are collected before the cascade removes their rows.
+      const gone = await tx.query<{ deleted: number; paths: string[] }>(
+        `WITH gone AS (DELETE FROM spaces WHERE org_id = $1 AND id = $2 AND version = $3 RETURNING id)
+         SELECT (SELECT count(*) FROM gone)::int AS deleted,
+                COALESCE((SELECT array_agg(a.blob_path) FROM attachments a JOIN tickets t ON t.id = a.ticket_id WHERE a.org_id = $1 AND t.space_id = $2), '{}')::text[] AS paths`,
+        [orgId, id, version]);
+      if (gone.rows[0].deleted === 0) await this.refuse(tx, orgId, id);
       await this.audit.record({ actor, orgId, action: 'space.delete', outcome: 'ok', sourceIp: ip, detail: { spaceId: id } }, tx);
-      return stored;
+      return gone.rows[0].paths;
     });
     this.metrics.inc('space_writes_total', { action: 'delete' });
     // The space is gone, so nobody may be told which one. Removing the files and telling the others do not depend on each other.

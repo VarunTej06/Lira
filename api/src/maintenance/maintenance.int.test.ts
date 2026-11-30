@@ -32,6 +32,19 @@ describe.skipIf(!ADMIN_URL)('clearing out what has expired, on a real database',
     expect((await db.rows<{ email: string }>('SELECT email FROM invitations WHERE org_id = $1', [owner.orgId])).map(r => r.email)).toEqual(['new@x.co']);
     expect((await db.rows("SELECT token_hash FROM email_tokens WHERE token_hash = 'h2'")).length).toBe(1);
   });
+  it('removes an upload nobody confirmed for a day, and its file, but not a fresh pending one or a ready one', async () => {
+    const p = await db.signUp('abandoned@example.com');
+    const space = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces`, { key: 'ABN', name: 'A', icon: 'x', color: '#336699' }, p.session)).body as { id: number }).id;
+    const ticket = { title: 'Files', type: 'task', status: 'todo', priority: 'medium', rank: 1, description: '', reporter: 'T', reporterInitials: 'T', labels: [], subtasks: [], comments: [], activity: [], linkedIssues: [], watchers: [] };
+    const t = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces/${space}/tickets`, ticket, p.session)).body as { id: number }).id;
+    await db.admin.query("INSERT INTO attachments (org_id, ticket_id, name, size, content_type, blob_path, status, created_at) VALUES ($1, $2, 'old.png', 5, 'image/png', 'p/old', 'pending', now() - interval '2 days'), ($1, $2, 'new.png', 5, 'image/png', 'p/new', 'pending', now()), ($1, $2, 'done.png', 5, 'image/png', 'p/done', 'ready', now() - interval '2 days')", [p.orgId, t]);
+    for (const path of ['p/old', 'p/new', 'p/done']) db.blobs.put(path, 5);
+    const done = await db.app.get(MaintenanceService).runOnce();
+    expect(done.attachments).toBe(1);
+    expect((await db.rows<{ name: string }>('SELECT name FROM attachments WHERE org_id = $1 ORDER BY name', [p.orgId])).map(r => r.name)).toEqual(['done.png', 'new.png']);
+    expect([...db.blobs.files.keys()].filter(k => k.startsWith('p/')).sort()).toEqual(['p/done', 'p/new']);
+  });
+
   it('never touches what people made: tickets, spaces and objects stay when the sessions they were made in are long gone', async () => {
     const p = await db.signUp('made@example.com');
     const space = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces`, { key: 'KEEP', name: 'Keep', icon: 'x', color: '#336699' }, p.session)).body as { id: number }).id;

@@ -17,6 +17,18 @@ describe('upload request schema', () => {
     expect(ALLOWED_TYPES.some(t => /html|svg|javascript|xml$/.test(t))).toBe(false);
   });
 
+  it('accepts markdown and the old Office types', () => {
+    for (const type of ['text/markdown', 'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint']) expect(requestUploadSchema.safeParse({ ...good, type }).success, type).toBe(true);
+  });
+
+  it('error: refuses a page or script file name even when the declared type looks harmless', () => {
+    for (const name of ['x.html', 'x.HTM', 'x.svg', 'x.xml', 'x.js', 'x.png.html']) expect(requestUploadSchema.safeParse({ ...good, name }).success, name).toBe(false);
+  });
+
+  it('edge case: a missing type is refused', () => {
+    expect(requestUploadSchema.safeParse({ name: 'a.png', size: 1 }).success).toBe(false);
+  });
+
   it('refuses an empty file, one over 25 MB, and a size that is not a whole number', () => {
     for (const size of [0, -1, MAX_BYTES + 1, 1.5, Number.NaN]) expect(requestUploadSchema.safeParse({ ...good, size }).success, String(size)).toBe(false);
     expect(requestUploadSchema.safeParse({ ...good, size: MAX_BYTES }).success).toBe(true);

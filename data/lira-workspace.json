@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-11-29T05:20:57.609Z",
+  "savedAt": "2026-11-30T01:50:43.549Z",
   "filePath": "D:\\MLOps_LLMOps\\Lira\\data\\lira-workspace.json",
   "spaces": [
     {
@@ -13288,6 +13288,1089 @@
       "watchers": [
         "VY"
       ]
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-118",
+      "title": "Percentage sits inside the progress ring, clear of the arc at 100%",
+      "description": "## Task\nThe ring shows the whole percent in its centre; \"100%\" in text-sm bold stays clear of the 4/48 stroke. The summary and capacity banners show \"N of M done\" instead of a second big percent. Tests cover 100%, rounding and clamping.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "ui",
+        "board"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "9f01462b-3cb6-420c-9d43-cb00805f02a6",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "1acb8ff3-7587-4595-a0a2-7175c20af9ec",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600000,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 222
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-119",
+      "title": "API meets the scanners' rules, with test coverage reporting",
+      "description": "## Task\nThe API passes Biome and the vibe-check rules (no non-null assertions, timeouts on outbound calls, no query in a loop) and reports v8 coverage.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "api",
+        "quality"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "119cc0c0-9b1b-4b6f-8684-446b411b7b46",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "8ec2989b-0f22-41a2-873b-c13b6a7b8908",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600001,
+      "storyPoints": 5,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 223
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-120",
+      "title": "App server uses async file calls, one write at a time",
+      "description": "## Task\nNo synchronous fs calls in the local server; writes to data/ are serialised so two saves cannot interleave.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "quality",
+        "server"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "1b84c685-f939-4767-87aa-e9ef48703462",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "2889408a-d5b9-4cf3-a570-b2c4e97b5a9e",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600002,
+      "storyPoints": 3,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 224
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-121",
+      "title": "Shared row slots, progress ring and promise helpers; long functions split",
+      "description": "## Task\nROW_SLOT and TicketRowMeta line up ticket rows, ProgressRing is one component, reportError and lazyNamed handle promises. Every function is now 75 lines or fewer.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "refactor",
+        "ui"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "df875892-324e-4c9a-a8a2-db64001feb65",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "11f86056-60a9-43df-a477-1d4d55760784",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600003,
+      "storyPoints": 5,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 225
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-122",
+      "title": "Remove settings modals nothing could open",
+      "description": "## Task\nDead modal components with no caller were deleted with their tests.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "cleanup"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "80bc74ce-28b6-4bcd-9d10-49451e30a307",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "ebceb4e4-8833-4457-9aea-9c0512e21121",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600004,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 226
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-123",
+      "title": "Coverage gate, no sync fs in configs, stricter hygiene",
+      "description": "## Task\nCoverage thresholds in vitest, async fs in config files, and hygiene.test.ts checks tightened.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "tooling",
+        "quality"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "24d062a2-22ea-4030-a2b4-40d3f47b0e83",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "8f143cd2-d44b-4bc2-8f5f-5c8c7bad8b2e",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600005,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 227
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-124",
+      "title": "Tests for layout, sprints, stand-ups, issues, boards, dashboards, roadmaps and common parts",
+      "description": "## Task\nBehaviour tests for the sidebar, top bar, search, settings, sprint rows and reports, ticket detail, board views and drag, dashboards, Viva, services and utils. The app suite reached 3802 tests.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "testing"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "9304848d-1fe5-4a9a-93d7-6233eec7dc4b",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "6ad3de80-9c8b-4f1a-b828-214368ede4d7",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600006,
+      "storyPoints": 8,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 228
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-125",
+      "title": "Keep counts, rules and manual cases true for v4.8",
+      "description": "## Task\nREADMEs, TESTING, HLD, SOP-01, the manual checklist and the Excel workbook match the code; test count 3802.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "docs"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "b881820b-d5d1-425c-b86e-8a83e437b1a0",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        },
+        {
+          "id": "0bd9d9c6-604d-4510-b20e-c46e3efd75e5",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-29T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-29T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1795953600007,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "updatedAt": "2026-11-29T12:00:00.000Z",
+      "startDate": "2026-11-29T12:00:00.000Z",
+      "dueDate": "2026-11-29T12:00:00.000Z",
+      "resolvedAt": "2026-11-29T12:00:00.000Z",
+      "id": 229
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-126",
+      "title": "Expired-data purge clears all tables together, not one query per table",
+      "description": "## Task\nVibeDoctor HIGH N+1 in maintenance.service.ts. The purges run in Promise.all (each in its own pooled transaction); one failing table still does not stop the others. Sign-up and reset hash the password while the breach check runs.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "api",
+        "performance"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "efde071e-8de8-4ef2-a505-8c57c68f6070",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "5da660a4-7b26-4b89-9e8b-dfe0eb90e37d",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000008,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 230
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-127",
+      "title": "Per-minute rate limit on the sign-in routes",
+      "description": "## Task\nRateLimitGuard limits sign-up, log-in, two-step, forgot and reset password, email verification and Google sign-in per address and per email. Over the limit returns 429 with Retry-After. The database lockout still applies.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "security",
+        "auth"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "0e0f4318-0b5d-48c6-aa02-7a5e99bd0dd7",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "5fe13b2b-72ac-4946-8a8d-57a0ad8aab38",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000009,
+      "storyPoints": 5,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 231
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-128",
+      "title": "Refuse runnable attachment names whatever type they declare",
+      "description": "## Task\n.html, .htm, .xhtml, .svg, .svgz, .xml, .js, .mjs and .cjs are refused even with a harmless declared type; Markdown and Office documents are allowed.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "security",
+        "attachments"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "355c6542-3887-4787-8128-2a0414552277",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "6c2f88bc-cbc7-4532-bab3-1aa58e053de7",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000010,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 232
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-129",
+      "title": "Record failed Google sign-ins; name and test the CSRF guard",
+      "description": "## Task\nA failure while finishing Google sign-in is recorded like other refusals. ClientGuard is documented as the CSRF defence and has its own unit tests.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "security",
+        "auth"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "8e99f19c-07ce-4f5f-a291-e122e0ebb877",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "ae47eb15-785a-49c3-b605-0f77f6389e98",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000011,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 233
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-130",
+      "title": "A failed delete and a failed weekly snapshot were rejected promises nobody caught",
+      "description": "## Bug\nThe delete dialog now stays open and says \"Could not delete. Try again.\"; a failed weekly snapshot is reported and tried again.",
+      "type": "bug",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "ui",
+        "reliability"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "bd522cbd-fc6c-44ff-b7e7-9d571c9e14fc",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this bug",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "14417bce-b28a-457a-8441-0aea3a1d0645",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000012,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 234
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-131",
+      "title": "Status buttons have accessible names",
+      "description": "## Task\nThe status buttons on cards and in the ticket sidebar carry aria-labels (and aria-haspopup / aria-expanded on the menu).",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "accessibility"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "a40caeef-33a0-4ddf-92b8-08d61c3d752b",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "1608215f-2d9e-4bcf-b868-cb65f468e354",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000013,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 235
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-132",
+      "title": "An edge or error case in every flagged test file",
+      "description": "## Task\n19 app and API test files the scanner called happy-path-only now have a real edge-case or error test. Requests are no longer awaited one by one in a loop in tests.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "testing",
+        "quality"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "d1377e14-ff2e-4549-9e26-419b211afae0",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "e0a37cbb-bc6f-43be-89be-ec875e2fe601",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000014,
+      "storyPoints": 3,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 236
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-133",
+      "title": "biome.json as plain JSON so scanners read our settings",
+      "description": "## Task\nVibeDoctor ignored biome.jsonc and ran Biome with defaults, flagging NestJS parameter decorators as 115 unused parameters. Same settings, plain JSON.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "tooling",
+        "quality"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "7fd9ece0-d727-43d5-9cc6-52430c93c98c",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "f5547c9a-17e6-42af-94e8-ba75d6585a56",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000015,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 237
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-134",
+      "title": "Docs for rate limits, upload rules, Biome settings and manual case A70",
+      "description": "## Task\nSecure coding standard S-18 and S-32 as built, vibe-check.md explains each Biome setting, manual case A70 in the checklist and workbook, counts at 3812 app and 438 API tests.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "docs"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "703004f2-c0b9-4e46-8aa3-28a445b39141",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "eab1ef4c-7ab6-4d87-832e-e42b9408a900",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T12:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796040000016,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T12:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z",
+      "startDate": "2026-11-30T12:00:00.000Z",
+      "dueDate": "2026-11-30T12:00:00.000Z",
+      "resolvedAt": "2026-11-30T12:00:00.000Z",
+      "id": 238
     }
   ]
 }

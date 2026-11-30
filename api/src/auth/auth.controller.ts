@@ -9,7 +9,7 @@ import { ClientGuard } from './client.guard';
 import { RateLimitGuard } from './rate-limit.guard';
 import { GoogleLoginService, LOGIN_COOKIE } from './google-login.service';
 import { fieldErrors, forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema, twoStepCodeSchema, twoStepLoginSchema, verifyEmailSchema } from './schemas';
-import { clearedCookie, sessionCookie, tokenFromCookieHeader } from './session';
+import { clearedCookie, cookieHeader, sessionCookie, tokenFromCookieHeader } from './session';
 
 /** The body as the schema allows it, or a 400 that names each field that is wrong. */
 function parse<T>(schema: ZodType<T>, body: unknown): T {
@@ -40,7 +40,7 @@ export class AuthController {
   }
 
   private get origin(): string { return this.config.allowedOrigins[0] ?? ''; }
-  private loginCookie(value: string, maxAge: number): string { return `${LOGIN_COOKIE}=${value}; Max-Age=${maxAge}; Path=/api/auth/google; HttpOnly; SameSite=Lax${this.config.cookieSecure ? '; Secure' : ''}`; }
+  private loginCookie(value: string, maxAge: number): string { return cookieHeader(LOGIN_COOKIE, value, maxAge, { httpOnly: true, secure: this.config.cookieSecure, sameSite: 'Lax', path: '/api/auth/google' }); }
 
   /** Which ways of signing in this server offers, so the page shows only buttons that work. */
   @Get('auth/providers')

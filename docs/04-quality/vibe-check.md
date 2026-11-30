@@ -120,6 +120,13 @@ For each report, add one row: source, criterion, how it is measured (script, com
 
 `npx --yes @biomejs/biome@2.6.6 lint .` from the repo root started at 3,098 findings and reports 0, with no `biome-ignore` anywhere. It must stay at 0. How the last ones were fixed, so new code does the same:
 
+Why `biome.json` holds what it holds (it is plain JSON, so the reasons live here; it was `biome.jsonc` until 30 Nov 2026, which VibeDoctor's Biome did not read, so it reported 115 decorated NestJS parameters as unused):
+- `unsafeParameterDecoratorsEnabled`: NestJS injects through decorated constructor and handler parameters (`@Inject(X) x`, `@Body() body`); without it Biome cannot parse them and calls them unused.
+- `tailwindDirectives`: `index.css` uses `@tailwind` and `@apply`, which Tailwind expands at build time.
+- `domains` test, playwright and (for `lira-app/`) react: the file sits above the `package.json` files Biome would read to turn them on.
+- `useExhaustiveDependencies` without `reportUnnecessaryDependencies`: as React's own rule, an extra dependency on an effect is how it is told to run again (a reload counter).
+
+
 | Was | Now |
 |---|---|
 | `autoFocus` attributes | `hooks/useFocusOnMount` |

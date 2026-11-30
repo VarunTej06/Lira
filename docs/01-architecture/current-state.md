@@ -45,6 +45,7 @@ flowchart LR
 - **Space** `{id, name, key, icon, color, description}` (`icon` is an icon name such as `rocket`; an emoji saved by an older version is still read and shown as the matching icon, see `utils/spaceIcon.ts`) with **Columns** `{id, spaceId, name, order, wipLimit}`.
 - **Issue** `{id, spaceId, key, type: epic|task|bug|subtask, status, priority, parentId, epicId, assignee, reporter, labels, inheritedLabels, dueDate, storyPoints, sprint, rank, blocked, blockedByIds, linkedIssues}` with embedded arrays `subtasks`, `comments` (HTML), `activity`, `attachments` (base64 or link), `linkedIssues`, `statusLog`, `watchers`.
 - **Project** `{id, name, key, lead, spaceId, repoUrl, environments}`. **Sprint**, **Team**, **Standup**, **Roadmap**, **Dashboard** are held as JSON structures (see `structuredStore.ts` for the row shapes).
+- **People and teams (local edition)** are in data/teams.json: lira_team_directory (people, keyed by a slug of the name made once when the person is added), lira_teams (`{id, name, memberKeys}`, at most 200), lira_scope_team:<scope> (people added to a space, project or sprint) and lira_scope_teams:<scope> (team ids). The schemas are in src/utils/peopleSchema.ts (zod); the browser reads through them (utils/peopleStore.ts, loadDirectory in standupUtils.ts) and drops what does not fit, and POST /api/kv refuses the write with a 400 when the teams file does not fit (server/teamsFile.ts). The page is Settings, People and teams. Nobody signs in and no email is sent.
 
 ## What this means for multi-user
 

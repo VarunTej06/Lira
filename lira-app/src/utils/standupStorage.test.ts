@@ -73,6 +73,13 @@ describe('saved standups and the team directory', () => {
     expect(loadStandups()).toEqual([]);
   });
 
+  it('error: leaves out directory entries that do not fit the people schema, when reading and when saving', () => {
+    localStorage.setItem('lira_team_directory', JSON.stringify({ AB: { key: 'AB', name: 'Alex B', email: 'a@x.com' }, XX: { key: 'XX', name: 'x'.repeat(81), email: 'x@x.com' }, YY: { key: 'YY', name: 'Y', email: 'bad', admin: true } }));
+    expect(Object.keys(loadDirectory())).toEqual(['AB']);
+    saveDirectory({ AB: { key: 'AB', name: 'Alex B', email: 'A@X.com' }, ZZ: { key: 'ZZ', name: 'Z', email: 'no' } });
+    expect(JSON.parse(localStorage.getItem('lira_team_directory') ?? '')).toEqual({ AB: { key: 'AB', name: 'Alex B', email: 'a@x.com' } });
+  });
+
   it('does not fail when the browser refuses to save', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     expect(() => saveStandups([standup])).not.toThrow();

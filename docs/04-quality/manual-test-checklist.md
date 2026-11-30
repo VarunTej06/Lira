@@ -850,3 +850,19 @@ Delete messages: local edition. Sign-in limits and uploads: hosted edition.
 - [ ] Card menu on the board, and the status button in an open ticket's side panel. Expect: a screen reader reads each status button by the status shown on it.
 - [ ] Hosted: try to log in with a wrong password more than 20 times within a minute from one browser. Expect: a "too many attempts" message and the request refused (429) until the minute is over; a correct log-in works again after it.
 - [ ] Hosted: attach a PNG, a PDF, a .docx and a .md file to a ticket. Expect: all upload and download. Attach a file named page.html or picture.svg. Expect: refused with a clear message.
+
+### A71. People and teams, local edition (30 Nov 2026)  ◐
+Gear menu, Settings, **People and teams** (local edition only; the hosted edition keeps its Users and Teams pages). Use a copy of your workspace.
+- [ ] Open Settings. Expect: **People and teams** is in the left list under Workspace Settings, after Profile; the page says "People here are for assigning and stand-ups. Nobody signs in and no email is sent."
+- [ ] With no people. Expect: "No people yet. Add the first person." and, under Teams, "No teams yet."
+- [ ] Add a person with a name and an email. Expect: the row shows the name, the email and "0 teams"; the form empties.
+- [ ] Add a person with an empty name, then one with a bad email. Expect: a red message beside the form ("Name: Enter a name", "Email: Enter a valid email address") and nobody is added.
+- [ ] Press **Edit** on a person, change the name, press **Save**. Expect: the row shows the new name. Press **Edit** then **Cancel**: nothing changes.
+- [ ] Add a team, press **Members**, tick two people. Expect: "2 members"; each of those people shows "1 team".
+- [ ] Press **Rename** on the team, give it a new name, **Save**. Expect: the new name shows; an empty name is refused with a message.
+- [ ] Press **Remove** on a person. Expect: a confirmation; **Cancel** keeps them; **Remove** takes them out of the list and out of every team.
+- [ ] Press **Remove** on a team. Expect: a confirmation; the people stay.
+- [ ] Reload the page. Expect: the people and teams are still there, and data/teams.json holds them (check a copy of the workspace, not your own).
+- [ ] Open a stand-up call for a space. Expect: the people from the stand-up still show with their emails; a person whose email is not a valid address is left out.
+- [ ] Walk the page with the keyboard only. Expect: every field has a visible label, Tab reaches every button, Enter submits a form, the member list is one group named after the team.
+- [ ] Dark and light mode. Expect: text, borders and the red messages are readable in both.

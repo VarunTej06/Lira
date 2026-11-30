@@ -2,6 +2,7 @@ import type { Issue } from '../types/issue';
 import { isDone, getIssueSprint } from './sprintUtils';
 import { appStorage } from './appStorage';
 import { must } from './must';
+import { parseDirectory } from './peopleSchema';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -57,8 +58,9 @@ function write(key: string, value: unknown) {
   try { appStorage.set(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
 }
 
-export const loadDirectory = () => read<Record<string, TeamMember>>(DIR_KEY, {});
-export const saveDirectory = (d: Record<string, TeamMember>) => write(DIR_KEY, d);
+// Both go through the people schema, so stand-ups and the People settings page see the same, checked directory.
+export const loadDirectory = (): Record<string, TeamMember> => parseDirectory(read<unknown>(DIR_KEY, {}));
+export const saveDirectory = (d: Record<string, TeamMember>) => write(DIR_KEY, parseDirectory(d));
 export const loadStandups = () => read<Standup[]>(STANDUPS_KEY, []);
 export const saveStandups = (list: Standup[]) => write(STANDUPS_KEY, list);
 export const loadNotes = (scopeId: string, day: string) => read<Record<string, string>>(NOTES_KEY, {})[`${scopeId}:${day}`] || '';

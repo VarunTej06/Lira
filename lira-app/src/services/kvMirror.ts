@@ -38,7 +38,7 @@ const FILE_RULES: { file: StoreFileName; exact?: string[]; prefix?: string[] }[]
   { file: 'mindmaps', exact: ['lira_mindmaps'] },
   { file: 'storyboxes', exact: ['lira_storyboxes'] },
   { file: 'sprints', exact: ['lira_sprint_meta', 'lira_planned_sprints', 'lira_deleted_sprints', 'lira_sprint_defs'] },
-  { file: 'teams', exact: ['lira_team_directory'], prefix: ['lira_scope_team:'] },
+  { file: 'teams', exact: ['lira_team_directory', 'lira_teams'], prefix: ['lira_scope_team:', 'lira_scope_teams:'] },
   { file: 'standups', exact: ['lira_standups', 'lira_standup_notes'] },
   { file: 'board-config', prefix: ['lira_wip_', 'lira_board_settings', 'lira_attachments_', 'lira_docs_', 'lira_forms_'] },
   { file: 'secrets', exact: ['lira_gemini_api_key', 'lira_ai_api_key'] },

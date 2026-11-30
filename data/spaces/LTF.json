@@ -1,0 +1,940 @@
+{
+  "version": "2.0.0",
+  "spaceId": 17,
+  "spaceKey": "LTF",
+  "spaceName": "Liraspaces TF",
+  "updatedAt": "2026-11-30T11:29:48.770Z",
+  "issueCount": 22,
+  "space": {
+    "name": "Liraspaces TF",
+    "key": "LTF",
+    "icon": "cloud",
+    "color": "#6B6F76",
+    "description": "Terraform for Liraspaces: reusable modules per Azure service, the Liraspaces root module, remote state and Azure DevOps pipelines.",
+    "createdAt": "2026-11-30T08:50:56.599Z",
+    "updatedAt": "2026-11-30T08:50:56.599Z",
+    "id": 17
+  },
+  "issues": [
+    {
+      "key": "LTF-1",
+      "spaceId": 17,
+      "title": "GitHub repository setup and policies",
+      "type": "epic",
+      "status": "todo",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "github"
+      ],
+      "description": "<p>The liraspaces-infra repository on GitHub: structure, branch rules, checks, security settings, collaborators and the shared standards the module work depends on.</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "9102e4cb-71a7-4260-b85c-674d6dca9af3",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:50:57.466Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657426,
+      "createdAt": "2026-11-30T08:50:57.466Z",
+      "updatedAt": "2026-11-30T09:18:12.831Z",
+      "id": 245
+    },
+    {
+      "key": "LTF-2",
+      "spaceId": 17,
+      "title": "Set up the liraspaces-infra GitHub repository: folders, .gitignore, CODEOWNERS, PR template and the ruleset on main",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "foundation"
+      ],
+      "description": "<p>Layout and ruleset from docs/01-architecture/terraform/README.md sections 2 and 6: PR with 1 approval and code owner review, no force push or delete, squash merge, required checks. Invite the team as collaborators.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "555d256f-2199-41d0-99a0-70ff8a1d931e",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:50:57.983Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657427,
+      "createdAt": "2026-11-30T08:50:57.983Z",
+      "updatedAt": "2026-11-30T11:29:44.961Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 246,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:44.965Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-3",
+      "spaceId": 17,
+      "title": "Pre-commit and PR checks: terraform fmt, validate, tflint, trivy, checkov, terraform-docs, gitleaks",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "foundation"
+      ],
+      "description": "<p>Run in pre-commit and as required checks on every PR (README section 8). Pin each tool version in the repo README.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "e19f54b4-4966-4465-b0c3-2c75e6cd3539",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:50:58.519Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657428,
+      "createdAt": "2026-11-30T08:50:58.519Z",
+      "updatedAt": "2026-11-30T11:29:45.129Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 247,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.161Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-4",
+      "spaceId": 17,
+      "title": "Prerequisites: install Azure CLI and Terraform CLI v1.16.7, pin azurerm v5.15.0, Azure account with a personal mail",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "foundation"
+      ],
+      "description": "<p>From the TF Design sheet. Commit .terraform.lock.hcl for Windows, Linux and macOS.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "14c5c8dc-b347-43da-91f7-0ea39452f66a",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:50:59.207Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657429,
+      "createdAt": "2026-11-30T08:50:59.207Z",
+      "updatedAt": "2026-11-30T11:29:45.295Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 248,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.315Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-5",
+      "spaceId": 17,
+      "title": "Bootstrap the remote state: storage account, tfstate container, versioning, soft delete, Entra ID authentication",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "foundation"
+      ],
+      "description": "<p>bootstrap/ with local state, one per subscription (README section 4). Shared key access off; Storage Blob Data Contributor for the team only.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "20ef1101-bc52-46cb-8e32-d2d2c503f596",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:00.160Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657430,
+      "createdAt": "2026-11-30T08:51:00.160Z",
+      "updatedAt": "2026-11-30T11:29:45.439Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 249,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.449Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-6",
+      "spaceId": 17,
+      "title": "Module standard: file layout, variable validation, tags with merge, pre and post conditions, data blocks",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "foundation"
+      ],
+      "description": "<p>Follow the module standard: main.tf, variables.tf, outputs.tf, providers.tf, locals.tf, env/terraform.tfvars, README.md; variable validation with condition and error message; tags merged in the module block; pre or post conditions where a resource has rules; names and existing resources (RG, VNet, subnets) passed in as variables or data blocks so the module works in the sandbox and later in the Liraspaces root.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "3b067ba1-34b1-44c0-9069-70c589a2937a",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:00.653Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657431,
+      "createdAt": "2026-11-30T08:51:00.653Z",
+      "updatedAt": "2026-11-30T11:29:45.552Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 250,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.571Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-7",
+      "spaceId": 17,
+      "title": "Terraform modules for Azure services",
+      "type": "epic",
+      "status": "todo",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>One reusable Terraform module per in-scope Azure service, written to the module standard (LTF-6) and documented. The owner assigns each module to a team member.</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "9beac445-e5bf-4781-b1bc-5659c6142e1c",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:04.233Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657432,
+      "createdAt": "2026-11-30T08:51:04.233Z",
+      "updatedAt": "2026-11-30T09:18:12.699Z",
+      "id": 251
+    },
+    {
+      "key": "LTF-8",
+      "spaceId": 17,
+      "title": "Module: Resource Group (RG)",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>Create in a real subscription; read with a data block in the sandbox.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "73fa5909-c014-4f56-a361-3b76d5e7961f",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:04.643Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657433,
+      "createdAt": "2026-11-30T08:51:04.643Z",
+      "updatedAt": "2026-11-30T11:29:45.749Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 252,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.775Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-9",
+      "spaceId": 17,
+      "title": "Module: Virtual Network and Subnets",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>Address spaces and subnets as variables with validation; outputs subnet ids for the other modules.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "6184323e-f538-49c0-9b98-ae4c16084832",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:05.251Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657434,
+      "createdAt": "2026-11-30T08:51:05.251Z",
+      "updatedAt": "2026-11-30T11:29:45.895Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 253,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.905Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-10",
+      "spaceId": 17,
+      "title": "Module: Storage Account (SA)",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>Attachments container private, TLS 1.2, HTTPS only, versioning and soft delete, CORS for the site address only.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "865ad381-dcd3-4ca7-ae77-ade4d52a989f",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:05.710Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657435,
+      "createdAt": "2026-11-30T08:51:05.710Z",
+      "updatedAt": "2026-11-30T11:29:45.984Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 254,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:45.995Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-11",
+      "spaceId": 17,
+      "title": "Module: Key Vault (AKV)",
+      "type": "task",
+      "status": "todo",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>RBAC mode, soft delete and purge protection; secrets generated inside Azure and marked sensitive.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "c42f7003-da01-41b2-b5ca-6460faeff8b4",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:06.267Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657436,
+      "createdAt": "2026-11-30T08:51:06.267Z",
+      "updatedAt": "2026-11-30T11:29:46.061Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 255,
+      "assignee": "Lokesh",
+      "assigneeInitials": "L"
+    },
+    {
+      "key": "LTF-12",
+      "spaceId": 17,
+      "title": "Module: Container Registry (ACR)",
+      "type": "task",
+      "status": "todo",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>No admin user; pulls through a managed identity with AcrPull.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "e412432a-7137-4753-adb0-0541de31689c",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:08.533Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657437,
+      "createdAt": "2026-11-30T08:51:08.533Z",
+      "updatedAt": "2026-11-30T11:29:46.127Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 256,
+      "assignee": "Raju",
+      "assigneeInitials": "R"
+    },
+    {
+      "key": "LTF-13",
+      "spaceId": 17,
+      "title": "Module: Identity and access (IAM): managed identities and role assignments",
+      "type": "task",
+      "status": "todo",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>User-assigned identities for the apps; AcrPull, Storage Blob Data Contributor, Key Vault Secrets User.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "3349bd2e-a009-4f66-b482-bf88a3ad2536",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:09.064Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657438,
+      "createdAt": "2026-11-30T08:51:09.064Z",
+      "updatedAt": "2026-11-30T11:29:46.248Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 257,
+      "assignee": "Raju",
+      "assigneeInitials": "R"
+    },
+    {
+      "key": "LTF-14",
+      "spaceId": 17,
+      "title": "Module: Virtual Machine (VM)",
+      "type": "task",
+      "status": "todo",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>In scope per the TF Design sheet. SSH keys or Entra login only, no password in code.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "c6b82e6f-0455-47d6-8f0c-327d55b2edd7",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:09.513Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657439,
+      "createdAt": "2026-11-30T08:51:09.513Z",
+      "updatedAt": "2026-11-30T11:29:46.384Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 258,
+      "assignee": "Lokesh",
+      "assigneeInitials": "L"
+    },
+    {
+      "key": "LTF-15",
+      "spaceId": 17,
+      "title": "Module: Azure Database for PostgreSQL Flexible Server",
+      "type": "task",
+      "status": "todo",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>Size per environment from tfvars (B1ms in dev, General Purpose and zone-redundant HA in live). Admin password write-only or from Key Vault; firewall or private access.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "6fc73458-157d-47ce-9177-d207a08b4679",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:09.962Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657440,
+      "createdAt": "2026-11-30T08:51:09.962Z",
+      "updatedAt": "2026-11-30T11:29:46.505Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 259,
+      "assignee": "Sumanth",
+      "assigneeInitials": "S"
+    },
+    {
+      "key": "LTF-16",
+      "spaceId": 17,
+      "title": "Module: Container Apps and Container Apps Environment",
+      "type": "task",
+      "status": "todo",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>One generic container-app module used for web and API: ingress, scale, Key Vault secrets through the identity.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "42e71378-3d1b-4d5b-be40-d85f3fb4504c",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:10.325Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657441,
+      "createdAt": "2026-11-30T08:51:10.325Z",
+      "updatedAt": "2026-11-30T11:29:46.638Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 260,
+      "assignee": "Sai Ghantasala",
+      "assigneeInitials": "SG"
+    },
+    {
+      "key": "LTF-18",
+      "spaceId": 17,
+      "title": "Module: Log Analytics Workspace (LAWS)",
+      "type": "task",
+      "status": "todo",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "monitoring"
+      ],
+      "description": "<p>Retention as a variable; workspace id output for diagnostic settings.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "d59aa8a9-0e90-427b-8480-4df58ecf6055",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:15.410Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657443,
+      "createdAt": "2026-11-30T08:51:15.410Z",
+      "updatedAt": "2026-11-30T11:29:46.758Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 262,
+      "assignee": "Naveen",
+      "assigneeInitials": "N"
+    },
+    {
+      "key": "LTF-19",
+      "spaceId": 17,
+      "title": "Module: Application Insights",
+      "type": "task",
+      "status": "todo",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "monitoring"
+      ],
+      "description": "<p>Workspace-based, connected to the LAWS module.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "0ea5f482-679d-4aa8-aa17-006dc187ca74",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:16.563Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657444,
+      "createdAt": "2026-11-30T08:51:16.563Z",
+      "updatedAt": "2026-11-30T11:29:46.892Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 263,
+      "assignee": "Naveen",
+      "assigneeInitials": "N"
+    },
+    {
+      "key": "LTF-20",
+      "spaceId": 17,
+      "title": "Module: Azure Monitor diagnostic settings",
+      "type": "task",
+      "status": "todo",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "monitoring"
+      ],
+      "description": "<p>Send resource logs and metrics of every module to LAWS when a workspace id is given.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "f3d766d2-7356-4e62-8f5e-c4642979f61f",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:17.939Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657445,
+      "createdAt": "2026-11-30T08:51:17.939Z",
+      "updatedAt": "2026-11-30T11:29:47.021Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 264,
+      "assignee": "Naveen",
+      "assigneeInitials": "N"
+    },
+    {
+      "key": "LTF-21",
+      "spaceId": 17,
+      "title": "Module: Azure Alerts: activity log and metric alerts, action group",
+      "type": "task",
+      "status": "todo",
+      "priority": "medium",
+      "labels": [
+        "terraform",
+        "monitoring"
+      ],
+      "description": "<p>Alerts on /ready failures, 5xx and error rates; action group for the team.</p><p><strong>Done when:</strong> the module or change has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "aeb4f3eb-8776-4d03-80fa-0ef482ddb91d",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T08:51:23.865Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796028657446,
+      "createdAt": "2026-11-30T08:51:23.865Z",
+      "updatedAt": "2026-11-30T11:29:47.148Z",
+      "parentId": 251,
+      "epicId": 251,
+      "id": 265,
+      "assignee": "Naveen",
+      "assigneeInitials": "N"
+    },
+    {
+      "key": "LTF-22",
+      "spaceId": 17,
+      "title": "Invite the team as collaborators and add CODEOWNERS entries for each module folder",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "github"
+      ],
+      "description": "<p>Collaborators can push branches and open PRs; only the owner merges to main. Each module owner is a code owner of their module folder.</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "f8899999-5850-4598-bcb1-12c08f98d3b3",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T09:24:38.478Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796030678465,
+      "createdAt": "2026-11-30T09:24:38.478Z",
+      "updatedAt": "2026-11-30T11:29:47.285Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 328,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:47.300Z"
+        }
+      ]
+    },
+    {
+      "key": "LTF-23",
+      "spaceId": 17,
+      "title": "Security settings: Dependabot alerts and updates for Terraform, secret scanning with push protection, auto-delete head branches",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "github"
+      ],
+      "description": "<p>From docs/01-architecture/terraform/README.md section 6.</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [
+        {
+          "id": "6d1df002-93de-4ae2-9850-9bb37107606f",
+          "type": "created",
+          "author": "Varuntej Yadla",
+          "authorInitials": "VY",
+          "description": "created this ticket",
+          "createdAt": "2026-11-30T09:24:38.623Z"
+        }
+      ],
+      "sprint": "2026-12",
+      "rank": 1796030678466,
+      "createdAt": "2026-11-30T09:24:38.623Z",
+      "updatedAt": "2026-11-30T11:29:47.428Z",
+      "parentId": 245,
+      "epicId": 245,
+      "id": 329,
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T11:29:47.438Z"
+        }
+      ]
+    }
+  ]
+}

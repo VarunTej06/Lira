@@ -42,7 +42,7 @@ Outside Azure, and not managed by Terraform: DNS at Hostinger (`test.liraspaces.
 
 A new GitHub repository, `liraspaces-infra`, under the owner's account. Friends are invited as **collaborators**: personal repositories have only that one role, which can push branches and open pull requests. Branch rules (section 6) stop anyone, including collaborators, from pushing to `main`.
 
-> **Decide:** on GitHub Free, branch protection and rulesets work only on **public** repositories. For a private repository you need GitHub Pro on the owner's account (a free organisation has the same limit). The code holds no secrets, so a public repository is acceptable. Choose public, or private with Pro.
+**Decided (30 Nov 2026):** GitHub Free, so the repository is **public**: on Free, branch protection and rulesets work only on public repositories. Because anyone can read it, nothing secret or identifying is ever committed: no subscription or tenant ids, keys, passwords, state files or real `.tfvars` with those values. They come from the Key Vault variable group (section 5), and gitleaks plus GitHub push protection (section 7) stop a slip.
 
 ```
 liraspaces-infra/
@@ -267,8 +267,8 @@ Tasks 4 to 15 can run in parallel once 1 to 3 are merged. Rows 12 to 15 cannot b
 
 ## 11. Open decisions
 
-1. Public repository, or private with GitHub Pro (section 2).
-2. PR checks in GitHub Actions now, or wait for Azure DevOps (section 5).
-3. Real subscription and environments: which of `dev`, `staging` and `prod`, and whether to separate them by subscription or by resource group (ADR-0006 leaves this open).
-4. Terraform and azurerm versions to pin (confirmed on the registry on the first day).
-5. Who owns which task (section 10).
+1. PR checks in GitHub Actions now, or wait for Azure DevOps (section 5).
+2. Real subscription and environments: which of `dev`, `staging` and `prod`, and whether to separate them by subscription or by resource group (ADR-0006 leaves this open).
+3. Terraform and azurerm versions to pin (confirmed on the registry on the first day).
+
+Decided since: the repository is public on GitHub Free (section 2). Who owns which task is in the Liraspaces TF space in Lira (LTF tickets).

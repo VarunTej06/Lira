@@ -3,7 +3,7 @@
   "spaceId": 2,
   "spaceKey": "CH",
   "spaceName": "Creator Hub",
-  "updatedAt": "2026-11-06T15:54:15.276Z",
+  "updatedAt": "2026-11-30T11:29:48.770Z",
   "issueCount": 8,
   "space": {
     "id": 2,
@@ -27,8 +27,8 @@
       "type": "task",
       "status": "inprogress",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -82,7 +82,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-06T15:54:14.803Z",
+      "updatedAt": "2026-11-30T11:29:47.580Z",
       "sprint": "2026-11",
       "statusLog": [
         {
@@ -106,8 +106,8 @@
       "type": "task",
       "status": "inprogress",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -162,7 +162,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-10-31T18:52:48.174Z",
+      "updatedAt": "2026-11-30T11:29:47.734Z",
       "sprint": "2026-11"
     },
     {
@@ -174,8 +174,8 @@
       "type": "task",
       "status": "inprogress",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -230,7 +230,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-10-31T18:52:48.174Z",
+      "updatedAt": "2026-11-30T11:29:47.817Z",
       "sprint": "2026-11"
     },
     {
@@ -318,8 +318,8 @@
       "type": "task",
       "status": "todo",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -374,7 +374,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-10-31T18:52:48.174Z",
+      "updatedAt": "2026-11-30T11:29:47.896Z",
       "sprint": "2026-11"
     },
     {
@@ -389,8 +389,8 @@
       "type": "task",
       "status": "todo",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -445,7 +445,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-10-31T18:52:48.174Z",
+      "updatedAt": "2026-11-30T11:29:47.979Z",
       "sprint": "2026-11"
     },
     {
@@ -460,8 +460,8 @@
       "type": "task",
       "status": "todo",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -516,7 +516,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-10-31T18:52:48.174Z",
+      "updatedAt": "2026-11-30T11:29:48.050Z",
       "sprint": "2026-11"
     },
     {
@@ -531,8 +531,8 @@
       "type": "task",
       "status": "todo",
       "priority": "medium",
-      "assignee": "V",
-      "assigneeInitials": "V",
+      "assignee": null,
+      "assigneeInitials": null,
       "reporter": "VY",
       "reporterInitials": "VY",
       "labels": [
@@ -587,7 +587,7 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-10-31T18:52:48.174Z",
+      "updatedAt": "2026-11-30T11:29:48.149Z",
       "sprint": "2026-11"
     }
   ]

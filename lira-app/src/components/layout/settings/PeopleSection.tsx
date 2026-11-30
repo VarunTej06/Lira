@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Users } from 'lucide-react';
 import { usePeopleAndTeams } from '../../../hooks/usePeopleAndTeams';
 import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
-import { addPerson, removePerson, teamCountOf, updatePerson, type Outcome } from '../../../utils/peopleStore';
+import { loadPeople, addPerson, removePerson, teamCountOf, updatePerson, type Outcome } from '../../../utils/peopleStore';
+import { carryRename } from '../../../utils/renameAssignee';
+import { reportError } from '../../../utils/reportError';
 import type { Person, Team } from '../../../utils/peopleSchema';
 import { Button } from '../../common/Button';
 import { confirmDialog } from '../../common/dialogStore';
@@ -44,6 +46,14 @@ function PersonForm({ person, idPrefix, submitLabel, run, onDone, onCancel }: Fo
   );
 }
 
+/** A new name goes onto the person's tickets too, so they stay theirs. */
+function rename(person: Person, name: string, email: string): Outcome {
+  const r = updatePerson(person.key, name, email);
+  const saved = loadPeople().directory[person.key]?.name;
+  if (r.ok && saved && saved !== person.name) carryRename(person.name, saved).catch(reportError('carry a renamed person to their tickets'));
+  return r;
+}
+
 function PersonRow({ person, teams }: { person: Person; teams: readonly Team[] }) {
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState('');
@@ -54,7 +64,7 @@ function PersonRow({ person, teams }: { person: Person; teams: readonly Team[] }
     setProblem(r.ok ? '' : r.error);
   };
   if (editing) {
-    return <li className="p-3"><PersonForm person={person} idPrefix={`edit-${person.key}`} submitLabel="Save" run={(n, e) => updatePerson(person.key, n, e)} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} /></li>;
+    return <li className="p-3"><PersonForm person={person} idPrefix={`edit-${person.key}`} submitLabel="Save" run={(n, e) => rename(person, n, e)} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} /></li>;
   }
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">

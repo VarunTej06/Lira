@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Issue } from '../../types/issue';
-import { byText, choose, cleanup, click, mount, q, qa, typeInto } from '../../test/render';
+import { byText, choose, cleanup, click, mount, q, qa, settle, typeInto } from '../../test/render';
 import { makeSpace } from '../../test/factories';
 import { must } from '../../utils/must';
+import { addPerson, createTeam, loadPeople, setTeamMembers } from '../../utils/peopleStore';
 import { AllTicketsPage } from './AllTicketsPage';
 
 beforeEach(() => {
@@ -103,5 +104,26 @@ describe('AllTicketsPage', () => {
   it('has no Sprint planning button when there is nowhere to go', () => {
     show([t()], false);
     expect(byText('button', /Sprint planning/)).toBeUndefined();
+  });
+
+  it('filters by a team from the people and teams, and by Unassigned', async () => {
+    addPerson('Asha Rao', 'asha@example.com');
+    createTeam('Platform');
+    setTeamMembers(must(loadPeople().teams[0]).id, ['asha-rao']);
+    show([t({ title: 'Findme asha', assignee: 'Asha Rao' }), t({ title: 'Other ben', assignee: 'Ben Cole' }), t({ title: 'Other nobody' })]);
+    await click(q('[data-testid=filter-assignee]'));
+    await settle();
+    expect(qa('[aria-label="Assignee filter"] label').map(l => l.textContent?.trim())).toEqual(['Team: Platform', 'Asha Rao', 'Ben Cole', 'Unassigned']);
+    await click(qa('[aria-label="Assignee filter"] input[type=checkbox]')[0]);
+    expect(document.body.textContent).toContain('Showing 1 of 1');
+    await click(qa('[aria-label="Assignee filter"] input[type=checkbox]')[3]);
+    expect(document.body.textContent).toContain('Showing 2 of 2');
+  });
+
+  it('edge case: with no local people or teams (hosted) the Assignee options are the names on the tickets', async () => {
+    show([t({ assignee: 'Ben Cole' }), t()]);
+    await click(q('[data-testid=filter-assignee]'));
+    await settle();
+    expect(qa('[aria-label="Assignee filter"] label').map(l => l.textContent?.trim())).toEqual(['Ben Cole', 'Unassigned']);
   });
 });

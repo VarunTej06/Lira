@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ASSIGNEE_OPTIONS } from '../components/issue/detail/issueOptions';
 import { listAssignable } from '../services/workspaceApi';
 import { currentTimeMs } from '../utils/clock';
 import { isHosted } from '../utils/edition';
@@ -7,6 +6,7 @@ import { initialsOf } from '../utils/hostedProfile';
 import { activeOrg } from '../utils/hostedOrg';
 import { loadProfile } from '../utils/userPrefs';
 import { reportError } from '../utils/reportError';
+import { useScopePeople } from './useScopePeople';
 
 export interface AssigneeOption { value: string; label: string; initials: string }
 
@@ -31,11 +31,12 @@ export const forgetAssignees = (): void => known.clear();
 
 /**
  * The people a ticket of this space can be assigned to, "Unassigned" first. Hosted edition: the Owner, Admins and everyone who was given the
- * space (never people who may only look), from the server. Local edition: the sample team of the workspace and the person using it.
+ * space (never people who may only look), from the server. Local edition: the people linked to the space (or everyone in the directory when none is linked) and the person using Lira.
  */
 export function useAssignees(spaceId: number | undefined): AssigneeOption[] {
   const org = activeOrg();
   const hosted = isHosted() && org !== null;
+  const { all, scope } = useScopePeople(`space:${spaceId ?? ''}`);
   const [people, setPeople] = useState<AssigneeOption[]>([]);
   useEffect(() => {
     if (!hosted || !org || spaceId === undefined) return;
@@ -45,6 +46,7 @@ export function useAssignees(spaceId: number | undefined): AssigneeOption[] {
   }, [hosted, org, spaceId]);
   if (hosted) return [NONE, ...people];
   const me = loadProfile().name;
-  const base = ASSIGNEE_OPTIONS.filter(o => o.value !== '');
-  return [NONE, ...(me && !base.some(o => o.value === me) ? [fromName(me)] : []), ...base];
+  const names = (scope.assignable.length > 0 ? scope.assignable : Object.values(all.directory)).map(p => p.name);
+  const unique = [...new Set([...names, ...(me ? [me] : [])])].sort((a, b) => a.localeCompare(b));
+  return [NONE, ...unique.map(fromName)];
 }

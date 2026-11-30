@@ -9,6 +9,8 @@ const raw = {
   lira_planned_sprints: JSON.stringify(['2027-01', 'bad']),
   'lira_scope_team:space:1': JSON.stringify(['AB', 'CD']),
   lira_team_directory: JSON.stringify({ AB: { key: 'AB', name: 'Alex', email: 'a@x.com' } }),
+  lira_teams: JSON.stringify([{ id: 't1', name: 'Core', memberKeys: ['AB'] }]),
+  'lira_scope_teams:space:1': JSON.stringify(['t1']),
   lira_standups: JSON.stringify([{ id: 's1', scopeId: 'space:1', title: 'Daily' }]),
 }
 
@@ -22,7 +24,15 @@ describe('projectStructured', () => {
     expect(s.sprints.some(x => x.sprint === 'bad')).toBe(false)
     expect(s.teams).toContainEqual({ id: 'scope:space:1', kind: 'scope', owner: 'space:1', memberKeys: ['AB', 'CD'] })
     expect(s.teams).toContainEqual({ id: 'member:AB', kind: 'member', name: 'Alex', email: 'a@x.com' })
+    expect(s.teams).toContainEqual({ id: 'team:t1', kind: 'team', name: 'Core', memberKeys: ['AB'] })
+    expect(s.teams).toContainEqual({ id: 'scope-team:space:1', kind: 'scope-team', owner: 'space:1', teamIds: ['t1'] })
     expect(s.standups).toHaveLength(1)
+  })
+
+  it('edge case: corrupt named teams and links give no rows instead of an error', () => {
+    const s = projectStructured({ lira_teams: '{bad', 'lira_scope_teams:space:1': 'nope' })
+    expect(s.teams.filter(t => t.kind === 'team')).toEqual([])
+    expect(s.teams).toContainEqual({ id: 'scope-team:space:1', kind: 'scope-team', owner: 'space:1', teamIds: [] })
   })
 
   it('survives empty and corrupt input', () => {

@@ -12,9 +12,10 @@ export interface SprintRow {
 }
 export interface TeamRow {
   id: string
-  kind: 'scope' | 'member'
+  kind: 'scope' | 'member' | 'team' | 'scope-team'
   owner?: string // scope teams: "space:6", "project:proj-x", "global"
   memberKeys?: string[]
+  teamIds?: string[] // scope-team rows: the named teams linked to the owner
   name?: string
   email?: string
 }

@@ -883,3 +883,28 @@ Use a copy of your workspace. Add two people and one team with members in Settin
 - [ ] Hosted edition (`npm run hosted`). Expect: no People tab on a space or a project.
 - [ ] Walk the tab with the keyboard only. Expect: every choice has a visible label, Tab reaches Add and every Remove, Enter on the choice and Add works.
 - [ ] Dark and light mode. Expect: text, borders and the red messages are readable in both.
+
+### A73. Who a ticket can be given to, local edition (30 Nov 2026)  ◐
+Use a copy of your workspace. Add three people in Settings, People and teams, and link two of them to a space on its People tab.
+- [ ] Open a ticket of that space and open its Assignee list. Expect: Unassigned, the two linked people and you (once each, sorted); the third person and the old sample names (Alex Morgan, Sarah Connor, Dev Team) are not offered.
+- [ ] Open a ticket of a space with nobody linked. Expect: everyone in Settings, People and teams, and you.
+- [ ] With the ticket open, link another person on the space's People tab. Expect: the list gains that person without a reload.
+- [ ] Give a ticket to someone, then unlink them from the space. Expect: the ticket still shows them as its assignee, and the list still holds their name.
+- [ ] Board, Bulk actions, Reassign To. Expect: the same people as the ticket list, plus Unassigned; Apply gives the chosen person (with their initials) to the selected tickets, and Unassigned clears it.
+- [ ] In Settings, People and teams, rename a person who has tickets (an epic too) and press Save. Expect: those tickets, in the board and the ticket view, now show the new name and initials; tickets of others are unchanged.
+- [ ] Change only a person's email. Expect: their tickets are not touched.
+- [ ] Hosted edition (`npm run hosted`). Expect: the Assignee list is the space's members from the server, as before.
+- [ ] Walk the Assignee list with the keyboard only. Expect: it opens and chooses with the keyboard and its label is read out.
+- [ ] Dark and light mode. Expect: the list and avatars are readable in both.
+
+### A74. Assignee filter and team capacity (30 Nov 2026)  ◐
+Use a copy of your workspace with two teams in Settings, People and teams, and tickets given to their members.
+- [ ] Sprints page, ticket list. Expect: the filter row shows Status, Space and Assignee; Assignee lists the teams ("Team: X") first, then people, then Unassigned, and has a search box.
+- [ ] Choose a team. Expect: only its members' tickets show and the count reads "n of total". Choose a person and Unassigned together. Expect: both kinds show. Press Clear filter. Expect: all three filters reset.
+- [ ] Remove a person in Settings, then filter by their name. Expect: their older tickets are still found by name, and their former team no longer matches them.
+- [ ] All tickets page. Expect: the same Assignee filter; "Showing x of y" updates and the list goes back to the first page.
+- [ ] Space, Capacity, group by assignee with no teams set up. Expect: no Person or Team choice, the people view as before.
+- [ ] With teams set up. Expect: a "Group assignees by" choice of Person and Team, Person chosen. Choose Team. Expect: one card per team with its members' tickets; a person in two teams is in both; unassigned tickets and people in no team are under "No team".
+- [ ] Hosted edition (`npm run hosted`). Expect: Assignee offers only the people found on tickets and Unassigned; Capacity has no Team choice.
+- [ ] Use the Assignee filter and the Person or Team choice with the keyboard only. Expect: both work and their labels are read out.
+- [ ] Dark and light mode. Expect: the filter and the team cards are readable in both.

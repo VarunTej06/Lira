@@ -10,10 +10,11 @@ import { updateIssue } from '../../../hooks/useIssues';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
 import { must } from '../../../utils/must';
+import { useAssignees } from '../../../hooks/useAssignees';
+import { initialsOf } from '../../../utils/hostedProfile';
 
 const STATUSES = [['backlog', 'Backlog'], ['todo', 'To Do'], ['inprogress', 'In Progress'], ['done', 'Done']];
 const PRIORITIES = [['highest', 'Highest'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['lowest', 'Lowest']];
-const ASSIGNEES = [['Varun Tej', 'Varun Tej (VY)'], ['Unassigned', 'Unassigned']];
 
 /** A labelled choice and its Apply button. */
 function ApplyRow({ label, value, onChange, options, disabled, onApply }: {
@@ -37,7 +38,10 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [batchStatus, setBatchStatus] = useState('inprogress');
   const [batchPriority, setBatchPriority] = useState('high');
-  const [batchAssignee, setBatchAssignee] = useState('Varun Tej');
+  const [batchAssignee, setBatchAssignee] = useState('');
+  const people = useAssignees(space?.id).filter(o => o.value !== '');
+  const assignees = [...people.map(o => [o.value, o.label]), ['Unassigned', 'Unassigned']];
+  const chosen = batchAssignee || assignees[0]?.[0] || 'Unassigned';
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
@@ -82,8 +86,8 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
             onApply={() => apply({ status: batchStatus as Issue['status'] }, `Moved ${count} issues to "${batchStatus}".`)} />
           <ApplyRow label="Set Priority" value={batchPriority} onChange={setBatchPriority} options={PRIORITIES} disabled={count === 0 || isProcessing}
             onApply={() => apply({ priority: batchPriority as Issue['priority'] }, `Updated priority of ${count} issues to "${batchPriority}".`)} />
-          <ApplyRow label="Reassign To" value={batchAssignee} onChange={setBatchAssignee} options={ASSIGNEES} disabled={count === 0 || isProcessing}
-            onApply={() => apply({ assignee: batchAssignee, assigneeInitials: batchAssignee === 'Varun Tej' ? 'VY' : 'UN' }, `Assigned ${count} issues to "${batchAssignee}".`)} />
+          <ApplyRow label="Reassign To" value={chosen} onChange={setBatchAssignee} options={assignees} disabled={count === 0 || isProcessing}
+            onApply={() => apply(chosen === 'Unassigned' ? { assignee: '', assigneeInitials: '' } : { assignee: chosen, assigneeInitials: initialsOf(chosen) }, `Assigned ${count} issues to "${chosen}".`)} />
         </BulkToolbar>
 
         {feedback && <div className="p-2.5 bg-lira-blue-light text-lira-text text-xs rounded-lg border border-lira-border font-semibold">{feedback}</div>}

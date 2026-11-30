@@ -1,7 +1,10 @@
+import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { byText, cleanup, click, mount, q, qa, typeInto } from '../../../test/render';
+import { byText, cleanup, click, mount, q, qa, settle, typeInto } from '../../../test/render';
 import { addPerson, createTeam, loadPeople } from '../../../utils/peopleStore';
+import { db } from '../../../db/db';
+import { makeIssue } from '../../../test/factories';
 import { must } from '../../../utils/must';
 
 const confirm = vi.hoisted(() => ({ answer: true }));
@@ -127,5 +130,29 @@ describe('the People and teams page', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     await click(q('fieldset input[type="checkbox"]'));
     expect(q('fieldset [role="alert"]')?.textContent).toBe('Could not save. The browser storage is full or blocked.');
+  });
+});
+
+describe('renaming a person', () => {
+  it('carries the new name to their tickets', async () => {
+    addPerson('Ana Rao', 'ana@x.co');
+    const id = await db.issues.add(makeIssue({ id: undefined, assignee: 'Ana Rao', assigneeInitials: 'AR' }));
+    mount(<PeopleSection activeSection="people" />);
+    await click(must(q('[aria-label="Edit Ana Rao"]')));
+    await typeInto(field('edit-ana-rao-name'), 'Ana Menon');
+    await click(byText('button', 'Save'));
+    await settle(20);
+    expect(await db.issues.get(id)).toMatchObject({ assignee: 'Ana Menon', assigneeInitials: 'AM' });
+  });
+  it('edge case: leaves tickets alone when only the email changes', async () => {
+    addPerson('Ana Rao', 'ana@x.co');
+    const id = await db.issues.add(makeIssue({ id: undefined, assignee: 'Ana Rao', assigneeInitials: 'AR' }));
+    const before = await db.issues.get(id);
+    mount(<PeopleSection activeSection="people" />);
+    await click(must(q('[aria-label="Edit Ana Rao"]')));
+    await typeInto(field('edit-ana-rao-email'), 'new@x.co');
+    await click(byText('button', 'Save'));
+    await settle(20);
+    expect(await db.issues.get(id)).toEqual(before);
   });
 });

@@ -3,6 +3,8 @@ import { cleanup, mount, q, settle } from '../test/render';
 import { setActiveOrg } from '../utils/hostedOrg';
 import { forgetAssignees, useAssignees } from './useAssignees';
 import { must } from '../utils/must';
+import { act } from 'react';
+import { addPerson, createTeam, linkPerson, linkTeam, loadPeople, setTeamMembers } from '../utils/peopleStore';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../utils/edition')>()), isHosted: () => hosted.on }));
@@ -17,20 +19,51 @@ function Probe({ space }: { space: number | undefined }) {
 beforeEach(() => { hosted.on = false; setActiveOrg(null); forgetAssignees(); api.listAssignable.mockReset(); localStorage.clear(); });
 afterEach(cleanup);
 
+const profile = (name: string) => localStorage.setItem('lira_user_profile', JSON.stringify({ name, email: 'm@x.io', initials: 'MR', role: 'Engineer' }));
+const values = () => must(must(q('#out')).textContent).split(';').map(o => o.split('|')[0]);
+
 describe('who a ticket can be given to, in the local edition', () => {
-  it('starts with Unassigned, then the person using Lira, then the sample team, and asks no server', () => {
+  it('lists the people linked to the space, with the person using Lira once, sorted, and asks no server', () => {
+    profile('Maya Rao');
+    for (const [n, e] of [['Zed Poe', 'z@x.co'], ['Asha Rao', 'a@x.co'], ['Maya Rao', 'm@x.co']]) addPerson(n, e);
+    for (const k of ['zed-poe', 'maya-rao']) linkPerson('space:1', k);
     mount(<Probe space={1} />);
-    const options = must(must(q('#out')).textContent).split(';');
-    expect(options[0]).toBe('|Unassigned|');
-    expect(options[1]).toContain('Varuntej Yadla');
-    expect(options.some(o => o.startsWith('Alex Morgan'))).toBe(true);
-    expect(options.filter(o => o.startsWith('Varuntej Yadla'))).toHaveLength(1); // the person is not listed twice
+    expect(values()).toEqual(['', 'Maya Rao', 'Zed Poe']);
+    expect(must(q('#out')).textContent).toContain('Maya Rao|Maya Rao (MR)|MR');
     expect(api.listAssignable).not.toHaveBeenCalled();
   });
-  it('adds the person using Lira when they are not one of the sample team', () => {
-    localStorage.setItem('lira_user_profile', JSON.stringify({ name: 'Maya Rao', email: 'm@x.io', initials: 'MR', role: 'Engineer' }));
+  it('offers the members of a linked team', () => {
+    profile('');
+    addPerson('Asha Rao', 'a@x.co');
+    createTeam('Core');
+    const team = must(loadPeople().teams[0]);
+    setTeamMembers(team.id, ['asha-rao']);
+    linkTeam('space:1', team.id);
     mount(<Probe space={1} />);
-    expect(must(q('#out')).textContent).toContain('Maya Rao|Maya Rao (MR)|MR');
+    expect(values()).toEqual(['', 'Asha Rao']);
+  });
+  it('edge case: offers everyone in the directory when nothing is linked to the space', () => {
+    profile('Maya Rao');
+    addPerson('Asha Rao', 'a@x.co');
+    addPerson('Ben Lee', 'b@x.co');
+    linkPerson('space:2', 'ben-lee');
+    mount(<Probe space={1} />);
+    expect(values()).toEqual(['', 'Asha Rao', 'Ben Lee', 'Maya Rao']);
+  });
+  it('edge case: offers only Unassigned and the user when there are no people at all', () => {
+    profile('Maya Rao');
+    mount(<Probe space={undefined} />);
+    expect(values()).toEqual(['', 'Maya Rao']);
+  });
+  it('updates when a person is linked, without reloading', async () => {
+    profile('');
+    addPerson('Asha Rao', 'a@x.co');
+    addPerson('Ben Lee', 'b@x.co');
+    linkPerson('space:1', 'asha-rao');
+    mount(<Probe space={1} />);
+    expect(values()).toEqual(['', 'Asha Rao']);
+    await act(async () => { linkPerson('space:1', 'ben-lee'); });
+    expect(values()).toEqual(['', 'Asha Rao', 'Ben Lee']);
   });
 });
 
@@ -38,12 +71,13 @@ describe('who a ticket can be given to, in the hosted edition', () => {
   beforeEach(() => { hosted.on = true; setActiveOrg('org-1', 'member'); });
 
   it('lists the people of the space from the server, with initials from their names, after Unassigned', async () => {
+    addPerson('Ben Lee', 'b@x.co');
     api.listAssignable.mockResolvedValue({ ok: true, data: [{ userId: 'u1', name: 'Asha Rao' }, { userId: 'u2', name: 'Ben' }] });
     mount(<Probe space={4} />);
     await settle(20);
     expect(api.listAssignable).toHaveBeenCalledWith('org-1', 4);
     expect(must(q('#out')).textContent).toBe('|Unassigned|;Asha Rao|Asha Rao (AR)|AR;Ben|Ben (B)|B');
-    expect(must(q('#out')).textContent).not.toContain('Alex Morgan'); // the sample team is not offered to real people
+    expect(must(q('#out')).textContent).not.toContain('Ben Lee'); // the local directory is not offered to real people
   });
   it('asks once for a space however many tickets on the screen ask, and again for another space', async () => {
     api.listAssignable.mockResolvedValue({ ok: true, data: [] });

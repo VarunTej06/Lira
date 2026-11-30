@@ -3,6 +3,8 @@ import type { Space } from '../../types/space';
 import { STATUS_META } from '../../utils/status';
 import type { TicketFilters } from '../../utils/sprintTicketList';
 import { SprintSelect } from './sprintParts';
+import { FilterMultiSelect } from '../common/FilterMultiSelect';
+import type { AssigneeOption } from '../../utils/assigneeFilter';
 
 export function AllTicketsHeader({ total, spaceCount, carried, onOpenSprints }: { total: number; spaceCount: number; carried: number; onOpenSprints?: () => void }) {
   return (
@@ -27,11 +29,11 @@ export function AllTicketsHeader({ total, spaceCount, carried, onOpenSprints }: 
 const SELECT_CLASS = 'text-sm border border-lira-border rounded-md px-2.5 py-1.5 bg-white text-lira-text cursor-pointer';
 
 interface FiltersProps {
-  spaces: Space[]; sprintKeys: string[]; filters: TicketFilters; onFilter: (patch: Partial<TicketFilters>) => void;
+  spaces: Space[]; assignees: AssigneeOption[]; sprintKeys: string[]; filters: TicketFilters; onFilter: (patch: Partial<TicketFilters>) => void;
   groupBySprint: boolean; onGroupBySprint: (on: boolean) => void;
 }
 
-export function AllTicketsFilters({ spaces, sprintKeys, filters, onFilter, groupBySprint, onGroupBySprint }: FiltersProps) {
+export function AllTicketsFilters({ spaces, assignees, sprintKeys, filters, onFilter, groupBySprint, onGroupBySprint }: FiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative">
@@ -59,6 +61,16 @@ export function AllTicketsFilters({ spaces, sprintKeys, filters, onFilter, group
         <option value="subtask">Subtask</option>
         <option value="epic">Epic</option>
       </select>
+      <FilterMultiSelect
+        label="Assignee"
+        options={assignees}
+        selected={filters.assignees}
+        onToggle={v => onFilter({ assignees: filters.assignees.includes(v) ? filters.assignees.filter(x => x !== v) : [...filters.assignees, v] })}
+        onClear={() => onFilter({ assignees: [] })}
+        searchable
+        searchPlaceholder="Search or type a person"
+        emptyText="No people"
+      />
       <label className="flex items-center gap-1.5 text-xs text-lira-muted cursor-pointer ml-auto">
         <input type="checkbox" checked={groupBySprint} onChange={e => onGroupBySprint(e.target.checked)} /> Group by sprint
       </label>

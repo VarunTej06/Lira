@@ -21,9 +21,12 @@ export function SubViewTabs(s: ActionBarState) {
     <>
       {/* Sub-view tabs */}
       <div className="px-4 py-2">
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-gray-100/80 border border-lira-border" role="tablist" aria-label="Space views" data-testid="space-tabs">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-gray-100/80 border border-lira-border" data-testid="space-tabs">
+          {/* The tab list holds only the tabs: the More menu button beside them is not a tab, and screen readers need the list pure. */}
+          <div className="inline-flex items-center gap-1" role="tablist" aria-label="Space views">
           {mainTabs().map(tab => (
             <button
+              type="button"
               key={tab}
               role="tab"
               aria-selected={activeTab === tab}
@@ -34,6 +37,7 @@ export function SubViewTabs(s: ActionBarState) {
               <span className="relative">{tab}</span>
             </button>
           ))}
+          </div>
           <div className="relative" ref={moreRef}>
             <button type="button"
               onClick={() => setShowMore(!showMore)}

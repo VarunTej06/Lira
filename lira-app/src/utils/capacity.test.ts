@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Issue } from '../types/issue';
-import { buildWorkloads, filterCapacityIssues, groupByEpic, groupByPriority, groupByStatus, hasCapacityFilters, teamTotals, type CapacityFilter } from './capacity';
+import type { PeopleData } from './peopleStore';
+import { buildTeamWorkloads, buildWorkloads, filterCapacityIssues, groupByEpic, groupByPriority, groupByStatus, hasCapacityFilters, teamTotals, type CapacityFilter } from './capacity';
 import { must } from './must';
 
 const NOW = new Date(2026, 10, 10);
@@ -83,6 +84,31 @@ describe('buildWorkloads', () => {
     expect(workloads[0].overdue).toBe(1);
   });
   it('is empty for no tickets', () => expect(buildWorkloads([], NOW)).toEqual({ workloads: [], totalOverdue: 0 }));
+});
+
+describe('buildTeamWorkloads', () => {
+  const people: PeopleData = {
+    directory: { a: { key: 'a', name: 'Asha', email: 'a@example.com' }, b: { key: 'b', name: 'Ben', email: 'b@example.com' }, c: { key: 'c', name: 'Cy', email: 'c@example.com' } },
+    teams: [{ id: 't1', name: 'Platform', memberKeys: ['a', 'b'] }, { id: 't2', name: 'Design', memberKeys: ['b'] }, { id: 't3', name: 'Empty', memberKeys: [] }],
+  };
+  const rows = (list: Issue[]) => buildTeamWorkloads(list, people, NOW).map(r => [r.id, r.workload.total]);
+
+  it('gives one group per team with its members tickets, a person in two teams in both, and No team last', () => {
+    const list = [t({ assignee: 'Asha' }), t({ assignee: 'Ben', status: 'done' }), t({ assignee: 'Cy' }), t({ assignee: 'Stranger' })];
+    expect(rows(list)).toEqual([['t1', 2], ['t2', 1], ['no-team', 2]]);
+    expect(buildTeamWorkloads(list, people, NOW)[0].workload).toMatchObject({ name: 'Platform', initials: 'PL', done: 1, todo: 1 });
+  });
+  it('edge case: unassigned tickets and a team with no tickets or members', () => {
+    expect(rows([t()])).toEqual([['no-team', 1]]);
+  });
+  it('edge case: no teams (hosted) puts everything in No team, and no tickets gives no groups', () => {
+    expect(buildTeamWorkloads([t({ assignee: 'Asha' })], { directory: {}, teams: [] }, NOW).map(r => r.id)).toEqual(['no-team']);
+    expect(rows([])).toEqual([]);
+  });
+  it('counts overdue tickets per team', () => {
+    const past = new Date(2026, 10, 1) as never;
+    expect(buildTeamWorkloads([t({ assignee: 'Asha', dueDate: past })], people, NOW)[0].workload.overdue).toBe(1);
+  });
 });
 
 describe('teamTotals', () => {

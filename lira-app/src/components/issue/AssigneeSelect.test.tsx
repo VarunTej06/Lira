@@ -4,13 +4,17 @@ import { setActiveOrg } from '../../utils/hostedOrg';
 import { forgetAssignees } from '../../hooks/useAssignees';
 import { AssigneeSelect } from './AssigneeSelect';
 import { must } from '../../utils/must';
+import { addPerson } from '../../utils/peopleStore';
 import { pressable } from '../../utils/pressable';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => hosted.on }));
 vi.mock('../../services/workspaceApi', () => ({ listAssignable: vi.fn(async () => ({ ok: true, data: [{ userId: 'u1', name: 'Asha Rao' }] })) }));
 
-beforeEach(() => { hosted.on = false; setActiveOrg(null); forgetAssignees(); localStorage.clear(); });
+beforeEach(() => {
+  hosted.on = false; setActiveOrg(null); forgetAssignees(); localStorage.clear();
+  for (const n of ['Alex Morgan', 'Sarah Connor']) addPerson(n, `${n.split(' ')[0]}@x.co`);
+});
 afterEach(cleanup);
 
 const select = () => must(q<HTMLSelectElement>('select[aria-label="Assignee of LIRA-1"]'));

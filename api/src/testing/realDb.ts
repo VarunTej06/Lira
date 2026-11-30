@@ -10,6 +10,7 @@ import { MemoryBlobStore } from './memory-blob-store';
 import { loadConfig } from '../config';
 import { createTestDatabase, testSsl } from './testDatabase';
 import { attemptKey } from '../auth/rate-limit';
+import { RateLimitGuard } from '../auth/rate-limit.guard';
 import { must } from '../common/must';
 
 const SIGNUP_KEYS = ['127.0.0.1', '::ffff:127.0.0.1'].map(ip => attemptKey('signup', ip));
@@ -65,7 +66,10 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
 
+  const limiter = app.get(RateLimitGuard, { strict: false });
   const call: RealDb['call'] = async (method, path, body, extra = {}) => {
+    // Every request comes from 127.0.0.1; the per-minute brake is tested in rate-limit.guard.units.test.ts, the database limits here.
+    limiter.clear();
     const res = await fetch(`${base}${path}`, {
       method,
       redirect: 'manual', // a redirect is part of the answer being tested, never followed

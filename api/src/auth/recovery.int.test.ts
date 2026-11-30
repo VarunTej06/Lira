@@ -7,6 +7,7 @@ import { loadConfig } from '../config';
 import { FakeMailer } from '../testing/fake-mailer';
 import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
 import { must } from '../common/must';
+import { RateLimitGuard } from './rate-limit.guard';
 
 /** Confirming an address and resetting a password, on a real PostgreSQL (TEST_DATABASE_URL), with a fake email service. */
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
@@ -24,6 +25,8 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
   let nth = 0;
 
   const call = async (method: string, path: string, body?: unknown, extra: Record<string, string> = {}) => {
+    // Every request comes from 127.0.0.1; the per-minute brake is tested in auth.int.test.ts, the database limits here.
+    app.get(RateLimitGuard, { strict: false }).clear();
     const res = await fetch(`${base}${path}`, {
       method, headers: { 'Content-Type': 'application/json', Origin: ORIGIN, 'X-Requested-With': 'liraspaces', ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),

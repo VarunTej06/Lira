@@ -11,6 +11,8 @@ export interface BlobStore {
   downloadUrl(path: string, ttlSeconds: number, filename: string, contentType: string): SignedUrl;
   /** The size of the stored file, or null when nothing was uploaded. */
   size(path: string): Promise<number | null>;
+  /** The first `bytes` bytes of the stored file, or null when nothing was uploaded. */
+  head(path: string, bytes: number): Promise<Buffer | null>;
   remove(path: string): Promise<void>;
 }
 
@@ -52,6 +54,11 @@ export class AzureBlobStore implements BlobStore {
 
   async size(path: string): Promise<number | null> {
     try { return (await this.service.getContainerClient(this.container).getBlobClient(path).getProperties()).contentLength ?? null; }
+    catch (error) { if ((error as { statusCode?: number }).statusCode === 404) return null; throw error; }
+  }
+
+  async head(path: string, bytes: number): Promise<Buffer | null> {
+    try { return await this.service.getContainerClient(this.container).getBlobClient(path).downloadToBuffer(0, bytes); }
     catch (error) { if ((error as { statusCode?: number }).statusCode === 404) return null; throw error; }
   }
 

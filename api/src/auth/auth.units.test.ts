@@ -4,7 +4,7 @@ import { hashPassword, spendCheckTime, verifyPassword } from './password';
 import { ADDRESS_LIMIT, EMAIL_LIMIT, attemptKey, isLocked } from './rate-limit';
 import { forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema, verifyEmailSchema, fieldErrors } from './schemas';
 import { CLIENT_HEADER, CLIENT_VALUE, checkRequest } from './csrf';
-import { COOKIE_NAME, clearedCookie, hashToken, newToken, sessionCookie, sessionSeconds, tokenFromCookieHeader } from './session';
+import { COOKIE_NAME, clearedCookie, cookieHeader, hashToken, newToken, sessionCookie, sessionSeconds, tokenFromCookieHeader } from './session';
 
 const ORIGIN = 'https://test.liraspaces.com';
 
@@ -107,6 +107,20 @@ describe('sessions', () => {
     expect(sessionCookie(token, 3600, false)).not.toContain('Secure');
     expect(clearedCookie(true)).toContain('Max-Age=0');
     expect(clearedCookie(true)).toContain('HttpOnly');
+  });
+
+  it('builds the sign-in cookie with its own path', () => {
+    expect(cookieHeader('lira_oauth', 'abc', 600, { httpOnly: true, secure: true, sameSite: 'Lax', path: '/api/auth/google' }))
+      .toBe('lira_oauth=abc; Max-Age=600; Path=/api/auth/google; HttpOnly; SameSite=Lax; Secure');
+  });
+
+  it('edge case: leaves out Secure and HttpOnly when the flags are off, and honours Strict', () => {
+    expect(cookieHeader('c', 'v', 5, { httpOnly: false, secure: false, sameSite: 'Strict', path: '/' })).toBe('c=v; Max-Age=5; Path=/; SameSite=Strict');
+  });
+
+  it('edge case: a cleared cookie has no value and expires at once, with or without Secure', () => {
+    expect(clearedCookie(true)).toBe(`${COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure`);
+    expect(clearedCookie(false)).toBe(`${COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`);
   });
 
   it('reads our token from a Cookie header and ignores everything else', () => {

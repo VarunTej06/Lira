@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
-import { AzureBlobStore, attachmentDisposition } from './blob-store';
+import type { AuditService } from '../audit/audit.service';
+import type { DbService } from '../db/db.service';
+import type { MetricsService } from '../observability/metrics.service';
+import { AttachmentsService } from './attachments.service';
+import { AzureBlobStore, attachmentDisposition, type BlobStore } from './blob-store';
 import { ALLOWED_TYPES, MAX_BYTES, requestUploadSchema } from './schemas';
 
 const KEY = Buffer.from('a-test-key-that-is-not-real-0123456789').toString('base64');
@@ -91,5 +95,28 @@ describe('storage settings', () => {
     expect(() => loadConfig({ ...base, STORAGE_ACCOUNT: 'liraspaces12345' })).toThrow(/together/);
     expect(() => loadConfig({ ...base, STORAGE_KEY: KEY })).toThrow(/together/);
     expect(() => loadConfig({ ...base, STORAGE_ACCOUNT: 'Bad_Name', STORAGE_KEY: KEY })).toThrow(/STORAGE_ACCOUNT/);
+  });
+});
+
+describe('AttachmentsService.removeAbandoned', () => {
+  const make = (rows: { blob_path: string }[], store: unknown) =>
+    new AttachmentsService({ query: async () => ({ rows }) } as unknown as DbService, {} as AuditService, {} as MetricsService, store as BlobStore);
+
+  it('removes the stored file of each abandoned row and counts them', async () => {
+    const removed: string[] = [];
+    const n = await make([{ blob_path: 'a' }, { blob_path: 'b' }], { remove: async (p: string) => { removed.push(p); } }).removeAbandoned();
+    expect(n).toBe(2);
+    expect(removed).toEqual(['a', 'b']);
+  });
+
+  it('edge case: with no file storage set up the rows are still counted and nothing throws', async () => {
+    expect(await make([{ blob_path: 'a' }], null).removeAbandoned()).toBe(1);
+  });
+
+  it('error: a file that cannot be removed does not stop the others or the count', async () => {
+    const removed: string[] = [];
+    const store = { remove: async (p: string) => { if (p === 'a') throw new Error('down'); removed.push(p); } };
+    expect(await make([{ blob_path: 'a' }, { blob_path: 'b' }], store).removeAbandoned()).toBe(2);
+    expect(removed).toEqual(['b']);
   });
 });

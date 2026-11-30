@@ -49,12 +49,17 @@ export class AuthService {
     const maxAgeSeconds = sessionSeconds(input.remember ?? false, this.config.sessionHours, this.config.rememberDays);
     try {
       const signedIn = await this.db.transaction(async tx => {
-        const org = await tx.query<{ id: string }>('INSERT INTO organisations (name) VALUES ($1) RETURNING id', [`${input.name}'s space`]);
-        const user = await tx.query<PublicUser>('INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id, email, name', [input.email, input.name, passwordHash]);
-        await tx.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'owner')", [org.rows[0].id, user.rows[0].id]);
-        await this.createSession(tx, user.rows[0].id, token, input.remember ?? false, maxAgeSeconds);
-        await this.audit.record({ actor: user.rows[0].id, orgId: org.rows[0].id, action: 'auth.signup', outcome: 'ok', sourceIp: ip }, tx);
-        return { user: user.rows[0], organisations: [{ orgId: org.rows[0].id, orgName: `${input.name}'s space`, role: 'owner', hideSprints: false }] };
+        // One round trip: the organisation, the person and the owner membership are created all together or not at all.
+        const created = await tx.query<PublicUser & { org_id: string }>(
+          `WITH org AS (INSERT INTO organisations (name) VALUES ($1) RETURNING id),
+                usr AS (INSERT INTO users (email, name, password_hash) VALUES ($2, $3, $4) RETURNING id, email, name),
+                mem AS (INSERT INTO memberships (org_id, user_id, role) SELECT org.id, usr.id, 'owner' FROM org, usr)
+           SELECT usr.id, usr.email, usr.name, org.id AS org_id FROM org, usr`,
+          [`${input.name}'s space`, input.email, input.name, passwordHash]);
+        const { org_id: orgId, ...user } = created.rows[0];
+        await this.createSession(tx, user.id, token, input.remember ?? false, maxAgeSeconds);
+        await this.audit.record({ actor: user.id, orgId, action: 'auth.signup', outcome: 'ok', sourceIp: ip }, tx);
+        return { user, organisations: [{ orgId, orgName: `${input.name}'s space`, role: 'owner', hideSprints: false }] };
       });
       this.metrics.inc('auth_signup_total', { outcome: 'ok' });
       await this.recovery.sendVerification(signedIn.user);

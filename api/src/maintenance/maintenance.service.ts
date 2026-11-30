@@ -1,4 +1,5 @@
 import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import { AttachmentsService } from '../attachments/attachments.service';
 import { DbService } from '../db/db.service';
 import { runInScope } from '../db/scope';
 import { logLine } from '../observability/log';
@@ -16,10 +17,12 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
 
   private readonly db: DbService;
   private readonly metrics: MetricsService;
+  private readonly files: AttachmentsService;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService) {
+  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService, @Inject(AttachmentsService) files: AttachmentsService) {
     this.db = db;
     this.metrics = metrics;
+    this.files = files;
   }
 
   onApplicationBootstrap(): void {
@@ -36,15 +39,20 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
 
   private async clean(): Promise<Record<string, number>> {
     // Each query runs in its own pooled transaction, so the tables can be cleared at the same time.
-    const removed = await Promise.all(CLEAN.map(name => this.purge(name)));
-    return Object.fromEntries(CLEAN.map((name, i) => [name, removed[i]]));
+    const names = [...CLEAN, 'attachments'];
+    const removed = await Promise.all(names.map(name => name === 'attachments' ? this.counted(name, () => this.files.removeAbandoned()) : this.purge(name)));
+    return Object.fromEntries(names.map((name, i) => [name, removed[i]]));
   }
 
-  private async purge(name: string): Promise<number> {
+  private purge(name: string): Promise<number> {
+    return this.counted(name, async () => Number((await this.db.query<{ removed: string }>('CALL purge_expired($1, NULL)', [name])).rows[0]?.removed ?? 0));
+  }
+
+  private async counted(name: string, run: () => Promise<number>): Promise<number> {
     try {
-      const result = await this.db.query<{ removed: string }>('CALL purge_expired($1, NULL)', [name]);
+      const removed = await run();
       this.metrics.inc('maintenance_deleted_total', { table: name });
-      return Number(result.rows[0]?.removed ?? 0);
+      return removed;
     } catch (error) {
       logLine('warn', 'clean-up failed', { table: name, reason: error instanceof Error ? error.name : 'unknown' });
       return 0;

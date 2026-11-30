@@ -136,7 +136,8 @@ export class GoogleLoginService {
     // Everything for calls is kept only when the person was asked at sign-up, and agreed to every permission (Google lets them tick each one)
     const granted = typeof tokens.scope === 'string' ? tokens.scope.split(' ') : [];
     const connection = started.i === 'signup' && typeof tokens.refresh_token === 'string' && granted.includes(MEET_SCOPE) && granted.includes(GMAIL_SCOPE) ? tokens.refresh_token : null;
-    return this.signIn(claims, ip, connection, granted.join(' '));
+    // A database failure here is a refusal like any other (recorded, then null), so the controller never has to turn it into a 500.
+    return this.signIn(claims, ip, connection, granted.join(' ')).catch(() => this.refused(ip, 'sign_in'));
   }
 
   private async refused(ip: string, reason: string): Promise<null> {

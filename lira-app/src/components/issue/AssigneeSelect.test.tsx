@@ -4,7 +4,7 @@ import { setActiveOrg } from '../../utils/hostedOrg';
 import { forgetAssignees } from '../../hooks/useAssignees';
 import { AssigneeSelect } from './AssigneeSelect';
 import { must } from '../../utils/must';
-import { addPerson } from '../../utils/peopleStore';
+import { addPerson, linkPerson } from '../../utils/peopleStore';
 import { pressable } from '../../utils/pressable';
 
 const hosted = vi.hoisted(() => ({ on: false }));
@@ -13,7 +13,7 @@ vi.mock('../../services/workspaceApi', () => ({ listAssignable: vi.fn(async () =
 
 beforeEach(() => {
   hosted.on = false; setActiveOrg(null); forgetAssignees(); localStorage.clear();
-  for (const n of ['Alex Morgan', 'Sarah Connor']) addPerson(n, `${n.split(' ')[0]}@x.co`);
+  for (const n of ['Alex Morgan', 'Sarah Connor']) { addPerson(n, `${n.split(' ')[0]}@x.co`); linkPerson('space:1', n.toLowerCase().replace(' ', '-')); }
 });
 afterEach(cleanup);
 

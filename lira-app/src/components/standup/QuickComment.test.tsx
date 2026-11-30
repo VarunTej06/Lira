@@ -87,7 +87,7 @@ describe('the comment icon of a ticket row', () => {
 describe('the agenda of a call', () => {
   const agenda = (over: object) => ({ needsUpdate: [], blocked: [], inProgress: [], doneRecently: [], upNext: [], backlog: [], unassigned: [], ...over });
   const state = (over: object) => ({
-    agenda: agenda({}), people: [], view: 'status', setView: () => undefined, copied: false, copyAgenda: () => undefined, notes: '', changeNotes: () => undefined, openIssue: () => undefined, ...over,
+    agenda: agenda({}), groups: [], groupings: ['status'], toggleGroup: () => undefined, spaceOptions: [], spaceIds: [], toggleSpace: () => undefined, clearSpaces: () => undefined, copied: false, copyAgenda: () => undefined, notes: '', changeNotes: () => undefined, openIssue: () => undefined, ...over,
   }) as unknown as Parameters<typeof AgendaTab>[0];
 
   it('has the icon on the rows of every group in the status view', () => {
@@ -97,7 +97,8 @@ describe('the agenda of a call', () => {
 
   it('has the icon on the tickets in a person\'s card in the person view', () => {
     const person = { key: 'VY', name: 'Varun', done: [], blocked: [], stale: [], doing: [issue], next: [makeIssue({ id: 10, key: 'AI-10' })], backlog: [] };
-    mount(<AgendaTab {...state({ view: 'person', people: [person] })} />);
+    const group = { id: '/person:VY', kind: 'person', title: 'Varun', issues: [], agenda: agenda({}), person, children: [] };
+    mount(<AgendaTab {...state({ groupings: ['person'], groups: [group] })} />);
     expect(qa('button[aria-label="Add a comment"]')).toHaveLength(2);
   });
 });

@@ -5,6 +5,7 @@ import { BlockedToggle } from './BlockedToggle';
 import { DetailRow } from './detailParts';
 import { STATUS_OPTIONS } from './issueOptions';
 import { AssigneeSelect } from '../AssigneeSelect';
+import { useAssigneeHint } from '../../../hooks/useAssignees';
 import type { IssueDetailState } from './useIssueDetail';
 import { toneStyle } from '../../../utils/tone';
 
@@ -69,9 +70,11 @@ export function ParentRow(s: IssueDetailState) {
 
 /** Who the ticket is assigned to, chosen from the people of its space. */
 export function AssigneeRow({ local, patch }: Pick<IssueDetailState, 'local' | 'patch'>) {
+  const hint = useAssigneeHint(local.spaceId);
   return (
     <DetailRow icon={<Users className="w-3.5 h-3.5" />} label="Assignee">
       <AssigneeSelect spaceId={local.spaceId} assignee={local.assignee} initials={local.assigneeInitials} label="Assignee" onChange={patch} />
+      {hint && <p className="text-2xs text-lira-muted mt-1">{hint}</p>}
     </DetailRow>
   );
 }

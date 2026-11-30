@@ -156,7 +156,7 @@ export function teamFromIssues(issues: Issue[], dir: Record<string, TeamMember>)
 const DAY = 86_400_000;
 interface AgendaItem { issue: Issue; reason: string; severity: 'high' | 'medium' | 'low' }
 
-interface Agenda {
+export interface Agenda {
   needsUpdate: AgendaItem[];
   inProgress: Issue[];
   blocked: { issue: Issue; blockedBy: Issue[] }[];
@@ -213,19 +213,26 @@ export function buildAgenda(scoped: Issue[], everything: Issue[], now = Date.now
   };
 }
 
-export function agendaText(scopeName: string, a: Agenda, notes: string): string {
-  const line = (i: Issue) => `  - ${i.key} ${i.title}${personKey(i) ? ` (${personKey(i)})` : ''}`;
-  const block = (title: string, list: string[]) => (list.length ? `${title}\n${list.join('\n')}\n` : '');
+export const ticketLine = (i: Issue) => `  - ${i.key} ${i.title}${personKey(i) ? ` (${personKey(i)})` : ''}`;
+const block = (title: string, list: string[]) => (list.length ? `${title}\n${list.join('\n')}\n` : '');
+
+/** The status blocks of one agenda (the part of the call notes that is the same however the agenda is grouped). */
+export function agendaBody(a: Agenda): string[] {
   return [
-    `Call notes: ${scopeName}, ${new Date().toLocaleDateString()}\n`,
     block('Needs an update:', a.needsUpdate.map(x => `  - ${x.issue.key} ${x.issue.title}: ${x.reason}`)),
     block('Blocked:', a.blocked.map(b => `  - ${b.issue.key} ${b.issue.title} ← ${b.blockedBy.map(x => x.key).join(', ')}`)),
-    block('In progress:', a.inProgress.map(line)),
-    block('Done in the last 24h:', a.doneRecently.map(line)),
-    block('Up next (To do):', a.upNext.slice(0, 8).map(line)),
-    block('Backlog (top):', a.backlog.slice(0, 5).map(line)),
-    notes.trim() ? `Notes:\n${notes.trim()}\n` : '',
-  ].filter(Boolean).join('\n');
+    block('In progress:', a.inProgress.map(ticketLine)),
+    block('Done in the last 24h:', a.doneRecently.map(ticketLine)),
+    block('Up next (To do):', a.upNext.slice(0, 8).map(ticketLine)),
+    block('Backlog (top):', a.backlog.slice(0, 5).map(ticketLine)),
+  ];
+}
+
+export const callNotesHeader = (scopeName: string): string => `Call notes: ${scopeName}, ${new Date().toLocaleDateString()}\n`;
+export const notesBlock = (notes: string): string => (notes.trim() ? `Notes:\n${notes.trim()}\n` : '');
+
+export function agendaText(scopeName: string, a: Agenda, notes: string): string {
+  return [callNotesHeader(scopeName), ...agendaBody(a), notesBlock(notes)].filter(Boolean).join('\n');
 }
 
 // ─── Invites ─────────────────────────────────────────────────────────────────

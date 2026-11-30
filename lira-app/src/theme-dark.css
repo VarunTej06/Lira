@@ -53,7 +53,6 @@
   border-color: rgb(var(--lira-border));
 }
 .dark input::placeholder, .dark textarea::placeholder { color: rgb(var(--lira-muted) / 0.8); }
-.dark option { background-color: rgb(var(--lira-surface)); color: rgb(var(--lira-text)); }
 .dark input[type='checkbox'], .dark input[type='radio'] { background-color: initial; }
 /* inputs that are deliberately transparent / sit on coloured bars keep their look */
 .dark input.bg-transparent, .dark select.bg-transparent, .dark textarea.bg-transparent { background-color: transparent; }

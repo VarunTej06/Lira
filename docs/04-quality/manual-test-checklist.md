@@ -887,7 +887,7 @@ Use a copy of your workspace. Add two people and one team with members in Settin
 ### A73. Who a ticket can be given to, local edition (30 Nov 2026)  ◐
 Use a copy of your workspace. Add three people in Settings, People and teams, and link two of them to a space on its People tab.
 - [ ] Open a ticket of that space and open its Assignee list. Expect: Unassigned, the two linked people and you (once each, sorted); the third person and the old sample names (Alex Morgan, Sarah Connor, Dev Team) are not offered.
-- [ ] Open a ticket of a space with nobody linked. Expect: everyone in Settings, People and teams, and you.
+- [ ] Open a ticket of a space with nobody linked. Expect: only Unassigned and you, with the hint "Link people or teams on the space's People tab to assign them." under the Assignee in the ticket.
 - [ ] With the ticket open, link another person on the space's People tab. Expect: the list gains that person without a reload.
 - [ ] Give a ticket to someone, then unlink them from the space. Expect: the ticket still shows them as its assignee, and the list still holds their name.
 - [ ] Board, Bulk actions, Reassign To. Expect: the same people as the ticket list, plus Unassigned; Apply gives the chosen person (with their initials) to the selected tickets, and Unassigned clears it.
@@ -924,3 +924,21 @@ Use a copy of your workspace with two teams (each with members) and a few saved 
 - [ ] Hosted edition (`npm run hosted`). Expect: the mention list is as before.
 - [ ] Use the Add a person or team choice and the Remove team button with the keyboard only. Expect: both work and their labels are read out.
 - [ ] Dark and light mode. Expect: the team list and the choice are readable in both.
+
+### A76. Dropdown colours, assignees of the space only, grouped call agenda (30 Nov 2026)  ◐
+Use a copy of your workspace with two spaces, a person linked to each, and one team linked to the first.
+- [ ] Dark mode: open the Assignee choice of a ticket and the "Choose a team" choice of a People tab. Expect: the open list uses the theme's dark surface and light text, the chosen row is tinted with the theme's accent colour, and no light blue row or white list shows.
+- [ ] Light and the other themes: open the same choices. Expect: the list uses the theme's own surface and text, readable and not a different colour from the page.
+- [ ] Open a ticket of the first space, Assignee. Expect: Unassigned, you, the people linked to the space and the members of its linked team; nobody linked to the second space.
+- [ ] Open a ticket of the second space, Assignee. Expect: its own linked people and you; not the first space's people or team members.
+- [ ] Unlink a person on the space's People tab and open a ticket again. Expect: they are gone from the list; a ticket already given to them still shows them as its assignee.
+- [ ] Open a ticket of a space with nobody linked. Expect: Unassigned and you only, and the line "Link people or teams on the space's People tab to assign them."
+- [ ] Board, Bulk actions, Reassign To in a space with nobody linked. Expect: you and Unassigned, with the same line below.
+- [ ] Open a sprint call (Sprints page, call button), Agenda. Expect: three buttons By status, By person, By space in a group named "Group the agenda", By status pressed, and the agenda as before.
+- [ ] Press By person. Expect: both are pressed; each person has a block with the status sections of their tickets. Press By status off. Expect: the person cards as before.
+- [ ] Press By space with By person and By status on. Expect: a block per space, inside it a block per person, inside it the status sections. Tickets with no space are under "No space" and tickets nobody has under "Unassigned".
+- [ ] Try to switch off the last pressed button. Expect: it stays pressed.
+- [ ] Spaces filter beside the buttons (only when the call has tickets from two or more spaces). Choose one space. Expect: the counts at the top (Need an update, In progress, ...) and the agenda cover only that space; clearing brings all back. With many spaces a search box narrows the list.
+- [ ] Copy call notes with several groupings on and one space chosen. Expect: the pasted notes follow the same grouping and only list that space's tickets.
+- [ ] Use the three buttons and the Spaces filter with the keyboard only. Expect: Tab reaches each, Enter or Space presses it, and the pressed state is read out.
+- [ ] Dark and light mode. Expect: the buttons, the filter and the grouped blocks are readable in both.

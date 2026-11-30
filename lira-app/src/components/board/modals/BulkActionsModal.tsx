@@ -10,7 +10,7 @@ import { updateIssue } from '../../../hooks/useIssues';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
 import { must } from '../../../utils/must';
-import { useAssignees } from '../../../hooks/useAssignees';
+import { useAssigneeHint, useAssignees } from '../../../hooks/useAssignees';
 import { initialsOf } from '../../../utils/hostedProfile';
 
 const STATUSES = [['backlog', 'Backlog'], ['todo', 'To Do'], ['inprogress', 'In Progress'], ['done', 'Done']];
@@ -40,6 +40,7 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
   const [batchPriority, setBatchPriority] = useState('high');
   const [batchAssignee, setBatchAssignee] = useState('');
   const people = useAssignees(space?.id).filter(o => o.value !== '');
+  const hint = useAssigneeHint(space?.id);
   const assignees = [...people.map(o => [o.value, o.label]), ['Unassigned', 'Unassigned']];
   const chosen = batchAssignee || assignees[0]?.[0] || 'Unassigned';
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -89,6 +90,7 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
           <ApplyRow label="Reassign To" value={chosen} onChange={setBatchAssignee} options={assignees} disabled={count === 0 || isProcessing}
             onApply={() => apply(chosen === 'Unassigned' ? { assignee: '', assigneeInitials: '' } : { assignee: chosen, assigneeInitials: initialsOf(chosen) }, `Assigned ${count} issues to "${chosen}".`)} />
         </BulkToolbar>
+        {hint && <p className="text-2xs text-lira-muted">{hint}</p>}
 
         {feedback && <div className="p-2.5 bg-lira-blue-light text-lira-text text-xs rounded-lg border border-lira-border font-semibold">{feedback}</div>}
 

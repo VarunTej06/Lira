@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q, settle } from '../test/render';
 import { setActiveOrg } from '../utils/hostedOrg';
-import { forgetAssignees, useAssignees } from './useAssignees';
+import { LINK_PEOPLE_HINT, forgetAssignees, useAssigneeHint, useAssignees } from './useAssignees';
 import { must } from '../utils/must';
 import { act } from 'react';
-import { addPerson, createTeam, linkPerson, linkTeam, loadPeople, setTeamMembers } from '../utils/peopleStore';
+import { addPerson, createTeam, linkPerson, linkTeam, loadPeople, setTeamMembers, unlinkPerson, unlinkTeam } from '../utils/peopleStore';
 
 const hosted = vi.hoisted(() => ({ on: false }));
 vi.mock('../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../utils/edition')>()), isHosted: () => hosted.on }));
@@ -14,6 +14,10 @@ vi.mock('../services/workspaceApi', () => api);
 function Probe({ space }: { space: number | undefined }) {
   const options = useAssignees(space);
   return <p id="out">{options.map(o => `${o.value}|${o.label}|${o.initials}`).join(';')}</p>;
+}
+
+function Hint({ space }: { space: number }) {
+  return <p id="hint">{useAssigneeHint(space)}</p>;
 }
 
 beforeEach(() => { hosted.on = false; setActiveOrg(null); forgetAssignees(); api.listAssignable.mockReset(); localStorage.clear(); });
@@ -42,13 +46,54 @@ describe('who a ticket can be given to, in the local edition', () => {
     mount(<Probe space={1} />);
     expect(values()).toEqual(['', 'Asha Rao']);
   });
-  it('edge case: offers everyone in the directory when nothing is linked to the space', () => {
+  it('edge case: offers only Unassigned and the user when nothing is linked to the space, never the whole directory', () => {
     profile('Maya Rao');
     addPerson('Asha Rao', 'a@x.co');
     addPerson('Ben Lee', 'b@x.co');
     linkPerson('space:2', 'ben-lee');
     mount(<Probe space={1} />);
-    expect(values()).toEqual(['', 'Asha Rao', 'Ben Lee', 'Maya Rao']);
+    expect(values()).toEqual(['', 'Maya Rao']);
+  });
+  it('edge case: a person linked to space A is not offered in space B', () => {
+    profile('');
+    addPerson('Asha Rao', 'a@x.co');
+    addPerson('Ben Lee', 'b@x.co');
+    linkPerson('space:1', 'asha-rao');
+    linkPerson('space:2', 'ben-lee');
+    mount(<><Probe space={1} /><div id="b"><Probe space={2} /></div></>);
+    expect(values()).toEqual(['', 'Asha Rao']);
+    expect(must(q('#b')).textContent).toBe('|Unassigned|;Ben Lee|Ben Lee (BL)|BL');
+  });
+  it('edge case: a team linked to space A is not offered in space B', () => {
+    profile('');
+    addPerson('Asha Rao', 'a@x.co');
+    createTeam('Core');
+    const team = must(loadPeople().teams[0]);
+    setTeamMembers(team.id, ['asha-rao']);
+    linkTeam('space:1', team.id);
+    mount(<Probe space={2} />);
+    expect(values()).toEqual(['']);
+  });
+  it('edge case: unlinking a person or a team removes them from the list', async () => {
+    profile('');
+    addPerson('Asha Rao', 'a@x.co');
+    addPerson('Ben Lee', 'b@x.co');
+    createTeam('Core');
+    const team = must(loadPeople().teams[0]);
+    setTeamMembers(team.id, ['ben-lee']);
+    linkPerson('space:1', 'asha-rao');
+    linkTeam('space:1', team.id);
+    mount(<Probe space={1} />);
+    expect(values()).toEqual(['', 'Asha Rao', 'Ben Lee']);
+    await act(async () => { unlinkPerson('space:1', 'asha-rao'); unlinkTeam('space:1', team.id); });
+    expect(values()).toEqual(['']);
+  });
+  it('edge case: the hint to link people shows only while nothing is linked', async () => {
+    addPerson('Asha Rao', 'a@x.co');
+    mount(<Hint space={1} />);
+    expect(must(q('#hint')).textContent).toBe(LINK_PEOPLE_HINT);
+    await act(async () => { linkPerson('space:1', 'asha-rao'); });
+    expect(must(q('#hint')).textContent).toBe('');
   });
   it('edge case: offers only Unassigned and the user when there are no people at all', () => {
     profile('Maya Rao');

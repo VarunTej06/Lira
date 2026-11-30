@@ -285,6 +285,7 @@ describe('StandupModal', () => {
     window.addEventListener('lira-open-issue', listener);
     const onClose = await open();
     await click(byText('button', /By person/i));
+    await click(byText('button', /By status/i));
     expect(document.body.textContent).toContain('Today');
     await click(q('button.truncate.text-left'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -297,6 +298,51 @@ describe('StandupModal', () => {
     everything.list = [makeIssue({ spaceId: 1 })];
     await open();
     await click(byText('button', /By person/i));
+    await click(byText('button', /By status/i));
     expect(document.body.textContent).toContain('Unassigned');
+  });
+  describe('with tickets from two spaces', () => {
+    const PROJECT: StandupScope = { type: 'project', id: 'project:p', name: 'Project', spaceId: 1, projectKey: 'ZED' };
+    beforeEach(() => {
+      everything.list = [
+        makeIssue({ spaceId: 1, key: 'ONE-1', title: 'First', assignee: 'Asha Rao', assigneeInitials: 'AR', status: 'inprogress' }),
+        makeIssue({ spaceId: 2, key: 'ZED-2', title: 'Second', assignee: 'Ben Cole', assigneeInitials: 'BC', status: 'todo' }),
+      ];
+    });
+    const tile = (label: string) => must(byText('div', label)).previousElementSibling?.textContent;
+
+    it('agenda: By space groups the tickets under each space and can be switched on with By status', async () => {
+      await open(PROJECT);
+      await click(byText('button', /By space/i));
+      expect(qa('section[aria-label]').map(e => e.getAttribute('aria-label'))).toEqual(['Space 1', 'Space 2']);
+      expect(must(q('[aria-label="Space 1"]')).textContent).toContain('ONE-1');
+      expect(must(q('[aria-label="Space 1"]')).textContent).toContain('Needs an update');
+      expect(must(byText('button', /By status/i)).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('agenda: edge case: refuses to switch off the last grouping', async () => {
+      await open(PROJECT);
+      await click(byText('button', /By status/i));
+      expect(must(byText('button', /By status/i)).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('agenda: the spaces filter narrows the counts and the copied call notes, and clearing brings everything back', async () => {
+      const write = vi.fn(async (_text: string) => undefined);
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: write } });
+      await open(PROJECT);
+      expect(tile('In progress')).toBe('1');
+      await click(q('[data-testid=filter-spaces]'));
+      await settle();
+      await click(qa('[aria-label="Spaces filter"] input[type=checkbox]')[1]);
+      await settle();
+      expect(tile('In progress')).toBe('0');
+      expect(tile('To do / backlog')).toBe('1');
+      await click(byText('button', /By space/i));
+      await click(byText('button', /Copy/));
+      await act(async () => { await Promise.resolve(); });
+      const text = String(write.mock.calls[0]?.[0]);
+      expect(text).toContain('Space 2 (1)');
+      expect(text).not.toContain('ONE-1');
+    });
   });
 });

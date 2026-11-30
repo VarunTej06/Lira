@@ -31,12 +31,12 @@ export const forgetAssignees = (): void => known.clear();
 
 /**
  * The people a ticket of this space can be assigned to, "Unassigned" first. Hosted edition: the Owner, Admins and everyone who was given the
- * space (never people who may only look), from the server. Local edition: the people linked to the space (or everyone in the directory when none is linked) and the person using Lira.
+ * space (never people who may only look), from the server. Local edition: only the people linked to the space, directly or through a linked team, and the person using Lira (never people of other spaces).
  */
 export function useAssignees(spaceId: number | undefined): AssigneeOption[] {
   const org = activeOrg();
   const hosted = isHosted() && org !== null;
-  const { all, scope } = useScopePeople(`space:${spaceId ?? ''}`);
+  const { scope } = useScopePeople(`space:${spaceId ?? ''}`);
   const [people, setPeople] = useState<AssigneeOption[]>([]);
   useEffect(() => {
     if (!hosted || !org || spaceId === undefined) return;
@@ -46,7 +46,15 @@ export function useAssignees(spaceId: number | undefined): AssigneeOption[] {
   }, [hosted, org, spaceId]);
   if (hosted) return [NONE, ...people];
   const me = loadProfile().name;
-  const names = (scope.assignable.length > 0 ? scope.assignable : Object.values(all.directory)).map(p => p.name);
+  const names = scope.assignable.map(p => p.name);
   const unique = [...new Set([...names, ...(me ? [me] : [])])].sort((a, b) => a.localeCompare(b));
   return [NONE, ...unique.map(fromName)];
+}
+
+export const LINK_PEOPLE_HINT = "Link people or teams on the space's People tab to assign them.";
+
+/** The nudge to show under an assignee choice when nothing is linked to the space (local edition only; the hosted list comes from the server). */
+export function useAssigneeHint(spaceId: number | undefined): string | null {
+  const { scope } = useScopePeople(`space:${spaceId ?? ''}`);
+  return !isHosted() && scope.assignable.length === 0 ? LINK_PEOPLE_HINT : null;
 }

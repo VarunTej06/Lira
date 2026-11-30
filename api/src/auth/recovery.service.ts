@@ -95,8 +95,7 @@ export class RecoveryService {
 
   /** Sets the new password with a valid link, ends every session of the account, and tells the owner of the address. */
   async reset(token: string, password: string, ip: string): Promise<void> {
-    await this.breach.require(password);
-    const hash = await hashPassword(password);
+    const [, hash] = await Promise.all([this.breach.require(password), hashPassword(password)]);
     const user = await this.db.transaction(async tx => {
       const id = await this.consume(tx, token, 'reset');
       if (!id) return null;

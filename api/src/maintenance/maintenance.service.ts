@@ -35,16 +35,19 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   }
 
   private async clean(): Promise<Record<string, number>> {
-    const out: Record<string, number> = {};
-    for (const name of CLEAN) {
-      try {
-        out[name] = Number((await this.db.query<{ removed: string }>('CALL purge_expired($1, NULL)', [name])).rows[0]?.removed ?? 0);
-        this.metrics.inc('maintenance_deleted_total', { table: name });
-      } catch (error) {
-        out[name] = 0;
-        logLine('warn', 'clean-up failed', { table: name, reason: error instanceof Error ? error.name : 'unknown' });
-      }
+    // Each query runs in its own pooled transaction, so the tables can be cleared at the same time.
+    const removed = await Promise.all(CLEAN.map(name => this.purge(name)));
+    return Object.fromEntries(CLEAN.map((name, i) => [name, removed[i]]));
+  }
+
+  private async purge(name: string): Promise<number> {
+    try {
+      const result = await this.db.query<{ removed: string }>('CALL purge_expired($1, NULL)', [name]);
+      this.metrics.inc('maintenance_deleted_total', { table: name });
+      return Number(result.rows[0]?.removed ?? 0);
+    } catch (error) {
+      logLine('warn', 'clean-up failed', { table: name, reason: error instanceof Error ? error.name : 'unknown' });
+      return 0;
     }
-    return out;
   }
 }

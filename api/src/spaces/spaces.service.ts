@@ -99,9 +99,9 @@ export class SpacesService {
       await this.audit.record({ actor, orgId, action: 'space.delete', outcome: 'ok', sourceIp: ip, detail: { spaceId: id } }, tx);
       return stored;
     });
-    await this.files.removeFiles(paths);
     this.metrics.inc('space_writes_total', { action: 'delete' });
-    await this.changes.publish(orgId, { kind: 'space', spaceId: null }); // the space is gone, so nobody may be told which one
+    // The space is gone, so nobody may be told which one. Removing the files and telling the others do not depend on each other.
+    await Promise.all([this.files.removeFiles(paths), this.changes.publish(orgId, { kind: 'space', spaceId: null })]);
   }
 
   /** No row changed: either the space is not in this organisation, or someone changed it since the caller read it. */

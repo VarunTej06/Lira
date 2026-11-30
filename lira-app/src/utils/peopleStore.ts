@@ -31,7 +31,7 @@ export function loadPeople(): PeopleData {
 }
 
 /** The storage keys of every list of people or teams that belongs to a space, project or sprint. */
-function scopeKeys(prefix: string): string[] {
+export function scopeKeys(prefix: string): string[] {
   const keys: string[] = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {

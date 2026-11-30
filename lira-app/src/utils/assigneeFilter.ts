@@ -10,12 +10,14 @@ const PERSON = 'person:';
 /** Tickets keep the assignee's display name, so a name is how a ticket is matched to a person or a team member. */
 const nameOf = (i: Issue): string => (i.assignee ?? '').trim();
 
-/** Teams first, then every person (the directory plus any name found on the tickets, so older tickets stay filterable), then Unassigned. */
-export function assigneeOptions(issues: readonly Issue[], people: PeopleData): AssigneeOption[] {
+const rank = (id: string, first: readonly string[]): number => { const n = first.indexOf(id); return n < 0 ? first.length : n; };
+
+/** Teams first (those in `teamIdsFirst` ahead of the rest), then every person (the directory plus any name found on the tickets, so older tickets stay filterable), then Unassigned. */
+export function assigneeOptions(issues: readonly Issue[], people: PeopleData, teamIdsFirst: readonly string[] = []): AssigneeOption[] {
   const names = new Set(Object.values(people.directory).map(p => p.name.trim()).filter(Boolean));
   for (const i of issues) if (nameOf(i)) names.add(nameOf(i));
   return [
-    ...people.teams.map(t => ({ value: TEAM + t.id, label: `Team: ${t.name}` })),
+    ...[...people.teams].sort((a, b) => rank(a.id, teamIdsFirst) - rank(b.id, teamIdsFirst)).map(t => ({ value: TEAM + t.id, label: `Team: ${t.name}` })),
     ...[...names].sort((a, b) => a.localeCompare(b)).map(n => ({ value: PERSON + n, label: n })),
     { value: UNASSIGNED, label: 'Unassigned' },
   ];

@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const edition = vi.hoisted(() => ({ hosted: false }));
+vi.mock('../../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../../utils/edition')>()), isHosted: () => edition.hosted }));
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion';
 import { mentionSuggestion } from './mentions';
 import { saveDirectory } from '../../../utils/standupUtils';
@@ -15,17 +18,31 @@ const list = () => document.querySelector<HTMLElement>('.lira-mention-list');
 const names = () => Array.from(document.querySelectorAll('.lira-mention-item')).map(e => e.textContent);
 const selected = () => document.querySelector('.is-selected')?.textContent;
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); edition.hosted = false; });
 afterEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
 
+const find = (query: string): Person[] => must(mentionSuggestion.items)({ query, editor: undefined as never, signal: new AbortController().signal }) as Person[];
+
 describe('the list of people after typing @', () => {
-  it('finds people by any part of their name, ignoring case, and offers the built-in team for an empty query', () => {
-    const items = must(mentionSuggestion.items);
-    expect((items({ query: '', editor: undefined as never, signal: new AbortController().signal }) as Person[]).map(p => p.label)).toEqual(['Varuntej Yadla', 'Alex Morgan', 'Sarah Connor', 'Dev Team']);
-    expect((items({ query: 'SAR', editor: undefined as never, signal: new AbortController().signal }) as Person[]).map(p => p.label)).toEqual(['Sarah Connor']);
+  it('offers the person using Lira and the people directory in the local edition, matching any part of a name, ignoring case', () => {
+    localStorage.setItem('lira_user_name', 'Mia Lowe');
+    saveDirectory({ sarah: { key: 'sarah', name: 'Sarah Connor', email: 's@x.io' } });
+    expect(find('').map(p => p.label)).toEqual(['Mia Lowe', 'Sarah Connor']);
+    expect(find('SAR').map(p => p.label)).toEqual(['Sarah Connor']);
+  });
+
+  it('edge case: the local edition no longer offers the built-in sample team', () => {
+    localStorage.setItem('lira_user_name', 'Mia Lowe');
+    expect(find('').map(p => p.label)).toEqual(['Mia Lowe']);
+  });
+
+  it('keeps the built-in team and the directory in the hosted edition', () => {
+    edition.hosted = true;
+    expect(find('').map(p => p.label)).toEqual(['Varuntej Yadla', 'Alex Morgan', 'Sarah Connor', 'Dev Team']);
   });
 
   it('adds people from the team directory once, using their email when they have no name', () => {
+    edition.hosted = true;
     saveDirectory({
       k1: { key: 'k1', name: 'Zed Zane', email: 'zed@x.io' },
       k2: { key: 'k2', name: '', email: 'mail-only@x.io' },
@@ -39,7 +56,7 @@ describe('the list of people after typing @', () => {
   });
 
   it('finds no one for a query nobody matches', () => {
-    expect(must(mentionSuggestion.items)({ query: 'zzzz', editor: undefined as never, signal: new AbortController().signal })).toEqual([]);
+    expect(find('zzzz')).toEqual([]);
   });
 });
 

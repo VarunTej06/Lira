@@ -908,3 +908,19 @@ Use a copy of your workspace with two teams in Settings, People and teams, and t
 - [ ] Hosted edition (`npm run hosted`). Expect: Assignee offers only the people found on tickets and Unassigned; Capacity has no Team choice.
 - [ ] Use the Assignee filter and the Person or Team choice with the keyboard only. Expect: both work and their labels are read out.
 - [ ] Dark and light mode. Expect: the filter and the team cards are readable in both.
+
+### A75. Teams on stand-ups, the sprint page, mentions and initials (30 Nov 2026)  ◐
+Use a copy of your workspace with two teams (each with members) and a few saved people in Settings, People and teams.
+- [ ] Open a space's stand-up, Team tab. Expect: an "Add a person or team" choice lists the teams first ("Team: X"), then saved people not on the call yet.
+- [ ] Choose a team and press Add to call. Expect: its members appear in the list, ticked for the invite, the team shows under the list with its member count, and the Team (n) count goes up.
+- [ ] Add a person who is also in that team. Expect: they are listed once.
+- [ ] Remove the team with its trash button. Expect: the team and the members who came only through it leave the list; people added by hand stay.
+- [ ] Open the stand-up of a project, then of a sprint of the same space. Expect: the teams linked at space level are on the call too.
+- [ ] Open the stand-up of a sprint across all spaces after linking teams in two spaces. Expect: the teams of both spaces are on the call, each once.
+- [ ] Sprints page with a team linked to the sprint's call. Expect: a line "Teams: A, B" under the page title; with none linked, no line.
+- [ ] Sprint ticket list, Assignee filter. Expect: the sprint's teams come first in the list, then the other teams, people and Unassigned.
+- [ ] Type @ in a ticket description or comment in the local edition. Expect: the people in the directory and you are offered, and no sample names such as Alex Morgan or Dev Team.
+- [ ] On the board grouped by Assignee, drag a ticket to a person called "Varun Tej". Expect: the ticket shows the initials VT, like any other two-word name.
+- [ ] Hosted edition (`npm run hosted`). Expect: the mention list is as before.
+- [ ] Use the Add a person or team choice and the Remove team button with the keyboard only. Expect: both work and their labels are read out.
+- [ ] Dark and light mode. Expect: the team list and the choice are readable in both.

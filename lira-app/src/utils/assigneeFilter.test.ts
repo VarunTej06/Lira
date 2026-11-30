@@ -29,6 +29,15 @@ describe('assigneeOptions', () => {
     ]);
   });
 
+  it('puts the teams linked to the scope first, in that order, and keeps the others after them', () => {
+    const three: PeopleData = { ...PEOPLE, teams: [...PEOPLE.teams, { id: 't3', name: 'Design', memberKeys: [] }] };
+    expect(assigneeOptions([], three, ['t3', 't2']).filter(o => o.value.startsWith('team:')).map(o => o.value)).toEqual(['team:t3', 'team:t2', 'team:t1']);
+  });
+
+  it('edge case: an id that is not a team in the ordering changes nothing', () => {
+    expect(assigneeOptions([], PEOPLE, ['gone']).map(o => o.value)).toEqual(assigneeOptions([], PEOPLE).map(o => o.value));
+  });
+
   it('edge case: adds a name found only on a ticket once, and works with no teams (hosted)', () => {
     const options = assigneeOptions([by('Old Hand'), by('Old Hand'), by('Asha Rao'), by(undefined)], NOBODY);
     expect(options.map(o => o.label)).toEqual(['Asha Rao', 'Old Hand', 'Unassigned']);

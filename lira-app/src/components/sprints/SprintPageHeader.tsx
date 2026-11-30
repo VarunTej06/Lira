@@ -2,6 +2,7 @@ import { CalendarClock, Plus } from 'lucide-react';
 import type { Space } from '../../types/space';
 import { sprintName } from '../../utils/sprintUtils';
 import { StandupButton } from '../standup/StandupButton';
+import { useSprintTeams } from '../../hooks/useSprintTeams';
 
 interface Props {
   spaces: Space[];
@@ -18,6 +19,7 @@ interface Props {
 /** Page title, the space picker, and the buttons at the top right. */
 export function SprintPageHeader({ spaces, scope, onScopeChange, lockedSpaceId, sprint, onBack, onCreateSprint, onOpenAllTickets }: Props) {
   const spaceName = (id: number) => spaces.find(s => s.id === id)?.name;
+  const teams = useSprintTeams(sprint, scope);
   return (
     <div className="flex flex-wrap items-center gap-3 justify-between">
       <div>
@@ -27,6 +29,7 @@ export function SprintPageHeader({ spaces, scope, onScopeChange, lockedSpaceId, 
           {lockedSpaceId ? `${spaceName(lockedSpaceId) ?? 'Space'} sprints` : 'Sprints'}
         </h1>
         <p className="text-xs text-lira-muted mt-0.5">Sprints run monthly, weekly, bi-weekly or for a set number of days.</p>
+        {teams.length > 0 && <p className="text-xs text-lira-text mt-0.5" data-testid="sprint-teams">Teams: {teams.map(t => t.name).join(', ')}</p>}
       </div>
       <div className="flex items-center gap-2">
         {!lockedSpaceId && (

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Plus, Trash2, UserRound } from 'lucide-react';
 import { Avatar } from '../common/Avatar';
 import { FIELD, LABEL } from './parts';
@@ -10,6 +11,42 @@ const TEAM_NOTE = {
   space: 'The space team is everyone with a ticket in it, plus anyone added here.',
 };
 
+/** Teams (first) and saved people that are not on the call yet, to add in one step. */
+function AddFromList({ choices, onAdd }: Pick<StandupState, 'choices'> & { onAdd: (value: string) => void }) {
+  const [chosen, setChosen] = useState('');
+  if (choices.length === 0) return null;
+  return (
+    <div className="flex gap-2 items-end">
+      <div className="flex-1">
+        <label htmlFor="team-tab-choice" className={LABEL}>Add a person or team</label>
+        <select id="team-tab-choice" className={FIELD} value={chosen} onChange={e => setChosen(e.target.value)}>
+          <option value="">Choose from saved people and teams</option>
+          {choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </select>
+      </div>
+      <button type="button" disabled={chosen === ''} onClick={() => { onAdd(chosen); setChosen(''); }} className="flex items-center gap-1 text-sm px-3 py-2 rounded-xl border border-lira-border bg-white hover:bg-gray-50 text-lira-text cursor-pointer disabled:opacity-50 disabled:cursor-default">Add to call</button>
+    </div>
+  );
+}
+
+/** The teams linked to this call; each brings its members. */
+function LinkedTeams({ teams, onRemove }: Pick<StandupState, 'teams'> & { onRemove: (id: string) => void }) {
+  if (teams.length === 0) return null;
+  return (
+    <section aria-label="Teams on this call" className="border border-lira-border rounded-2xl bg-white">
+      <ul className="divide-y divide-lira-border">
+        {teams.map(t => (
+          <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm text-lira-text">
+            <span className="flex-1 font-semibold">Team: {t.name}</span>
+            <span className="text-xs text-lira-muted">{t.memberKeys.length === 1 ? '1 member' : `${t.memberKeys.length} members`}</span>
+            <button type="button" aria-label={`Remove team ${t.name} from this call`} title={`Remove team ${t.name} from this call`} onClick={() => onRemove(t.id)} className="p-1.5 rounded-lg text-lira-muted hover:text-red-600 hover:bg-red-50 cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Who gets the invite: the people on the tickets, plus anyone added by hand. */
 export function TeamTab(s: StandupState) {
   const { scope, members, extras, selected, newName, setNewName, newEmail, setNewEmail } = s;
@@ -20,7 +57,7 @@ export function TeamTab(s: StandupState) {
           <strong className="text-lira-text">Invites go to the team assigned to this {scope.type}.</strong>{' '}
           {TEAM_NOTE[scope.type]}
         </p>
-        <p>Dedicated Teams (named groups per space and project) are coming in a later version. They will replace this automatic list. Emails are remembered for every space, project and sprint.</p>
+        <p>Teams and people saved in Settings, People and teams can be added too. Emails are remembered for every space, project and sprint.</p>
       </div>
       <section className="border border-lira-border rounded-2xl overflow-hidden bg-white">
         {members.length === 0 && <p className="px-4 py-6 text-sm text-lira-muted">No assignees yet. Add people below.</p>}
@@ -37,6 +74,8 @@ export function TeamTab(s: StandupState) {
           </div>
         ))}
       </section>
+      <LinkedTeams teams={s.teams} onRemove={s.removeTeam} />
+      <AddFromList choices={s.choices} onAdd={s.addChoice} />
       <div className="flex gap-2 items-end">
         <div className="w-44"><label htmlFor="team-tab-name" className={LABEL}>Name</label><input id="team-tab-name" className={FIELD} value={newName} onChange={e => setNewName(e.target.value)} placeholder="Teammate" /></div>
         <div className="flex-1"><label htmlFor="team-tab-email" className={LABEL}>Email</label><input id="team-tab-email" className={FIELD} value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="name@company.com" onKeyDown={e => e.key === 'Enter' && s.addExtra()} /></div>

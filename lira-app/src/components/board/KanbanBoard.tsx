@@ -10,6 +10,7 @@ import { columnIdFor, columnsFor, filterBoardIssues, groupIntoColumns, rankForDr
 import { useBoardScroll } from './useBoardScroll';
 import { useBoardContentHeight, useWipLimits } from './useKanbanParts';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { initialsOf } from '../../utils/hostedProfile';
 
 interface KanbanBoardProps {
   issues: Issue[];
@@ -21,8 +22,6 @@ interface KanbanBoardProps {
   activeFilters?: SpaceFilters;
   groupBy?: GroupBy;
 }
-
-const initialsOf = (name: string) => (name === 'Varun Tej' ? 'VY' : name.split(' ').map(s => s[0]).join('').toUpperCase().slice(0, 2));
 
 /** Saves a card dropped in `columnId`: what that means depends on what the board is grouped by. */
 async function saveDrop(issueId: number, columnId: string, groupBy: GroupBy, siblings: Issue[], index: number) {

@@ -1,4 +1,5 @@
 import type { Issue } from '../types/issue';
+import type { Team } from './peopleSchema';
 import { NO_ASSIGNEE_KEY, defaultName, personKey, type buildAgenda, type TeamMember } from './standupUtils';
 
 type Agenda = ReturnType<typeof buildAgenda>;
@@ -33,4 +34,19 @@ export function mergeMembers(fromTickets: TeamMember[], manual: TeamMember[]): T
     seen.add(m.key);
     return true;
   });
+}
+
+export interface AddChoice { value: string; label: string }
+export const TEAM_CHOICE = 'team:';
+export const PERSON_CHOICE = 'person:';
+
+/** What can still be added to a call: the teams not linked yet (first), then the saved people who are not on it. */
+export function addChoices(allTeams: readonly Team[], linked: readonly Team[], dir: Record<string, TeamMember>, members: readonly TeamMember[]): AddChoice[] {
+  const linkedIds = new Set(linked.map(t => t.id));
+  const listed = new Set(members.map(m => m.key));
+  const label = (m: TeamMember) => m.name || m.email || m.key;
+  return [
+    ...allTeams.filter(t => !linkedIds.has(t.id)).map(t => ({ value: TEAM_CHOICE + t.id, label: `Team: ${t.name}` })),
+    ...Object.values(dir).filter(m => !listed.has(m.key)).sort((a, b) => label(a).localeCompare(label(b))).map(m => ({ value: PERSON_CHOICE + m.key, label: label(m) })),
+  ];
 }

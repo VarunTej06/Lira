@@ -11,6 +11,7 @@ import { boxColor, boxTitle, byStatusOrder, toggledId, visibleTickets, withIds }
 import { must } from '../../utils/must';
 import { assigneeOptions, type AssigneeOption } from '../../utils/assigneeFilter';
 import { usePeopleAndTeams } from '../../hooks/usePeopleAndTeams';
+import { useSprintTeams } from '../../hooks/useSprintTeams';
 import { toneColor } from '../../utils/tone';
 
 interface Props {
@@ -101,7 +102,8 @@ function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, som
  */
 export function SprintTicketBox({ sprint, scope, keys, list, filterSpaces, spaceById, filter, onFilterChange, selected, setSelected, collapsed, onToggleCollapsed, phase, onIssueClick }: Props) {
   const people = usePeopleAndTeams();
-  const assignees = useMemo(() => assigneeOptions(list, people), [list, people]);
+  const sprintTeams = useSprintTeams(sprint, scope);
+  const assignees = useMemo(() => assigneeOptions(list, people, sprintTeams.map(t => t.id)), [list, people, sprintTeams]);
   const visible = useMemo(() => visibleTickets(list, filter, people), [list, filter, people]);
   const shown = useMemo(() => byStatusOrder(visible), [visible]);
   const shownSelected = shown.filter(i => selected.has(must(i.id))).length;

@@ -2,7 +2,8 @@ import type { Issue } from '../types/issue';
 import { isDone, getIssueSprint } from './sprintUtils';
 import { appStorage } from './appStorage';
 import { must } from './must';
-import { parseDirectory } from './peopleSchema';
+import { SCOPE_PEOPLE_PREFIX, SCOPE_TEAMS_PREFIX, parseDirectory, type Team } from './peopleSchema';
+import { linkTeam, peopleOfScope, scopeKeys, unlinkTeam, type Outcome } from './peopleStore';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -87,11 +88,9 @@ export function issuesForScope(all: Issue[], scope: StandupScope): Issue[] {
 }
 
 // ── Team assignment ─────────────────────────────────────────────────────────
-// Invites go to the team assigned to the space / project / sprint. A dedicated Teams feature is planned;
-// until then a scope's team is: everyone assigned to its tickets + people added to the owning space/project.
-// People added at space level are inherited by that space's projects and sprints.
-
-const TEAM_PREFIX = 'lira_scope_team:';
+// Invites go to the team of the space / project / sprint: everyone assigned to its tickets, the people added to the owning
+// space/project, and the members of the teams linked to it (People and teams, in Settings).
+// People and teams added at space level are inherited by that space's projects and sprints.
 
 /** Storage owners for a scope, most specific first. Additions are saved to the first one. */
 export function ownerKeys(scope: StandupScope): string[] {
@@ -100,33 +99,37 @@ export function ownerKeys(scope: StandupScope): string[] {
   return scope.spaceId !== undefined ? [`space:${scope.spaceId}`] : ['global'];
 }
 
-function allTeamStorageKeys(): string[] {
-  const keys: string[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(TEAM_PREFIX)) keys.push(k.slice(TEAM_PREFIX.length));
-    }
-  } catch { /* storage unavailable */ }
-  return keys;
+/** The owners whose lists (people under SCOPE_PEOPLE_PREFIX, teams under SCOPE_TEAMS_PREFIX) a scope reads: a sprint across all spaces reads every owner's. */
+function readOwners(scope: StandupScope, prefix: string): string[] {
+  return scope.type === 'sprint' && scope.spaceId === undefined ? scopeKeys(prefix).map(k => k.slice(prefix.length)) : ownerKeys(scope);
 }
 
 export function loadScopeExtras(scope: StandupScope): string[] {
-  // A sprint across all spaces includes the added people of every space
-  const owners = scope.type === 'sprint' && scope.spaceId === undefined ? allTeamStorageKeys() : ownerKeys(scope);
   const out = new Set<string>();
-  owners.forEach(o => { read<string[]>(TEAM_PREFIX + o, []).forEach(k => { out.add(k); }); });
+  readOwners(scope, SCOPE_PEOPLE_PREFIX).forEach(o => { read<string[]>(SCOPE_PEOPLE_PREFIX + o, []).forEach(k => { out.add(k); }); });
   return Array.from(out);
 }
 
 export function addScopeExtra(scope: StandupScope, memberKey: string) {
   const owner = ownerKeys(scope)[0];
-  write(TEAM_PREFIX + owner, Array.from(new Set([...read<string[]>(TEAM_PREFIX + owner, []), memberKey])));
+  write(SCOPE_PEOPLE_PREFIX + owner, Array.from(new Set([...read<string[]>(SCOPE_PEOPLE_PREFIX + owner, []), memberKey])));
 }
 
 export function removeScopeExtra(scope: StandupScope, memberKey: string) {
-  const owners = scope.type === 'sprint' && scope.spaceId === undefined ? allTeamStorageKeys() : ownerKeys(scope);
-  owners.forEach(o => { write(TEAM_PREFIX + o, read<string[]>(TEAM_PREFIX + o, []).filter(k => k !== memberKey)); });
+  readOwners(scope, SCOPE_PEOPLE_PREFIX).forEach(o => { write(SCOPE_PEOPLE_PREFIX + o, read<string[]>(SCOPE_PEOPLE_PREFIX + o, []).filter(k => k !== memberKey)); });
+}
+
+/** The teams linked to a scope, each once. Their members are on the call too. */
+export function loadScopeTeams(scope: StandupScope): Team[] {
+  const byId = new Map<string, Team>();
+  for (const o of readOwners(scope, SCOPE_TEAMS_PREFIX)) for (const t of peopleOfScope(o).teams) byId.set(t.id, t);
+  return [...byId.values()];
+}
+
+export const addScopeTeam = (scope: StandupScope, teamId: string): Outcome => linkTeam(ownerKeys(scope)[0], teamId);
+
+export function removeScopeTeam(scope: StandupScope, teamId: string): Outcome {
+  return readOwners(scope, SCOPE_TEAMS_PREFIX).map(o => unlinkTeam(o, teamId)).find(r => !r.ok) ?? { ok: true };
 }
 
 /** The key of the row that holds tickets nobody is assigned to. */

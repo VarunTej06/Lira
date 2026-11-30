@@ -7,13 +7,15 @@ import { OverviewTab } from './detail/OverviewTab';
 import { BoardTab } from './detail/BoardTab';
 import { TicketsTab } from './detail/TicketsTab';
 import { TechnicalTab } from './detail/TechnicalTab';
+import { ScopePeoplePanel } from '../people/ScopePeoplePanel';
+import { isHosted } from '../../utils/edition';
 import { SettingsTab } from './detail/SettingsTab';
 import { useProjectData } from './detail/useProjectData';
 import { useProjectForms } from './detail/useProjectForms';
 import type { ProjectDetailViewProps, TabType } from './detail/types';
 import type { DetailCtx } from './detail/detailContext';
 
-/** One project: header with tabs, and the chosen tab (overview, board, tickets, sprints, technical details, settings). */
+/** One project: header with tabs, and the chosen tab (overview, board, tickets, sprints, technical details, people (local edition), settings). */
 export const ProjectDetailView: React.FC<ProjectDetailViewProps> = (props) => {
   const { project, issues, space, onUpdateProject, onDeleteProject, onIssueClick, onAddIssue } = props;
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -42,6 +44,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = (props) => {
           />
         )}
         {activeTab === 'technical' && <TechnicalTab {...ctx} />}
+        {activeTab === 'people' && !isHosted() && <ScopePeoplePanel owner={`project:${project.id}`} title={`People in ${project.name}`} kind="project" />}
         {activeTab === 'settings' && <SettingsTab {...ctx} />}
       </div>
 

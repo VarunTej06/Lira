@@ -14,7 +14,7 @@ const field = (id: string) => q<HTMLInputElement>(`#${id}`);
 const alerts = () => qa('[role="alert"]').map(a => a.textContent);
 
 beforeEach(() => { localStorage.clear(); confirm.answer = true; });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('the People and teams page', () => {
   it('shows nothing on any other page of the settings', () => {
@@ -108,5 +108,24 @@ describe('the People and teams page', () => {
     expect(text()).toContain('Add people first');
     act(() => { addPerson('Bob', 'b@x.co'); });
     expect(text()).toContain('Bob');
+  });
+
+  it('error: shows a removal the browser refused, for a person and for a team', async () => {
+    addPerson('Ana', 'a@x.co'); createTeam('QA');
+    mount(<PeopleSection activeSection="people" />);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    await click(q('[aria-label="Remove Ana"]'));
+    await click(q('[aria-label="Remove QA"]'));
+    expect(alerts()).toEqual(['Could not save. The browser storage is full or blocked.', 'Could not save. The browser storage is full or blocked.']);
+    expect(Object.keys(loadPeople().directory)).toEqual(['ana']);
+  });
+
+  it('error: shows a member change the browser refused, inside the member group', async () => {
+    addPerson('Ana', 'a@x.co'); createTeam('QA');
+    mount(<PeopleSection activeSection="people" />);
+    await click(byText('button', 'Members'));
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    await click(q('fieldset input[type="checkbox"]'));
+    expect(q('fieldset [role="alert"]')?.textContent).toBe('Could not save. The browser storage is full or blocked.');
   });
 });

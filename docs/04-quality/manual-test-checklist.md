@@ -866,3 +866,20 @@ Gear menu, Settings, **People and teams** (local edition only; the hosted editio
 - [ ] Open a stand-up call for a space. Expect: the people from the stand-up still show with their emails; a person whose email is not a valid address is left out.
 - [ ] Walk the page with the keyboard only. Expect: every field has a visible label, Tab reaches every button, Enter submits a form, the member list is one group named after the team.
 - [ ] Dark and light mode. Expect: text, borders and the red messages are readable in both.
+
+### A72. People tab of a space and a project, local edition (30 Nov 2026)  ◐
+Use a copy of your workspace. Add two people and one team with members in Settings, People and teams first.
+- [ ] Open a space. Expect: a **People** tab follows **Capacity** in the tab bar.
+- [ ] Open the **People** tab with no people or teams in Settings. Expect: "No people or teams yet. Add them in Settings, People and teams."
+- [ ] Open it with people and a team. Expect: "No team linked yet." and "No one linked yet."; "Everyone who can be assigned here: 0 people".
+- [ ] Choose a team, press **Add**. Expect: the team shows with its member count and a **Remove** button; it leaves the choice; its members appear in "Everyone who can be assigned here".
+- [ ] Choose a person, press **Add**. Expect: the person shows with their email; the count and the names update; a person who is also in the linked team is listed once.
+- [ ] Press **Remove** on a team and on a person. Expect: each leaves the list and the names update.
+- [ ] Open the stand-up of the space. Expect: a person linked on the People tab is in its list.
+- [ ] Reload the page. Expect: the links are still there.
+- [ ] Open a project, then its **People** tab (between **Technical Details** and **Settings**). Expect: the same panel, with its own links, worded for a project.
+- [ ] In Settings, remove a linked person and a linked team. Expect: they are gone from the People tab of the space and the project.
+- [ ] In Settings, People and teams, make a removal fail by filling the browser storage (or blocking it). Expect: a red message beside the person, team or member list, and nothing removed.
+- [ ] Hosted edition (`npm run hosted`). Expect: no People tab on a space or a project.
+- [ ] Walk the tab with the keyboard only. Expect: every choice has a visible label, Tab reaches Add and every Remove, Enter on the choice and Add works.
+- [ ] Dark and light mode. Expect: text, borders and the red messages are readable in both.

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  addPerson, createTeam, loadPeople, onPeopleChanged, personKeyFor, removePerson, removeTeam, renameTeam, setTeamMembers, teamCountOf, updatePerson,
+  addPerson, createTeam, linkPerson, linkTeam, loadPeople, onPeopleChanged, peopleOfScope, personKeyFor, removePerson, removeTeam, renameTeam, setTeamMembers, teamCountOf, unlinkPerson, unlinkTeam, updatePerson,
 } from './peopleStore';
 import { must } from './must';
 
@@ -119,5 +119,102 @@ describe('loading', () => {
     stop();
     addPerson('Bob', 'b@x.co');
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('people and teams linked to a space or project', () => {
+  const OWNER = 'space:1';
+  const setup = () => {
+    addPerson('Bob', 'b@x.co'); addPerson('Ana', 'a@x.co'); addPerson('Cy', 'c@x.co');
+    createTeam('Core');
+    setTeamMembers(teamId(), ['bob', 'cy']);
+  };
+
+  it('links a person and a team, and lists everyone assignable once, sorted by name', () => {
+    setup();
+    expect(linkPerson(OWNER, 'bob')).toEqual({ ok: true });
+    expect(linkPerson(OWNER, 'ana')).toEqual({ ok: true });
+    expect(linkTeam(OWNER, teamId())).toEqual({ ok: true });
+    const s = peopleOfScope(OWNER);
+    expect(s.people.map(p => p.name)).toEqual(['Ana', 'Bob']);
+    expect(s.teams.map(t => t.name)).toEqual(['Core']);
+    expect(s.assignable.map(p => p.name)).toEqual(['Ana', 'Bob', 'Cy']);
+  });
+
+  it('uses the list the stand-ups use for people, and its own list for teams', () => {
+    setup();
+    linkPerson(OWNER, 'ana'); linkTeam(OWNER, teamId());
+    expect(saved('lira_scope_team:space:1')).toEqual(['ana']);
+    expect(saved('lira_scope_teams:space:1')).toEqual([teamId()]);
+  });
+
+  it('reads the people a stand-up already added to the space', () => {
+    setup();
+    localStorage.setItem('lira_scope_team:space:1', JSON.stringify(['cy']));
+    expect(peopleOfScope(OWNER).people.map(p => p.name)).toEqual(['Cy']);
+  });
+
+  it('unlinks, and keeps every other link', () => {
+    setup();
+    linkPerson(OWNER, 'ana'); linkPerson(OWNER, 'bob');
+    expect(unlinkPerson(OWNER, 'ana')).toEqual({ ok: true });
+    expect(peopleOfScope(OWNER).people.map(p => p.name)).toEqual(['Bob']);
+    linkTeam(OWNER, teamId());
+    expect(unlinkTeam(OWNER, teamId())).toEqual({ ok: true });
+    expect(peopleOfScope(OWNER).teams).toEqual([]);
+  });
+
+  it('notifies subscribers when a link changes', () => {
+    setup();
+    const heard = vi.fn();
+    const stop = onPeopleChanged(heard);
+    linkPerson(OWNER, 'ana');
+    stop();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('edge case: an empty scope has nobody and no teams', () => {
+    setup();
+    expect(peopleOfScope('project:none')).toEqual({ people: [], teams: [], assignable: [] });
+  });
+
+  it('edge case: linking twice keeps one link, and unlinking what is not linked changes nothing', () => {
+    setup();
+    linkPerson(OWNER, 'ana'); linkPerson(OWNER, 'ana');
+    expect(saved('lira_scope_team:space:1')).toEqual(['ana']);
+    expect(unlinkPerson(OWNER, 'bob')).toEqual({ ok: true });
+    expect(unlinkTeam(OWNER, 'nope')).toEqual({ ok: true });
+  });
+
+  it('edge case: a removed team and a removed person drop out of the scope', () => {
+    setup();
+    linkPerson(OWNER, 'ana'); linkTeam(OWNER, teamId());
+    removePerson('ana'); removeTeam(teamId());
+    expect(peopleOfScope(OWNER)).toEqual({ people: [], teams: [], assignable: [] });
+    expect(localStorage.getItem('lira_scope_teams:space:1')).toBe('[]');
+  });
+
+  it('edge case: ids in the stored list that no longer exist are ignored', () => {
+    setup();
+    localStorage.setItem('lira_scope_team:space:1', JSON.stringify(['ghost', 'ana']));
+    localStorage.setItem('lira_scope_teams:space:1', JSON.stringify(['gone']));
+    expect(peopleOfScope(OWNER).people.map(p => p.name)).toEqual(['Ana']);
+    expect(peopleOfScope(OWNER).teams).toEqual([]);
+  });
+
+  it('error: refuses an unknown person, an unknown team and an unusable owner', () => {
+    setup();
+    expect(linkPerson(OWNER, 'ghost')).toEqual({ ok: false, error: 'That person no longer exists.' });
+    expect(linkTeam(OWNER, 'ghost')).toEqual({ ok: false, error: 'That team no longer exists.' });
+    expect(linkPerson('', 'ana').ok).toBe(false);
+    expect(linkPerson('__proto__', 'ana').ok).toBe(false);
+    expect(localStorage.getItem('lira_scope_team:space:1')).toBeNull();
+  });
+
+  it('error: says so when the storage is full, and links nothing', () => {
+    setup();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    expect(linkPerson(OWNER, 'ana')).toEqual({ ok: false, error: 'Could not save. The browser storage is full or blocked.' });
+    expect(peopleOfScope(OWNER).people).toEqual([]);
   });
 });

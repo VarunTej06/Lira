@@ -36,7 +36,11 @@ function NameForm({ id, label, initial, submitLabel, run, onDone, onCancel }: Na
 }
 
 function MemberPicker({ team, people }: { team: Team; people: readonly Person[] }) {
-  const toggle = (key: string, on: boolean) => setTeamMembers(team.id, on ? [...team.memberKeys, key] : team.memberKeys.filter(k => k !== key));
+  const [problem, setProblem] = useState('');
+  const toggle = (key: string, on: boolean) => {
+    const r = setTeamMembers(team.id, on ? [...team.memberKeys, key] : team.memberKeys.filter(k => k !== key));
+    setProblem(r.ok ? '' : r.error);
+  };
   return (
     <fieldset className="border border-lira-border rounded-lg p-3 space-y-1.5">
       <legend className="px-1 text-xs font-bold text-lira-muted">Members of {team.name}</legend>
@@ -47,6 +51,7 @@ function MemberPicker({ team, people }: { team: Team; people: readonly Person[] 
           {p.name}
         </label>
       ))}
+      <Problem text={problem} />
     </fieldset>
   );
 }
@@ -54,8 +59,11 @@ function MemberPicker({ team, people }: { team: Team; people: readonly Person[] 
 function TeamRow({ team, people }: { team: Team; people: readonly Person[] }) {
   const [renaming, setRenaming] = useState(false);
   const [open, setOpen] = useState(false);
+  const [problem, setProblem] = useState('');
   const remove = async () => {
-    if (await confirmDialog({ title: `Remove ${team.name}?`, message: 'The people stay. The team is taken out of every list that uses it.', confirmLabel: 'Remove', tone: 'danger' })) removeTeam(team.id);
+    if (!await confirmDialog({ title: `Remove ${team.name}?`, message: 'The people stay. The team is taken out of every list that uses it.', confirmLabel: 'Remove', tone: 'danger' })) return;
+    const r = removeTeam(team.id);
+    setProblem(r.ok ? '' : r.error);
   };
   const count = team.memberKeys.length;
   return (
@@ -71,6 +79,7 @@ function TeamRow({ team, people }: { team: Team; people: readonly Person[] }) {
             <Button type="button" size="xs" variant="danger" aria-label={`Remove ${team.name}`} onClick={() => { void remove(); }}>Remove</Button>
           </div>
         )}
+      <Problem text={problem} />
       {open && <MemberPicker team={team} people={people} />}
     </li>
   );

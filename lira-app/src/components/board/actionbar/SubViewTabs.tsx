@@ -2,7 +2,7 @@ import { spaceLink } from '../../../utils/links';
 import { ChevronDown } from 'lucide-react';
 import { motion } from '../../common/motionPresets';
 import { slide } from '../../common/motionPresets';
-import { MAIN_TABS, MORE_TABS } from './useActionBarState';
+import { mainTabs, MORE_TABS } from './useActionBarState';
 import type { ActionBarState } from './useActionBarState';
 
 /** The coloured pill that sits around the tab you are on, and slides to the next one. */
@@ -11,7 +11,7 @@ const Pill = () => (
     className="absolute inset-0 rounded-xl bg-lira-blue-light ring-1 ring-lira-blue/40" />
 );
 
-/** Summary, Board, List, Calendar, Sprints, Capacity and More: one rounded bar, the current tab highlighted all round. */
+/** Summary, Board, List, Calendar, Sprints, Capacity, People (local edition) and More: one rounded bar, the current tab highlighted all round. */
 export function SubViewTabs(s: ActionBarState) {
   const { activeTab, onTabChange, showMore, setShowMore, moreRef, handleMoreOptionClick } = s;
   const spaceKey = /^\/space\/([^/]+)/.exec(window.location.pathname)?.[1];
@@ -22,7 +22,7 @@ export function SubViewTabs(s: ActionBarState) {
       {/* Sub-view tabs */}
       <div className="px-4 py-2">
         <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-gray-100/80 border border-lira-border" role="tablist" aria-label="Space views" data-testid="space-tabs">
-          {MAIN_TABS.map(tab => (
+          {mainTabs().map(tab => (
             <button
               key={tab}
               role="tab"

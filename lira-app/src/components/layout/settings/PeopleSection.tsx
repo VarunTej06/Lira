@@ -46,9 +46,12 @@ function PersonForm({ person, idPrefix, submitLabel, run, onDone, onCancel }: Fo
 
 function PersonRow({ person, teams }: { person: Person; teams: readonly Team[] }) {
   const [editing, setEditing] = useState(false);
+  const [problem, setProblem] = useState('');
   const count = teamCountOf(teams, person.key);
   const remove = async () => {
-    if (await confirmDialog({ title: `Remove ${person.name}?`, message: 'They are taken out of every team and every list of people. Tickets keep their assignee.', confirmLabel: 'Remove', tone: 'danger' })) removePerson(person.key);
+    if (!await confirmDialog({ title: `Remove ${person.name}?`, message: 'They are taken out of every team and every list of people. Tickets keep their assignee.', confirmLabel: 'Remove', tone: 'danger' })) return;
+    const r = removePerson(person.key);
+    setProblem(r.ok ? '' : r.error);
   };
   if (editing) {
     return <li className="p-3"><PersonForm person={person} idPrefix={`edit-${person.key}`} submitLabel="Save" run={(n, e) => updatePerson(person.key, n, e)} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} /></li>;
@@ -60,6 +63,7 @@ function PersonRow({ person, teams }: { person: Person; teams: readonly Team[] }
       <span className="text-xs text-lira-muted">{count === 1 ? '1 team' : `${count} teams`}</span>
       <Button type="button" size="xs" aria-label={`Edit ${person.name}`} onClick={() => setEditing(true)}>Edit</Button>
       <Button type="button" size="xs" variant="danger" aria-label={`Remove ${person.name}`} onClick={() => { void remove(); }}>Remove</Button>
+      <Problem text={problem} />
     </li>
   );
 }

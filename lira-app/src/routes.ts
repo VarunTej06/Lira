@@ -17,7 +17,7 @@
  * instead of keeping its own list of page names.
  */
 
-export const SPACE_TABS = ['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity', 'Forms', 'Documents', 'Attachments', 'Reports'] as const;
+export const SPACE_TABS = ['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity', 'People', 'Forms', 'Documents', 'Attachments', 'Reports'] as const;
 export const DEFAULT_SPACE_TAB = 'Board';
 
 export type AppRoute =

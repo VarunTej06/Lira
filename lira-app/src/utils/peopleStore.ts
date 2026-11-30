@@ -2,7 +2,7 @@ import { v4 as uuid } from 'uuid';
 import { appStorage } from './appStorage';
 import {
   DIRECTORY_KEY, MAX_TEAMS, SCOPE_PEOPLE_PREFIX, SCOPE_TEAMS_PREFIX, TEAMS_KEY,
-  checkEmail, checkName, parseDirectory, parseIdList, parseTeams, type Person, type Team,
+  IdListSchema, checkEmail, checkName, parseDirectory, parseIdList, parseTeams, type Person, type Team,
 } from './peopleSchema';
 
 /**
@@ -140,3 +140,39 @@ export function removeTeam(id: string): Outcome {
 }
 
 export const teamCountOf = (teams: readonly Team[], key: string): number => teams.filter(t => t.memberKeys.includes(key)).length;
+
+export interface ScopePeople { people: Person[]; teams: Team[]; assignable: Person[] }
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+
+/** Who is linked to a space or project (`space:6`, `project:<id>`), and everyone who can be assigned there: the linked people and the members of the linked teams. Ids that no longer exist are left out. */
+export function peopleOfScope(owner: string): ScopePeople {
+  const { directory, teams } = loadPeople();
+  const people = parseIdList(readJson(SCOPE_PEOPLE_PREFIX + owner)).flatMap(k => directory[k] ?? []);
+  const teamIds = new Set(parseIdList(readJson(SCOPE_TEAMS_PREFIX + owner)));
+  const linked = teams.filter(t => teamIds.has(t.id));
+  const members = linked.flatMap(t => t.memberKeys.flatMap(k => directory[k] ?? []));
+  const everyone = new Map([...people, ...members].map(p => [p.key, p]));
+  return { people: people.sort(byName), teams: linked.sort(byName), assignable: [...everyone.values()].sort(byName) };
+}
+
+/** Adds or takes out one id of a scope's list; asking for what is already so changes nothing. */
+function setLink(prefix: string, owner: string, id: string, on: boolean): Outcome {
+  if (!IdListSchema.safeParse([owner]).success) return fail('That space or project cannot be used here.');
+  const storeKey = prefix + owner;
+  const list = parseIdList(readJson(storeKey));
+  if (list.includes(id) === on) return ok;
+  return commit([[storeKey, on ? [...list, id] : list.filter(x => x !== id)]]);
+}
+
+export function linkPerson(owner: string, personKey: string): Outcome {
+  return loadPeople().directory[personKey] ? setLink(SCOPE_PEOPLE_PREFIX, owner, personKey, true) : fail('That person no longer exists.');
+}
+
+export const unlinkPerson = (owner: string, personKey: string): Outcome => setLink(SCOPE_PEOPLE_PREFIX, owner, personKey, false);
+
+export function linkTeam(owner: string, teamId: string): Outcome {
+  return loadPeople().teams.some(t => t.id === teamId) ? setLink(SCOPE_TEAMS_PREFIX, owner, teamId, true) : fail('That team no longer exists.');
+}
+
+export const unlinkTeam = (owner: string, teamId: string): Outcome => setLink(SCOPE_TEAMS_PREFIX, owner, teamId, false);

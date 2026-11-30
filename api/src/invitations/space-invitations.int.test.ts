@@ -61,9 +61,11 @@ describe.skipIf(!ADMIN_URL)('inviting someone to one space', () => {
       invite(owner, 'view@example.com', { role: 'guest', spaceId: a, level: 'view' }),
       invite(owner, 'capped@example.com', { role: 'viewer', spaceId: a, level: 'edit' }),
     ]);
-    const e = await join(owner, 'edit@example.com', (editor.body as { token: string }).token);
-    const v = await join(owner, 'view@example.com', (viewer.body as { token: string }).token);
-    const c = await join(owner, 'capped@example.com', (capped.body as { token: string }).token);
+    const [e, v, c] = await Promise.all([
+      join(owner, 'edit@example.com', (editor.body as { token: string }).token),
+      join(owner, 'view@example.com', (viewer.body as { token: string }).token),
+      join(owner, 'capped@example.com', (capped.body as { token: string }).token),
+    ]);
     expect((await db.call('POST', tickets(e.orgId, a), { ...ticket, title: 'Mine' }, e.person.session)).status).toBe(201);
     expect((await db.call('POST', tickets(v.orgId, a), ticket, v.person.session)).status).toBe(403);
     expect((await db.call('GET', tickets(v.orgId, a), undefined, v.person.session)).status).toBe(200);
@@ -83,6 +85,13 @@ describe.skipIf(!ADMIN_URL)('inviting someone to one space', () => {
     expect((await invite(owner, 'x7@example.com', { role: 'guest', spaceId: a, level: 'god' })).status).toBe(400);
     expect((await invite(owner, 'x8@example.com', { role: 'guest', shares: { projects: false } })).status).toBe(400); // switches need a space
     expect((await invite(owner, 'x9@example.com', { role: 'guest', spaceId: a, level: 'edit', shares: { everything: true } })).status).toBe(400);
+  });
+
+  it('error: a space invitation sent with no session is refused and creates nothing', async () => {
+    const { owner, a } = await setup();
+    const before = (await db.rows('SELECT 1 FROM invitations WHERE org_id = $1', [owner.orgId])).length;
+    expect((await db.call('POST', `/api/orgs/${owner.orgId}/invitations`, { email: 'anon@example.com', role: 'guest', spaceId: a, level: 'edit' })).status).toBe(401);
+    expect((await db.rows('SELECT 1 FROM invitations WHERE org_id = $1', [owner.orgId])).length).toBe(before);
   });
 
   it('refuses someone else the invitation, and refuses it a second time once it was taken, giving neither of them the space', async () => {

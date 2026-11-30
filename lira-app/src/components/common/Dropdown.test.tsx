@@ -27,7 +27,7 @@ describe('SelectDropdown', () => {
     expect(alpha.textContent).not.toContain('✓');
   });
 
-  it('shows the placeholder when nothing matches the value', () => {
+  it('edge case: shows the placeholder when nothing matches the value', () => {
     mount(<SelectDropdown value="zzz" options={options} onChange={vi.fn()} placeholder="Pick one" />);
     expect(q('button')?.textContent).toContain('Pick one');
   });

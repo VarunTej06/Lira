@@ -50,6 +50,13 @@ describe('Viva settings', () => {
     expect(document.body.textContent).toContain('Saved');
   });
 
+  it('edge case: a key of only spaces is saved as no key', async () => {
+    mount(<Host />);
+    await typeInto(q<HTMLInputElement>('#viva-settings-gemini-key'), '   ');
+    await click(byText('button', 'Save settings'));
+    expect(getGeminiApiKey()).toBe('');
+  });
+
   it('puts the default instruction back straight away on reset', async () => {
     localStorage.setItem('lira_ai_system_instruction', 'Custom');
     mount(<Host />);
@@ -85,7 +92,7 @@ describe('the settings cards', () => {
     expect(must(q<HTMLInputElement>('[aria-label="API key"]')).type).toBe('password');
   });
 
-  it('shows no chips for no spaces', () => {
+  it('edge case: shows no chips for no spaces', () => {
     mount(<ConnectedSpacesCard spaces={[]} activeSpace={undefined} />);
     expect(document.body.textContent).toContain('Connected spaces (0)');
   });

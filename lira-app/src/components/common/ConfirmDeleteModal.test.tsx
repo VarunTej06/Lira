@@ -8,7 +8,7 @@ afterEach(cleanup);
 const props = { isOpen: true, onClose: () => {}, onConfirm: () => {}, issueKey: 'LIRA-7' };
 
 describe('ConfirmDeleteModal', () => {
-  it('renders nothing while closed', () => {
+  it('edge case: renders nothing while closed', () => {
     mount(<ConfirmDeleteModal {...props} isOpen={false} />);
     expect(q('[role=dialog]')).toBeNull();
   });
@@ -39,6 +39,13 @@ describe('ConfirmDeleteModal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('edge case: Escape does nothing while the dialog is closed', async () => {
+    const onClose = vi.fn();
+    mount(<ConfirmDeleteModal {...props} isOpen={false} onClose={onClose} />);
+    await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(0); });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('shows Deleting... and locks the buttons until the delete finishes', async () => {
     let finish: () => void = () => {};
     const onConfirm = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
@@ -52,5 +59,21 @@ describe('ConfirmDeleteModal', () => {
     expect(onClose).not.toHaveBeenCalled();
     await act(async () => { finish(); await wait(0); });
     expect(q('[role=dialog]')?.textContent).not.toContain('Deleting...');
+  });
+
+  it('error: a failing delete shows a message, keeps the dialog open and unlocks the buttons', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    const onClose = vi.fn();
+    mount(<ConfirmDeleteModal {...props} onConfirm={() => Promise.reject(new Error('server down'))} onClose={onClose} />);
+    await click(byText('button', 'Delete'));
+    await act(async () => { await wait(10); });
+    expect(q('[role=alert]')?.textContent).toBe('Could not delete. Try again.');
+    expect(byText<HTMLButtonElement>('button', 'Cancel')?.disabled).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off('unhandledRejection', unhandled);
+    quiet.mockRestore();
   });
 });

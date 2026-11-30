@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { ConfirmDeleteContent, ConfirmDeleteFooter } from './ConfirmDeleteParts';
 import { useResetWhen } from '../../hooks/useResetWhen';
+import { reportError } from '../../utils/reportError';
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -24,8 +25,9 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   isEpic = false,
 }) => {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  useResetWhen([isOpen], () => { if (!isOpen) setIsDeleting(false); });
+  useResetWhen([isOpen], () => { if (!isOpen) { setIsDeleting(false); setFailed(false); } });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,8 +44,12 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
 
   const handleDelete = async () => {
     setIsDeleting(true);
+    setFailed(false);
     try {
       await onConfirm();
+    } catch (error) {
+      reportError('delete ticket')(error);
+      setFailed(true);
     } finally {
       setIsDeleting(false);
     }
@@ -72,6 +78,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
 
             <ConfirmDeleteContent issueKey={issueKey} issueTitle={issueTitle} childCount={childCount} isEpic={isEpic} isDeleting={isDeleting} onClose={onClose} />
           </div>
+          {failed && <p role="alert" className="mt-3 text-xs font-medium text-red-700">Could not delete. Try again.</p>}
         </div>
 
         <ConfirmDeleteFooter isDeleting={isDeleting} onClose={onClose} onDelete={handleDelete} />

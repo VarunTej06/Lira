@@ -51,7 +51,7 @@ describe('BoardActionBar header', () => {
     expect(q('[data-testid=standup]')).not.toBeNull();
   });
 
-  it('asks for a space when there is none, and has no standup button', () => {
+  it('edge case: asks for a space when there is none, and has no standup button', () => {
     show({ space: undefined });
     expect(document.body.textContent).toContain('Select a space');
     expect(q('[data-testid=standup]')).toBeNull();

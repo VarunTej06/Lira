@@ -32,7 +32,7 @@ These are the owner's own standing requirements; they apply to every change.
 
 | Check | Command |
 |---|---|
-| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 3802 tests, data health) |
+| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 3812 tests, data health) |
 | Types | `npx tsc -b` |
 | Lint | `npm run lint` (must report 0 warnings) |
 | Browser tests (33) | `npm run e2e`: the real app in Chromium (Playwright) against a throwaway data folder in the system's temp directory, never `data/`; page smoke tests, the storyboard and story box flows, and an accessibility scan of every page (needs `npx playwright install chromium` once; not part of `test:all`) |
@@ -107,7 +107,7 @@ These are the habits that took the slop score from 36 to 26. Follow them for eve
 
 VibeDoctor (and scanners like it) found 3,098 issues in Nov 2026; all the real ones are fixed. These rules keep them from coming back, on every branch, for every change, small or large.
 
-- **Scan what the scanners scan, here, with no paid service.** From the repo root: `npx --yes @biomejs/biome@2.6.6 lint .` (it reads `biome.jsonc`; it must report **0 findings**, as it has since 29 Nov 2026, and no `biome-ignore` is allowed), then `npm run test:all`, `node scripts/vibe-check.mjs` and `npm run e2e` (its accessibility scan) in `lira-app/`, and the API tests against a throwaway database (below). VibeDoctor, when someone has it, is a second opinion, not the gate.
+- **Scan what the scanners scan, here, with no paid service.** From the repo root: `npx --yes @biomejs/biome@2.6.6 lint .` (it reads `biome.json`, plain JSON because scanners do not read `biome.jsonc` and then misread NestJS parameter decorators as unused parameters; it must report **0 findings**, as it has since 29 Nov 2026, and no `biome-ignore` is allowed), then `npm run test:all`, `node scripts/vibe-check.mjs` and `npm run e2e` (its accessibility scan) in `lira-app/`, and the API tests against a throwaway database (below). VibeDoctor, when someone has it, is a second opinion, not the gate.
 - **Icons.** Lucide (`lucide-react`) is Lira's one icon set (owner's decision, 29 Nov 2026). No second icon package.
 - **TypeScript.** `strict` everywhere. No `!`: use `must()`. No `any`. Type-only imports are `import type`.
 - **React.** No `autoFocus` attribute: `useFocusOnMount`. A card opens through its title as a button stretched over it (`after:absolute after:inset-0`), with its own controls above (`relative z-10`); a choice of one is radio inputs in a fieldset, a choice of several is checkboxes. No hook-rule suppressions (the cap is 0): `useLatest` for the newest value inside an effect, `useResetWhen` instead of setState in an effect, the clock for dates (never `new Date()` while rendering), no ref writes while rendering. List keys come from the item (an id, or `withKeys`), never the index.

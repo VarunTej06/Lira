@@ -45,7 +45,7 @@ describe('DashboardScheduler', () => {
     expect(mocks.saved).toHaveBeenCalledWith('Weekly snapshot saved: Weekly');
   });
 
-  it('does nothing before the tickets have loaded', async () => {
+  it('edge case: does nothing before the tickets have loaded', async () => {
     seed({ enabled: true, day: 1, hour: 9 });
     mount(<DashboardScheduler issues={[]} spaces={spaces} />);
     await tick(4100);
@@ -61,7 +61,7 @@ describe('DashboardScheduler', () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
 
-  it('does not record a snapshot that could not be saved, and tries again a minute later', async () => {
+  it('error: does not record a snapshot that could not be saved, and tries again a minute later', async () => {
     mocks.save.mockResolvedValue({ ok: false });
     seed({ enabled: true, day: 1, hour: 9 });
     mount(<DashboardScheduler issues={issues} spaces={spaces} />);
@@ -70,6 +70,23 @@ describe('DashboardScheduler', () => {
     expect(mocks.saved).not.toHaveBeenCalled();
     await tick(60_000);
     expect(mocks.save).toHaveBeenCalledTimes(2);
+  });
+
+  it('error: a save that throws is reported, not recorded, and tried again a minute later', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    mocks.save.mockRejectedValue(new Error('disk full'));
+    seed({ enabled: true, day: 1, hour: 9 });
+    mount(<DashboardScheduler issues={issues} spaces={spaces} />);
+    await tick(4100);
+    expect(quiet).toHaveBeenCalled();
+    expect(readDashboards()[0].snapshot?.lastRun).toBeUndefined();
+    await tick(60_000);
+    expect(mocks.save).toHaveBeenCalledTimes(2);
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off('unhandledRejection', unhandled);
+    quiet.mockRestore();
   });
 
   it('stops checking when it is closed', async () => {

@@ -39,6 +39,14 @@ describe('useFilterSelection', () => {
     expect(r.current.currentSpec).toMatchObject({ query: 'x', labels: ['api'], sort: 'title', ascending: true, recentOnly: true });
   });
 
+  it('edge case: an unknown preset changes no choice', () => {
+    const r = hook();
+    act(() => r.current.setSelectedTeam('core'));
+    act(() => r.current.applyPreset('no-such-preset'));
+    expect(r.current.selectedTeam).toBe('core');
+    expect(r.current.activeFiltersCount).toBe(1);
+  });
+
   it('clears all but keeps the sort', () => {
     const r = hook();
     act(() => { r.current.setSelectedTeam('core'); r.current.setSortField('key'); });

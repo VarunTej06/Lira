@@ -44,8 +44,7 @@ export class AuthService {
   /** Creates the account, an organisation of one with the person as its owner, and a first session. */
   async signup(input: SignupInput, ip: string): Promise<SignedIn> {
     await this.limitSignups(ip);
-    await this.breach.require(input.password);
-    const passwordHash = await hashPassword(input.password);
+    const [, passwordHash] = await Promise.all([this.breach.require(input.password), hashPassword(input.password)]);
     const token = newToken();
     const maxAgeSeconds = sessionSeconds(input.remember ?? false, this.config.sessionHours, this.config.rememberDays);
     try {

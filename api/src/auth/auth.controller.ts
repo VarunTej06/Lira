@@ -6,6 +6,7 @@ import { AuthService, type SignedIn } from './auth.service';
 import { RecoveryService } from './recovery.service';
 import { TwoStepService } from './two-step.service';
 import { ClientGuard } from './client.guard';
+import { RateLimitGuard } from './rate-limit.guard';
 import { GoogleLoginService, LOGIN_COOKIE } from './google-login.service';
 import { fieldErrors, forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema, twoStepCodeSchema, twoStepLoginSchema, verifyEmailSchema } from './schemas';
 import { clearedCookie, sessionCookie, tokenFromCookieHeader } from './session';
@@ -21,7 +22,8 @@ const address = (req: Request): string => req.ip ?? 'unknown';
 const tokenOf = (req: Request) => tokenFromCookieHeader(req.headers.cookie);
 
 @Controller()
-@UseGuards(ClientGuard)
+/** ClientGuard is the CSRF check; RateLimitGuard slows guessing on sign-up, log-in, reset and the Google routes (see rate-limit.guard.ts for the table). */
+@UseGuards(ClientGuard, RateLimitGuard)
 export class AuthController {
   private readonly auth: AuthService;
   private readonly config: Config;

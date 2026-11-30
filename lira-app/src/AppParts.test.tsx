@@ -34,7 +34,7 @@ describe('IssueCrashFallback dismissal edges', () => {
     expect(must(q('button[aria-label="Close"]')).tabIndex).toBe(-1);
     expect(byText('button', 'Close')?.tabIndex).toBe(0);
   });
-  it('one click closes once and shows nothing else that could close it twice', async () => {
+  it('edge case: one click closes once and shows nothing else that could close it twice', async () => {
     const onClose = vi.fn();
     mount(<IssueCrashFallback onClose={onClose} />);
     await click(byText('button', 'Close'));

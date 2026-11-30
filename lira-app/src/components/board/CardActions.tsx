@@ -44,7 +44,7 @@ export function CardActions({ issue, hasParent, eligibleParents, onOpen }: Props
           )}
           <div className="px-3 pt-1.5 pb-0.5 text-3xs font-semibold text-lira-muted uppercase tracking-wide">Set status</div>
           {STATUS_LIST.map(m => m.id as string).map(s => (
-            <button type="button" key={s} onClick={e => setStatus(e, s)} className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 text-lira-text ${issue.status === s ? 'font-semibold text-lira-blue' : ''}`}>
+            <button type="button" key={s} aria-label={statusLabel(s)} onClick={e => setStatus(e, s)} className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 text-lira-text ${issue.status === s ? 'font-semibold text-lira-blue' : ''}`}>
               {statusLabel(s)}
             </button>
           ))}

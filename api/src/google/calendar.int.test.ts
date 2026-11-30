@@ -111,6 +111,14 @@ describe.skipIf(!ADMIN_URL)('calls in the Google calendar, on a real database', 
     google.email = 'owner@gmail.com';
   });
 
+  it('error: a call asked for with no session is refused and never reaches the Google calendar', async () => {
+    const { owner, member } = await setup();
+    const asked = calendarCalls().length;
+    const refused = await db.call('POST', `/api/orgs/${owner.orgId}/standups`, { title: 'Daily', startsAt: '2026-12-01T09:00:00Z', durationMinutes: 30, timeZone: 'UTC', link: LINK, invitees: [{ type: 'user', id: member.userId }] });
+    expect(refused.status).toBe(401);
+    expect(calendarCalls().length).toBe(asked);
+  });
+
   it('refuses a call with a link that is not a meeting or a bad time, and never asks Google\'s calendar or stores anything', async () => {
     const { owner, member } = await setup();
     const asked = calendarCalls().length;

@@ -90,9 +90,9 @@ describe.skipIf(!ADMIN_URL)('projects, roadmaps and dashboards on a real databas
   it('rejects a delete with no version, a bad version or extra fields, and a delete of an object that does not exist, and removes nothing', async () => {
     const owner = await db.signUp('obj-del-bad@example.com');
     await save(owner, 'project', 'keep', { doc: { id: 'keep' } });
-    for (const bad of [undefined, {}, { version: 0 }, { version: 1.5 }, { version: '1' }, { version: 1, force: true }]) {
-      expect((await db.call('DELETE', path(owner, 'project', 'keep'), bad, owner.session)).status, JSON.stringify(bad)).toBe(400);
-    }
+    const bads = [undefined, {}, { version: 0 }, { version: 1.5 }, { version: '1' }, { version: 1, force: true }];
+    const answers = await Promise.all(bads.map(bad => db.call('DELETE', path(owner, 'project', 'keep'), bad, owner.session)));
+    answers.forEach((answer, i) => { expect(answer.status, JSON.stringify(bads[i])).toBe(400); });
     expect((await db.call('DELETE', path(owner, 'project', 'never-made'), { version: 1 }, owner.session)).status).toBe(404);
     expect((await list(owner, 'project')).map(o => o.id)).toEqual(['keep']);
   });

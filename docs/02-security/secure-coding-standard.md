@@ -25,7 +25,7 @@
 - **S-15** File names from users are never used as paths. Generate storage keys server-side.
 - **S-16** Rich text is sanitised with an allow-list on write and on render. No `dangerouslySetInnerHTML`, `innerHTML =`, `eval`, `new Function` (a test fails the build on these today: `src/hygiene.test.ts`).
 - **S-17** User-supplied links: `http`/`https` only (`safeUrl`). Add `rel="noopener noreferrer"` on `target=_blank`.
-- **S-18** Uploads: allow-list MIME types, enforce size limits, verify content type, scan for malware, serve non-images as downloads.
+- **S-18** Uploads: allow-list MIME types, enforce size limits, verify content type, scan for malware, serve non-images as downloads. As built (30 Nov 2026): `api/src/attachments/schemas.ts` accepts PNG, JPEG, GIF, WebP, PDF, plain text, CSV, Markdown, JSON, ZIP and Office files (new and old formats) and refuses any other declared type with a 400; a name ending in `.html`, `.htm`, `.xhtml`, `.svg`, `.svgz`, `.xml`, `.js`, `.mjs` or `.cjs` is refused whatever type it declares; non-images download as `application/octet-stream` with `Content-Disposition: attachment`. Malware scanning is not yet on (an owner decision: Microsoft Defender for Storage on the account).
 - **S-19** Server-side requests (AI providers, link previews, webhooks): destination host must be on an admin-managed allow-list; block loopback, link-local and private ranges; set timeouts and response size limits.
 
 ## 4. Data protection (ASVS V6, V8)
@@ -45,7 +45,7 @@
 - **S-29** Security headers on every response: CSP (no `unsafe-inline` scripts), `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy`.
 - **S-30** CORS: exact allowed origins, no wildcard with credentials.
 - **S-31** Debug and development features (dev server, source maps with secrets, verbose errors) are off in hosted builds. `LIRA_MODE=hosted` refuses to start in a "no login" configuration.
-- **S-32** Request size and rate limits on every route; stricter on uploads, auth and AI.
+- **S-32** Request size and rate limits on every route; stricter on uploads, auth and AI. As built (30 Nov 2026), `api/src/auth/rate-limit.guard.ts` limits the auth routes per minute, per client address and, where the body has one, per e-mail: sign-up 10 and 5, log-in 20 and 10, forgot password 10 and 5, two-step 20, reset password 10, verify e-mail 20, Google start and callback 30 each. Over the limit: 429 with `Retry-After`. Each API instance counts on its own; the database lock-out after failed log-ins still covers each account.
 
 ## 7. Dependencies and supply chain (ASVS V14.2)
 - **S-33** Before adding a package: confirm it exists on the registry under that exact name, check downloads/maintenance/licence, read its install scripts. Never add a package just because an AI suggested the name (slop-squatting).

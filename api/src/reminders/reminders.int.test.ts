@@ -106,6 +106,12 @@ describe.skipIf(!ADMIN_URL)('reminders by email on a real database', () => {
     expect((await db.call('GET', '/api/me/reminders')).status).toBe(401);
   });
 
+  it('edge case: with no call scheduled at all a run sends nothing and answers zero', async () => {
+    await setup();
+    expect(await reminders.runOnce(at('2026-12-01T09:46:00Z'))).toBe(0);
+    expect(reminded()).toEqual([]);
+  });
+
   it('sends no reminder for a call that was deleted before its time, and none for a call whose guests all left', async () => {
     const { owner, member } = await setup();
     const made = (await call(owner, '2026-12-01T10:00:00Z', [{ type: 'user', id: member.userId }])).body as { id: string };

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
 import { SIGNUP_ADDRESS_LIMIT, attemptKey } from './rate-limit';
+import { LIMITS, RateLimitGuard } from './rate-limit.guard';
 import { createTestDatabase, testSsl, type TestDatabase } from '../testing/testDatabase';
 import { must } from '../common/must';
 
@@ -27,7 +28,8 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
   let db: TestDatabase;
   let appPool: Pool;
 
-  const call = async (method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<Reply> => {
+  /** Sends as-is, so the per-minute brake (RateLimitGuard) counts the request. */
+  const send = async (method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<Reply> => {
     const res = await fetch(`${base}${path}`, {
       method,
       headers: { 'Content-Type': 'application/json', Origin: ORIGIN, 'X-Requested-With': 'liraspaces', ...extra },
@@ -37,6 +39,11 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     let parsed: unknown = text;
     try { parsed = JSON.parse(text); } catch { /* plain text */ }
     return { status: res.status, body: parsed, cookie: res.headers.getSetCookie()[0], headers: res.headers };
+  };
+  /** Every test request comes from 127.0.0.1, so the brake's counts are forgotten first; the database limits are what these tests check. */
+  const call: typeof send = (...args) => {
+    app.get(RateLimitGuard, { strict: false }).clear();
+    return send(...args);
   };
   const tokenOf = (cookie: string | undefined) => /lira_session=([^;]*)/.exec(cookie ?? '')?.[1] ?? '';
   const cookieHeader = (cookie: string | undefined) => ({ Cookie: `lira_session=${tokenOf(cookie)}` });
@@ -65,6 +72,19 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect([started.status, started.headers.get('location')]).toEqual([302, `${ORIGIN}/login?error=google`]);
     const back = await fetch(`${base}/api/auth/google/callback?code=abc&state=x`, { redirect: 'manual' });
     expect([back.status, back.headers.get('location')]).toEqual([302, `${ORIGIN}/login?error=google`]);
+  });
+
+  it('error: the per-minute brake refuses the sign-up after the limit from one address, with Retry-After, before any account is made', async () => {
+    app.get(RateLimitGuard, { strict: false }).clear();
+    const allowed = LIMITS['auth/signup'].perAddress;
+    const early = await Promise.all(Array.from({ length: allowed }, () => send('POST', '/api/auth/signup', {})));
+    expect(early.map(r => r.status)).toEqual(Array.from({ length: allowed }, () => 400));
+    const over = await send('POST', '/api/auth/signup', { name: 'Brake Test', email: 'brake@example.com', password: 'a-long-enough-password' });
+    expect(over.status).toBe(429);
+    expect(over.body).toMatchObject({ error: { code: 'rate_limited' } });
+    expect(Number(over.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(await rows("SELECT 1 FROM users WHERE email = 'brake@example.com'")).toHaveLength(0);
+    app.get(RateLimitGuard, { strict: false }).clear();
   });
 
   it('answers the liveness and readiness checks', async () => {

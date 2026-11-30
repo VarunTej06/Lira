@@ -843,3 +843,10 @@ Both editions. Check in light and dark mode, at a normal width and on a very wid
 - [ ] A space's Summary tab, header card on the right. Expect: "Completion rate" with "92 of 104 done" under it; the percent (88%) is shown once, in the centre of the ring, clear of the arc, also at 100%; a space with no tickets reads "0 of 0 done" and 0%.
 - [ ] Projects, open a project, Overview, "Recent Activity". Expect: on every row the status pill (In Progress, Done, Backlog) starts at the same place and the date (Today, Yesterday, 4 days ago) lines up on the right edge; the title takes the space between and is cut with "..." when long; a long status or date is cut and shows in full on hover.
 - [ ] With a screen reader or the accessibility panel: each ring is read as a picture with a name such as "88% done".
+
+### A70. Failures that now show, and sign-in limits (30 Nov 2026)  ◐
+Delete messages: local edition. Sign-in limits and uploads: hosted edition.
+- [ ] Delete a ticket while the save fails (local edition: make the data folder read-only, or stop the dev server, then confirm the delete). Expect: "Could not delete. Try again." under the buttons; the dialog stays open and Cancel works; closing and reopening the dialog clears the message.
+- [ ] Card menu on the board, and the status button in an open ticket's side panel. Expect: a screen reader reads each status button by the status shown on it.
+- [ ] Hosted: try to log in with a wrong password more than 20 times within a minute from one browser. Expect: a "too many attempts" message and the request refused (429) until the minute is over; a correct log-in works again after it.
+- [ ] Hosted: attach a PNG, a PDF, a .docx and a .md file to a ticket. Expect: all upload and download. Attach a file named page.html or picture.svg. Expect: refused with a clear message.

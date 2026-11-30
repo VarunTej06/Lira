@@ -33,7 +33,7 @@ describe('switching workspace in the hosted edition', () => {
   const mine = { orgId: 'own', orgName: 'Asha Rao space', role: 'owner' };
   const shared = { orgId: 'theirs', orgName: 'Acme', role: 'member' };
 
-  it('offers nothing to switch when the person is in one workspace only', async () => {
+  it('edge case: offers nothing to switch when the person is in one workspace only', async () => {
     setOrganisations([mine]); setActiveOrg('own', 'owner');
     open();
     await click(q('button[title="Your account"]'));

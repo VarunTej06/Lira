@@ -68,7 +68,7 @@ describe('IssueAttachments', () => {
     expect(q('a[aria-label="Open doc"]')).not.toBeNull();
   });
 
-  it('dropping files keeps them and says which ones are too big to store', async () => {
+  it('error: dropping files keeps them and says which ones are too big to store', async () => {
     const onUpdate = vi.fn();
     mount(<IssueAttachments attachments={[att('a')]} onUpdate={onUpdate} />);
     const small = new File(['hi'], 'small.txt', { type: 'text/plain' });
@@ -82,6 +82,12 @@ describe('IssueAttachments', () => {
     expect(added[1].dataUrl).toContain('data:');
     expect(added[2].dataUrl).toBeUndefined();
     expect(alertDialog).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('huge.bin is bigger than 2 MB') }));
+  });
+
+  it('edge case: no attachments and none from comments shows no comment box and no list rows', () => {
+    mount(<IssueAttachments attachments={[]} onUpdate={vi.fn()} />);
+    expect(q('[data-testid="comment-attachments"]')).toBeNull();
+    expect(q('button[aria-label^="Remove attachment"]')).toBeNull();
   });
 
   it('dragging over highlights the zone and leaving clears it', async () => {

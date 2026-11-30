@@ -24,24 +24,28 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let current = true;
-    void fetchMe().then(async result => {
-      if (!current) return;
-      if (result.ok) {
-        const orgId = chooseOrg(result.data.organisations, appStorage.get(WORKSPACE_KEY))?.orgId;
-        if (orgId && !(await startHostedKv(orgId))) { if (current) setPhase('error'); return; }
+    const check = async () => {
+      try {
+        const result = await fetchMe();
         if (!current) return;
-        applyServerProfile(result.data);
-        setUnconfirmed(result.data.user.emailVerified === false ? result.data.user.email : undefined);
-        paintTheme(); // the person's saved look, the same one the public pages showed
-        setPhase('in');
-        return;
+        if (result.ok) {
+          const orgId = chooseOrg(result.data.organisations, appStorage.get(WORKSPACE_KEY))?.orgId;
+          if (orgId && !(await startHostedKv(orgId))) { if (current) setPhase('error'); return; }
+          if (!current) return;
+          applyServerProfile(result.data);
+          setUnconfirmed(result.data.user.emailVerified === false ? result.data.user.email : undefined);
+          paintTheme(); // the person's saved look, the same one the public pages showed
+          setPhase('in');
+          return;
+        }
+        if (result.status === 401) { setPhase('out'); goTo('/login'); return; }
+        setPhase('error');
+      } catch (err) {
+        reportError('check the session')(err);
+        if (current) setPhase('error');
       }
-      if (result.status === 401) { setPhase('out'); goTo('/login'); return; }
-      setPhase('error');
-    }).catch((err: unknown) => {
-      reportError('check the session')(err);
-      if (current) setPhase('error');
-    });
+    };
+    void check();
     return () => { current = false; };
   }, [attempt]);
 

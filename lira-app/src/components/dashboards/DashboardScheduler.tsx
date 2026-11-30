@@ -8,6 +8,7 @@ import { readProjects } from '../../hooks/useProjects';
 import { readRoadmaps } from '../../hooks/useRoadmaps';
 import { notifySaved } from '../common/savedToastStore';
 import { useLatest } from '../../hooks/useLatest';
+import { reportError } from '../../utils/reportError';
 
 /**
  * Takes the weekly dashboard snapshots. It checks once a minute (and at start-up) while Lira is open, and takes
@@ -35,6 +36,8 @@ export function DashboardScheduler({ issues, spaces }: { issues: Issue[]; spaces
             notifySaved(`Weekly snapshot saved: ${d.name}`);
           }
         }
+      } catch (error) {
+        reportError('weekly dashboard snapshot')(error);
       } finally { running.current = false; }
     };
     const first = window.setTimeout(() => { void check(); }, 4000);

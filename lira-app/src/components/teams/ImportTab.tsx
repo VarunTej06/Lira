@@ -17,7 +17,7 @@ export function ImportTab({ org }: { org: string }) {
 
   async function pick(list: FileList | null) {
     setReport(null);
-    const files: PickedFile[] = await Promise.all(Array.from(list ?? []).filter(wanted).map(async f => ({ name: f.name, text: await f.text() })));
+    const files: PickedFile[] = await Promise.all((list ? Array.from(list) : []).filter(wanted).map(async f => ({ name: f.name, text: await f.text() })));
     setParsed(files.length ? parseImportFiles(files) : null);
   }
   async function run() {

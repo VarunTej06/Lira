@@ -155,23 +155,26 @@ async function readStoreNow(dataDir: string): Promise<Record<string, StoreEntrie
  */
 export const writeStore = (dataDir: string, files: Record<string, StoreEntries>, now = new Date()) => exclusive(() => writeStoreNow(dataDir, files, now))
 
+/** Writes one store file when its entries changed. Returns true when it was written. */
+async function writeStoreFile(dataDir: string, name: StoreFile, entries: StoreEntries, now: Date): Promise<boolean> {
+  const file = storePath(dataDir, name)
+  const sorted = sortKeys(entries)
+  const existing = await readJson(file)
+  if (existing && JSON.stringify(existing.entries) === JSON.stringify(sorted)) return false
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  const payload = { version: 1, updatedAt: now.toISOString(), entries: sorted }
+  await fs.writeFile(file, `${JSON.stringify(payload, null, 2)}
+`, 'utf-8')
+  return true
+}
+
 async function writeStoreNow(dataDir: string, files: Record<string, StoreEntries>, now: Date): Promise<string[]> {
   const written: string[] = []
   if (hasPrototypePollution(files)) throw new Error('Refusing to save: reserved key in data')
   for (const [name, entries] of Object.entries(files)) {
     if (!isStoreFile(name) || !entries || typeof entries !== 'object') continue
-    if (name === 'roadmaps') {
-      if (await writeRoadmaps(dataDir, entries, now)) written.push(name)
-      continue
-    }
-    const file = storePath(dataDir, name)
-    const sorted = sortKeys(entries)
-    const existing = await readJson(file)
-    if (existing && JSON.stringify(existing.entries) === JSON.stringify(sorted)) continue
-    await fs.mkdir(path.dirname(file), { recursive: true })
-    const payload = { version: 1, updatedAt: now.toISOString(), entries: sorted }
-    await fs.writeFile(file, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
-    written.push(name)
+    const changed = name === 'roadmaps' ? await writeRoadmaps(dataDir, entries, now) : await writeStoreFile(dataDir, name, entries, now)
+    if (changed) written.push(name)
   }
   return written
 }

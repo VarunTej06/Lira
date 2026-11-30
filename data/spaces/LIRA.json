@@ -3,8 +3,8 @@
   "spaceId": 6,
   "spaceKey": "LIRA",
   "spaceName": "Lira",
-  "updatedAt": "2026-11-30T01:50:43.549Z",
-  "issueCount": 121,
+  "updatedAt": "2026-11-30T02:32:02.496Z",
+  "issueCount": 127,
   "space": {
     "id": 6,
     "name": "Lira",
@@ -14,7 +14,7 @@
     "description": "Lira product roadmap, feature development, DevOps and AI assistant",
     "createdAt": "2026-10-18T08:15:46.633Z",
     "updatedAt": "2026-11-25T12:00:00.000Z",
-    "issueCount": 104,
+    "issueCount": 121,
     "file": "spaces/LIRA.json"
   },
   "issues": [
@@ -7825,6 +7825,389 @@
       "dueDate": "2026-11-30T12:00:00.000Z",
       "resolvedAt": "2026-11-30T12:00:00.000Z",
       "id": 238
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-135",
+      "title": "Sign-up makes organisation, account and owner membership in one statement",
+      "description": "## Task\nVibeDoctor JS-PERF-005 at auth.service.ts:51. Three round trips inside the sign-up transaction became one CTE; all or none of them are created.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "api",
+        "performance"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "48b93df0-9ba2-465b-bf97-6c3ee1cdef35",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        },
+        {
+          "id": "83e9a866-4b3c-4a3a-b8cf-ea63f083333b",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T15:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796050800000,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "updatedAt": "2026-11-30T15:00:00.000Z",
+      "startDate": "2026-11-30T15:00:00.000Z",
+      "dueDate": "2026-11-30T15:00:00.000Z",
+      "resolvedAt": "2026-11-30T15:00:00.000Z",
+      "id": 239
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-136",
+      "title": "Deleting a space reads its file paths in the same statement as the delete",
+      "description": "## Task\nVibeDoctor JS-PERF-005 at spaces.service.ts:95. One snapshot, so the paths are read before the cascade removes their rows; pathsOf now serves tickets only.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "api",
+        "performance"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "cf8f5e8b-2b53-4a35-ba3f-28e38c5f2e70",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        },
+        {
+          "id": "987705c1-13e3-48f0-a661-d445f10d40a0",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T15:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796050800001,
+      "storyPoints": 2,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "updatedAt": "2026-11-30T15:00:00.000Z",
+      "startDate": "2026-11-30T15:00:00.000Z",
+      "dueDate": "2026-11-30T15:00:00.000Z",
+      "resolvedAt": "2026-11-30T15:00:00.000Z",
+      "id": 240
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-137",
+      "title": "Uploads are checked by their first bytes on confirm",
+      "description": "## Task\nArchitectural review: no post-upload verification. file-signature.ts checks PNG, JPEG, GIF, WebP, PDF, ZIP and Office signatures; text may not start like HTML, SVG, XML or a script. A mismatch removes the file and row (409 content_mismatch) and is audited as denied.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "security",
+        "attachments"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "3cc6e3e4-2bb5-41ff-bac2-684a50f37bae",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        },
+        {
+          "id": "a15295b6-0819-4401-a64c-d2ea6d17685f",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T15:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796050800002,
+      "storyPoints": 5,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "updatedAt": "2026-11-30T15:00:00.000Z",
+      "startDate": "2026-11-30T15:00:00.000Z",
+      "dueDate": "2026-11-30T15:00:00.000Z",
+      "resolvedAt": "2026-11-30T15:00:00.000Z",
+      "id": 241
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-138",
+      "title": "Abandoned uploads are cleared after a day",
+      "description": "## Task\nArchitectural review: temp file cleanup / lifecycle. Uploads requested but never confirmed stayed forever and counted toward the 50-per-ticket limit. The hourly clean-up now deletes them and their stored files.",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "attachments",
+        "maintenance"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "bf23002c-4c34-44af-949e-90b4257d9c9d",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        },
+        {
+          "id": "dbae56e1-a46f-4c0a-89e8-cf56a589393c",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T15:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796050800003,
+      "storyPoints": 3,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "updatedAt": "2026-11-30T15:00:00.000Z",
+      "startDate": "2026-11-30T15:00:00.000Z",
+      "dueDate": "2026-11-30T15:00:00.000Z",
+      "resolvedAt": "2026-11-30T15:00:00.000Z",
+      "id": 242
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-139",
+      "title": "One builder for the session and Google sign-in cookies",
+      "description": "## Task\nArchitectural review: secure cookie flags. Both cookies already had HttpOnly, Secure and SameSite; they are now built by one cookieHeader with the flags named, so they cannot drift. Strings unchanged.",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "security",
+        "auth"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "a9e62bfd-21c1-4982-8fbc-59b6e721e5ed",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        },
+        {
+          "id": "5b8a651b-e0f2-4381-942f-f91cd4b8264c",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T15:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796050800004,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "updatedAt": "2026-11-30T15:00:00.000Z",
+      "startDate": "2026-11-30T15:00:00.000Z",
+      "dueDate": "2026-11-30T15:00:00.000Z",
+      "resolvedAt": "2026-11-30T15:00:00.000Z",
+      "id": 243
+    },
+    {
+      "spaceId": 6,
+      "key": "LIRA-140",
+      "title": "Docs for the upload content check, clean-up and 456 API tests",
+      "description": "## Task\napi/README.md, secure coding standard S-18, HLD test counts and doc-freshness (VibeDoctor round 4, score 94).",
+      "type": "task",
+      "status": "done",
+      "priority": "medium",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "labels": [
+        "vibe-check",
+        "docs"
+      ],
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "activity": [
+        {
+          "id": "95bb47db-12d6-4d8f-bd77-a3106ef061e2",
+          "type": "created",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "created this task",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        },
+        {
+          "id": "7ff1e0b7-2bdf-4da0-b100-e61fcc0f6bd1",
+          "type": "status_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from todo to done",
+          "oldValue": "todo",
+          "newValue": "done",
+          "createdAt": "2026-11-30T15:00:00.000Z"
+        }
+      ],
+      "statusLog": [
+        {
+          "at": "2026-11-30T15:00:00.000Z",
+          "from": "todo",
+          "to": "done"
+        }
+      ],
+      "parentId": 181,
+      "epicId": 181,
+      "epicLink": "Vibe Check",
+      "sprint": "2026-11",
+      "rank": 1796050800005,
+      "storyPoints": 1,
+      "watchers": [
+        "VY"
+      ],
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "updatedAt": "2026-11-30T15:00:00.000Z",
+      "startDate": "2026-11-30T15:00:00.000Z",
+      "dueDate": "2026-11-30T15:00:00.000Z",
+      "resolvedAt": "2026-11-30T15:00:00.000Z",
+      "id": 244
     }
   ]
 }

@@ -14,7 +14,7 @@ const state = (over: Partial<FiltersState> = {}) => ({
 }) as unknown as FiltersState;
 
 describe('Active filter chips', () => {
-  it('shows nothing with no filters on', () => {
+  it('edge case: shows nothing with no filters on', () => {
     const h = mount(<ActiveFilterChips {...state({ activeFiltersCount: 0 })} />);
     expect(h.host.innerHTML).toBe('');
   });

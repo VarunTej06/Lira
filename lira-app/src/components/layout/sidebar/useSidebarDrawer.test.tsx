@@ -31,7 +31,7 @@ describe('useSidebarDrawer', () => {
     await press('Escape');
     expect(state()).toBe('closed');
   });
-  it('ignores Escape when not on a phone', async () => {
+  it('edge case: ignores Escape when not on a phone', async () => {
     mount(<MemoryRouter><Probe phone={false} /></MemoryRouter>);
     await click(q('[data-testid="open"]'));
     await press('Escape');

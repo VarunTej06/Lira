@@ -16,7 +16,7 @@ function show(over: Partial<Parameters<typeof TicketSuggestions>[0]> = {}) {
 }
 
 describe('TicketSuggestions', () => {
-  it('shows nothing for a title shorter than 4 characters', async () => {
+  it('edge case: shows nothing for a title shorter than 4 characters', async () => {
     show({ title: 'Fix' });
     await settle(400);
     expect(q('[data-testid="ticket-suggestions"]')).toBeNull();

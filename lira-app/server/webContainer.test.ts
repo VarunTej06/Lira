@@ -5,10 +5,13 @@ import { securityHeaders } from './guard.ts';
 import { must } from '../src/utils/must.ts';
 
 const APP = process.cwd();
-const nginx = await fs.readFile(path.join(APP, 'nginx.conf'), 'utf-8');
-const dockerfile = await fs.readFile(path.join(APP, 'Dockerfile'), 'utf-8');
-const workflow = await fs.readFile(path.join(APP, '..', '.github', 'workflows', 'web-image.yml'), 'utf-8');
-const dockerignore = (await fs.readFile(path.join(APP, '.dockerignore'), 'utf-8')).split(/\r?\n/);
+const [nginx, dockerfile, workflow, dockerignoreText] = await Promise.all([
+  fs.readFile(path.join(APP, 'nginx.conf'), 'utf-8'),
+  fs.readFile(path.join(APP, 'Dockerfile'), 'utf-8'),
+  fs.readFile(path.join(APP, '..', '.github', 'workflows', 'web-image.yml'), 'utf-8'),
+  fs.readFile(path.join(APP, '.dockerignore'), 'utf-8'),
+]);
+const dockerignore = dockerignoreText.split(/\r?\n/);
 
 const csp = () => must(header('Content-Security-Policy'));
 const header = (name: string) => new RegExp(`add_header ${name} "([^"]*)" always;`).exec(nginx)?.[1];
@@ -87,5 +90,9 @@ describe('web container of the hosted edition', () => {
     expect(workflow).toMatch(/permissions:\r?\n\s+contents: read/);
     for (const name of ['ACR_LOGIN_SERVER', 'ACR_USERNAME', 'ACR_PASSWORD']) expect(workflow).toContain(`secrets.${name}`);
     expect(workflow).not.toMatch(/password:\s*(?!\$\{\{)\S/);
+  });
+
+  it('edge case: finds no header that nginx does not send, so a misspelt name cannot pass as present', () => {
+    expect(header('X-Not-A-Real-Header')).toBeUndefined();
   });
 });

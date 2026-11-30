@@ -28,7 +28,7 @@ describe('For you page cards', () => {
     expect(text).toContain('Alpha');
   });
 
-  it('says so when nothing is assigned and there are no projects, and hides the overdue card', () => {
+  it('edge case: says so when nothing is assigned and there are no projects, and hides the overdue card', () => {
     const text = page([], { projects: [] });
     expect(text).toContain('Nothing assigned to you. Enjoy the quiet.');
     expect(text).toContain('No projects yet');

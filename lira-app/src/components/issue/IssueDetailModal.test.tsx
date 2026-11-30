@@ -24,7 +24,7 @@ const state = (over: Record<string, unknown> = {}) => ({
 const show = () => mount(<IssueDetailModal issue={null} onClose={vi.fn()} />);
 
 describe('IssueDetailModal', () => {
-  it('shows nothing when there is no ticket open', () => {
+  it('edge case: shows nothing when there is no ticket open', () => {
     hook.state = null;
     show();
     expect(q('[data-testid="header"]')).toBeNull();
@@ -60,6 +60,12 @@ describe('IssueDetailModal', () => {
     expect(s.handleConfirmDelete).toHaveBeenCalledTimes(1);
     await click(q('[data-testid="no"]'));
     expect(s.setShowDeleteConfirm).toHaveBeenCalledWith(false);
+  });
+
+  it('edge case: no delete question is shown until deleting is asked for', () => {
+    hook.state = state({ showDeleteConfirm: false });
+    show();
+    expect(q('[data-testid="confirm"]')).toBeNull();
   });
 
   it('shows the saved note only right after saving', () => {

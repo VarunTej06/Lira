@@ -19,7 +19,7 @@ describe('Summary view', () => {
     for (const word of ['Certifications', 'Status Breakdown', 'Priority Distribution', 'Epic & Initiative Milestones', 'Epic one', 'Fix login', '#api']) expect(text).toContain(word);
   });
 
-  it('says so when there are no high-priority tickets or labels, and hides the epic panel', () => {
+  it('edge case: says so when there are no high-priority tickets or labels, and hides the epic panel', () => {
     mount(<SummaryView issues={[]} space={undefined} onIssueClick={noop} />);
     const text = document.body.textContent ?? '';
     expect(text).toContain('Workspace');

@@ -7,6 +7,8 @@ import { NO_TICKET_FILTERS, filterAllTickets, groupBySprintKey, type TicketFilte
 import { TicketRow } from './sprintParts';
 import { AllTicketsFilters, AllTicketsHeader } from './AllTicketsParts';
 import { must } from '../../utils/must';
+import { assigneeOptions } from '../../utils/assigneeFilter';
+import { usePeopleAndTeams } from '../../hooks/usePeopleAndTeams';
 
 interface AllTicketsPageProps {
   spaces: Space[];
@@ -26,7 +28,9 @@ export const AllTicketsPage: React.FC<AllTicketsPageProps> = ({ spaces, issues, 
 
   const spaceById = useMemo(() => new Map(spaces.map(s => [must(s.id), s])), [spaces]);
   const keys = useMemo(() => allSprintKeys(issues), [issues]);
-  const filtered = useMemo(() => filterAllTickets(issues, filters), [issues, filters]);
+  const people = usePeopleAndTeams();
+  const assignees = useMemo(() => assigneeOptions(issues, people), [issues, people]);
+  const filtered = useMemo(() => filterAllTickets(issues, filters, people), [issues, filters, people]);
   const visible = filtered.slice(0, limit);
   const groups = useMemo(() => groupBySprintKey(visible), [visible]);
   const carried = filtered.filter(i => (i.sprintHistory || []).length > 0).length;
@@ -50,7 +54,7 @@ export const AllTicketsPage: React.FC<AllTicketsPageProps> = ({ spaces, issues, 
       <div className="max-w-6xl mx-auto p-6 space-y-4">
         <AllTicketsHeader total={issues.length} spaceCount={spaces.length} carried={carried} onOpenSprints={onOpenSprints} />
 
-        <AllTicketsFilters spaces={spaces} sprintKeys={keys} filters={filters} onFilter={onFilter} groupBySprint={groupBySprint} onGroupBySprint={setGroupBySprint} />
+        <AllTicketsFilters spaces={spaces} assignees={assignees} sprintKeys={keys} filters={filters} onFilter={onFilter} groupBySprint={groupBySprint} onGroupBySprint={setGroupBySprint} />
 
         <p className="text-xs text-lira-muted">
           Showing {visible.length} of {filtered.length}

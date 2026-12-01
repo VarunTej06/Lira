@@ -21,6 +21,8 @@ describe('fileForKey', () => {
     expect(fileForKey('lira_planned_sprints')).toBe('sprints')
     expect(fileForKey('lira_team_directory')).toBe('teams')
     expect(fileForKey('lira_scope_team:space:1')).toBe('teams')
+    expect(fileForKey('lira_teams')).toBe('teams')
+    expect(fileForKey('lira_scope_teams:space:1')).toBe('teams')
     expect(fileForKey('lira_standups')).toBe('standups')
     expect(fileForKey('lira_standup_notes')).toBe('standups')
     expect(fileForKey('lira_dashboards')).toBe('dashboards')

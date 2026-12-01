@@ -121,21 +121,45 @@ function ActiveTickets({ issues, onIssueClick }: { issues: Issue[]; onIssueClick
   );
 }
 
-/** Workload grouped by person. */
-export function GroupByAssignee({ onIssueClick, groupBy, workloads }: CapacityState) {
-  if (groupBy !== 'assignee') return null;
+function WorkloadCard({ member, onIssueClick }: { member: Member; onIssueClick: CapacityState['onIssueClick'] }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      {workloads.map(member => (
-        <div
-          key={member.initials}
-          className="bg-white rounded-xl border border-lira-border p-5 space-y-4 hover:border-lira-blue transition-all"
-        >
-          <MemberHeader member={member} />
-          <MemberProgress member={member} />
-          <ActiveTickets issues={member.issues.filter(i => i.status === 'inprogress')} onIssueClick={onIssueClick} />
-        </div>
+    <div className="bg-white rounded-xl border border-lira-border p-5 space-y-4 hover:border-lira-blue transition-all">
+      <MemberHeader member={member} />
+      <MemberProgress member={member} />
+      <ActiveTickets issues={member.issues.filter(i => i.status === 'inprogress')} onIssueClick={onIssueClick} />
+    </div>
+  );
+}
+
+const VIEWS = [{ id: 'person', label: 'Person' }, { id: 'team', label: 'Team' }] as const;
+
+/** Person or team; shown only when teams exist, since without them a team view would be one "No team" card. */
+function ViewChoice({ view, onChange }: { view: CapacityState['assigneeView']; onChange: CapacityState['setAssigneeView'] }) {
+  return (
+    <fieldset className="flex items-center gap-3 bg-white p-3 rounded-xl border border-lira-border" data-testid="assignee-view">
+      <legend className="sr-only">Group assignees by</legend>
+      <span className="text-xs font-bold text-lira-muted uppercase" aria-hidden>Group by:</span>
+      {VIEWS.map(v => (
+        <label key={v.id} className="flex items-center gap-1.5 text-xs font-semibold text-lira-text cursor-pointer">
+          <input type="radio" name="assignee-view" value={v.id} checked={view === v.id} onChange={() => onChange(v.id)} /> {v.label}
+        </label>
       ))}
+    </fieldset>
+  );
+}
+
+/** Workload grouped by person, or by team when there are teams and the team view is chosen. */
+export function GroupByAssignee({ onIssueClick, groupBy, workloads, assigneeView, setAssigneeView, hasTeams, teamGroups }: CapacityState) {
+  if (groupBy !== 'assignee') return null;
+  const byTeam = hasTeams && assigneeView === 'team';
+  return (
+    <div className="space-y-4">
+      {hasTeams && <ViewChoice view={assigneeView} onChange={setAssigneeView} />}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {byTeam
+          ? teamGroups.map(g => <WorkloadCard key={g.id} member={g.workload} onIssueClick={onIssueClick} />)
+          : workloads.map(member => <WorkloadCard key={member.initials} member={member} onIssueClick={onIssueClick} />)}
+      </div>
     </div>
   );
 }

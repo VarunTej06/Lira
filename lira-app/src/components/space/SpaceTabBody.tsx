@@ -10,6 +10,9 @@ import type { Issue } from '../../types/issue';
 import type { Space } from '../../types/space';
 import type { SpaceFilters } from '../../utils/spaceFilters';
 import { spacePath } from '../../routes';
+import { isHosted } from '../../utils/edition';
+import { must } from '../../utils/must';
+import { ScopePeoplePanel } from '../people/ScopePeoplePanel';
 
 export type GroupBy = 'status' | 'assignee' | 'priority' | 'epic';
 
@@ -30,7 +33,7 @@ export interface SpaceTabBodyProps {
   onOpenAllTickets: () => void;
 }
 
-/** The view of the chosen tab: board, list, calendar, summary, sprints, capacity, or a "coming soon" note. */
+/** The view of the chosen tab: board, list, calendar, summary, sprints, capacity, people (local edition), or a "coming soon" note. */
 export function SpaceTabBody({ space, spaces, tab, issues, allIssues, searchQuery, filterAssignee, activeFilters, groupBy, onIssueClick, onAddIssue, onOpenAllTickets }: SpaceTabBodyProps) {
   return (
     <>
@@ -87,7 +90,9 @@ export function SpaceTabBody({ space, spaces, tab, issues, allIssues, searchQuer
         />
       )}
 
-      {!KNOWN_TABS.includes(tab) && (
+      {tab === 'People' && !isHosted() && <ScopePeoplePanel owner={`space:${must(space.id)}`} title={`People in ${space.name}`} kind="space" />}
+
+      {!KNOWN_TABS.includes(tab) && !(tab === 'People' && !isHosted()) && (
         <div className="flex-1 flex items-center justify-center bg-lira-bg">
           <div className="text-center space-y-3">
             <Construction className="w-12 h-12 mx-auto text-lira-muted" />

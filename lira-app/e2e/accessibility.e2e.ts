@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
  * An automatic accessibility scan (WCAG 2 A and AA rules) of every page. A page may not have a critical problem. The number of serious
  * ones may only go down: the limits below are today's, and a fix lowers its limit in the same change.
  */
-const PAGES = ['/for-you', '/projects', '/sprints', '/tickets', '/roadmaps', '/dashboards', '/mindmaps', '/storyboxes', '/filters'];
+const PAGES = ['/for-you', '/projects', '/sprints', '/tickets', '/roadmaps', '/dashboards', '/mindmaps', '/storyboxes', '/filters', '/space/LIRA/people'];
 /** Pages that still have serious problems, with how many: none now. A limit may only go down. */
 const SERIOUS_LIMIT: Record<string, number> = {};
 

@@ -1,5 +1,6 @@
 import type { SpaceFilters } from '../../../utils/spaceFilters';
 import { useState } from 'react';
+import { isHosted } from '../../../utils/edition';
 import type { Space } from '../../../types/space';
 import type { Issue } from '../../../types/issue';
 import type { GroupBy } from '../boardColumns';
@@ -35,7 +36,9 @@ export interface BoardActionBarProps {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-export const MAIN_TABS = ['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity'];
+const MAIN_TABS = ['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity'];
+/** The tabs of the bar. People is the local edition's: the hosted edition has its own Users and Teams pages. */
+export const mainTabs = (hosted: boolean = isHosted()): string[] => (hosted ? MAIN_TABS : [...MAIN_TABS, 'People']);
 export const MORE_TABS = ['Forms', 'Documents', 'Attachments', 'Reports'];
 
 export const PRIORITIES: { label: string; value: string; color: string }[] = [

@@ -4,6 +4,8 @@ import { makeIssue, makeSpace } from '../../test/factories';
 import { CapacityView } from './CapacityView';
 import { KanbanBoard } from './KanbanBoard';
 import { SummaryView } from './SummaryView';
+import { addPerson, createTeam, loadPeople, setTeamMembers } from '../../utils/peopleStore';
+import { must } from '../../utils/must';
 
 const Observer = class { observe() {} unobserve() {} disconnect() {} };
 beforeEach(() => { vi.stubGlobal('ResizeObserver', Observer); vi.stubGlobal('IntersectionObserver', Observer); });
@@ -94,5 +96,25 @@ describe('Capacity view', () => {
   it('shows the person cards only when grouping by assignee', () => {
     mount(<CapacityView issues={issues} space={makeSpace()} groupBy="status" />);
     expect(document.body.textContent).not.toContain('Sprint Delivery Progress');
+  });
+
+  it('has no person or team choice when there are no teams (hosted)', () => {
+    mount(<CapacityView issues={issues} space={makeSpace()} groupBy="assignee" />);
+    expect(q('[data-testid="assignee-view"]')).toBeNull();
+  });
+
+  it('groups by team when asked, with a person in two teams in both and the rest under No team', async () => {
+    localStorage.clear();
+    addPerson('Asha Rao', 'asha@example.com');
+    createTeam('Platform');
+    createTeam('Design');
+    for (const team of loadPeople().teams) setTeamMembers(team.id, ['asha-rao']);
+    mount(<CapacityView issues={issues} space={makeSpace()} groupBy="assignee" />);
+    expect(document.body.textContent).toContain('Ben Cole');
+    await click(q('input[name="assignee-view"][value="team"]'));
+    const headings = qa('h3').map(h => h.textContent);
+    expect(headings).toEqual(['Platform', 'Design', 'No team']);
+    expect(must(q('[data-testid="assignee-view"]')).querySelectorAll('input:checked')).toHaveLength(1);
+    localStorage.clear();
   });
 });

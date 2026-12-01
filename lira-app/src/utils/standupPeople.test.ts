@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeIssue } from '../test/factories';
 import { buildAgenda } from './standupUtils';
-import { mergeMembers, standupPeople } from './standupPeople';
+import { addChoices, mergeMembers, standupPeople } from './standupPeople';
 
 describe('standupPeople', () => {
   const issues = [
@@ -36,5 +36,27 @@ describe('mergeMembers', () => {
     const b = { key: 'x', name: 'By hand', email: 'x@y.co' };
     const c = { key: 'y', name: 'Other', email: '' };
     expect(mergeMembers([a], [b, c])).toEqual([a, c]);
+  });
+});
+
+describe('addChoices', () => {
+  const dir = {
+    z: { key: 'z', name: 'Zed', email: 'z@x.co' },
+    a: { key: 'a', name: 'Ann', email: 'a@x.co' },
+    m: { key: 'm', name: '', email: 'mail@x.co' },
+  };
+  const teams = [{ id: 't1', name: 'Core', memberKeys: [] }, { id: 't2', name: 'Ops', memberKeys: [] }];
+
+  it('offers the teams first, then the saved people, by name', () => {
+    expect(addChoices(teams, [], dir, []).map(c => c.label)).toEqual(['Team: Core', 'Team: Ops', 'Ann', 'mail@x.co', 'Zed']);
+    expect(addChoices(teams, [], dir, [])[0].value).toBe('team:t1');
+  });
+
+  it('edge case: leaves out teams already linked and people already on the call', () => {
+    expect(addChoices(teams, [teams[0]], dir, [dir.a]).map(c => c.value)).toEqual(['team:t2', 'person:m', 'person:z']);
+  });
+
+  it('edge case: offers nothing when there are no teams and no saved people', () => {
+    expect(addChoices([], [], {}, [])).toEqual([]);
   });
 });

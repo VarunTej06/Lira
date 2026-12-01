@@ -149,7 +149,8 @@ export function SearchAndFilterBar(s: ActionBarState) {
         onClick={s.onFilterAssigneeToggle}
         className={`flex items-center gap-1 transition-all rounded-full p-0.5 ${s.filterAssignee ? 'ring-2 ring-lira-blue ring-offset-1' : 'opacity-70 hover:opacity-100'}`}
         title={s.filterAssignee ? 'Show all assignees' : 'Filter by me (VY)'}
-        aria-label={s.filterAssignee ? 'Show all assignees' : 'Show only my tickets'}
+        // Starts with the initials the button shows, so what is seen and what is read out agree (axe label-content-name-mismatch).
+        aria-label={`${currentUser().initials}: ${s.filterAssignee ? 'show all assignees' : 'show only my tickets'}`}
         aria-pressed={s.filterAssignee}
       >
         <Avatar initials={currentUser().initials} size="sm" />

@@ -1,5 +1,7 @@
 import type { Issue } from '../../types/issue';
 import { BLOCKED_META, STATUS_META } from '../../utils/status';
+import { matchesAssignees } from '../../utils/assigneeFilter';
+import type { PeopleData } from '../../utils/peopleStore';
 import { matchesStatusFilter } from '../../utils/spaceFilters';
 import type { SprintFilterValue } from './sprintFilterDefaults';
 
@@ -7,9 +9,11 @@ const STATUS_ORDER = ['inprogress', 'todo', 'backlog', 'done'];
 const META = STATUS_META as Record<string, { label: string; color: string }>;
 const statusMeta = (status: string) => (status === 'blocked' ? BLOCKED_META : META[status]);
 
-/** The tickets the Status and Space filters let through. */
-export const visibleTickets = (list: Issue[], filter: SprintFilterValue): Issue[] =>
-  list.filter(i => matchesStatusFilter(i, filter.statuses.map(s => s.toLowerCase())) && (!filter.spaceIds.length || filter.spaceIds.includes(i.spaceId)));
+/** The tickets the Status, Space and Assignee filters let through. */
+export const visibleTickets = (list: Issue[], filter: SprintFilterValue, people: PeopleData): Issue[] =>
+  list.filter(i => matchesStatusFilter(i, filter.statuses.map(s => s.toLowerCase()))
+    && (!filter.spaceIds.length || filter.spaceIds.includes(i.spaceId))
+    && matchesAssignees(i, filter.assignees ?? [], people));
 
 /** In progress first, then To Do, Backlog, Done. Anything else sorts before them. */
 export const byStatusOrder = (list: Issue[]): Issue[] =>

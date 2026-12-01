@@ -5,7 +5,7 @@ import { useProfileDraft } from './useProfileDraft';
 import { usePrefsDrafts } from './usePrefsDrafts';
 import { useResetWhen } from '../../../hooks/useResetWhen';
 
-export type SettingsSection = 'appearance' | 'backup' | 'profile' | 'general' | 'notifications' | 'devices';
+export type SettingsSection = 'appearance' | 'backup' | 'profile' | 'general' | 'notifications' | 'devices' | 'people';
 
 export interface SettingsModalProps {
   isOpen: boolean;

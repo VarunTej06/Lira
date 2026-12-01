@@ -4,6 +4,7 @@ import { db } from '../../db/db';
 import { makeIssue, makeSpace } from '../../test/factories';
 import { choose, cleanup, click, mount, q, qa, settle } from '../../test/render';
 import { setActiveOrg } from '../../utils/hostedOrg';
+import { addPerson, linkPerson } from '../../utils/peopleStore';
 import { forgetAssignees } from '../../hooks/useAssignees';
 import { ChildIssues } from './ChildIssues';
 import { must } from '../../utils/must';
@@ -21,7 +22,7 @@ const children = [
 const who = (key: string) => must(q<HTMLSelectElement>(`select[aria-label="Assignee of ${key}"]`));
 
 beforeEach(async () => {
-  hosted.on = false; setActiveOrg(null); forgetAssignees(); write.updateIssue.mockClear(); localStorage.clear();
+  hosted.on = false; setActiveOrg(null); forgetAssignees(); write.updateIssue.mockClear(); localStorage.clear(); for (const n of ['Sarah Connor', 'Alex Morgan', 'Dev Team']) { addPerson(n, `${n[0]}@x.co`); linkPerson('space:1', n.toLowerCase().replace(' ', '-')); }
   await db.spaces.clear(); await db.spaces.put(makeSpace({ id: 1, key: 'LIRA', myLevel: 'edit' }));
 });
 afterEach(cleanup);

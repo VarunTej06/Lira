@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createSpaceStore, readStore, writeStore } from './server/diskStore.ts'
 import os from 'node:os'
+import { teamsFileProblem } from './server/teamsFile.ts'
 import { listSnapshots, readSnapshot, saveSnapshot } from './server/snapshots.ts'
 import { checkApiRequest, hasPrototypePollution, isThisComputer, LOCKED_PAGE, lanGate, loadLanToken, readBody, securityHeaders, writeAudit } from './server/guard.ts'
 import { must } from './src/utils/must.ts'
@@ -197,10 +198,14 @@ function localFileDbPlugin(): Plugin {
             try {
               const { files } = JSON.parse(body)
               if (files && !isThisComputer(req.socket.remoteAddress)) delete files.secrets
+              const problem = teamsFileProblem(files?.teams)
+              // Only the teams file is refused: one bad entry there must not stop projects, sprints and settings from saving.
+              if (problem) delete files.teams
               const written = await writeStore(dataDir, files || {})
               await writeAudit(dataDir, 'save-settings', written)
+              if (problem) res.statusCode = 400
               res.setHeader('Content-Type', 'application/json')
-              res.end(JSON.stringify({ success: true, written }))
+              res.end(JSON.stringify(problem ? { error: problem, written } : { success: true, written }))
             } catch {
               res.statusCode = 400
               res.setHeader('Content-Type', 'application/json')

@@ -6,6 +6,7 @@ import { makeIssue } from '../../test/factories';
 import { loadDirectory, loadStandups, saveStandups } from '../../utils/standupUtils';
 import type { Standup, StandupScope } from '../../utils/standupUtils';
 import { must } from '../../utils/must';
+import { addPerson, createTeam, loadPeople, setTeamMembers } from '../../utils/peopleStore';
 
 const everything = vi.hoisted(() => ({ list: [] as Issue[] }));
 vi.mock('../../hooks/useIssues', () => ({ useAllIssues: () => everything.list }));
@@ -96,6 +97,59 @@ describe('StandupModal', () => {
     await typeInto(q<HTMLInputElement>('#team-tab-email'), 'not-an-email');
     await click(byText('button', /Add$/));
     expect(document.body.textContent).toContain('Enter a valid email address');
+    expect(document.body.textContent).toContain('Team (2)');
+  });
+
+  const withTeam = () => {
+    addPerson('Cara Diaz', 'cara@x.co'); addPerson('Dev Eno', 'dev@x.co'); createTeam('Core');
+    const core = must(loadPeople().teams[0]);
+    setTeamMembers(core.id, ['cara-diaz', 'dev-eno']);
+    return core;
+  };
+  const addFromList = async (value: string) => {
+    await choose(q<HTMLSelectElement>('#team-tab-choice'), value);
+    await click(byText('button', /Add to call/));
+  };
+
+  it('team: adds a whole team, whose members join the call and are invited, then removes it', async () => {
+    const core = withTeam();
+    await open();
+    await goTo(/Team \(/);
+    expect(qa('#team-tab-choice option').map(o => o.textContent)).toEqual(['Choose from saved people and teams', 'Team: Core', 'Cara Diaz', 'Dev Eno']);
+    await addFromList(`team:${core.id}`);
+    expect(document.body.textContent).toContain('Team (4)');
+    expect(document.body.textContent).toContain('Team: Core');
+    expect(qa<HTMLInputElement>('input[aria-label^="Invite "]').every(i => i.checked)).toBe(true);
+    expect(localStorage.getItem('lira_scope_teams:space:1')).toBe(JSON.stringify([core.id]));
+    await click(q('button[aria-label="Remove team Core from this call"]'));
+    expect(document.body.textContent).toContain('Team (2)');
+    expect(localStorage.getItem('lira_scope_teams:space:1')).toBe('[]');
+  });
+
+  it('team: lists a person once when they are on a team and were added directly', async () => {
+    const core = withTeam();
+    await open();
+    await goTo(/Team \(/);
+    await addFromList('person:cara-diaz');
+    await addFromList(`team:${core.id}`);
+    expect(qa('input[aria-label="Invite Cara Diaz"]')).toHaveLength(1);
+    expect(document.body.textContent).toContain('Team (4)');
+  });
+
+  it('team: still lists a team linked earlier when the call is opened again', async () => {
+    const core = withTeam();
+    localStorage.setItem('lira_scope_teams:space:1', JSON.stringify([core.id]));
+    await open();
+    expect(document.body.textContent).toContain('Team (4)');
+  });
+
+  it('error: says so when the chosen team was deleted meanwhile, and adds no one', async () => {
+    const core = withTeam();
+    await open();
+    await goTo(/Team \(/);
+    localStorage.setItem('lira_teams', '[]');
+    await addFromList(`team:${core.id}`);
+    expect(document.body.textContent).toContain('That team no longer exists.');
     expect(document.body.textContent).toContain('Team (2)');
   });
 
@@ -231,6 +285,7 @@ describe('StandupModal', () => {
     window.addEventListener('lira-open-issue', listener);
     const onClose = await open();
     await click(byText('button', /By person/i));
+    await click(byText('button', /By status/i));
     expect(document.body.textContent).toContain('Today');
     await click(q('button.truncate.text-left'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -243,6 +298,51 @@ describe('StandupModal', () => {
     everything.list = [makeIssue({ spaceId: 1 })];
     await open();
     await click(byText('button', /By person/i));
+    await click(byText('button', /By status/i));
     expect(document.body.textContent).toContain('Unassigned');
+  });
+  describe('with tickets from two spaces', () => {
+    const PROJECT: StandupScope = { type: 'project', id: 'project:p', name: 'Project', spaceId: 1, projectKey: 'ZED' };
+    beforeEach(() => {
+      everything.list = [
+        makeIssue({ spaceId: 1, key: 'ONE-1', title: 'First', assignee: 'Asha Rao', assigneeInitials: 'AR', status: 'inprogress' }),
+        makeIssue({ spaceId: 2, key: 'ZED-2', title: 'Second', assignee: 'Ben Cole', assigneeInitials: 'BC', status: 'todo' }),
+      ];
+    });
+    const tile = (label: string) => must(byText('div', label)).previousElementSibling?.textContent;
+
+    it('agenda: By space groups the tickets under each space and can be switched on with By status', async () => {
+      await open(PROJECT);
+      await click(byText('button', /By space/i));
+      expect(qa('section[aria-label]').map(e => e.getAttribute('aria-label'))).toEqual(['Space 1', 'Space 2']);
+      expect(must(q('[aria-label="Space 1"]')).textContent).toContain('ONE-1');
+      expect(must(q('[aria-label="Space 1"]')).textContent).toContain('Needs an update');
+      expect(must(byText('button', /By status/i)).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('agenda: edge case: refuses to switch off the last grouping', async () => {
+      await open(PROJECT);
+      await click(byText('button', /By status/i));
+      expect(must(byText('button', /By status/i)).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('agenda: the spaces filter narrows the counts and the copied call notes, and clearing brings everything back', async () => {
+      const write = vi.fn(async (_text: string) => undefined);
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: write } });
+      await open(PROJECT);
+      expect(tile('In progress')).toBe('1');
+      await click(q('[data-testid=filter-spaces]'));
+      await settle();
+      await click(qa('[aria-label="Spaces filter"] input[type=checkbox]')[1]);
+      await settle();
+      expect(tile('In progress')).toBe('0');
+      expect(tile('To do / backlog')).toBe('1');
+      await click(byText('button', /By space/i));
+      await click(byText('button', /Copy/));
+      await act(async () => { await Promise.resolve(); });
+      const text = String(write.mock.calls[0]?.[0]);
+      expect(text).toContain('Space 2 (1)');
+      expect(text).not.toContain('ONE-1');
+    });
   });
 });

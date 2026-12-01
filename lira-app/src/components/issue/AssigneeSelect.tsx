@@ -17,7 +17,8 @@ interface Props {
 /** Picks who a ticket is given to, from the people of its space, with their picture beside it. Whoever it is given to already stays in the list even if they are no longer a member. */
 export function AssigneeSelect({ spaceId, assignee, initials, onChange, label, disabled = false, className = '' }: Props) {
   const options = useAssignees(spaceId);
-  const current = assignee === 'VY' ? 'Varuntej Yadla' : (assignee ?? ''); // tickets of the first version name this person by their letters
+  // Tickets of the first version name a person by their letters ("VY"): show the person whose initials those are.
+  const current = (assignee && !options.some(o => o.value === assignee) && options.find(o => o.initials === assignee)?.value) || (assignee ?? '');
   const change = (value: string) => {
     const match = options.find(o => o.value === value);
     onChange({ assignee: value || undefined, assigneeInitials: value ? (match?.initials || initialsOf(value)) : undefined });

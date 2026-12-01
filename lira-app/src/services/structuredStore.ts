@@ -8,6 +8,7 @@ import { appStorage } from '../utils/appStorage';
  * on real tables instead of parsing localStorage. It is one-way: nothing is read back from these tables.
  */
 import { db } from '../db/db'
+import { SCOPE_TEAMS_PREFIX, TEAMS_KEY, parseIdList, parseTeams } from '../utils/peopleSchema'
 import type { ProjectRow, SprintRow, TeamRow, StandupRow } from '../types/structured'
 
 interface Structured {
@@ -46,7 +47,12 @@ export function projectStructured(local: Record<string, string>): Structured {
       const owner = k.slice('lira_scope_team:'.length)
       teams.push({ id: `scope:${owner}`, kind: 'scope', owner, memberKeys: parse<string[]>(v, []) })
     }
+    if (k.startsWith(SCOPE_TEAMS_PREFIX)) {
+      const owner = k.slice(SCOPE_TEAMS_PREFIX.length)
+      teams.push({ id: `scope-team:${owner}`, kind: 'scope-team', owner, teamIds: parseIdList(parse<unknown>(v, null)) })
+    }
   }
+  for (const t of parseTeams(parse<unknown>(local[TEAMS_KEY], null))) teams.push({ id: `team:${t.id}`, kind: 'team', name: t.name, memberKeys: t.memberKeys })
   const dir = parse<Record<string, { key: string; name: string; email: string }>>(local.lira_team_directory, {})
   for (const m of Object.values(dir)) teams.push({ id: `member:${m.key}`, kind: 'member', name: m.name, email: m.email })
 

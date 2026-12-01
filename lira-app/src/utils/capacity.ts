@@ -1,6 +1,8 @@
 import type { Issue } from '../types/issue';
 import { PALETTE } from '../theme/palette';
+import { teamMemberNames } from './assigneeFilter';
 import { isMine } from './currentUser';
+import type { PeopleData } from './peopleStore';
 import { matchesStatusFilter, type SpaceFilters } from './spaceFilters';
 
 export type QuickFilter = 'all' | 'vy' | 'inprogress' | 'blocked' | 'high' | 'overdue';
@@ -74,6 +76,18 @@ const blankWorkload = (name: string, initials: string): MemberWorkload => ({
 /** Which status counter a ticket adds to; anything that is not done, in progress or to do counts as backlog. */
 const STATUS_COUNTER: Record<string, 'done' | 'inProgress' | 'todo'> = { done: 'done', inprogress: 'inProgress', todo: 'todo' };
 
+/** Adds one ticket to a workload; true when it is overdue. */
+function tally(m: MemberWorkload, issue: Issue, now: Date): boolean {
+  m.total += 1;
+  m.storyPoints += points(issue);
+  m.issues.push(issue);
+  if (issue.blocked) m.blocked += 1;
+  m[STATUS_COUNTER[issue.status] ?? 'backlog'] += 1;
+  const overdue = isOverdue(issue, now);
+  if (overdue) m.overdue += 1;
+  return overdue;
+}
+
 /** One row per person, busiest first, with their counts, points and overdue tickets. */
 export function buildWorkloads(issues: Issue[], now: Date): { workloads: MemberWorkload[]; totalOverdue: number } {
   const byPerson: Record<string, MemberWorkload> = {};
@@ -81,15 +95,29 @@ export function buildWorkloads(issues: Issue[], now: Date): { workloads: MemberW
   issues.forEach(issue => {
     const initials = issue.assigneeInitials || (issue.assignee ? issue.assignee.slice(0, 2).toUpperCase() : 'UN');
     byPerson[initials] ??= blankWorkload(issue.assignee || 'Unassigned', initials);
-    const m = byPerson[initials];
-    m.total += 1;
-    m.storyPoints += points(issue);
-    m.issues.push(issue);
-    if (issue.blocked) m.blocked += 1;
-    m[STATUS_COUNTER[issue.status] ?? 'backlog'] += 1;
-    if (isOverdue(issue, now)) { m.overdue += 1; totalOverdue += 1; }
+    if (tally(byPerson[initials], issue, now)) totalOverdue += 1;
   });
   return { workloads: Object.values(byPerson).sort((a, b) => b.total - a.total), totalOverdue };
+}
+
+export const NO_TEAM_ID = 'no-team';
+
+export interface TeamWorkload { id: string; workload: MemberWorkload }
+
+/**
+ * One row per team that has tickets, with its members' tickets; a person in two teams counts in both. Tickets of people in no team
+ * (and unassigned ones, so none disappear) go in "No team". Busiest first, "No team" last.
+ */
+export function buildTeamWorkloads(issues: Issue[], people: PeopleData, now: Date): TeamWorkload[] {
+  const rows = people.teams.map(t => ({ id: t.id, name: t.name, names: teamMemberNames(t.id, people), workload: blankWorkload(t.name, t.name.slice(0, 2).toUpperCase()) }));
+  const rest = blankWorkload('No team', 'NT');
+  for (const issue of issues) {
+    const mine = rows.filter(r => r.names.has((issue.assignee ?? '').trim()));
+    if (mine.length === 0) tally(rest, issue, now);
+    for (const r of mine) tally(r.workload, issue, now);
+  }
+  const teams = rows.filter(r => r.workload.total > 0).sort((a, b) => b.workload.total - a.workload.total);
+  return [...teams.map(r => ({ id: r.id, workload: r.workload })), ...(rest.total > 0 ? [{ id: NO_TEAM_ID, workload: rest }] : [])];
 }
 
 /** Totals for the whole filtered list. */

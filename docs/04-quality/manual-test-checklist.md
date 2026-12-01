@@ -850,3 +850,95 @@ Delete messages: local edition. Sign-in limits and uploads: hosted edition.
 - [ ] Card menu on the board, and the status button in an open ticket's side panel. Expect: a screen reader reads each status button by the status shown on it.
 - [ ] Hosted: try to log in with a wrong password more than 20 times within a minute from one browser. Expect: a "too many attempts" message and the request refused (429) until the minute is over; a correct log-in works again after it.
 - [ ] Hosted: attach a PNG, a PDF, a .docx and a .md file to a ticket. Expect: all upload and download. Attach a file named page.html or picture.svg. Expect: refused with a clear message.
+
+### A71. People and teams, local edition (30 Nov 2026)  ◐
+Gear menu, Settings, **People and teams** (local edition only; the hosted edition keeps its Users and Teams pages). Use a copy of your workspace.
+- [ ] Open Settings. Expect: **People and teams** is in the left list under Workspace Settings, after Profile; the page says "People here are for assigning and stand-ups. Nobody signs in and no email is sent."
+- [ ] With no people. Expect: "No people yet. Add the first person." and, under Teams, "No teams yet."
+- [ ] Add a person with a name and an email. Expect: the row shows the name, the email and "0 teams"; the form empties.
+- [ ] Add a person with an empty name, then one with a bad email. Expect: a red message beside the form ("Name: Enter a name", "Email: Enter a valid email address") and nobody is added.
+- [ ] Press **Edit** on a person, change the name, press **Save**. Expect: the row shows the new name. Press **Edit** then **Cancel**: nothing changes.
+- [ ] Add a team, press **Members**, tick two people. Expect: "2 members"; each of those people shows "1 team".
+- [ ] Press **Rename** on the team, give it a new name, **Save**. Expect: the new name shows; an empty name is refused with a message.
+- [ ] Press **Remove** on a person. Expect: a confirmation; **Cancel** keeps them; **Remove** takes them out of the list and out of every team.
+- [ ] Press **Remove** on a team. Expect: a confirmation; the people stay.
+- [ ] Reload the page. Expect: the people and teams are still there, and data/teams.json holds them (check a copy of the workspace, not your own).
+- [ ] Open a stand-up call for a space. Expect: the people from the stand-up still show with their emails; a person whose email is not a valid address is left out.
+- [ ] Walk the page with the keyboard only. Expect: every field has a visible label, Tab reaches every button, Enter submits a form, the member list is one group named after the team.
+- [ ] Dark and light mode. Expect: text, borders and the red messages are readable in both.
+
+### A72. People tab of a space and a project, local edition (30 Nov 2026)  ◐
+Use a copy of your workspace. Add two people and one team with members in Settings, People and teams first.
+- [ ] Open a space. Expect: a **People** tab follows **Capacity** in the tab bar.
+- [ ] Open the **People** tab with no people or teams in Settings. Expect: "No people or teams yet. Add them in Settings, People and teams."
+- [ ] Open it with people and a team. Expect: "No team linked yet." and "No one linked yet."; "Everyone who can be assigned here: 0 people".
+- [ ] Choose a team, press **Add**. Expect: the team shows with its member count and a **Remove** button; it leaves the choice; its members appear in "Everyone who can be assigned here".
+- [ ] Choose a person, press **Add**. Expect: the person shows with their email; the count and the names update; a person who is also in the linked team is listed once.
+- [ ] Press **Remove** on a team and on a person. Expect: each leaves the list and the names update.
+- [ ] Open the stand-up of the space. Expect: a person linked on the People tab is in its list.
+- [ ] Reload the page. Expect: the links are still there.
+- [ ] Open a project, then its **People** tab (between **Technical Details** and **Settings**). Expect: the same panel, with its own links, worded for a project.
+- [ ] In Settings, remove a linked person and a linked team. Expect: they are gone from the People tab of the space and the project.
+- [ ] In Settings, People and teams, make a removal fail by filling the browser storage (or blocking it). Expect: a red message beside the person, team or member list, and nothing removed.
+- [ ] Hosted edition (`npm run hosted`). Expect: no People tab on a space or a project.
+- [ ] Walk the tab with the keyboard only. Expect: every choice has a visible label, Tab reaches Add and every Remove, Enter on the choice and Add works.
+- [ ] Dark and light mode. Expect: text, borders and the red messages are readable in both.
+
+### A73. Who a ticket can be given to, local edition (30 Nov 2026)  ◐
+Use a copy of your workspace. Add three people in Settings, People and teams, and link two of them to a space on its People tab.
+- [ ] Open a ticket of that space and open its Assignee list. Expect: Unassigned, the two linked people and you (once each, sorted); the third person and the old sample names (Alex Morgan, Sarah Connor, Dev Team) are not offered.
+- [ ] Open a ticket of a space with nobody linked. Expect: only Unassigned and you, with the hint "Link people or teams on the space's People tab to assign them." under the Assignee in the ticket.
+- [ ] With the ticket open, link another person on the space's People tab. Expect: the list gains that person without a reload.
+- [ ] Give a ticket to someone, then unlink them from the space. Expect: the ticket still shows them as its assignee, and the list still holds their name.
+- [ ] Board, Bulk actions, Reassign To. Expect: the same people as the ticket list, plus Unassigned; Apply gives the chosen person (with their initials) to the selected tickets, and Unassigned clears it.
+- [ ] In Settings, People and teams, rename a person who has tickets (an epic too) and press Save. Expect: those tickets, in the board and the ticket view, now show the new name and initials; tickets of others are unchanged.
+- [ ] Change only a person's email. Expect: their tickets are not touched.
+- [ ] Hosted edition (`npm run hosted`). Expect: the Assignee list is the space's members from the server, as before.
+- [ ] Walk the Assignee list with the keyboard only. Expect: it opens and chooses with the keyboard and its label is read out.
+- [ ] Dark and light mode. Expect: the list and avatars are readable in both.
+
+### A74. Assignee filter and team capacity (30 Nov 2026)  ◐
+Use a copy of your workspace with two teams in Settings, People and teams, and tickets given to their members.
+- [ ] Sprints page, ticket list. Expect: the filter row shows Status, Space and Assignee; Assignee lists the teams ("Team: X") first, then people, then Unassigned, and has a search box.
+- [ ] Choose a team. Expect: only its members' tickets show and the count reads "n of total". Choose a person and Unassigned together. Expect: both kinds show. Press Clear filter. Expect: all three filters reset.
+- [ ] Remove a person in Settings, then filter by their name. Expect: their older tickets are still found by name, and their former team no longer matches them.
+- [ ] All tickets page. Expect: the same Assignee filter; "Showing x of y" updates and the list goes back to the first page.
+- [ ] Space, Capacity, group by assignee with no teams set up. Expect: no Person or Team choice, the people view as before.
+- [ ] With teams set up. Expect: a "Group assignees by" choice of Person and Team, Person chosen. Choose Team. Expect: one card per team with its members' tickets; a person in two teams is in both; unassigned tickets and people in no team are under "No team".
+- [ ] Hosted edition (`npm run hosted`). Expect: Assignee offers only the people found on tickets and Unassigned; Capacity has no Team choice.
+- [ ] Use the Assignee filter and the Person or Team choice with the keyboard only. Expect: both work and their labels are read out.
+- [ ] Dark and light mode. Expect: the filter and the team cards are readable in both.
+
+### A75. Teams on stand-ups, the sprint page, mentions and initials (30 Nov 2026)  ◐
+Use a copy of your workspace with two teams (each with members) and a few saved people in Settings, People and teams.
+- [ ] Open a space's stand-up, Team tab. Expect: an "Add a person or team" choice lists the teams first ("Team: X"), then saved people not on the call yet.
+- [ ] Choose a team and press Add to call. Expect: its members appear in the list, ticked for the invite, the team shows under the list with its member count, and the Team (n) count goes up.
+- [ ] Add a person who is also in that team. Expect: they are listed once.
+- [ ] Remove the team with its trash button. Expect: the team and the members who came only through it leave the list; people added by hand stay.
+- [ ] Open the stand-up of a project, then of a sprint of the same space. Expect: the teams linked at space level are on the call too.
+- [ ] Open the stand-up of a sprint across all spaces after linking teams in two spaces. Expect: the teams of both spaces are on the call, each once.
+- [ ] Sprints page with a team linked to the sprint's call. Expect: a line "Teams: A, B" under the page title; with none linked, no line.
+- [ ] Sprint ticket list, Assignee filter. Expect: the sprint's teams come first in the list, then the other teams, people and Unassigned.
+- [ ] Type @ in a ticket description or comment in the local edition. Expect: the people in the directory and you are offered, and no sample names such as Alex Morgan or Dev Team.
+- [ ] On the board grouped by Assignee, drag a ticket to a person called "Varun Tej". Expect: the ticket shows the initials VT, like any other two-word name.
+- [ ] Hosted edition (`npm run hosted`). Expect: the mention list is as before.
+- [ ] Use the Add a person or team choice and the Remove team button with the keyboard only. Expect: both work and their labels are read out.
+- [ ] Dark and light mode. Expect: the team list and the choice are readable in both.
+
+### A76. Dropdown colours, assignees of the space only, grouped call agenda (30 Nov 2026)  ◐
+Use a copy of your workspace with two spaces, a person linked to each, and one team linked to the first.
+- [ ] Dark mode: open the Assignee choice of a ticket and the "Choose a team" choice of a People tab. Expect: the open list uses the theme's dark surface and light text, the chosen row is tinted with the theme's accent colour, and no light blue row or white list shows.
+- [ ] Light and the other themes: open the same choices. Expect: the list uses the theme's own surface and text, readable and not a different colour from the page.
+- [ ] Open a ticket of the first space, Assignee. Expect: Unassigned, you, the people linked to the space and the members of its linked team; nobody linked to the second space.
+- [ ] Open a ticket of the second space, Assignee. Expect: its own linked people and you; not the first space's people or team members.
+- [ ] Unlink a person on the space's People tab and open a ticket again. Expect: they are gone from the list; a ticket already given to them still shows them as its assignee.
+- [ ] Open a ticket of a space with nobody linked. Expect: Unassigned and you only, and the line "Link people or teams on the space's People tab to assign them."
+- [ ] Board, Bulk actions, Reassign To in a space with nobody linked. Expect: you and Unassigned, with the same line below.
+- [ ] Open a sprint call (Sprints page, call button), Agenda. Expect: three buttons By status, By person, By space in a group named "Group the agenda", By status pressed, and the agenda as before.
+- [ ] Press By person. Expect: both are pressed; each person has a block with the status sections of their tickets. Press By status off. Expect: the person cards as before.
+- [ ] Press By space with By person and By status on. Expect: a block per space, inside it a block per person, inside it the status sections. Tickets with no space are under "No space" and tickets nobody has under "Unassigned".
+- [ ] Try to switch off the last pressed button. Expect: it stays pressed.
+- [ ] Spaces filter beside the buttons (only when the call has tickets from two or more spaces). Choose one space. Expect: the counts at the top (Need an update, In progress, ...) and the agenda cover only that space; clearing brings all back. With many spaces a search box narrows the list.
+- [ ] Copy call notes with several groupings on and one space chosen. Expect: the pasted notes follow the same grouping and only list that space's tickets.
+- [ ] Use the three buttons and the Spaces filter with the keyboard only. Expect: Tab reaches each, Enter or Space presses it, and the pressed state is read out.
+- [ ] Dark and light mode. Expect: the buttons, the filter and the grouped blocks are readable in both.

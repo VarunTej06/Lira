@@ -1,21 +1,56 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T02:46:54.456Z",
+  "updatedAt": "2026-11-30T10:15:12.662Z",
   "entries": {
-    "lira_scope_team:space:6": [
-      "varuntej1045@gmail.com"
+    "lira_scope_team:space:6": [],
+    "lira_scope_teams:space:17": [
+      "1856340d-da3a-47f3-8882-22d0fe76ab80"
     ],
     "lira_team_directory": {
       "VY": {
         "email": "worldxadmintest@gmail.com",
         "key": "VY",
-        "name": "Varun Tej"
+        "name": "Varuntej Yadla"
       },
-      "varuntej1045@gmail.com": {
-        "email": "varuntej1045@gmail.com",
-        "key": "varuntej1045@gmail.com",
-        "name": "Sai"
+      "lokesh": {
+        "email": "worldxadminlokesh@gmail.com",
+        "key": "lokesh",
+        "name": "Lokesh"
+      },
+      "naveen": {
+        "email": "worldxadminnaveen@gmail.com",
+        "key": "naveen",
+        "name": "Naveen"
+      },
+      "raju": {
+        "email": "worldxadminraju@gmail.com",
+        "key": "raju",
+        "name": "Raju"
+      },
+      "sai-ghantasala": {
+        "email": "worldxadminsai@gmail.com",
+        "key": "sai-ghantasala",
+        "name": "Sai Ghantasala"
+      },
+      "sumanth": {
+        "email": "worldxadminsumanth@gmail.com",
+        "key": "sumanth",
+        "name": "Sumanth"
       }
-    }
+    },
+    "lira_teams": [
+      {
+        "id": "1856340d-da3a-47f3-8882-22d0fe76ab80",
+        "memberKeys": [
+          "VY",
+          "sumanth",
+          "naveen",
+          "raju",
+          "lokesh",
+          "sai-ghantasala"
+        ],
+        "name": "Liraspaces TF Admins"
+      }
+    ]
   }
 }

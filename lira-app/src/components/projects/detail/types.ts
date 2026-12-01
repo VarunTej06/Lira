@@ -14,7 +14,7 @@ export interface ProjectDetailViewProps {
   onSwitchToSpace?: (spaceId: number) => void;
 }
 
-export type TabType = 'overview' | 'board' | 'tickets' | 'sprints' | 'technical' | 'settings';
+export type TabType = 'overview' | 'board' | 'tickets' | 'sprints' | 'technical' | 'people' | 'settings';
 export type TicketSubTab = 'all' | 'open' | 'completed' | 'high_priority' | 'my_tasks';
 
 export interface WorkflowStateItem {

@@ -100,7 +100,7 @@ describe('KanbanBoard dropping a card', () => {
   it('knows the owner by his short initials', async () => {
     show({ groupBy: 'assignee' });
     await drop('12', 'Varun Tej', 0, 'Unassigned');
-    expect(dnd.update).toHaveBeenLastCalledWith(12, { assignee: 'Varun Tej', assigneeInitials: 'VY' });
+    expect(dnd.update).toHaveBeenLastCalledWith(12, { assignee: 'Varun Tej', assigneeInitials: 'VT' });
   });
 
   it('dropping on an epic column sets the epic, and dropping on No epic clears it', async () => {

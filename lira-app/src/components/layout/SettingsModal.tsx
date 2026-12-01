@@ -7,6 +7,7 @@ import { ProfileSection } from './settings/ProfileSection';
 import { GeneralSection } from './settings/GeneralSection';
 import { NotificationsSection } from './settings/NotificationsSection';
 import { DevicesSection } from './settings/DevicesSection';
+import { PeopleSection } from './settings/PeopleSection';
 import { Check } from 'lucide-react';
 import { Modal } from '../common/Modal';
 export type { SettingsSection } from './settings/useSettingsState';
@@ -24,6 +25,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = (props) => {
           <BackupSection {...s} />
           <DevicesSection {...s} />
           <ProfileSection {...s} />
+          <PeopleSection {...s} />
           <GeneralSection {...s} />
           <NotificationsSection {...s} />
         </div>

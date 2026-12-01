@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byText, cleanup, click, mount, q, qa } from '../../../test/render';
 import { appStorage } from '../../../utils/appStorage';
+
+const hosted = vi.hoisted(() => ({ on: false }));
+vi.mock('../../../utils/edition', async orig => ({ ...(await orig<typeof import('../../../utils/edition')>()), isHosted: () => hosted.on }));
 import type { DetailCtx } from './detailContext';
 
 vi.mock('../../standup/StandupButton', () => ({ StandupButton: () => <button type="button" data-testid="standup">Standup</button> }));
@@ -8,7 +11,7 @@ vi.mock('../../standup/StandupButton', () => ({ StandupButton: () => <button typ
 import { ProjectHeader } from './ProjectHeader';
 import { must } from '../../../utils/must';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); hosted.on = false; });
 
 const project = { id: 'p1', name: 'Lira Core', key: 'LCORE', description: 'The core platform', lead: 'Varun Tej', spaceId: 1, createdAt: '2026-11-02T10:00:00Z' };
 const space = { id: 1, key: 'LIRA', name: 'Lira', icon: 'L', color: '#336699' };
@@ -19,7 +22,7 @@ function show(over: Record<string, unknown> = {}) {
   mount(<ProjectHeader {...ctx} />);
   return h;
 }
-const tabs = () => qa('button').filter(b => /^(Overview|Board|Tickets|Sprints|Technical Details|Settings)/.test(b.textContent?.trim() ?? '') && b.className.includes('border-b-2'));
+const tabs = () => qa('button').filter(b => /^(Overview|Board|Tickets|Sprints|Technical Details|People|Settings)/.test(b.textContent?.trim() ?? '') && b.className.includes('border-b-2'));
 const tab = (label: string) => must(tabs().find(b => b.textContent?.trim().startsWith(label)));
 
 describe('ProjectHeader', () => {
@@ -112,7 +115,13 @@ describe('ProjectHeader', () => {
   });
 
   describe('tabs', () => {
-    it('has six, in order', () => {
+    it('has seven, in order', () => {
+      show();
+      expect(tabs().map(b => b.textContent?.trim().replace(/\d+$/, ''))).toEqual(['Overview', 'Board', 'Tickets', 'Sprints', 'Technical Details', 'People', 'Settings']);
+    });
+
+    it('edge case: the hosted edition has no People tab', () => {
+      hosted.on = true;
       show();
       expect(tabs().map(b => b.textContent?.trim().replace(/\d+$/, ''))).toEqual(['Overview', 'Board', 'Tickets', 'Sprints', 'Technical Details', 'Settings']);
     });
@@ -124,7 +133,7 @@ describe('ProjectHeader', () => {
       expect(tab('Overview').className).toContain('text-lira-muted');
     });
 
-    it.each([['Overview', 'overview'], ['Board', 'board'], ['Tickets', 'tickets'], ['Sprints', 'sprints'], ['Technical Details', 'technical'], ['Settings', 'settings']])('%s opens %s', async (label, id) => {
+    it.each([['Overview', 'overview'], ['Board', 'board'], ['Tickets', 'tickets'], ['Sprints', 'sprints'], ['Technical Details', 'technical'], ['People', 'people'], ['Settings', 'settings']])('%s opens %s', async (label, id) => {
       const h = show();
       await click(tab(label));
       expect(h.setActiveTab).toHaveBeenCalledWith(id);

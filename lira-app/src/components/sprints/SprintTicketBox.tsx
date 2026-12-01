@@ -5,10 +5,13 @@ import type { Space } from '../../types/space';
 import { keepPlace } from '../../utils/keepPlace';
 import { sprintName } from '../../utils/sprintUtils';
 import { SprintFilter } from './SprintFilter';
-import type { SprintFilterValue } from './sprintFilterDefaults';
+import { filterCount, type SprintFilterValue } from './sprintFilterDefaults';
 import { TicketRow } from './sprintParts';
 import { boxColor, boxTitle, byStatusOrder, toggledId, visibleTickets, withIds } from './ticketBoxRules';
 import { must } from '../../utils/must';
+import { assigneeOptions, type AssigneeOption } from '../../utils/assigneeFilter';
+import { usePeopleAndTeams } from '../../hooks/usePeopleAndTeams';
+import { useSprintTeams } from '../../hooks/useSprintTeams';
 import { toneColor } from '../../utils/tone';
 
 interface Props {
@@ -49,6 +52,7 @@ interface HeadingProps {
   someSelected: boolean;
   nothingToSelect: boolean;
   filterSpaces: Space[];
+  assignees: AssigneeOption[];
   filter: SprintFilterValue;
   onToggleCollapsed: () => void;
   onToggleAll: () => void;
@@ -56,7 +60,7 @@ interface HeadingProps {
 }
 
 /** The heading row: fold button, select-all checkbox (half ticked for some), the title, the count and the filters. It keeps its place on screen when a filter changes the list. */
-function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, someSelected, nothingToSelect, filterSpaces, filter, onToggleCollapsed, onToggleAll, onFilterChange }: HeadingProps) {
+function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, someSelected, nothingToSelect, filterSpaces, assignees, filter, onToggleCollapsed, onToggleAll, onFilterChange }: HeadingProps) {
   const selectAll = useRef<HTMLInputElement>(null);
   const head = useRef<HTMLDivElement>(null);
   useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = someSelected; }, [someSelected]);
@@ -86,7 +90,7 @@ function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, som
       <span className="text-xs text-lira-muted" data-testid="filter-count">{count}</span>
       {doneNote && <span className="text-3xs text-lira-muted">stays in this sprint when it closes</span>}
       <div className="ml-auto">
-        <SprintFilter spaces={filterSpaces} value={filter} onChange={v => (head.current ? keepPlace(head.current, () => onFilterChange(v)) : onFilterChange(v))} />
+        <SprintFilter spaces={filterSpaces} assigneeOptions={assignees} value={filter} onChange={v => (head.current ? keepPlace(head.current, () => onFilterChange(v)) : onFilterChange(v))} />
       </div>
     </div>
   );
@@ -97,11 +101,14 @@ function BoxHeading({ title, color, count, doneNote, collapsed, allSelected, som
  * and the Status and Space filters. The heading stays where it is on the screen when a filter changes the list.
  */
 export function SprintTicketBox({ sprint, scope, keys, list, filterSpaces, spaceById, filter, onFilterChange, selected, setSelected, collapsed, onToggleCollapsed, phase, onIssueClick }: Props) {
-  const visible = useMemo(() => visibleTickets(list, filter), [list, filter]);
+  const people = usePeopleAndTeams();
+  const sprintTeams = useSprintTeams(sprint, scope);
+  const assignees = useMemo(() => assigneeOptions(list, people, sprintTeams.map(t => t.id)), [list, people, sprintTeams]);
+  const visible = useMemo(() => visibleTickets(list, filter, people), [list, filter, people]);
   const shown = useMemo(() => byStatusOrder(visible), [visible]);
   const shownSelected = shown.filter(i => selected.has(must(i.id))).length;
   const allSelected = shown.length > 0 && shownSelected === shown.length;
-  const filtered = filter.statuses.length > 0 || filter.spaceIds.length > 0;
+  const filtered = filterCount(filter) > 0;
 
   if (list.length === 0) return <EmptyBox sprint={sprint} scope={scope} phase={phase} />;
 
@@ -111,7 +118,7 @@ export function SprintTicketBox({ sprint, scope, keys, list, filterSpaces, space
         title={boxTitle(filter.statuses)} color={boxColor(filter.statuses)} count={`${visible.length}${filtered ? ` of ${list.length}` : ''}`}
         doneNote={filter.statuses.length === 1 && filter.statuses[0] === 'done'} collapsed={collapsed}
         allSelected={allSelected} someSelected={shownSelected > 0 && shownSelected < shown.length} nothingToSelect={visible.length === 0}
-        filterSpaces={filterSpaces} filter={filter} onToggleCollapsed={onToggleCollapsed} onFilterChange={onFilterChange}
+        filterSpaces={filterSpaces} assignees={assignees} filter={filter} onToggleCollapsed={onToggleCollapsed} onFilterChange={onFilterChange}
         onToggleAll={() => setSelected(prev => withIds(prev, shown.map(i => must(i.id)), allSelected))}
       />
       {!collapsed && (visible.length === 0

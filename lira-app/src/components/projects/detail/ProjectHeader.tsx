@@ -1,6 +1,6 @@
 import { SpaceIcon } from '../../common/SpaceIcon';
 import type { ComponentType } from 'react';
-import { ArrowLeft, BarChart3, KanbanSquare, Ticket, GitBranch, Settings, Plus, ExternalLink, Clock, CalendarClock } from 'lucide-react';
+import { ArrowLeft, BarChart3, KanbanSquare, Ticket, GitBranch, Settings, Users, Plus, ExternalLink, Clock, CalendarClock } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Avatar } from '../../common/Avatar';
 import { formatAbsoluteDate } from '../../../utils/dateUtils';
@@ -9,6 +9,7 @@ import { StandupButton } from '../../standup/StandupButton';
 import type { DetailCtx } from './detailContext';
 import type { TabType } from './types';
 import { must } from '../../../utils/must';
+import { isHosted } from '../../../utils/edition';
 
 /** The tab buttons, in order. `counted` tabs show the number of tickets. */
 const TABS: { id: TabType; label: string; Icon: ComponentType<{ className?: string }>; counted?: boolean }[] = [
@@ -17,6 +18,7 @@ const TABS: { id: TabType; label: string; Icon: ComponentType<{ className?: stri
   { id: 'tickets', label: 'Tickets', Icon: Ticket, counted: true },
   { id: 'sprints', label: 'Sprints', Icon: CalendarClock },
   { id: 'technical', label: 'Technical Details', Icon: GitBranch },
+  { id: 'people', label: 'People', Icon: Users },
   { id: 'settings', label: 'Settings', Icon: Settings },
 ];
 
@@ -115,7 +117,7 @@ function Banner({ project, space, onSwitchToSpace }: Pick<DetailCtx, 'project' |
 function Tabs({ stats, activeTab, setActiveTab }: Pick<DetailCtx, 'stats' | 'activeTab' | 'setActiveTab'>) {
   return (
     <div className="flex items-center gap-6 border-b border-transparent text-sm overflow-x-auto no-scrollbar">
-      {TABS.map(({ id, label, Icon, counted }) => (
+      {TABS.filter(t => t.id !== 'people' || !isHosted()).map(({ id, label, Icon, counted }) => (
         <button type="button"
           key={id}
           onClick={() => setActiveTab(id)}

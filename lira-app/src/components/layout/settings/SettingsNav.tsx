@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Sun, HardDrive, User, Bell, Monitor, Smartphone } from 'lucide-react';
+import { Sun, HardDrive, User, Bell, Monitor, Smartphone, Users } from 'lucide-react';
 import { isHosted } from '../../../utils/edition';
 import type { SettingsSection, SettingsState } from './useSettingsState';
 
@@ -8,7 +8,11 @@ const NAV_ITEMS: { section: SettingsSection; label: string; icon: React.ReactNod
   { section: 'backup', label: 'Export & Backup', icon: <HardDrive className="w-4 h-4 flex-shrink-0" /> },
   { section: 'devices', label: 'Other devices', icon: <Smartphone className="w-4 h-4 flex-shrink-0" /> },
   { section: 'profile', label: 'Profile', icon: <User className="w-4 h-4 flex-shrink-0" /> },
+  { section: 'people', label: 'People and teams', icon: <Users className="w-4 h-4 flex-shrink-0" /> },
 ];
+
+/** Pages the hosted edition replaces with its own (the account pages and the organisation's users and teams). */
+const LOCAL_ONLY: SettingsSection[] = ['appearance', 'people'];
 
 const SYSTEM_ITEMS: typeof NAV_ITEMS = [
   { section: 'general', label: 'General & Locale', icon: <Monitor className="w-4 h-4 flex-shrink-0" /> },
@@ -39,7 +43,7 @@ export function SettingsNav(s: SettingsState) {
             Workspace Settings
           </div>
 
-          {NAV_ITEMS.filter(item => item.section !== 'appearance' || !isHosted()).map(button)}
+          {NAV_ITEMS.filter(item => !(isHosted() && LOCAL_ONLY.includes(item.section))).map(button)}
 
           <div className="hidden md:block my-2 border-t border-lira-border" />
           <div className="hidden md:block px-3 py-1 text-3xs font-bold text-gray-400 uppercase tracking-wider">

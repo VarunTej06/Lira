@@ -21,14 +21,6 @@ export const PRIORITY_OPTIONS = Object.entries(PRIORITY_CONFIG).map(([value, cfg
   bgColor: cfg.bgColor,
 }));
 
-export const ASSIGNEE_OPTIONS = [
-  { value: '', label: 'Unassigned', initials: '' },
-  { value: 'Varuntej Yadla', label: 'Varuntej Yadla (VY)', initials: 'VY' },
-  { value: 'Alex Morgan', label: 'Alex Morgan (AM)', initials: 'AM' },
-  { value: 'Sarah Connor', label: 'Sarah Connor (SC)', initials: 'SC' },
-  { value: 'Dev Team', label: 'Dev Team (DT)', initials: 'DT' },
-];
-
 export const STATUS_BANNER: Record<string, string> = {
   done: PALETTE.success, inprogress: PALETTE.amber, todo: PALETTE.brand, backlog: PALETTE.textMuted,
 };

@@ -1,6 +1,8 @@
 import type { SuggestionOptions } from '@tiptap/suggestion';
 import { loadDirectory } from '../../../utils/standupUtils';
 import { must } from '../../../utils/must';
+import { isHosted } from '../../../utils/edition';
+import { loadProfile } from '../../../utils/userPrefs';
 
 interface MentionPerson { id: string; label: string }
 
@@ -11,11 +13,13 @@ const BASE_PEOPLE: MentionPerson[] = [
   { id: 'devteam', label: 'Dev Team' },
 ];
 
-/** People that can be mentioned: the built-in team plus anyone added to a team directory. */
+/** People that can be mentioned. Local edition: the person using Lira and the people directory. Hosted edition: the built-in team plus the directory, as before. */
 function mentionCandidates(): MentionPerson[] {
   const extra = Object.values(loadDirectory()).map(m => ({ id: m.key, label: m.name || m.email }));
+  const me = loadProfile();
+  const first = isHosted() ? BASE_PEOPLE : [{ id: me.initials || me.name, label: me.name }];
   const seen = new Set<string>();
-  return [...BASE_PEOPLE, ...extra].filter(p => !seen.has(p.label.toLowerCase()) && !!seen.add(p.label.toLowerCase()));
+  return [...first, ...extra].filter(p => !!p.label && !seen.has(p.label.toLowerCase()) && !!seen.add(p.label.toLowerCase()));
 }
 
 /**

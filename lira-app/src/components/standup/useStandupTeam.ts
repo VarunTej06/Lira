@@ -4,9 +4,11 @@ import {
   type StandupScope, type TeamMember,
   loadDirectory, saveDirectory, teamFromIssues, loadScopeExtras, addScopeExtra, removeScopeExtra,
 } from '../../utils/standupUtils';
-import { mergeMembers } from '../../utils/standupPeople';
+import { addChoices, mergeMembers } from '../../utils/standupPeople';
+import { loadPeople } from '../../utils/peopleStore';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { EMAIL_RE } from './standupShared';
+import { useScopeTeams } from './useScopeTeams';
 
 /** Who is on the call: people from the tickets plus those added by hand, who is ticked for the invite, and their saved details. */
 export function useStandupTeam(isOpen: boolean, scope: StandupScope, scoped: Issue[], flash: (text: string) => void) {
@@ -22,10 +24,20 @@ export function useStandupTeam(isOpen: boolean, scope: StandupScope, scoped: Iss
     setExtras(loadScopeExtras(scope));
   });
 
+  const invite = (keys: string[]) => setSelected(prev => new Set([...prev, ...keys]));
+  const addSaved = (key: string) => {
+    addScopeExtra(scope, key);
+    setExtras(loadScopeExtras(scope));
+    invite([key]);
+  };
+  const { teams, addChoice, removeTeam } = useScopeTeams(isOpen, scope, flash, { addPerson: addSaved, invite });
+
+  // A person on the tickets, added by hand or in a linked team is listed once.
   const members: TeamMember[] = useMemo(
-    () => mergeMembers(teamFromIssues(scoped, dir), extras.map(k => dir[k]).filter((m): m is TeamMember => !!m)),
-    [scoped, dir, extras],
+    () => mergeMembers(teamFromIssues(scoped, dir), [...extras, ...teams.flatMap(t => t.memberKeys)].map(k => dir[k]).filter((m): m is TeamMember => !!m)),
+    [scoped, dir, extras, teams],
   );
+  const choices = useMemo(() => addChoices(loadPeople().teams, teams, dir, members), [teams, dir, members]);
 
   // Everyone is invited by default; the person can untick people
   useResetWhen([members], () => {
@@ -67,7 +79,7 @@ export function useStandupTeam(isOpen: boolean, scope: StandupScope, scoped: Iss
   };
 
   return {
-    dir, members, invited, invitedEmails, missingEmail, extras, selected,
+    dir, members, teams, choices, addChoice, removeTeam, invited, invitedEmails, missingEmail, extras, selected,
     newName, setNewName, newEmail, setNewEmail, toggleMember, updateMember, addExtra, removeExtra,
   };
 }

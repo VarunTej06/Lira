@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeIssue } from '../test/factories';
+import { must } from './must';
+import { addPerson, createTeam, loadPeople, removeTeam, setTeamMembers } from './peopleStore';
 import {
-  addScopeExtra, agendaText, buildAgenda, CALL_SHORT, downloadText, inviteDescription, loadDirectory, loadScopeExtras, loadStandups,
-  PLATFORM_LABEL, removeScopeExtra, saveDirectory, saveStandups, type Standup, type StandupScope,
+  addScopeExtra, addScopeTeam, agendaText, buildAgenda, CALL_SHORT, downloadText, inviteDescription, loadDirectory, loadScopeExtras, loadScopeTeams, loadStandups,
+  PLATFORM_LABEL, removeScopeExtra, removeScopeTeam, saveDirectory, saveStandups, type Standup, type StandupScope,
 } from './standupUtils';
 
 const NOW = new Date('2026-11-10T12:00:00').getTime();
@@ -73,6 +75,13 @@ describe('saved standups and the team directory', () => {
     expect(loadStandups()).toEqual([]);
   });
 
+  it('error: leaves out directory entries that do not fit the people schema, when reading and when saving', () => {
+    localStorage.setItem('lira_team_directory', JSON.stringify({ AB: { key: 'AB', name: 'Alex B', email: 'a@x.com' }, XX: { key: 'XX', name: 'x'.repeat(81), email: 'x@x.com' }, YY: { key: 'YY', name: 'Y', email: 'bad', admin: true } }));
+    expect(Object.keys(loadDirectory())).toEqual(['AB']);
+    saveDirectory({ AB: { key: 'AB', name: 'Alex B', email: 'A@X.com' }, ZZ: { key: 'ZZ', name: 'Z', email: 'no' } });
+    expect(JSON.parse(localStorage.getItem('lira_team_directory') ?? '')).toEqual({ AB: { key: 'AB', name: 'Alex B', email: 'a@x.com' } });
+  });
+
   it('does not fail when the browser refuses to save', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     expect(() => saveStandups([standup])).not.toThrow();
@@ -86,6 +95,56 @@ describe('saved standups and the team directory', () => {
     expect(loadScopeExtras(everywhere).sort()).toEqual(['ONE', 'TWO']);
     removeScopeExtra(everywhere, 'ONE');
     expect(loadScopeExtras(everywhere)).toEqual(['TWO']);
+  });
+});
+
+describe('teams linked to a call', () => {
+  beforeEach(() => localStorage.clear());
+  const space1: StandupScope = { type: 'space', id: 'space:1', name: 'A', spaceId: 1 };
+  const project: StandupScope = { type: 'project', id: 'project:p', name: 'P', spaceId: 1 };
+  const sprint1: StandupScope = { type: 'sprint', id: 'sprint:2026-11:1', name: 'S', sprint: '2026-11', spaceId: 1 };
+  const everywhere: StandupScope = { type: 'sprint', id: 'sprint:2026-11:all', name: 'S', sprint: '2026-11' };
+  const team = (name: string) => { createTeam(name); return must(loadPeople().teams.find(t => t.name === name)); };
+
+  it('links a team to the scope, which a project and a sprint of the same space also see', () => {
+    const core = team('Core');
+    expect(addScopeTeam(space1, core.id)).toEqual({ ok: true });
+    expect(loadScopeTeams(space1).map(t => t.name)).toEqual(['Core']);
+    expect(loadScopeTeams(project).map(t => t.name)).toEqual(['Core']);
+    expect(loadScopeTeams(sprint1).map(t => t.name)).toEqual(['Core']);
+  });
+
+  it('shows the teams of every space on a sprint across all spaces, each once', () => {
+    const core = team('Core');
+    const ops = team('Ops');
+    addScopeTeam(space1, core.id);
+    addScopeTeam({ ...space1, id: 'space:2', spaceId: 2 }, core.id);
+    addScopeTeam({ ...space1, id: 'space:2', spaceId: 2 }, ops.id);
+    expect(loadScopeTeams(everywhere).map(t => t.name).sort()).toEqual(['Core', 'Ops']);
+    expect(removeScopeTeam(everywhere, core.id)).toEqual({ ok: true });
+    expect(loadScopeTeams(everywhere).map(t => t.name)).toEqual(['Ops']);
+    expect(loadScopeTeams(space1)).toEqual([]);
+  });
+
+  it('keeps the members of a team that is linked, and stops when the team is removed', () => {
+    addPerson('Ana', 'a@x.co');
+    const core = team('Core');
+    setTeamMembers(core.id, ['ana']);
+    addScopeTeam(space1, core.id);
+    expect(loadScopeTeams(space1)[0]?.memberKeys).toEqual(['ana']);
+    removeTeam(core.id);
+    expect(loadScopeTeams(space1)).toEqual([]);
+  });
+
+  it('edge case: stand-up data saved before teams existed still reads as no teams and the same people', () => {
+    localStorage.setItem('lira_scope_team:space:1', JSON.stringify(['ONE']));
+    expect(loadScopeTeams(space1)).toEqual([]);
+    expect(loadScopeExtras(space1)).toEqual(['ONE']);
+  });
+
+  it('error: refuses a team that does not exist and links nothing', () => {
+    expect(addScopeTeam(space1, 'no-such-team')).toEqual({ ok: false, error: 'That team no longer exists.' });
+    expect(loadScopeTeams(space1)).toEqual([]);
   });
 });
 

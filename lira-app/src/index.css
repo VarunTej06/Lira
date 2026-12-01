@@ -268,6 +268,11 @@
     border-radius: 0.3125rem;
   }
   table { border-collapse: separate; border-spacing: 0; }
+
+  /* The open list of a native select follows the palette, so a dark theme does not get the browser's light list and blue row */
+  select { color-scheme: inherit; }
+  option, optgroup { background-color: rgb(var(--lira-surface)); color: rgb(var(--lira-text)); }
+  option:checked { background-color: rgb(var(--lira-blue-light)); color: rgb(var(--lira-blue-text)); }
 }
 
 

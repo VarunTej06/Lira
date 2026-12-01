@@ -18,7 +18,7 @@ vi.mock('../../utils/download', () => ({ downloadFile: stub.download }));
 
 import { MemoryRouter } from 'react-router-dom';
 import { BoardActionBar } from './BoardActionBar';
-import type { BoardActionBarProps } from './actionbar/useActionBarState';
+import { mainTabs, type BoardActionBarProps } from './actionbar/useActionBarState';
 import { makeIssue, makeSpace } from '../../test/factories';
 import { appStorage } from '../../utils/appStorage';
 import { byText, cleanup, click, mount, q, qa, settle } from '../../test/render';
@@ -64,10 +64,17 @@ describe('BoardActionBar header', () => {
   });
 });
 
+describe('mainTabs', () => {
+  it('edge case: leaves People out in the hosted edition', () => {
+    expect(mainTabs(true)).toEqual(['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity']);
+    expect(mainTabs(false)).toEqual(['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity', 'People']);
+  });
+});
+
 describe('BoardActionBar tabs', () => {
   it('lists the main tabs, highlights the current one and changes tab', async () => {
     const h = show();
-    expect(tabs()).toEqual(['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity']);
+    expect(tabs()).toEqual(['Summary', 'Board', 'List', 'Calendar', 'Sprints', 'Capacity', 'People']);
     expect(must(qa('[role=tab]').find(t => t.textContent === 'Board')).getAttribute('aria-selected')).toBe('true');
     expect(q('[data-testid=space-tab-pill]')).not.toBeNull();
     await click(qa('[role=tab]').find(t => t.textContent === 'List'));

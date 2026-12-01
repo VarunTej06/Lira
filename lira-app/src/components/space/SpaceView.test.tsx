@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { cleanup, mount } from '../../test/render';
 import { makeIssue, makeSpace } from '../../test/factories';
+const hosted = vi.hoisted(() => ({ on: false }));
+vi.mock('../../utils/edition', async orig => ({ ...(await orig<typeof import('../../utils/edition')>()), isHosted: () => hosted.on }));
+
 import { SpaceView } from './SpaceView';
 
 const Observer = class { observe() {} unobserve() {} disconnect() {} };
 beforeEach(() => { vi.stubGlobal('ResizeObserver', Observer); vi.stubGlobal('IntersectionObserver', Observer); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); hosted.on = false; localStorage.clear(); });
 const noop = () => undefined;
 
 function show(tab: string) {
@@ -33,6 +36,22 @@ describe('Space view', () => {
     expect(show('Summary')).toContain('Status Breakdown');
     cleanup();
     expect(show('Capacity')).not.toContain('Status Breakdown');
+  });
+
+  it('shows the People tab of a space, with its own title, in the local edition', () => {
+    const text = show('People');
+    expect(text).toContain('People in Certifications');
+    expect(text).toContain('No people or teams yet.');
+    expect(text).not.toContain('view coming soon');
+    expect(document.querySelectorAll('[data-testid=space-tabs] [role=tab]')).toHaveLength(7);
+  });
+
+  it('edge case: the hosted edition has no People tab and no People panel', () => {
+    hosted.on = true;
+    const text = show('People');
+    expect(text).toContain('People view coming soon');
+    expect(text).not.toContain('No people or teams yet.');
+    expect(document.querySelectorAll('[data-testid=space-tabs] [role=tab]')).toHaveLength(6);
   });
 
   it('says a tab is coming soon, with a way back to the board', () => {

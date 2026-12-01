@@ -2,6 +2,8 @@ import type { Issue } from '../types/issue';
 import { isDone, getIssueSprint } from './sprintUtils';
 import { appStorage } from './appStorage';
 import { must } from './must';
+import { SCOPE_PEOPLE_PREFIX, SCOPE_TEAMS_PREFIX, parseDirectory, type Team } from './peopleSchema';
+import { linkTeam, peopleOfScope, scopeKeys, unlinkTeam, type Outcome } from './peopleStore';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -57,8 +59,9 @@ function write(key: string, value: unknown) {
   try { appStorage.set(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
 }
 
-export const loadDirectory = () => read<Record<string, TeamMember>>(DIR_KEY, {});
-export const saveDirectory = (d: Record<string, TeamMember>) => write(DIR_KEY, d);
+// Both go through the people schema, so stand-ups and the People settings page see the same, checked directory.
+export const loadDirectory = (): Record<string, TeamMember> => parseDirectory(read<unknown>(DIR_KEY, {}));
+export const saveDirectory = (d: Record<string, TeamMember>) => write(DIR_KEY, parseDirectory(d));
 export const loadStandups = () => read<Standup[]>(STANDUPS_KEY, []);
 export const saveStandups = (list: Standup[]) => write(STANDUPS_KEY, list);
 export const loadNotes = (scopeId: string, day: string) => read<Record<string, string>>(NOTES_KEY, {})[`${scopeId}:${day}`] || '';
@@ -85,11 +88,9 @@ export function issuesForScope(all: Issue[], scope: StandupScope): Issue[] {
 }
 
 // ── Team assignment ─────────────────────────────────────────────────────────
-// Invites go to the team assigned to the space / project / sprint. A dedicated Teams feature is planned;
-// until then a scope's team is: everyone assigned to its tickets + people added to the owning space/project.
-// People added at space level are inherited by that space's projects and sprints.
-
-const TEAM_PREFIX = 'lira_scope_team:';
+// Invites go to the team of the space / project / sprint: everyone assigned to its tickets, the people added to the owning
+// space/project, and the members of the teams linked to it (People and teams, in Settings).
+// People and teams added at space level are inherited by that space's projects and sprints.
 
 /** Storage owners for a scope, most specific first. Additions are saved to the first one. */
 export function ownerKeys(scope: StandupScope): string[] {
@@ -98,33 +99,37 @@ export function ownerKeys(scope: StandupScope): string[] {
   return scope.spaceId !== undefined ? [`space:${scope.spaceId}`] : ['global'];
 }
 
-function allTeamStorageKeys(): string[] {
-  const keys: string[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(TEAM_PREFIX)) keys.push(k.slice(TEAM_PREFIX.length));
-    }
-  } catch { /* storage unavailable */ }
-  return keys;
+/** The owners whose lists (people under SCOPE_PEOPLE_PREFIX, teams under SCOPE_TEAMS_PREFIX) a scope reads: a sprint across all spaces reads every owner's. */
+function readOwners(scope: StandupScope, prefix: string): string[] {
+  return scope.type === 'sprint' && scope.spaceId === undefined ? scopeKeys(prefix).map(k => k.slice(prefix.length)) : ownerKeys(scope);
 }
 
 export function loadScopeExtras(scope: StandupScope): string[] {
-  // A sprint across all spaces includes the added people of every space
-  const owners = scope.type === 'sprint' && scope.spaceId === undefined ? allTeamStorageKeys() : ownerKeys(scope);
   const out = new Set<string>();
-  owners.forEach(o => { read<string[]>(TEAM_PREFIX + o, []).forEach(k => { out.add(k); }); });
+  readOwners(scope, SCOPE_PEOPLE_PREFIX).forEach(o => { read<string[]>(SCOPE_PEOPLE_PREFIX + o, []).forEach(k => { out.add(k); }); });
   return Array.from(out);
 }
 
 export function addScopeExtra(scope: StandupScope, memberKey: string) {
   const owner = ownerKeys(scope)[0];
-  write(TEAM_PREFIX + owner, Array.from(new Set([...read<string[]>(TEAM_PREFIX + owner, []), memberKey])));
+  write(SCOPE_PEOPLE_PREFIX + owner, Array.from(new Set([...read<string[]>(SCOPE_PEOPLE_PREFIX + owner, []), memberKey])));
 }
 
 export function removeScopeExtra(scope: StandupScope, memberKey: string) {
-  const owners = scope.type === 'sprint' && scope.spaceId === undefined ? allTeamStorageKeys() : ownerKeys(scope);
-  owners.forEach(o => { write(TEAM_PREFIX + o, read<string[]>(TEAM_PREFIX + o, []).filter(k => k !== memberKey)); });
+  readOwners(scope, SCOPE_PEOPLE_PREFIX).forEach(o => { write(SCOPE_PEOPLE_PREFIX + o, read<string[]>(SCOPE_PEOPLE_PREFIX + o, []).filter(k => k !== memberKey)); });
+}
+
+/** The teams linked to a scope, each once. Their members are on the call too. */
+export function loadScopeTeams(scope: StandupScope): Team[] {
+  const byId = new Map<string, Team>();
+  for (const o of readOwners(scope, SCOPE_TEAMS_PREFIX)) for (const t of peopleOfScope(o).teams) byId.set(t.id, t);
+  return [...byId.values()];
+}
+
+export const addScopeTeam = (scope: StandupScope, teamId: string): Outcome => linkTeam(ownerKeys(scope)[0], teamId);
+
+export function removeScopeTeam(scope: StandupScope, teamId: string): Outcome {
+  return readOwners(scope, SCOPE_TEAMS_PREFIX).map(o => unlinkTeam(o, teamId)).find(r => !r.ok) ?? { ok: true };
 }
 
 /** The key of the row that holds tickets nobody is assigned to. */
@@ -151,7 +156,7 @@ export function teamFromIssues(issues: Issue[], dir: Record<string, TeamMember>)
 const DAY = 86_400_000;
 interface AgendaItem { issue: Issue; reason: string; severity: 'high' | 'medium' | 'low' }
 
-interface Agenda {
+export interface Agenda {
   needsUpdate: AgendaItem[];
   inProgress: Issue[];
   blocked: { issue: Issue; blockedBy: Issue[] }[];
@@ -208,19 +213,26 @@ export function buildAgenda(scoped: Issue[], everything: Issue[], now = Date.now
   };
 }
 
-export function agendaText(scopeName: string, a: Agenda, notes: string): string {
-  const line = (i: Issue) => `  - ${i.key} ${i.title}${personKey(i) ? ` (${personKey(i)})` : ''}`;
-  const block = (title: string, list: string[]) => (list.length ? `${title}\n${list.join('\n')}\n` : '');
+export const ticketLine = (i: Issue) => `  - ${i.key} ${i.title}${personKey(i) ? ` (${personKey(i)})` : ''}`;
+const block = (title: string, list: string[]) => (list.length ? `${title}\n${list.join('\n')}\n` : '');
+
+/** The status blocks of one agenda (the part of the call notes that is the same however the agenda is grouped). */
+export function agendaBody(a: Agenda): string[] {
   return [
-    `Call notes: ${scopeName}, ${new Date().toLocaleDateString()}\n`,
     block('Needs an update:', a.needsUpdate.map(x => `  - ${x.issue.key} ${x.issue.title}: ${x.reason}`)),
     block('Blocked:', a.blocked.map(b => `  - ${b.issue.key} ${b.issue.title} ← ${b.blockedBy.map(x => x.key).join(', ')}`)),
-    block('In progress:', a.inProgress.map(line)),
-    block('Done in the last 24h:', a.doneRecently.map(line)),
-    block('Up next (To do):', a.upNext.slice(0, 8).map(line)),
-    block('Backlog (top):', a.backlog.slice(0, 5).map(line)),
-    notes.trim() ? `Notes:\n${notes.trim()}\n` : '',
-  ].filter(Boolean).join('\n');
+    block('In progress:', a.inProgress.map(ticketLine)),
+    block('Done in the last 24h:', a.doneRecently.map(ticketLine)),
+    block('Up next (To do):', a.upNext.slice(0, 8).map(ticketLine)),
+    block('Backlog (top):', a.backlog.slice(0, 5).map(ticketLine)),
+  ];
+}
+
+export const callNotesHeader = (scopeName: string): string => `Call notes: ${scopeName}, ${new Date().toLocaleDateString()}\n`;
+export const notesBlock = (notes: string): string => (notes.trim() ? `Notes:\n${notes.trim()}\n` : '');
+
+export function agendaText(scopeName: string, a: Agenda, notes: string): string {
+  return [callNotesHeader(scopeName), ...agendaBody(a), notesBlock(notes)].filter(Boolean).join('\n');
 }
 
 // ─── Invites ─────────────────────────────────────────────────────────────────

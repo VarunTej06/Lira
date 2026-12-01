@@ -1,40 +1,36 @@
 # Liraspaces on Terraform: architecture and working agreement
 
-**Status:** Proposed, for discussion (30 Nov 2026). Nothing here is built yet. Items marked **Decide** need the owner's answer before work starts.
+**Status:** Accepted (1 Dec 2026). Items still marked **Decide** need the owner's answer before that part is built.
 
-**Goal:** every Azure resource that Liraspaces uses is created by Terraform only, from one GitHub repository. Each service has a reusable module, and one Liraspaces root configuration puts them together. Each environment has its own `.tfvars` and its own state file. Today `infra/azure-playground/Setup-Playground.ps1` creates these resources with the Azure CLI. When the Terraform version can rebuild the rehearsal, that script is retired.
+**Goal:** every Azure resource that Liraspaces uses is created by Terraform only, from one GitHub repository. Each service has a reusable module, and one Liraspaces root configuration puts them together. Each environment has its own `.tfvars` and its own state file. Everything runs in the owner's own Azure subscription, in Central India.
 
 ---
 
-## 1. Azure services we use
+## 1. Azure services Liraspaces needs
 
-### 1.1 In the rehearsal today (KodeKloud sandbox, built 19 Nov 2026)
+Each service is one module in `infra-modules/` and one ticket in the Liraspaces TF space in Lira.
 
-| # | Service | How it is set up today | Region |
-|---|---|---|---|
-| 1 | Resource group | Given by the sandbox (we may not create one) | eastus |
-| 2 | Azure Container Registry | Basic, admin user on (pulls use the admin password) | eastus |
-| 3 | Azure Key Vault | Standard, 7-day soft delete, purge protection on, access policies (not RBAC). Holds the database passwords, `storage-key`, `google-client-secret`, `token-encryption-key` and `mail-connection-string` | eastus |
-| 4 | Azure Database for PostgreSQL Flexible Server | PostgreSQL 16, Burstable B1ms, 32 GB, 7-day backup, no HA. Public endpoint with firewall rules (Azure services and the owner's IP) | **centralus** (refused in eastus) |
-| 5 | Storage account (Blob) | Standard LRS, StorageV2, Hot, TLS 1.2, HTTPS only, public access off. Private `attachments` container, CORS for the site address only | eastus |
-| 6 | Container Apps environment | Must be named `container-app-env`, logs destination none (Log Analytics is refused) | eastus |
-| 7 | Container App `liraspaces-web` | nginx serving the SPA, public ingress, replicas 0 to 2 | eastus |
-| 8 | Container App `liraspaces-api` | NestJS, **internal ingress only**, replicas 1 to 2, secrets from Key Vault values | eastus |
-| 9 | Azure Container Instances | Caddy edge proxy for the Let's Encrypt certificate, Standard, 0.5 CPU, 0.5 GB, public IP and DNS label | eastus |
+| # | Service | What Liraspaces uses it for | Module | Ticket |
+|---|---|---|---|---|
+| 1 | Resource group | One per environment, one for Terraform state | `resource-group` | LTF-8 |
+| 2 | Virtual network and subnets | Private endpoints, the Container Apps environment, VMs and (later) the deployment agent | `virtual-network` | LTF-9 |
+| 3 | Storage account (Blob) | Ticket attachments (private `attachments` container, CORS for the site address only); also the Terraform state account | `storage-account` | LTF-10 |
+| 4 | Private DNS zones | Name resolution for private endpoints (`privatelink.*` zones linked to the VNet) | `private-dns-zone` | LTF-24 |
+| 5 | Private endpoints | Storage, Key Vault, PostgreSQL and the registry reachable only from the VNet | `private-endpoint` | LTF-25 |
+| 6 | Key Vault | Database passwords, the Google client secret, the token encryption key, the mail connection string | `key-vault` | LTF-11 |
+| 7 | Container Registry | The web and API images | `container-registry` | LTF-12 |
+| 8 | Managed identities and role assignments | The apps pull images and read blobs and secrets with their identity: no registry password or storage key | `identity` | LTF-13 |
+| 9 | Virtual machine | The self-hosted deployment agent when resources go private | `virtual-machine` | LTF-14 |
+| 10 | PostgreSQL Flexible Server | The Liraspaces database (PostgreSQL 16) | `postgresql-flexible` | LTF-15 |
+| 11 | Container Apps environment and apps | `ca-lira-web` (the site, public ingress) and `ca-lira-api` (NestJS, internal ingress) | `container-apps` | LTF-16 |
+| 12 | Log Analytics workspace | Logs from the apps and diagnostic settings | `log-analytics` | LTF-18 |
+| 13 | Application Insights | Traces, requests and metrics from the API | `app-insights` | LTF-19 |
+| 14 | Diagnostic settings | Resource logs and metrics sent to Log Analytics | `monitor-diagnostics` | LTF-20 |
+| 15 | Alerts and action group | Paging on `/ready` failures, 5xx and error rates | `alerts` | LTF-21 |
+| 16 | Communication Services (Email) | Confirm-your-email and password-reset mail | later | none yet |
+| 17 | Front Door with WAF | TLS, WAF rules and one entry point for the site | later | none yet |
 
-Outside Azure, and not managed by Terraform: DNS at Hostinger (`test.liraspaces.com` CNAME), the Google OAuth client, and GitHub.
-
-### 1.2 Target services (ADR-0006, real subscription), not in the sandbox
-
-| # | Service | Why | Sandbox |
-|---|---|---|---|
-| 10 | User-assigned managed identities and role assignments | No registry password or storage key: the apps pull images and read blobs and secrets with their identity | Try it |
-| 11 | Log Analytics workspace and Application Insights | Logs, traces and metrics for the Container Apps | Refused |
-| 12 | Azure Communication Services (Email) | Confirm-your-email and password-reset mail | Refused (`RequestDisallowedByPolicy`) |
-| 13 | Virtual network, subnets, private endpoints, private DNS zones | PostgreSQL, Storage and Key Vault reachable only privately | Try it |
-| 14 | Azure Front Door with WAF | Replaces Caddy: TLS, WAF rules, one entry point | Certificates are refused |
-| 15 | Azure Monitor alerts and action group | Paging on `/ready` failures, 5xx and error rates | Try it |
-| 16 | Storage account for Terraform state | Remote backend (section 4) | Yes |
+Outside Azure, and not managed by Terraform: DNS for the site domain, the Google OAuth client, and GitHub.
 
 ---
 
@@ -266,7 +262,7 @@ The check you couldn't remember, the one that tidies spacing and layout, is **`t
 | Validate | `terraform init -backend=false && terraform validate` | Syntax, wrong types, missing arguments |
 | Lint | `tflint --recursive` with the `azurerm` ruleset | Invalid SKUs and regions, unused variables, naming, deprecated syntax |
 | Security | `trivy config .` (tfsec is now part of Trivy) and `checkov -d .` | Public access, missing TLS or encryption, open firewall rules |
-| Tests | `terraform test` (mock providers for fast unit tests; real apply in the sandbox for integration) | The module does what its README says |
+| Tests | `terraform test` (mock providers for fast unit tests; a real apply in `rg-lira-dev-cin` for integration) | The module does what its README says |
 | Docs | `terraform-docs markdown table --output-file README.md .` | README out of date with the inputs and outputs |
 | Secrets | `gitleaks detect` | A key or password committed by mistake |
 | Lock file | `terraform providers lock -platform=windows_amd64 -platform=linux_amd64 -platform=darwin_arm64` | Different provider builds on different machines |
@@ -280,7 +276,7 @@ All except plan and drift run in **pre-commit** (`pre-commit-terraform` hooks), 
 
 ## 9. Documentation by each author
 
-Each author writes plain notes in `docs/<service>.md` while they work. Enterprise polish is not needed at that stage. The notes cover: what was built and why each setting was chosen, inputs and outputs, what the sandbox refused and the workaround, how to test, what it costs, and open questions. They then use the prompt below with an AI assistant to turn the notes into a low-level design, and review the result themselves before committing it as `docs/<service>-LLD.md`.
+Each author writes plain notes in `docs/<service>.md` while they work. Enterprise polish is not needed at that stage. The notes cover: what was built and why each setting was chosen, inputs and outputs, anything Azure refused (quota, region, SKU) and the workaround, how to test, what it costs, and open questions. They then use the prompt below with an AI assistant to turn the notes into a low-level design, and review the result themselves before committing it as `docs/<service>-LLD.md`.
 
 ```text
 You are a senior Azure cloud architect writing a low-level design (LLD) for one Terraform module.
@@ -288,7 +284,7 @@ Input: my working notes, the module's variables.tf, outputs.tf and main.tf, and 
 Write the LLD in Markdown with these sections:
 1. Purpose and scope. 2. Azure resources created (type, name pattern, SKU, region) as a table.
 3. Inputs and outputs (from the code; do not invent any). 4. Security: network exposure, identity and RBAC, encryption, secrets handling, which values are sensitive.
-5. Dependencies on other modules and what this module expects of them. 6. Environment differences (sandbox, dev, prod) and sandbox limitations.
+5. Dependencies on other modules and what this module expects of them. 6. Environment differences (dev, QA, prod).
 7. Operations: how to deploy, test, upgrade, roll back and destroy; monitoring and alerts. 8. Cost drivers. 9. Risks and open questions.
 Rules: use only facts from my input; where something is missing, write "TBD: <question>" instead of guessing.
 No secrets, keys or real subscription ids in the output. Plain, short sentences.
@@ -296,33 +292,11 @@ No secrets, keys or real subscription ids in the output. Plain, short sentences.
 
 ---
 
-## 10. Work split (one epic, one task per item)
+## 10. Work split
 
-**Superseded (1 Dec 2026):** the live task list is the Liraspaces TF space in Lira (LTF tickets, with owners), mirrored in the team sheet. The table below is the first draft, kept for its sizes and dependencies; where it says "sandbox" or `liraspaces/`, read `rg-lira-dev-cin` and the folders in section 2.
+The task list is the Liraspaces TF space in Lira (LTF tickets, each with its owner), mirrored in the team sheet. Section 1 maps each service to its module and ticket. Repository setup and policies are LTF-2 to LTF-6, LTF-22 and LTF-23.
 
-| # | Task | Depends on | Size |
-|---|---|---|---|
-| 1 | Repo setup: structure, `.gitignore`, pre-commit, tflint, CODEOWNERS, PR template, ruleset, CI checks workflow | none | S |
-| 2 | `bootstrap/`: state storage account, container, RBAC, versioning | 1 | S |
-| 3 | Naming, tags and resource group handling (root locals; data source in the sandbox) | 1 | S |
-| 4 | Module `key-vault` (RBAC mode, soft delete, generated secrets) | 3 | M |
-| 5 | Module `container-registry` | 3 | S |
-| 6 | Module `postgresql-flexible` (server, database, firewall or private access, parameters, backup) | 3, 4 | L |
-| 7 | Module `storage-account` (attachments container, CORS, versioning, soft delete) | 3 | M |
-| 8 | Module `identity` (user-assigned identities and role assignments: AcrPull, Blob, Key Vault) | 4, 5, 7 | M |
-| 9 | Module `container-apps-environment` | 3 | S |
-| 10 | Module `container-app` (one generic module, used for web and API; ingress, scale, Key Vault secrets, identity) | 8, 9 | L |
-| 11 | Module `container-instance-edge` (Caddy; sandbox only, replaced by Front Door later) | 5 | S |
-| 12 | Module `monitoring` (Log Analytics, Application Insights, alerts; off in the sandbox) | 3 | M |
-| 13 | Module `communication-email` (real subscription only) | 3 | S |
-| 14 | Module `network` (VNet, subnets, private endpoints, private DNS) | 3 | L |
-| 15 | Module `front-door` (WAF policy, origins, custom domain) | 10 | L |
-| 16 | `liraspaces/` root: wire the modules, `sandbox.tfvars`, `dev.tfvars`, rebuild the rehearsal end to end | 2 to 11 | L |
-| 17 | Database migrations and the `lira_app` role after apply (pipeline step or script; Terraform does not run SQL) | 16 | M |
-| 18 | Azure DevOps pipelines: OIDC service connection, PR plan, approved apply, drift check | 16 | L |
-| 19 | Retire `infra/azure-playground/Setup-Playground.ps1` and update the rehearsal SOP, HLD and READMEs | 16 | S |
-
-Tasks 4 to 15 can run in parallel once 1 to 3 are merged. Rows 12 to 15 cannot be applied in the sandbox. They are written and tested with `terraform test` mocks until a real subscription exists.
+Order: the owner's modules (resource group, VNet, storage account, private DNS zone, private endpoint), then `lira-state-bootstrap`, then `liraspaces-foundation` for dev. After that the other modules are written in parallel, each tested in `rg-lira-dev-cin`. Then `liraspaces-dev` wires them together, followed by QA, prod and the Azure DevOps pipelines. Database migrations run as a pipeline step after apply: Terraform does not run SQL.
 
 ---
 
@@ -330,6 +304,4 @@ Tasks 4 to 15 can run in parallel once 1 to 3 are merged. Rows 12 to 15 cannot b
 
 1. PR checks in GitHub Actions now, or wait for Azure DevOps (section 5).
 2. Separate prod by subscription or only by resource group (ADR-0006 leaves this open). Environments are dev, QA and prod (section 2).
-3. Terraform and azurerm versions to pin (confirmed on the registry on the first day).
-
-Decided since: the repository is public on GitHub Free (section 2). Who owns which task is in the Liraspaces TF space in Lira (LTF tickets).
+Decided since: the repository is public on GitHub Free (section 2); Terraform v1.16.7 and azurerm 5.15.0, pinned exactly (confirmed on the registry before the first module). Who owns which task is in the Liraspaces TF space in Lira (LTF tickets).

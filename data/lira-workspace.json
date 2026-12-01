@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-11-30T11:29:48.770Z",
+  "savedAt": "2026-11-30T19:25:07.355Z",
   "filePath": "D:\\MLOps_LLMOps\\Lira\\data\\lira-workspace.json",
   "spaces": [
     {
@@ -15694,6 +15694,80 @@
           "at": "2026-11-30T11:29:47.438Z"
         }
       ]
+    },
+    {
+      "key": "LTF-24",
+      "spaceId": 17,
+      "title": "Module: Private DNS Zone",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>Private DNS zones from a set (for example privatelink.blob.core.windows.net) and a virtual network link per zone. Shared by every service that uses a private endpoint.</p><p><strong>Done when:</strong> the module has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [],
+      "sprint": "2026-12",
+      "rank": 1796066704251,
+      "createdAt": "2026-11-30T19:25:04.176Z",
+      "updatedAt": "2026-11-30T19:25:04.176Z",
+      "parentId": 251,
+      "epicId": 251,
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T19:25:04.176Z"
+        }
+      ],
+      "id": 330
+    },
+    {
+      "key": "LTF-25",
+      "spaceId": 17,
+      "title": "Module: Private Endpoint",
+      "type": "task",
+      "status": "inprogress",
+      "priority": "high",
+      "labels": [
+        "terraform",
+        "modules"
+      ],
+      "description": "<p>Generic private endpoint: target resource id, subresource names, subnet id and private DNS zone ids (DNS zone group). Used by Storage, Key Vault, PostgreSQL and the registry.</p><p><strong>Done when:</strong> the module has a README (terraform-docs plus notes), an examples/basic call, a terraform test, passes fmt, validate, tflint and the security scans, and its working notes are turned into an LLD with the shared prompt (docs/01-architecture/terraform/README.md, section 9).</p>",
+      "reporter": "Varuntej Yadla",
+      "reporterInitials": "VY",
+      "assignee": "Varuntej Yadla",
+      "assigneeInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [],
+      "activity": [],
+      "sprint": "2026-12",
+      "rank": 1796066706134,
+      "createdAt": "2026-11-30T19:25:06.104Z",
+      "updatedAt": "2026-11-30T19:25:06.104Z",
+      "parentId": 251,
+      "epicId": 251,
+      "statusLog": [
+        {
+          "from": "todo",
+          "to": "inprogress",
+          "at": "2026-11-30T19:25:06.104Z"
+        }
+      ],
+      "id": 331
     }
   ]
 }

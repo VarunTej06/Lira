@@ -152,7 +152,18 @@ Inside a module: `tags = merge(var.tags, local.module_tags, { CreatedDate = form
 
 ## 4. Remote state
 
-**Decided (1 Dec 2026):** one subscription (the owner's). Friends are guests with Contributor on `rg-lira-dev-cin` only. They test their module in that resource group with local state, then destroy. A budget alert guards the subscription.
+**Decided (1 Dec 2026):** one subscription (the owner's). Module authors test in `rg-lira-dev-cin` with local state, then destroy. A budget alert guards the subscription.
+
+**Access (decided 3 Dec 2026).** Friends work on every environment for the long term, so access goes through one group rather than per person:
+
+- **Guests, not new users.** Each friend is invited with their own account (Entra ID → Invite external user) and signs in with `az login --tenant <tenant-id>`, then `az account set` and `ARM_SUBSCRIPTION_ID`. Removing someone from the group removes all their access.
+- **Group `grp-lira-engineers`** (security group, assigned membership, owned by the owner) holds **Contributor at the subscription**.
+- **No data roles at the subscription.** `Key Vault Secrets Officer` and `Storage Blob Data Contributor` are given per environment resource group, dev and QA only. Nothing on prod: prod data is reached by the apps' managed identities.
+- **Role assignments:** the group has `Role Based Access Control Administrator` only with a condition: it may assign `AcrPull`, `Key Vault Secrets User` and `Storage Blob Data Reader`/`Contributor`, to service principals only. Without the condition the role lets a member make themselves Owner.
+- **State account protected.** The group has no role on `saliratfstatesharedcin`. Contributor could re-enable shared keys and list them, so an activity log alert emails the owner on "List Storage Account Keys" and on any change to that account. The `CanNotDelete` lock cannot be removed by Contributor.
+- **Later:** when the pipelines exist, people get Reader on prod and prod changes go through the pipeline only.
+
+**Owner's one-time steps before inviting anyone:** security defaults on; a budget with alerts; register the resource providers (`Microsoft.App`, `DBforPostgreSQL`, `ContainerRegistry`, `KeyVault`, `OperationalInsights`, `Insights`, `Network`, `Storage`, `Compute`, `ManagedIdentity`), since Contributor cannot; check quotas in Central India; restrict guest access to the directory and allow only admins to invite.
 
 **The principle:** modules have no state; root configurations do. A state file belongs to **one root configuration in one environment**.
 

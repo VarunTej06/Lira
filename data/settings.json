@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T12:18:30.049Z",
+  "updatedAt": "2026-12-05T03:04:49.155Z",
   "entries": {
     "lira_accent": "#0C66E4",
-    "lira_active_space_id": "1",
+    "lira_active_space_id": "17",
     "lira_ai_base_url": "https://api.ai.kodekloud.com/v1",
     "lira_ai_confirm_writes": "1",
     "lira_ai_model": "google/gemini-4-hydrogen",

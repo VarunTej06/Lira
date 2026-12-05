@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T10:15:12.662Z",
+  "updatedAt": "2026-12-05T03:06:17.620Z",
   "entries": {
     "lira_scope_team:space:6": [],
     "lira_scope_teams:space:17": [
@@ -15,17 +15,17 @@
       "lokesh": {
         "email": "worldxadminlokesh@gmail.com",
         "key": "lokesh",
-        "name": "Lokesh"
+        "name": "Lokesh P"
       },
       "naveen": {
         "email": "worldxadminnaveen@gmail.com",
         "key": "naveen",
-        "name": "Naveen"
+        "name": "Naveen K"
       },
       "raju": {
         "email": "worldxadminraju@gmail.com",
         "key": "raju",
-        "name": "Raju"
+        "name": "Raju M"
       },
       "sai-ghantasala": {
         "email": "worldxadminsai@gmail.com",
@@ -35,7 +35,7 @@
       "sumanth": {
         "email": "worldxadminsumanth@gmail.com",
         "key": "sumanth",
-        "name": "Sumanth"
+        "name": "Sumanth T"
       }
     },
     "lira_teams": [

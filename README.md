@@ -12,7 +12,7 @@
 
 **Version 4.0.0 (21 Nov 2026): two editions.** The **local edition** (everything below: one person, files in `data/`, works offline) is unchanged. The **hosted edition, Liraspaces**, is new: anyone signs up with email or Google and gets their own organisation, invites people by email, shares spaces, projects, roadmaps and dashboards as View, Edit or Manage with people and teams, schedules calls with Google Meet links, and keeps everything on the server (PostgreSQL and Blob Storage); the browser holds only a cache. It runs in a rehearsal on a temporary Azure sandbox. Design, decisions, security standard, SOPs and the rebuild script are in [docs/](docs/README.md), [api/README.md](api/README.md) and [infra/azure-playground/README.md](infra/azure-playground/README.md); rules for contributors and AI assistants are in [CLAUDE.md](CLAUDE.md). Where the text below says "everything is in files" or "single user", it means the local edition.
 
-**Documents:** [SETUP.md](SETUP.md) (install, run, data, URLs, tablet and phone) · [ROADMAP.md](ROADMAP.md) (what is done and what is next) · [SECURITY_REPORT.md](SECURITY_REPORT.md) (20-point security check) · [PUBLIC_EDITION_PLAN.md](PUBLIC_EDITION_PLAN.md) (plan for a hosted, multi-user edition on Azure) · [Prompts and Architectures/](Prompts%20and%20Architectures/) (design documents)
+**Documents:** [SETUP.md](SETUP.md) (install, run, data, URLs, tablet and phone) · [ROADMAP.md](ROADMAP.md) (what is done and what is next) · [SECURITY_REPORT.md](SECURITY_REPORT.md) (20-point security check) · [PUBLIC_EDITION_PLAN.md](PUBLIC_EDITION_PLAN.md) (plan for a hosted, multi-user edition on Azure) · [LiraSpaces-Infra](https://github.com/VarunTej06/LiraSpaces-Infra) (Terraform for the hosted edition; [section below](#infrastructure-liraspaces-infra)) · [Prompts and Architectures/](Prompts%20and%20Architectures/) (design documents)
 
 ---
 
@@ -170,6 +170,27 @@ Lira/
 ├── README.md  SETUP.md  ROADMAP.md  SECURITY_REPORT.md
 └── .gitignore                          # Includes data/private/ and App Screen Previews/
 ```
+
+---
+
+## Infrastructure (LiraSpaces-Infra)
+
+The Azure infrastructure for the hosted edition is Terraform in its own public repository, **[VarunTej06/LiraSpaces-Infra](https://github.com/VarunTej06/LiraSpaces-Infra)**. It replaces the CLI script in `infra/azure-playground/` once `liraspaces-dev` can rebuild the environment.
+
+[![Contributors](https://img.shields.io/github/contributors/VarunTej06/LiraSpaces-Infra.svg)](https://github.com/VarunTej06/LiraSpaces-Infra/graphs/contributors)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/VarunTej06/LiraSpaces-Infra.svg)](https://github.com/VarunTej06/LiraSpaces-Infra/pulse)
+[![Last commit](https://img.shields.io/github/last-commit/VarunTej06/LiraSpaces-Infra.svg)](https://github.com/VarunTej06/LiraSpaces-Infra/commits/main)
+
+| Layer | Folder | What it creates |
+|---|---|---|
+| Modules | `infra-modules/` | One module per Azure service, each written and tested by its author (no data blocks, runs on its own) |
+| State | `lira-state-bootstrap/` | `rg-lira-tfstate-shared-cin`, the state account and one container per environment |
+| Network | `liraspaces-foundation/` | Per environment: `rg-lira-<env>-cin`, the VNet and its subnets |
+| Environments | `liraspaces-dev/`, `-qa/`, `-prod/` | The Liraspaces services, calling the modules |
+
+- **Design and rules:** [DESIGN.md](https://github.com/VarunTej06/LiraSpaces-Infra/blob/main/DESIGN.md) in that repository is the source of truth; a copy of the design is in [docs/01-architecture/terraform/README.md](docs/01-architecture/terraform/README.md).
+- **Work and contributions:** each module is an `LTF` ticket in the **Liraspaces TF** space in Lira, built on a `feat/<module>-<what>` branch and merged to `main` by a squash-merged pull request. GitHub's [contributors page](https://github.com/VarunTej06/LiraSpaces-Infra/graphs/contributors) and each person's profile record the work.
+- **Status (4 Dec 2026):** the first modules (resource group, VNet, storage account, private DNS zone, private endpoint), the state bootstrap and the foundation are in review on `feat/initial-setup`.
 
 ---
 

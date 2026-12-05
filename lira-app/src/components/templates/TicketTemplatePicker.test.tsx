@@ -16,7 +16,7 @@ const form = (over: Partial<TemplateForm> = {}): TemplateForm => ({
 const stored = () => JSON.parse(appStorage.get(TICKET_TEMPLATES_KEY) ?? '[]') as { name: string }[];
 const select = () => must(q<HTMLSelectElement>('#ticket-template'));
 
-beforeEach(() => { appStorage.remove(TICKET_TEMPLATES_KEY); Object.values(dialog).forEach(f => f.mockClear()); dialog.promptDialog.mockResolvedValue('Bug report'); });
+beforeEach(() => { appStorage.remove(TICKET_TEMPLATES_KEY); Object.values(dialog).forEach(f => { f.mockClear(); }); dialog.promptDialog.mockResolvedValue('Bug report'); });
 afterEach(cleanup);
 
 describe('TicketTemplatePicker', () => {

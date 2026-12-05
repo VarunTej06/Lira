@@ -3,7 +3,8 @@ import { runInScope } from '../db/scope';
 import type { Response } from 'express';
 import { AccessService } from '../access/access.service';
 import { roleIn } from '../access/org-access';
-import { AuthService } from '../auth/auth.service';
+import { AuthService, type Me } from '../auth/auth.service';
+import { mayReadShared } from '../kv/kv.controller';
 import { ClientGuard } from '../auth/client.guard';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
 import { tokenFromCookieHeader } from '../auth/session';
@@ -40,7 +41,7 @@ export class EventsController {
       // The session and the person's access are checked again for each note, so someone removed or logged out stops hearing at once.
       const me = await this.auth.me(token);
       if (!me?.organisations.some(o => o.orgId.toLowerCase() === orgId.toLowerCase())) { stop(); return; }
-      if (change.spaceId !== null && (await this.access.levelOn(me, orgId, 'space', change.spaceId)) === 'none') return;
+      if (!(await this.mayHear(me, orgId, change))) return;
       res.write(`data: ${JSON.stringify(change)}\n\n`);
     };
     // A note arrives from the database listener, outside this request: check it in this stream's organisation, as the request itself was.
@@ -49,5 +50,16 @@ export class EventsController {
     const limit = setTimeout(() => stop(), LIFETIME_MS);
     function stop(): void { clearInterval(beat); clearTimeout(limit); unsubscribe(); res.end(); }
     req.on('close', () => { clearInterval(beat); clearTimeout(limit); unsubscribe(); });
+  }
+
+  /**
+   * A note goes only to someone who could read what it is about, by the same rule as the list it points at: a space's notes to those who
+   * see the space, the shared settings to Owner and Admin, invitations to those who manage access. Stand-up calls and objects go to the
+   * whole organisation, because the note names nothing and each list is filtered for the person when the page asks for it again.
+   */
+  private async mayHear(me: Me, orgId: string, change: Change): Promise<boolean> {
+    if (change.kind === 'settings') return mayReadShared(roleIn(me, orgId));
+    if (change.kind === 'invitation') return this.access.canManageAccess(me, orgId);
+    return change.spaceId === null || (await this.access.levelOn(me, orgId, 'space', change.spaceId)) !== 'none';
   }
 }

@@ -33,11 +33,19 @@ describe('passing a change on', () => {
     expect(s.openFor('u1')).toBe(0);
   });
 
+  it('passes on notes about stand-up calls, shared settings and invitations, which are about the whole organisation', () => {
+    const s = service();
+    const heard: Change[] = [];
+    s.subscribe('org-a', 'u1', c => heard.push(c));
+    for (const k of ['standup', 'settings', 'invitation']) s.dispatch(note({ o: 'org-a', k, s: null }));
+    expect(heard).toEqual([{ kind: 'standup', spaceId: null }, { kind: 'settings', spaceId: null }, { kind: 'invitation', spaceId: null }]);
+  });
+
   it('drops a note that is not the shape it expects, so nothing odd reaches a page', () => {
     const s = service();
     const heard: Change[] = [];
     s.subscribe('org-a', 'u1', c => heard.push(c));
-    for (const bad of [undefined, '', 'not json', 'null', '[]', note({ o: 'org-a' }), note({ o: 'org-a', k: 'kv', s: 1 }), note({ o: 'org-a', k: 'ticket', s: '4' }),
+    for (const bad of [undefined, '', 'not json', 'null', '[]', note({ o: 'org-a' }), note({ o: 'org-a', k: 'kv', s: 1 }), note({ o: 'org-a', k: 'Standup', s: null }), note({ o: 'org-a', k: 'toString', s: null }),note({ o: 'org-a', k: 'ticket', s: '4' }),
       note({ o: 'org-a', k: 'ticket', s: 1.5 }), note({ o: 7, k: 'ticket', s: 1 }), note({ k: 'ticket', s: 1 })]) {
       s.dispatch(bad);
     }

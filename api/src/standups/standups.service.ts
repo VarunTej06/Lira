@@ -7,6 +7,7 @@ import { DbService, type Queryable } from '../db/db.service';
 import { GoogleService } from '../google/google.service';
 import { EMAIL_SENDER, type EmailSender } from '../invitations/email';
 import { MetricsService } from '../observability/metrics.service';
+import { ChangesService } from '../realtime/changes.service';
 import { recurrenceOf } from '../reminders/occurrences';
 import type { CreateStandup, UpdateStandup } from './schemas';
 
@@ -43,13 +44,15 @@ export class StandupsService {
   private readonly metrics: MetricsService;
   private readonly email: EmailSender;
   private readonly google: GoogleService;
+  private readonly changes: ChangesService;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(EMAIL_SENDER) email: EmailSender, @Inject(GoogleService) google: GoogleService) {
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(EMAIL_SENDER) email: EmailSender, @Inject(GoogleService) google: GoogleService, @Inject(ChangesService) changes: ChangesService) {
     this.db = db;
     this.audit = audit;
     this.metrics = metrics;
     this.email = email;
     this.google = google;
+    this.changes = changes;
   }
 
   /** The people and teams an Owner or Admin can choose from when scheduling, and whether the app can make the Meet link itself. */
@@ -88,6 +91,8 @@ export class StandupsService {
       return r.rows[0];
     });
     this.metrics.inc('standup_writes_total', { action: 'create' });
+    // No title or guest list: each page asks for the calls again, and the list shows each person only the calls they are invited to.
+    await this.changes.publish(orgId, { kind: 'standup', spaceId: null });
     // With Calendar approved, Google emails the invitations itself (and keeps them up to date); otherwise they go from the connected Gmail.
     const invited = await this.syncCalendar(orgId, made.id);
     return { ...out(made), invitees: input.invitees, emailed: invited === null ? await this.sendInvitations(orgId, actor, made, input.invitees) : { sent: invited, total: invited } };
@@ -112,6 +117,7 @@ export class StandupsService {
       return r.rows[0];
     });
     this.metrics.inc('standup_writes_total', { action: 'update' });
+    await this.changes.publish(orgId, { kind: 'standup', spaceId: null });
     await this.syncCalendar(orgId, id);
     const guests = await this.db.query<{ subject_type: 'user' | 'team'; subject_id: string }>('SELECT subject_type, subject_id FROM standup_invitees WHERE call_id = $1', [id]);
     return { ...out(row), invitees: guests.rows.map(g => ({ type: g.subject_type, id: g.subject_id })) };
@@ -125,6 +131,7 @@ export class StandupsService {
       return r.rows[0].calendar_event_id;
     });
     this.metrics.inc('standup_writes_total', { action: 'delete' });
+    await this.changes.publish(orgId, { kind: 'standup', spaceId: null });
     if (eventId) await this.google.deleteEvent(orgId, eventId);
   }
 

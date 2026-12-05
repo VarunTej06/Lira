@@ -162,8 +162,8 @@ Phase 3's real invites are designed on top of this foundation, not before it.
 
 ---
 
-### Decided 13 November 2026, to build with the roles of Phase 7
-- Today every new ticket starts in Backlog or To Do. With roles: admins and managers may create a ticket in any status; other members move a ticket one status at a time. Needs a short design first (which roles, whether moving backwards is allowed).
+### Decided 13 November 2026, built 5 December 2026 (hosted edition)
+- Status steps: whoever has Manage on a space (Owner, Admin, or a Manage grant, which is what "Space Admin" means) creates a ticket in any status and moves it anywhere. Members and Guests with Edit create in Backlog or To Do and move a ticket one step forward or back, so anyone can reopen a Done ticket. The server enforces it (`api/src/tickets/statusRules.ts`); the board, the ticket popup and bulk edit follow it. The local edition has no limit.
 
 ## Cross-cutting, any phase
 

@@ -4,25 +4,47 @@ import { AttachmentsService } from '../attachments/attachments.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { ChangesService } from '../realtime/changes.service';
 import { MetricsService } from '../observability/metrics.service';
+import type { Level } from '../access/access.service';
+import { isAssignable } from '../spaces/assignable';
 import type { COLUMN_FIELDS, CreateTicket, UpdateTicket } from './schemas';
+import { statusRefusal } from './statusRules';
+
+/** Who is writing: the person, their address for the audit, and their level on the ticket's space for the status rules. */
+export interface Caller { actor: string; ip: string; level: Level }
+
+const REFUSALS = {
+  unknown: { code: 'invalid_input', message: 'Some fields need attention.', fields: { status: 'Choose Backlog, To Do, In Progress or Done.' } },
+  step: {
+    code: 'status_step', message: 'Move one step at a time (To Do → In Progress). Someone who manages this space can move it further.',
+    fields: { status: 'Move one step at a time. Someone who manages this space can move it further.' },
+  },
+} as const;
+
+/** Refuses a status the person may not set from where the ticket is now (undefined for a new ticket). */
+function requireStatusMove(level: Level, from: string | undefined, to: string): void {
+  const refusal = statusRefusal(level, from, to);
+  if (refusal) throw new BadRequestException(REFUSALS[refusal]);
+}
 
 export type TicketOut = Record<string, unknown> & { id: number; key: string; spaceId: number; version: number };
 
 interface Row {
   id: string; space_id: string; key: string; parent_id: string | null; epic_id: string | null; type: string; status: string; priority: string;
-  title: string; assignee: string | null; rank: number; doc: Record<string, unknown>; version: number; created_at: Date; updated_at: Date;
+  title: string; assignee: string | null; assignee_id: string | null; assignee_name: string | null; rank: number; doc: Record<string, unknown>; version: number; created_at: Date; updated_at: Date;
 }
 
-const COLUMNS = 'id, space_id, key, parent_id, epic_id, type, status, priority, title, assignee, rank, doc, version, created_at, updated_at';
+/** The assignee's name comes from the person's own record, so a rename shows everywhere; the old typed name is only for a ticket with no person. */
+const SELECT = `SELECT t.id, t.space_id, t.key, t.parent_id, t.epic_id, t.type, t.status, t.priority, t.title, t.assignee, t.assignee_id, u.name AS assignee_name, t.rank, t.doc, t.version, t.created_at, t.updated_at
+  FROM tickets t LEFT JOIN users u ON u.id = t.assignee_id`;
 /** The names of the columns, fixed here: a request chooses which fields to send, never which column they land in. */
-const COLUMN_OF = { parentId: 'parent_id', epicId: 'epic_id', title: 'title', type: 'type', status: 'status', priority: 'priority', assignee: 'assignee', rank: 'rank' } as const;
+const COLUMN_OF = { parentId: 'parent_id', epicId: 'epic_id', title: 'title', type: 'type', status: 'status', priority: 'priority', assigneeId: 'assignee_id', rank: 'rank' } as const;
 const isColumnField = (name: string): name is (typeof COLUMN_FIELDS)[number] => name in COLUMN_OF;
 
 const num = (v: string | null) => (v === null ? undefined : Number(v));
 /** The document first, the columns after it, so nothing in the document can pose as an id, a key or a version. */
 const out = (r: Row): TicketOut => ({
   ...r.doc, id: Number(r.id), key: r.key, spaceId: Number(r.space_id), parentId: num(r.parent_id), epicId: num(r.epic_id), type: r.type, status: r.status,
-  priority: r.priority, title: r.title, assignee: r.assignee ?? undefined, rank: r.rank, version: r.version, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
+  priority: r.priority, title: r.title, assigneeId: r.assignee_id ?? undefined, assignee: r.assignee_name ?? r.assignee ?? undefined, rank: r.rank, version: r.version, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
 });
 
 /** Tickets of one organisation. Every query carries the organisation, so one organisation can never reach another's tickets. */
@@ -44,7 +66,7 @@ export class TicketsService {
 
   async list(orgId: string, spaceId: number): Promise<TicketOut[]> {
     if ((await this.db.query('SELECT 1 FROM spaces WHERE org_id = $1 AND id = $2', [orgId, spaceId])).rowCount === 0) throw new NotFoundException('Not found.');
-    const rows = await this.db.query<Row>(`SELECT ${COLUMNS} FROM tickets WHERE org_id = $1 AND space_id = $2 ORDER BY rank, id`, [orgId, spaceId]);
+    const rows = await this.db.query<Row>(`${SELECT} WHERE t.org_id = $1 AND t.space_id = $2 ORDER BY t.rank, t.id`, [orgId, spaceId]);
     return rows.rows.map(out);
   }
 
@@ -56,46 +78,52 @@ export class TicketsService {
   }
 
   async get(orgId: string, id: number): Promise<TicketOut> {
-    const rows = await this.db.query<Row>(`SELECT ${COLUMNS} FROM tickets WHERE org_id = $1 AND id = $2`, [orgId, id]);
-    if (!rows.rows[0]) throw new NotFoundException('Not found.');
-    return out(rows.rows[0]);
+    return out(await this.read(this.db, orgId, id));
   }
 
-  async create(orgId: string, spaceId: number, actor: string, input: CreateTicket, ip: string): Promise<TicketOut> {
+  async create(orgId: string, spaceId: number, input: CreateTicket, { actor, ip, level }: Caller): Promise<TicketOut> {
+    requireStatusMove(level, undefined, input.status);
     const row = await this.db.transaction(async tx => {
       const counter = await tx.query<{ key: string; n: number }>(
         'UPDATE spaces SET next_ticket_no = next_ticket_no + 1 WHERE org_id = $1 AND id = $2 RETURNING key, next_ticket_no - 1 AS n', [orgId, spaceId]);
       if (!counter.rows[0]) throw new NotFoundException('Not found.');
       await this.requireInSpace(tx, orgId, spaceId, [input.parentId, input.epicId]);
+      await this.requireAssignable(tx, orgId, spaceId, input.assigneeId);
       const { columns, doc } = split(input);
-      const made = await tx.query<Row>(
-        `INSERT INTO tickets (org_id, space_id, key, parent_id, epic_id, type, status, priority, title, assignee, rank, doc, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13) RETURNING ${COLUMNS}`,
+      const made = await tx.query<{ id: string; key: string }>(
+        `INSERT INTO tickets (org_id, space_id, key, parent_id, epic_id, type, status, priority, title, assignee_id, rank, doc, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13) RETURNING id, key`,
         [orgId, spaceId, `${counter.rows[0].key}-${counter.rows[0].n}`, columns.parentId ?? null, columns.epicId ?? null, input.type, input.status, input.priority, input.title,
-          input.assignee ?? null, input.rank, JSON.stringify(doc), actor]);
+          input.assigneeId ?? null, input.rank, JSON.stringify(doc), actor]);
       await this.audit.record({ actor, orgId, action: 'ticket.create', outcome: 'ok', sourceIp: ip, detail: { ticketId: Number(made.rows[0].id), key: made.rows[0].key } }, tx);
-      return made.rows[0];
+      return this.read(tx, orgId, Number(made.rows[0].id));
     });
     this.metrics.inc('ticket_writes_total', { action: 'create' });
     await this.changes.publish(orgId, { kind: 'ticket', spaceId });
     return out(row);
   }
 
-  async update(orgId: string, id: number, actor: string, input: UpdateTicket, ip: string): Promise<TicketOut> {
+  async update(orgId: string, id: number, input: UpdateTicket, { actor, ip, level }: Caller): Promise<TicketOut> {
     const row = await this.db.transaction(async tx => {
       const { version, ...changes } = input;
-      const current = await tx.query<{ space_id: string }>('SELECT space_id FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id]);
+      const current = await tx.query<{ space_id: string; assignee_id: string | null; status: string }>('SELECT space_id, assignee_id, status FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id]);
       if (!current.rows[0]) throw new NotFoundException('Not found.');
-      await this.requireInSpace(tx, orgId, Number(current.rows[0].space_id), [changes.parentId, changes.epicId].filter((v): v is number => typeof v === 'number'), id);
+      if (typeof changes.status === 'string') requireStatusMove(level, current.rows[0].status, changes.status);
+      const spaceId = Number(current.rows[0].space_id);
+      await this.requireInSpace(tx, orgId, spaceId, [changes.parentId, changes.epicId].filter((v): v is number => typeof v === 'number'), id);
+      // Only a changed person is checked: someone who lost access since being given the ticket must not block every other edit of it.
+      const person = changes.assigneeId;
+      if (typeof person === 'string' && person !== current.rows[0].assignee_id) await this.requireAssignable(tx, orgId, spaceId, person);
       const { columns, doc } = split(changes);
       const sets: string[] = []; const params: unknown[] = [orgId, id, version];
       for (const [name, value] of Object.entries(columns)) { params.push(value); sets.push(`${COLUMN_OF[name as keyof typeof COLUMN_OF]} = $${params.length}`); }
+      if ('assigneeId' in columns) sets.push('assignee = NULL'); // the person's own name takes over from any typed one
       params.push(JSON.stringify(doc)); sets.push(`doc = jsonb_strip_nulls(doc || $${params.length}::jsonb)`);
-      const changed = await tx.query<Row>(
-        `UPDATE tickets SET ${sets.join(', ')}, version = version + 1, updated_at = now() WHERE org_id = $1 AND id = $2 AND version = $3 RETURNING ${COLUMNS}`, params);
-      if (!changed.rows[0]) throw new ConflictException({ code: 'conflict', message: 'Someone changed this ticket since you opened it. Reload it and try again.' });
+      const changed = await tx.query(
+        `UPDATE tickets SET ${sets.join(', ')}, version = version + 1, updated_at = now() WHERE org_id = $1 AND id = $2 AND version = $3`, params);
+      if (changed.rowCount === 0) throw new ConflictException({ code: 'conflict', message: 'Someone changed this ticket since you opened it. Reload it and try again.' });
       await this.audit.record({ actor, orgId, action: 'ticket.update', outcome: 'ok', sourceIp: ip, detail: { ticketId: id, fields: Object.keys(changes).join(',') } }, tx);
-      return changed.rows[0];
+      return this.read(tx, orgId, id);
     });
     this.metrics.inc('ticket_writes_total', { action: 'update' });
     await this.changes.publish(orgId, { kind: 'ticket', spaceId: Number(row.space_id) });
@@ -118,6 +146,20 @@ export class TicketsService {
     await this.files.removeFiles(paths);
     this.metrics.inc('ticket_writes_total', { action: 'delete' });
     await this.changes.publish(orgId, { kind: 'ticket', spaceId });
+  }
+
+  private async read(at: Queryable, orgId: string, id: number): Promise<Row> {
+    const rows = await at.query<Row>(`${SELECT} WHERE t.org_id = $1 AND t.id = $2`, [orgId, id]);
+    if (!rows.rows[0]) throw new NotFoundException('Not found.');
+    return rows.rows[0];
+  }
+
+  /** A person given a ticket must be someone the space may be assigned to; null or nothing means no one. */
+  private async requireAssignable(at: Queryable, orgId: string, spaceId: number, userId: string | null | undefined): Promise<void> {
+    if (!userId) return;
+    if (!(await isAssignable(at, orgId, spaceId, userId))) {
+      throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: { assigneeId: 'This person cannot be given tickets of this space.' } });
+    }
   }
 
   /** A parent or an epic must be a ticket of the same space (and so of the same organisation), and never the ticket itself. */

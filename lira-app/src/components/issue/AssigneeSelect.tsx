@@ -2,7 +2,8 @@ import { useAssignees } from '../../hooks/useAssignees';
 import { initialsOf } from '../../utils/hostedProfile';
 import { Avatar } from '../common/Avatar';
 
-export interface AssigneePatch { assignee: string | undefined; assigneeInitials: string | undefined }
+/** `assigneeId` is the chosen person's user id: set in the hosted edition, undefined for Unassigned and in the local edition. */
+export interface AssigneePatch { assignee: string | undefined; assigneeInitials: string | undefined; assigneeId: string | undefined }
 interface Props {
   /** The space of the ticket: who it may be given to depends on it. */
   spaceId: number | undefined;
@@ -21,7 +22,7 @@ export function AssigneeSelect({ spaceId, assignee, initials, onChange, label, d
   const current = (assignee && !options.some(o => o.value === assignee) && options.find(o => o.initials === assignee)?.value) || (assignee ?? '');
   const change = (value: string) => {
     const match = options.find(o => o.value === value);
-    onChange({ assignee: value || undefined, assigneeInitials: value ? (match?.initials || initialsOf(value)) : undefined });
+    onChange({ assignee: value || undefined, assigneeInitials: value ? (match?.initials || initialsOf(value)) : undefined, assigneeId: match?.userId });
   };
   return (
     <div className="flex items-center gap-2 w-full min-w-0">

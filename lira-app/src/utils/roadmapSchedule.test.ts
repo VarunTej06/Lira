@@ -10,7 +10,10 @@ import {
 } from './roadmapUtils'
 import { must } from './must'
 
+// The built-in plan is the November 2026 plan and allSprintKeys always adds the month after today, so these tests run on a November day.
 describe('the November plan (built-in Lira roadmap)', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-15T12:00:00')) })
+  afterEach(() => vi.useRealTimers())
   const rm = seedLiraRoadmap()
 
   it('every item takes two days and everything is inside November 2026', () => {
@@ -80,11 +83,12 @@ describe('upgrading a roadmap saved with the old long schedule', () => {
 describe('epics and tasks follow the new schedule', () => {
   const lira = makeSpace({ id: 6, key: 'LIRA', name: 'Lira' })
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-15T12:00:00'))
     localStorage.clear()
     vi.stubGlobal('fetch', async () => new Response('{}'))
     await db.issues.clear(); await db.spaces.clear(); await db.spaces.add(lira)
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
   it('moves the dates of epics and checklist tasks, and pulls far-future tasks back into November', async () => {
     // an existing roadmap with the old long schedule, and the epics / tasks created for it

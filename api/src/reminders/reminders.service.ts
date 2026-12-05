@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { CONFIG, type Config } from '../config';
 import { DbService } from '../db/db.service';
+import { assignableMember } from '../spaces/assignable';
 import { runInScope } from '../db/scope';
 import { SYSTEM_MAILER, type SystemMailer } from '../mail/mailer';
 import { logLine } from '../observability/log';
@@ -113,36 +114,20 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
   private async dueReminders(now: Date): Promise<number> {
     if (now.getUTCHours() < DUE_FROM_HOUR_UTC) return 0;
     const tomorrow = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10);
-    const tickets = await this.db.query<{ id: string; org_id: string; space_id: string; key: string; title: string; assignee: string }>(
-      `SELECT id, org_id, space_id, key, title, assignee FROM tickets
-        WHERE assignee IS NOT NULL AND status <> 'done' AND type <> 'epic'
-          AND doc->>'dueDate' ~ '^\\d{4}-\\d{2}-\\d{2}' AND substring(doc->>'dueDate' FROM 1 FOR 10) = $1`, [tomorrow]);
+    // The assignee is a person (assignee_id). They get the email only while they may still be given tickets of the space and have not switched it off.
+    const tickets = await this.db.query<{ id: string; key: string; title: string; person_id: string; email: string; person_name: string }>(
+      `SELECT t.id, t.key, t.title, u.id AS person_id, u.email, u.name AS person_name
+         FROM tickets t JOIN memberships m ON m.org_id = t.org_id AND m.user_id = t.assignee_id JOIN users u ON u.id = m.user_id LEFT JOIN reminder_prefs p ON p.user_id = u.id
+        WHERE t.status <> 'done' AND t.type <> 'epic' AND COALESCE(p.due, true) AND ${assignableMember('t.space_id::text')}
+          AND t.doc->>'dueDate' ~ '^\\d{4}-\\d{2}-\\d{2}' AND substring(t.doc->>'dueDate' FROM 1 FOR 10) = $1`, [tomorrow]);
     let count = 0;
     for (const t of tickets.rows) {
-      const person = await this.assigneeOf(t.org_id, t.assignee, t.space_id);
-      if (person) {
-        count += await this.send('due', `${t.id}:${tomorrow}`, person, {
-          subject: `Due tomorrow: ${t.key}`,
-          text: `Hi ${clean(person.name)},\n\n${t.key} "${clean(t.title)}" is due tomorrow (${tomorrow}).\nOpen Liraspaces to see it.\n\nYou can switch these reminders off in Liraspaces, on the Calls page.\n`,
-        });
-      }
+      count += await this.send('due', `${t.id}:${tomorrow}`, { id: t.person_id, email: t.email, name: t.person_name }, {
+        subject: `Due tomorrow: ${t.key}`,
+        text: `Hi ${clean(t.person_name)},\n\n${t.key} "${clean(t.title)}" is due tomorrow (${tomorrow}).\nOpen Liraspaces to see it.\n\nYou can switch these reminders off in Liraspaces, on the Calls page.\n`,
+      });
     }
     return count;
-  }
-
-  /**
-   * The member a ticket's assignee name stands for: only when exactly one member of the organisation has that name, who has not switched
-   * due reminders off, and may see the ticket's space. A name that is not clearly one person gets no email rather than a wrong one.
-   */
-  private async assigneeOf(orgId: string, name: string, spaceId: string): Promise<Recipient | null> {
-    const r = await this.db.query<Recipient>(
-      `SELECT u.id, u.email, u.name FROM memberships m JOIN users u ON u.id = m.user_id LEFT JOIN reminder_prefs p ON p.user_id = u.id
-        WHERE m.org_id = $1 AND u.name = $2 AND COALESCE(p.due, true)
-          AND (m.role IN ('owner', 'admin') OR EXISTS (SELECT 1 FROM grants g WHERE g.org_id = m.org_id AND g.object_kind = 'space' AND g.object_id = $3
-                AND ((g.subject_type = 'user' AND g.subject_id = u.id) OR (g.subject_type = 'team' AND g.subject_id IN (SELECT team_id FROM team_members WHERE user_id = u.id)))))`,
-      [orgId, name, spaceId]);
-    const same = await this.db.query<{ n: string }>('SELECT count(*) AS n FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = $1 AND u.name = $2', [orgId, name]);
-    return Number(same.rows[0].n) === 1 && r.rows.length === 1 ? r.rows[0] : null;
   }
 
   /** Claims the reminder, sends it, and gives the claim back when the email service refuses. 1 when sent. */

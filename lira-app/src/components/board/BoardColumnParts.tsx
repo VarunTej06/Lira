@@ -12,6 +12,8 @@ export function ColumnHeader({ id, title, count, limit, isExceeded, style, accen
   id: string; title: string; count: number; limit: number | undefined; isExceeded: boolean; style: ColumnStyle;
   accentColor: string | undefined; onAddIssue: (status: string) => void;
 }) {
+  // A new ticket starts in Backlog or To Do (newTicketStatus), so the later columns say where it lands instead of their own name.
+  const addLabel = id === 'inprogress' || id === 'done' ? 'Add issue (new tickets start in To Do)' : `Add issue to ${title}`;
   return (
     <div className="flex items-center justify-between px-2 py-2 mb-2 flex-shrink-0">
       <div className="flex items-center gap-2 min-w-0">
@@ -49,8 +51,8 @@ export function ColumnHeader({ id, title, count, limit, isExceeded, style, accen
           onAddIssue(id);
         }}
         className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-lira-muted hover:text-lira-blue hover:bg-white/80 border border-transparent hover:border-lira-border transition-all cursor-pointer flex-shrink-0 group"
-        title={`Add issue to ${title}`}
-        aria-label={`Add issue to ${title}`}
+        title={addLabel}
+        aria-label={addLabel}
       >
         <Plus className="w-3.5 h-3.5 text-lira-muted group-hover:text-lira-blue transition-colors" />
         <span className="group-hover:text-lira-blue transition-colors">Add</span>

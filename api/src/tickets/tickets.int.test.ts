@@ -34,12 +34,13 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
   it('changes some fields and leaves the rest, clears a field with null, and counts the version', async () => {
     const p = await db.signUp('edit@example.com');
     const space = await makeSpace(p);
-    const id = idOf(await create(p, space, { assignee: 'Asha Rao', dueDate: '2026-12-01T00:00:00.000Z' }));
-    const changed = await db.call('PATCH', onePath(p, id), { version: 1, status: 'done', labels: ['ui', 'api'], assignee: null, dueDate: null }, p.session);
+    const id = idOf(await create(p, space, { assigneeId: p.userId, dueDate: '2026-12-01T00:00:00.000Z' }));
+    const changed = await db.call('PATCH', onePath(p, id), { version: 1, status: 'done', labels: ['ui', 'api'], assigneeId: null, dueDate: null }, p.session);
     expect(changed.status).toBe(200);
     const body = changed.body as Record<string, unknown>;
     expect(body).toMatchObject({ status: 'done', labels: ['ui', 'api'], version: 2, title: 'Fix the board', description: '<p>text</p>' });
     expect(body.assignee).toBeUndefined();
+    expect(body.assigneeId).toBeUndefined();
     expect(body.dueDate).toBeUndefined();
   });
 
@@ -137,5 +138,171 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
     expect((await db.call('GET', onePath(p, child), undefined, p.session)).body).not.toHaveProperty('parentId', parent);
     expect((await db.call('DELETE', `/api/orgs/${p.orgId}/spaces/${space}`, { version: 1 }, p.session)).status).toBe(204);
     expect((await db.rows('SELECT 1 FROM tickets WHERE org_id = $1', [p.orgId])).length).toBe(0);
+  });
+
+  describe('status moves follow the person level on the space', () => {
+    interface Setup { owner: Person; space: number; member: Person; guest: Person; manager: Person; viewer: Person }
+    const errorOf = (r: { body: unknown }) => (r.body as { error: { code: string; fields?: Record<string, string> } }).error;
+    const move = (p: Person, owner: Person, id: number, version: number, status: string) => db.call('PATCH', onePath(owner, id), { version, status }, p.session);
+
+    async function setup(tag: string): Promise<Setup> {
+      const owner = await db.signUp(`st-${tag}-owner@example.com`);
+      const space = await makeSpace(owner);
+      const [member, guest, manager, viewer] = await Promise.all(['member', 'guest', 'member', 'viewer'].map((role, i) => db.addMember(owner, `st-${tag}-${i}@example.com`, role)));
+      const levels: [Person, string][] = [[member, 'edit'], [guest, 'edit'], [manager, 'manage'], [viewer, 'view']];
+      for (const [who, level] of levels) {
+        await db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: who.userId, kind: 'space', objectId: String(space), level }, owner.session);
+      }
+      return { owner, space, member, guest, manager, viewer };
+    }
+
+    it('refuses a Member or Guest jump, a Member creating as Done, and an unknown status; a Viewer is still forbidden', async () => {
+      const s = await setup('refuse');
+      const id = idOf(await create(s.owner, s.space, { status: 'todo' }));
+      const jump = await move(s.member, s.owner, id, 1, 'done');
+      expect([jump.status, errorOf(jump).code]).toEqual([400, 'status_step']);
+      expect(errorOf(jump).fields).toHaveProperty('status');
+      expect((await move(s.guest, s.owner, id, 1, 'done')).status).toBe(400);
+      const madeDone = await create(s.member, s.space, { status: 'done' });
+      expect([madeDone.status, errorOf(madeDone).code]).toEqual([400, 'status_step']);
+      expect((await create(s.member, s.space, { status: 'inprogress' })).status).toBe(400);
+      expect((await create(s.owner, s.space, { status: 'shipped' })).status).toBe(400);
+      expect((await move(s.owner, s.owner, id, 1, 'shipped')).status).toBe(400);
+      expect((await move(s.viewer, s.owner, id, 1, 'inprogress')).status).toBe(403);
+      expect((await db.rows<{ status: string; version: number }>('SELECT status, version FROM tickets WHERE id = $1', [id]))[0]).toEqual({ status: 'todo', version: 1 });
+      expect((await db.rows('SELECT 1 FROM tickets WHERE org_id = $1', [s.owner.orgId])).length).toBe(1);
+    });
+
+    it('lets a Member move one step forward and back and reopen a Done ticket, and leaves a change without status alone', async () => {
+      const s = await setup('step');
+      const id = idOf(await create(s.member, s.space, { status: 'backlog' }));
+      expect((await create(s.member, s.space, { status: 'todo' })).status).toBe(201);
+      const steps = ['todo', 'inprogress', 'todo', 'inprogress', 'done', 'inprogress'];
+      for (const [i, status] of steps.entries()) expect((await move(s.member, s.owner, id, i + 1, status)).status, status).toBe(200);
+      const renamed = await db.call('PATCH', onePath(s.owner, id), { version: 7, title: 'Renamed', status: 'inprogress' }, s.member.session);
+      expect([renamed.status, (renamed.body as { status: string }).status]).toEqual([200, 'inprogress']);
+      expect((await db.call('PATCH', onePath(s.owner, id), { version: 8, blocked: true }, s.guest.session)).status).toBe(200);
+    });
+
+    it('lets a person granted Manage and the Owner move Backlog to Done, and the Owner create as Done', async () => {
+      const s = await setup('manage');
+      const a = idOf(await create(s.owner, s.space, { status: 'backlog' }));
+      const b = idOf(await create(s.owner, s.space, { status: 'backlog' }));
+      expect((await move(s.manager, s.owner, a, 1, 'done')).status).toBe(200);
+      expect((await move(s.owner, s.owner, b, 1, 'done')).status).toBe(200);
+      expect((await create(s.owner, s.space, { status: 'done' })).status).toBe(201);
+      expect((await create(s.manager, s.space, { status: 'inprogress' })).status).toBe(201);
+    });
+
+    it('lets a ticket holding an unknown status be moved once to any known one by a Member', async () => {
+      const s = await setup('unknown');
+      const id = idOf(await create(s.owner, s.space));
+      await db.admin.query("UPDATE tickets SET status = 'shipped' WHERE id = $1", [id]);
+      expect((await db.call('PATCH', onePath(s.owner, id), { version: 1, title: 'Kept', status: 'shipped' }, s.member.session)).status).toBe(200);
+      expect((await move(s.member, s.owner, id, 2, 'done')).status).toBe(200);
+      expect((await move(s.member, s.owner, id, 3, 'todo')).status).toBe(400);
+    });
+  });
+
+  describe('the assignee is a user id the server checks against the space', () => {
+    interface Setup { owner: Person; space: number; viewer: Person; stranger: Person; viaTeam: Person; worker: Person; admin: Person }
+    const refusal = (r: { status: number; body: unknown }) => ({ status: r.status, fields: (r.body as { error: { fields?: Record<string, string> } }).error.fields });
+    const grant = (owner: Person, who: Person, space: number, level: string) =>
+      db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: who.userId, kind: 'space', objectId: String(space), level }, owner.session);
+
+    async function setup(tag: string): Promise<Setup> {
+      const owner = await db.signUp(`as-${tag}-owner@example.com`);
+      const space = await makeSpace(owner);
+      const [viewer, stranger, viaTeam, worker, admin] = await Promise.all(['viewer', 'member', 'member', 'member', 'admin'].map((role, i) => db.addMember(owner, `as-${tag}-${i}@example.com`, role)));
+      await grant(owner, viewer, space, 'view');
+      await grant(owner, worker, space, 'edit');
+      const team = ((await db.call('POST', `/api/orgs/${owner.orgId}/teams`, { name: 'Builders' }, owner.session)).body as { id: string }).id;
+      await db.call('PUT', `/api/orgs/${owner.orgId}/teams/${team}/members`, { userIds: [viaTeam.userId] }, owner.session);
+      await db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'team', subjectId: team, kind: 'space', objectId: String(space), level: 'edit' }, owner.session);
+      return { owner, space, viewer, stranger, viaTeam, worker, admin };
+    }
+
+    it('refuses to create or change a ticket for a Viewer, a member without the space, a person of another organisation, an unknown id, and a name', async () => {
+      const s = await setup('refuse');
+      const outsider = await db.signUp('as-refuse-outsider@example.com');
+      const own = idOf(await create(s.owner, s.space));
+      const bad = [s.viewer.userId, s.stranger.userId, outsider.userId, '6b0c9a3e-1d8e-4a52-9d0e-3f7a4c8f2b11'];
+      for (const assigneeId of bad) {
+        expect(refusal(await create(s.owner, s.space, { assigneeId })), `create ${assigneeId}`).toEqual({ status: 400, fields: { assigneeId: 'This person cannot be given tickets of this space.' } });
+        expect(refusal(await db.call('PATCH', onePath(s.owner, own), { version: 1, assigneeId }, s.owner.session)), `update ${assigneeId}`).toEqual({ status: 400, fields: { assigneeId: 'This person cannot be given tickets of this space.' } });
+      }
+      expect(refusal(await create(s.owner, s.space, { assigneeId: 'not-a-uuid' })).status).toBe(400);
+      expect(refusal(await create(s.owner, s.space, { assignee: 'Asha Rao' }))).toEqual({ status: 400, fields: { assignee: 'This field is not accepted.' } });
+      expect((await db.call('PATCH', onePath(s.owner, own), { version: 1, assignee: 'Asha Rao' }, s.owner.session)).status).toBe(400);
+      expect((await db.rows('SELECT 1 FROM tickets WHERE org_id = $1 AND assignee_id IS NOT NULL', [s.owner.orgId])).length).toBe(0);
+      expect((await db.rows('SELECT 1 FROM tickets WHERE org_id = $1', [s.owner.orgId])).length).toBe(1); // the refused creates left nothing behind
+    });
+
+    it('accepts the Owner, an Admin, a member given the space and a member who has it through a team, and unassigns with null', async () => {
+      const s = await setup('accept');
+      for (const who of [s.owner, s.admin, s.worker, s.viaTeam]) {
+        const made = await create(s.owner, s.space, { assigneeId: who.userId });
+        expect(made.status, who.userId).toBe(201);
+        expect(made.body).toMatchObject({ assigneeId: who.userId });
+      }
+      const id = idOf(await create(s.owner, s.space));
+      const set = await db.call('PATCH', onePath(s.owner, id), { version: 1, assigneeId: s.viaTeam.userId }, s.owner.session);
+      expect(set.body).toMatchObject({ assigneeId: s.viaTeam.userId, version: 2 });
+      const cleared = (await db.call('PATCH', onePath(s.owner, id), { version: 2, assigneeId: null }, s.owner.session)).body as Record<string, unknown>;
+      expect([cleared.assigneeId, cleared.assignee, cleared.version]).toEqual([undefined, undefined, 3]);
+      const audit = await db.rows<{ detail: { fields: string } }>("SELECT detail FROM audit_log WHERE action = 'ticket.update' AND org_id = $1 ORDER BY id", [s.owner.orgId]);
+      expect(audit.map(a => a.detail.fields)).toEqual(['assigneeId', 'assigneeId']);
+    });
+
+    it('checks only a CHANGED assignee on update: a person who lost access does not block other edits, but cannot be given the ticket again', async () => {
+      const s = await setup('lost');
+      const id = idOf(await create(s.owner, s.space, { assigneeId: s.worker.userId }));
+      await db.admin.query("DELETE FROM grants WHERE org_id = $1 AND subject_id = $2", [s.owner.orgId, s.worker.userId]);
+      const edited = await db.call('PATCH', onePath(s.owner, id), { version: 1, title: 'Renamed', assigneeId: s.worker.userId }, s.owner.session);
+      expect([edited.status, (edited.body as { assigneeId: string }).assigneeId]).toEqual([200, s.worker.userId]);
+      expect((await db.call('PATCH', onePath(s.owner, id), { version: 2, status: 'done' }, s.owner.session)).status).toBe(200);
+      expect((await create(s.owner, s.space, { assigneeId: s.worker.userId })).status).toBe(400);
+      expect((await db.call('PATCH', onePath(s.owner, id), { version: 3, assigneeId: s.viaTeam.userId }, s.owner.session)).status).toBe(200);
+    });
+
+    it('returns the current name of the assignee, or the old stored name when a ticket has only that', async () => {
+      const s = await setup('name');
+      const id = idOf(await create(s.owner, s.space, { assigneeId: s.worker.userId }));
+      await db.admin.query("UPDATE users SET name = 'Renamed Worker' WHERE id = $1", [s.worker.userId]);
+      const listed = (await db.call('GET', listPath(s.owner, s.space), undefined, s.owner.session)).body as { id: number; assignee?: string; assigneeId?: string }[];
+      expect(listed.find(t => t.id === id)).toMatchObject({ assignee: 'Renamed Worker', assigneeId: s.worker.userId });
+      expect((await db.call('GET', onePath(s.owner, id), undefined, s.owner.session)).body).toMatchObject({ assignee: 'Renamed Worker' });
+      const legacy = idOf(await create(s.owner, s.space));
+      await db.admin.query("UPDATE tickets SET assignee = 'Old Name' WHERE id = $1", [legacy]);
+      const old = (await db.call('GET', onePath(s.owner, legacy), undefined, s.owner.session)).body as Record<string, unknown>;
+      expect([old.assignee, old.assigneeId]).toEqual(['Old Name', undefined]);
+      const moved = (await db.call('PATCH', onePath(s.owner, legacy), { version: 1, assigneeId: s.owner.userId }, s.owner.session)).body as Record<string, unknown>;
+      expect(moved.assignee).not.toBe('Old Name');
+      expect((await db.rows<{ assignee: string | null }>('SELECT assignee FROM tickets WHERE id = $1', [legacy]))[0].assignee).toBeNull();
+    });
+
+    it('answers with the assignee own name: at creation, after a rename, and the old stored name for a ticket that has no person', async () => {
+      const s = await setup('own-name');
+      const id = idOf(await create(s.owner, s.space, { assigneeId: s.worker.userId }));
+      const nameOf = async () => (await db.rows<{ name: string }>('SELECT name FROM users WHERE id = $1', [s.worker.userId]))[0].name;
+      const read = async (ticketId: number) => (await db.call('GET', onePath(s.owner, ticketId), undefined, s.owner.session)).body as { assignee?: string; assigneeId?: string };
+      expect(await read(id)).toMatchObject({ assignee: await nameOf(), assigneeId: s.worker.userId });
+      await db.rows('UPDATE users SET name = $2 WHERE id = $1', [s.worker.userId, 'Wren Renamed']);
+      expect(await read(id)).toMatchObject({ assignee: 'Wren Renamed', assigneeId: s.worker.userId });
+      const legacy = idOf(await create(s.owner, s.space));
+      await db.rows("UPDATE tickets SET assignee = 'Typed Long Ago' WHERE id = $1", [legacy]);
+      const old = await read(legacy);
+      expect(old.assignee).toBe('Typed Long Ago');
+      expect(old).not.toHaveProperty('assigneeId');
+    });
+
+    it('unassigns the tickets of a person removed from the organisation, and keeps the tickets', async () => {
+      const s = await setup('leave');
+      const id = idOf(await create(s.owner, s.space, { assigneeId: s.worker.userId }));
+      await db.admin.query('DELETE FROM memberships WHERE org_id = $1 AND user_id = $2', [s.owner.orgId, s.worker.userId]);
+      const rows = await db.rows<{ assignee_id: string | null; org_id: string }>('SELECT assignee_id, org_id FROM tickets WHERE id = $1', [id]);
+      expect(rows).toEqual([{ assignee_id: null, org_id: s.owner.orgId }]);
+      expect((await db.call('GET', onePath(s.owner, id), undefined, s.owner.session)).body).not.toHaveProperty('assigneeId');
+    });
   });
 });

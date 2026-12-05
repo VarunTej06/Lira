@@ -12,8 +12,10 @@ import type { Space } from '../../../types/space';
 import { must } from '../../../utils/must';
 import { useAssigneeHint, useAssignees } from '../../../hooks/useAssignees';
 import { initialsOf } from '../../../utils/hostedProfile';
+import { STATUS_LIST } from '../../../utils/status';
+import { skippedNote, splitBySteps } from '../../../utils/bulkEdit';
 
-const STATUSES = [['backlog', 'Backlog'], ['todo', 'To Do'], ['inprogress', 'In Progress'], ['done', 'Done']];
+const STATUSES = STATUS_LIST.map(s => [s.id, s.label]);
 const PRIORITIES = [['highest', 'Highest'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['lowest', 'Lowest']];
 
 /** A labelled choice and its Apply button. */
@@ -41,8 +43,13 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
   const [batchAssignee, setBatchAssignee] = useState('');
   const people = useAssignees(space?.id).filter(o => o.value !== '');
   const hint = useAssigneeHint(space?.id);
-  const assignees = [...people.map(o => [o.value, o.label]), ['Unassigned', 'Unassigned']];
+  // Hosted: a person is chosen by their id, so two people with the same name can be told apart.
+  const assignees = [...people.map(o => [o.userId ?? o.value, o.label]), ['Unassigned', 'Unassigned']];
+  const person = people.find(o => (o.userId ?? o.value) === batchAssignee) ?? people[0];
   const chosen = batchAssignee || assignees[0]?.[0] || 'Unassigned';
+  const assigneePatch: Partial<Issue> = chosen === 'Unassigned' || !person
+    ? { assignee: '', assigneeInitials: '', assigneeId: undefined }
+    : { assignee: person.value, assigneeInitials: person.initials || initialsOf(person.value), assigneeId: person.userId };
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
@@ -69,6 +76,14 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
     }
   };
   const apply = (change: Partial<Issue>, success: string) => run(id => updateIssue(id, change), success, { toast: true, closeAfter: 2000 });
+  /** Moves the selected tickets, skipping those that would jump more than one step where the person only edits the space. */
+  const applyStatus = () => {
+    const { moving, skipped } = splitBySteps(issues.filter(i => selectedIds.has(must(i.id))), batchStatus, () => space);
+    const allowed = new Set(moving.map(i => must(i.id)));
+    const note = skippedNote(skipped, count);
+    return run(id => (allowed.has(id) ? updateIssue(id, { status: batchStatus as Issue['status'] }) : Promise.resolve()),
+      `Moved ${moving.length} issues to "${batchStatus}".${note ? ` ${note}.` : ''}`, { toast: true, closeAfter: note ? 4000 : 2000 });
+  };
 
   const handleBulkDelete = async () => {
     if (count === 0) return;
@@ -84,11 +99,11 @@ export const BulkActionsModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
         <BulkToolbar count={count} total={issues.length} allSelected={allSelected} isProcessing={isProcessing} onToggleAll={toggleSelectAll} onDelete={handleBulkDelete}>
           <ApplyRow label="Change Status" value={batchStatus} onChange={setBatchStatus} options={STATUSES} disabled={count === 0 || isProcessing}
-            onApply={() => apply({ status: batchStatus as Issue['status'] }, `Moved ${count} issues to "${batchStatus}".`)} />
+            onApply={() => applyStatus()} />
           <ApplyRow label="Set Priority" value={batchPriority} onChange={setBatchPriority} options={PRIORITIES} disabled={count === 0 || isProcessing}
             onApply={() => apply({ priority: batchPriority as Issue['priority'] }, `Updated priority of ${count} issues to "${batchPriority}".`)} />
           <ApplyRow label="Reassign To" value={chosen} onChange={setBatchAssignee} options={assignees} disabled={count === 0 || isProcessing}
-            onApply={() => apply(chosen === 'Unassigned' ? { assignee: '', assigneeInitials: '' } : { assignee: chosen, assigneeInitials: initialsOf(chosen) }, `Assigned ${count} issues to "${chosen}".`)} />
+            onApply={() => apply(assigneePatch, `Assigned ${count} issues to "${assigneePatch.assignee || 'Unassigned'}".`)} />
         </BulkToolbar>
         {hint && <p className="text-2xs text-lira-muted">{hint}</p>}
 

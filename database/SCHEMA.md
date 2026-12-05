@@ -224,13 +224,16 @@ Created in V4. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. R
 | created_by | uuid | no | -> users.id |
 | created_at | timestamptz | yes | default now() |
 | updated_at | timestamptz | yes | default now() |
+| assignee_id | uuid | no |  |
 
 Constraints:
 - `UNIQUE (org_id, key)`
+- `tickets_assignee_member FOREIGN KEY (org_id, assignee_id) REFERENCES memberships (org_id, user_id) ON DELETE SET NULL (assignee_id)`
 
 Indexes:
 - `tickets_space_status (org_id, space_id, status)`
 - `tickets_parent (parent_id)`
+- `tickets_assignee (org_id, assignee_id)`
 
 ### work.attachments
 

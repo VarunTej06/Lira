@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../db/db';
 import { makeIssue, makeSpace } from '../test/factories';
 import { setActiveOrg } from '../utils/hostedOrg';
-import { createIssueHosted, createSpaceHosted, flushHostedSync, initHostedSync, resetHostedSync } from './hostedSync';
+import { createIssueHosted, createSpaceHosted, flushHostedSync, initHostedSync, resetHostedSync, waitingIssues, waitingSpaces } from './hostedSync';
 import { must } from '../utils/must';
 
 const api = vi.hoisted(() => ({
@@ -11,6 +11,10 @@ const api = vi.hoisted(() => ({
   updateSpaceOnServer: vi.fn(), updateTicketOnServer: vi.fn(), deleteSpaceOnServer: vi.fn(), deleteTicketOnServer: vi.fn(),
 }));
 vi.mock('./workspaceApi', () => api);
+const people = vi.hoisted(() => ({ assignablePeople: vi.fn() }));
+vi.mock('../hooks/useAssignees', () => people);
+const dialog = vi.hoisted(() => ({ alertDialog: vi.fn(async () => undefined) }));
+vi.mock('../components/common/dialogStore', () => dialog);
 
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 const refused = (status: number, message = 'no') => ({ ok: false as const, status, message });
@@ -20,6 +24,8 @@ const serverTicket = makeIssue({ id: 10, spaceId: 1, key: 'LIRA-1', title: 'From
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // the fake database schedules with other timers, which must keep running
   Object.values(api).forEach(f => { f.mockReset(); });
+  people.assignablePeople.mockReset(); dialog.alertDialog.mockClear();
+  people.assignablePeople.mockResolvedValue([{ userId: 'u-asha', name: 'Asha Rao' }, { userId: 'u-s1', name: 'Sam Lee' }, { userId: 'u-s2', name: 'Sam Lee' }]);
   await db.issues.clear(); await db.spaces.clear(); // clearing fires the delete hooks once they are registered, so reset the queue after
   resetHostedSync();
   setActiveOrg('org-1');
@@ -132,7 +138,130 @@ describe('sending changes', () => {
   });
 });
 
+describe('sending the assignee as a user id', () => {
+  beforeEach(async () => { await initHostedSync(); api.updateTicketOnServer.mockResolvedValue(ok({ ...serverTicket, version: 2 })); });
+
+  it('sends the id the person was picked with, never the name', async () => {
+    await db.issues.update(10, { assignee: 'Asha Rao', assigneeInitials: 'AR', assigneeId: 'u-asha' });
+    await delayPasses();
+    const body = api.updateTicketOnServer.mock.calls[0][3];
+    expect(body.assigneeId).toBe('u-asha');
+    expect(people.assignablePeople).not.toHaveBeenCalled();
+  });
+
+  it('turns a name set without an id (bulk edit, Viva) into the one matching person, replacing an older id', async () => {
+    await db.issues.update(10, { assigneeId: 'u-old', assignee: 'Old' });
+    await db.issues.update(10, { assignee: 'Asha Rao', assigneeInitials: 'AR' });
+    await delayPasses();
+    expect(people.assignablePeople).toHaveBeenCalledWith('org-1', 1);
+    expect(api.updateTicketOnServer.mock.calls[0][3].assigneeId).toBe('u-asha');
+    expect(must(await db.issues.get(10)).assigneeId).toBe('u-asha');
+  });
+
+  it('unassigns when the name is emptied', async () => {
+    await db.issues.update(10, { assignee: '', assigneeInitials: '' });
+    await delayPasses();
+    expect('assigneeId' in api.updateTicketOnServer.mock.calls[0][3] && api.updateTicketOnServer.mock.calls[0][3].assigneeId === undefined).toBe(true); // present and empty: ticketToServer sends it as null
+  });
+
+  it('edge case: a name two people share is not sent, the person is told, and the old assignee comes back', async () => {
+    await db.issues.update(10, { title: 'Other change', assignee: 'Sam Lee', assigneeInitials: 'SL' });
+    await delayPasses();
+    expect(dialog.alertDialog).toHaveBeenCalledWith(expect.objectContaining({ message: 'Two people are called Sam Lee: choose them from the list.' }));
+    const body = api.updateTicketOnServer.mock.calls[0][3];
+    expect(body.title).toBe('Other change');
+    expect(body).not.toHaveProperty('assigneeId');
+    expect(must(await db.issues.get(10)).assignee).toBeUndefined();
+  });
+
+  it('edge case: a name nobody has is not sent either', async () => {
+    await db.issues.update(10, { assignee: 'Zed Poe' });
+    await delayPasses();
+    expect(dialog.alertDialog).toHaveBeenCalledWith(expect.objectContaining({ message: "Zed Poe can't be given tickets in this space." }));
+    expect(api.updateTicketOnServer.mock.calls[0][3]).not.toHaveProperty('assigneeId');
+  });
+
+  it('edge case: keeps the change queued when the list of people cannot be fetched', async () => {
+    people.assignablePeople.mockRejectedValueOnce(new Error('offline'));
+    await db.issues.update(10, { assignee: 'Asha Rao' });
+    await vi.advanceTimersByTimeAsync(400);
+    await vi.waitFor(() => expect(people.assignablePeople).toHaveBeenCalledTimes(1));
+    expect(api.updateTicketOnServer).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.waitFor(() => expect(api.updateTicketOnServer).toHaveBeenCalledTimes(1));
+    expect(api.updateTicketOnServer.mock.calls[0][3].assigneeId).toBe('u-asha');
+  });
+
+  it('edge case: when the server refuses the person, shows its message and puts the old assignee back', async () => {
+    await db.issues.update(10, { assignee: 'Asha Rao', assigneeId: 'u-asha' });
+    api.updateTicketOnServer.mockResolvedValueOnce({ ok: false, status: 400, message: 'Some fields need attention.', fields: { assigneeId: 'This person cannot be given tickets of this space.' } });
+    await delayPasses();
+    expect(dialog.alertDialog).toHaveBeenCalledWith(expect.objectContaining({ message: 'This person cannot be given tickets of this space.' }));
+    expect(must(await db.issues.get(10)).assigneeId).toBeUndefined();
+  });
+});
+
+describe('a refusal is final, never sent again', () => {
+  beforeEach(async () => { await initHostedSync(); });
+  const stepRefusal = { ok: false as const, status: 400, message: 'Move one step at a time (To Do → In Progress). Someone who manages this space can move it further.', fields: { status: 'Move one step at a time.' } };
+
+  it('edge case: a status jump the server refuses is dropped from the queue, the server value comes back, and the person is told once', async () => {
+    api.updateTicketOnServer.mockResolvedValue(stepRefusal);
+    await db.issues.update(10, { status: 'done' });
+    await delayPasses();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(api.updateTicketOnServer).toHaveBeenCalledTimes(1);
+    expect(waitingIssues().size).toBe(0);
+    expect(must(await db.issues.get(10)).status).toBe(serverTicket.status);
+    expect(dialog.alertDialog).toHaveBeenCalledTimes(1);
+    expect(dialog.alertDialog).toHaveBeenCalledWith(expect.objectContaining({ message: stepRefusal.message }));
+  });
+
+  it('edge case: a 403 is final too, and the assignee refusal is not sent again either', async () => {
+    api.updateTicketOnServer.mockResolvedValueOnce(refused(403, 'You do not have access to this.'));
+    await db.issues.update(10, { title: 'Mine' });
+    await delayPasses();
+    api.updateTicketOnServer.mockResolvedValueOnce({ ok: false, status: 400, message: 'Some fields need attention.', fields: { assigneeId: 'This person cannot be given tickets of this space.' } });
+    await db.issues.update(10, { assignee: 'Asha Rao', assigneeId: 'u-asha' });
+    await delayPasses();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(api.updateTicketOnServer).toHaveBeenCalledTimes(2);
+    expect(waitingIssues().size).toBe(0);
+    expect(must(await db.issues.get(10)).title).toBe('From the server');
+  });
+
+  it('a server error (5xx) is still tried again', async () => {
+    api.updateTicketOnServer.mockResolvedValueOnce(refused(503)).mockResolvedValue(ok({ ...serverTicket, version: 2 }));
+    await db.issues.update(10, { status: 'inprogress' });
+    await delayPasses();
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.waitFor(() => expect(api.updateTicketOnServer).toHaveBeenCalledTimes(2));
+    expect(dialog.alertDialog).not.toHaveBeenCalled();
+  });
+
+  it('edge case: a refused space change and a refused delete are not sent again', async () => {
+    api.updateSpaceOnServer.mockResolvedValue(refused(403, 'You do not have access to this.'));
+    api.deleteTicketOnServer.mockResolvedValue(refused(403, 'You do not have access to this.'));
+    await db.spaces.update(1, { name: 'Renamed' });
+    await db.issues.delete(10);
+    await delayPasses();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect([api.updateSpaceOnServer.mock.calls.length, api.deleteTicketOnServer.mock.calls.length]).toEqual([1, 1]);
+    expect([waitingSpaces().size, waitingIssues().size]).toEqual([0, 0]);
+    expect(must(await db.spaces.get(1)).name).toBe(serverSpace.name);
+  });
+});
+
 describe('creating', () => {
+  it('creates a ticket with the id of the person named, and refuses clearly when the name is not one person', async () => {
+    api.createTicketOnServer.mockResolvedValue(ok({ ...serverTicket, id: 78, version: 1 }));
+    const { id: _id, ...draft } = makeIssue({ spaceId: 1, assignee: 'Asha Rao', assigneeInitials: 'AR' });
+    await createIssueHosted(draft);
+    expect(api.createTicketOnServer.mock.calls[0][2]).toMatchObject({ assigneeId: 'u-asha' });
+    await expect(createIssueHosted({ ...draft, assignee: 'Sam Lee' })).rejects.toThrow('Two people are called Sam Lee');
+    expect(api.createTicketOnServer).toHaveBeenCalledTimes(1);
+  });
+
   it('creates a ticket on the server first and keeps the server\'s row, number and key in the cache', async () => {
     api.createTicketOnServer.mockResolvedValue(ok({ ...serverTicket, id: 77, key: 'LIRA-9', version: 1 }));
     const { id: _id, ...draft } = makeIssue({ spaceId: 1, key: 'LIRA-LOCAL' });

@@ -1,14 +1,15 @@
 import type { Issue } from '../types/issue';
 import type { Space } from '../types/space';
 import { must } from './must';
+import { countSprints, readSprints, SPRINT_KEYS, type ImportSprints } from './importSprints';
 
 /** One of the local edition's files, as the browser read it. */
 export interface PickedFile { name: string; text: string }
 type Obj = Record<string, unknown> & { id: string };
 export interface ImportSpace { space: Space; issues: Issue[] }
-export interface ImportBundle { spaces: ImportSpace[]; projects: Obj[]; roadmaps: Obj[]; dashboards: Obj[] }
+export interface ImportBundle { spaces: ImportSpace[]; projects: Obj[]; roadmaps: Obj[]; dashboards: Obj[]; sprints?: ImportSprints; statusesMoved?: number }
 export interface ParsedImport { bundle: ImportBundle; ignored: string[]; problems: string[] }
-export interface ImportCounts { spaces: number; tickets: number; projects: number; roadmaps: number; dashboards: number }
+export interface ImportCounts { spaces: number; tickets: number; projects: number; roadmaps: number; dashboards: number; sprints: number }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -23,6 +24,13 @@ function checkSpace(raw: unknown): Space | string {
     color: typeof raw.color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(raw.color) ? raw.color : '#336699', ...(typeof raw.description === 'string' ? { description: raw.description.slice(0, 2000) } : {}),
     createdAt: new Date(), updatedAt: new Date() };
 }
+
+/** Other words for the four statuses the server accepts. Anything else becomes To Do, the status any new ticket may have. */
+const STATUS_WORDS: Record<string, Issue['status']> = {
+  backlog: 'backlog', todo: 'todo', open: 'todo', new: 'todo', inprogress: 'inprogress', doing: 'inprogress', review: 'inprogress', inreview: 'inprogress',
+  testing: 'inprogress', qa: 'inprogress', done: 'done', closed: 'done', resolved: 'done', complete: 'done', completed: 'done',
+};
+export const knownStatus = (status: string): Issue['status'] => STATUS_WORDS[status.toLowerCase().replace(/[\s_-]/g, '')] ?? 'todo';
 
 function checkIssue(raw: unknown): Issue | null {
   if (!isObject(raw) || typeof raw.id !== 'number' || typeof raw.spaceId !== 'number' || !text(raw.title, 500)) return null;
@@ -42,7 +50,7 @@ function objectsOf(list: unknown, ignored: string[], what: string): Obj[] {
 
 /**
  * Reads the files of a local workspace, whichever way they were picked (the one `lira-workspace.json`, or `spaces.json` with the files
- * under `spaces/`, with `projects.json`, `dashboards.json` and `roadmaps/*.json`). A file is recognised by what is in it, not by its
+ * under `spaces/`, with `projects.json`, `dashboards.json`, `sprints.json` and `roadmaps/*.json`). A file is recognised by what is in it, not by its
  * name. Anything that is not understood is listed, never guessed at, and nothing is sent anywhere here.
  */
 export function parseImportFiles(files: PickedFile[]): ParsedImport {
@@ -67,15 +75,22 @@ export function parseImportFiles(files: PickedFile[]): ParsedImport {
     } else if (isObject(json.space) && Array.isArray(json.issues)) addSpace(json.space, json.issues);
     else if (entries && Array.isArray(entries.lira_projects)) bundle.projects.push(...objectsOf(entries.lira_projects, ignored, 'project'));
     else if (entries && Array.isArray(entries.lira_dashboards)) bundle.dashboards.push(...objectsOf(entries.lira_dashboards, ignored, 'dashboard'));
+    else if (entries && SPRINT_KEYS.some(k => k in entries)) bundle.sprints = readSprints(entries);
     else if (isObject(json.roadmap)) bundle.roadmaps.push(...objectsOf([json.roadmap], ignored, 'roadmap'));
     else ignored.push(file.name);
   }
-  bundle.spaces = [...bySpace.values()];
+  bundle.spaces = [...bySpace.values()].map(s => ({ ...s, issues: s.issues.map(i => (knownStatus(i.status) === i.status ? i : { ...i, status: knownStatus(i.status) })) }));
+  bundle.statusesMoved = [...bySpace.values()].reduce((n, s) => n + s.issues.filter(i => knownStatus(i.status) !== i.status).length, 0);
+  if (bundle.statusesMoved) problems.push(`${bundle.statusesMoved} ticket(s) had a status not used here and were given the closest one (or To Do).`);
   return { bundle, ignored, problems };
 }
 
 export const countOf = (b: ImportBundle): ImportCounts =>
-  ({ spaces: b.spaces.length, tickets: b.spaces.reduce((n, s) => n + s.issues.length, 0), projects: b.projects.length, roadmaps: b.roadmaps.length, dashboards: b.dashboards.length });
+  ({ spaces: b.spaces.length, tickets: b.spaces.reduce((n, s) => n + s.issues.length, 0), projects: b.projects.length, roadmaps: b.roadmaps.length, dashboards: b.dashboards.length, sprints: b.sprints ? countSprints(b.sprints) : 0 });
+
+/** Every assignee name in the files, once each, for the note that they are matched to people of the organisation. */
+export const assigneeNamesOf = (b: ImportBundle): string[] =>
+  [...new Set(b.spaces.flatMap(s => s.issues.map(i => i.assignee?.trim() ?? '')).filter(Boolean))];
 
 /** Tickets in the order they can be made: a ticket's parent and epic come before it. One that points at something missing, or in a loop, comes last and loses the link. */
 export function orderForCreation(issues: Issue[]): Issue[] {

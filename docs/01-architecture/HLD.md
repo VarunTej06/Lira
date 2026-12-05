@@ -27,7 +27,7 @@ Why the Container Instance: the sandbox refuses every certificate resource, so C
 | Attachments in object storage | Done: upload and download straight to Blob Storage through addresses valid for minutes, size checked after upload `[ADR-0011]` |
 | Invitations, calendar and e-mail (later phase) | Done: invitations by email (Gmail), calls with Google Meet links, repeating, shown in the calendar. No Microsoft Teams link creation yet |
 | Realtime events (SSE) | Not built. Other people's changes appear when the page reloads |
-| Importer from `data/` `[ADR-0008]` | Not built. New hosted accounts start empty |
+| Importer from `data/` `[ADR-0008]` | No CLI importer. In the hosted app, Settings, Import brings in a local workspace (files, a folder or a zip) through the API, and importing again skips what is already there |
 | Viva on the server | First step built (24 Nov 2026): `POST /ai/ask` answers questions from the tickets the caller may see, with OpenAI, Anthropic or Gemini, on an administrator's allow-list; it reads and explains only. In the hosted edition the app's Viva chat uses it by default (no key in the browser); changes still go through the app's own preview, confirm and undo. A server-side preview and undo, and a per-organisation settings screen, are not built |
 | Front Door, WAF, private networking | Not in the rehearsal |
 | Audit log, metrics, health | Done: append-only `audit_log` table, `/metrics` counters, structured logs, `/health` and `/ready` on both services |

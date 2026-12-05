@@ -34,8 +34,19 @@ describe('ticketToServer', () => {
   });
 
   it('turns a field that was removed into null for a change, but not for a new ticket', () => {
-    expect(ticketToServer({ assignee: undefined, title: 'x' }, true)).toEqual({ assignee: null, title: 'x' });
-    expect(ticketToServer({ assignee: undefined, title: 'x' })).toEqual({ title: 'x' });
+    expect(ticketToServer({ assigneeId: undefined, title: 'x' }, true)).toEqual({ assigneeId: null, title: 'x' });
+    expect(ticketToServer({ assigneeId: undefined, title: 'x' })).toEqual({ title: 'x' });
+  });
+
+  it('sends the assignee as an id and never as a name, which the API refuses', () => {
+    const body = ticketToServer({ assignee: 'Asha Rao', assigneeId: 'u-1', assigneeInitials: 'AR', title: 'x' }, true);
+    expect(body).toEqual({ assigneeId: 'u-1', assigneeInitials: 'AR', title: 'x' });
+    expect(ticketToServer({ assignee: 'Old typed name' })).not.toHaveProperty('assignee');
+  });
+
+  it('sends the key an imported ticket had before, so a second import can skip it, and leaves it out when there is none', () => {
+    expect(ticketToServer({ importedKey: 'CERT-14', title: 'x' })).toEqual({ importedKey: 'CERT-14', title: 'x' });
+    expect(ticketToServer({ title: 'x' })).not.toHaveProperty('importedKey');
   });
 });
 

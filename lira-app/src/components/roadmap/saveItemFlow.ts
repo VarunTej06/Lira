@@ -20,7 +20,9 @@ export async function prepareItemSave(item: RoadmapItem, opts: ItemSaveOptions, 
     next = { ...item, epicKey: opts.existingKey };
     notice = { tone: 'info', text: `Linked epic ${opts.existingKey}.` };
   }
-  if (opts.epicMode !== 'new') await syncEpicFromItem(next, { status: opts.statusChanged });
+  if (opts.epicMode !== 'new' && await syncEpicFromItem(next, { status: opts.statusChanged })) {
+    notice = { tone: 'info', text: `Epic ${next.epicKey ?? ''} keeps its status. Someone who manages this space must move it.` };
+  }
   // the checklist lives on one task under the epic
   if (next.epicKey && next.children.length > 0) {
     const taskKey = await ensureTaskForItem(next, roadmap.name);

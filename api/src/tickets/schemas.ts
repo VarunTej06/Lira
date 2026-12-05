@@ -24,7 +24,7 @@ const fields = {
   type: z.enum(['task', 'bug', 'epic', 'subtask']),
   status: z.string().min(1).max(50),
   priority: z.enum(['highest', 'high', 'medium', 'low', 'lowest']),
-  assignee: short.optional(), assigneeInitials: text(10).optional(),
+  assigneeId: z.uuid().nullable().optional(), assigneeInitials: text(10).optional(),
   rank: z.number().finite(),
   description: text(200000), reporter: short, reporterInitials: text(10),
   blocked: z.boolean().optional(), blockedByIds: z.array(id).max(100).optional(), blockedAt: when.optional(),
@@ -35,6 +35,8 @@ const fields = {
   timeEstimate: z.number().int().min(0).optional(), timeLogged: z.number().int().min(0).optional(),
   category: short.optional(), team: short.optional(), epicLink: short.optional(), storyPoints: z.number().min(0).max(1000).optional(),
   sprint: text(20).optional(), sprintHistory: z.array(text(20)).max(100).optional(), statusLog: z.array(statusChange).max(500).optional(),
+  // The key a ticket had where it was imported from (e.g. "CERT-14"), so a second import can skip it.
+  importedKey: short.optional(),
 };
 
 export const createTicketSchema = z.strictObject(fields);
@@ -43,7 +45,7 @@ export const createTicketSchema = z.strictObject(fields);
  * An update names the version the person saw and any of the fields. The space of a ticket cannot be changed here. A field that
  * may be left empty is cleared by sending null.
  */
-const CLEARABLE = new Set(['parentId', 'epicId', 'assignee', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory', 'statusLog']);
+const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory', 'statusLog']);
 export const updateTicketSchema = z.strictObject({
   version: z.number().int().min(1),
   ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
@@ -56,4 +58,4 @@ export type CreateTicket = z.infer<typeof createTicketSchema>;
 export type UpdateTicket = { version: number } & Record<string, unknown>;
 
 /** The fields that are columns; everything else goes in the JSON document. */
-export const COLUMN_FIELDS = ['parentId', 'epicId', 'title', 'type', 'status', 'priority', 'assignee', 'rank'] as const;
+export const COLUMN_FIELDS = ['parentId', 'epicId', 'title', 'type', 'status', 'priority', 'assigneeId', 'rank'] as const;

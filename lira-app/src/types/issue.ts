@@ -79,6 +79,10 @@ export interface Issue {
   /** When it was switched to Blocked (ISO time). Dashboards show how long it has been blocked. */
   blockedAt?: string;
   priority: Priority;
+  /** Hosted edition: who the ticket is given to, as a user id. The server keeps this; `assignee` is only the name to show. */
+  assigneeId?: string;
+  /** Hosted edition: the key a ticket had in the workspace it was imported from, so importing the same data again skips it. */
+  importedKey?: string;
   assignee?: string;
   assigneeInitials?: string;
   reporter: string;

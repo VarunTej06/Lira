@@ -77,6 +77,12 @@ describe('Kanban board', () => {
     await click(q('button[aria-label^="Add issue to"]'));
     expect(onAddIssue).toHaveBeenCalledTimes(1);
   });
+
+  it('says on the Add button of In Progress and Done that a new ticket starts in To Do', () => {
+    mount(<KanbanBoard issues={issues} space={makeSpace()} searchQuery="" filterAssignee={false} onIssueClick={noop} onAddIssue={noop} />);
+    const labels = qa<HTMLButtonElement>('button[aria-label^="Add issue"]').map(b => b.getAttribute('aria-label'));
+    expect(labels).toEqual(['Add issue to Backlog', 'Add issue to To Do', 'Add issue (new tickets start in To Do)', 'Add issue (new tickets start in To Do)']);
+  });
 });
 
 describe('Capacity view', () => {

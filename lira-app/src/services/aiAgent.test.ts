@@ -5,6 +5,9 @@ import { makeIssue, makeSpace } from '../test/factories'
 import { processUserMessage } from './aiAgentService'
 import { must } from '../utils/must'
 
+const edition = vi.hoisted(() => ({ hosted: false }))
+vi.mock('../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../utils/edition')>()), isHosted: () => edition.hosted }))
+
 const ap = makeSpace({ id: 2, key: 'AP', name: 'Atmos - Weather App' })
 const cert = makeSpace({ id: 1, key: 'CERT', name: 'Certifications' })
 const spaces = [cert, ap]
@@ -26,11 +29,22 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', async () => new Response('{}'))
   await seed()
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); edition.hosted = false })
 
 const ask = (text: string, mode: 'info' | 'agent' = 'agent') => processUserMessage(text, ap, spaces, mode)
 
 describe('Viva AI agent: writing', () => {
+  it('edge case: hosted, a person who only edits the space is told a jump needs a manager, and nothing moves', async () => {
+    edition.hosted = true
+    const apEdit = { ...ap, myLevel: 'edit' as const }
+    const r = await processUserMessage('move AP-10 to done', apEdit, [cert, apEdit], 'agent')
+    expect(r.actionTaken).toBeUndefined()
+    expect(r.text).toContain('Someone who manages this space must move it')
+    expect(must(await db.issues.where('key').equals('AP-10').first()).status).toBe('todo')
+    const step = await processUserMessage('move AP-10 to in progress', apEdit, [cert, apEdit], 'agent')
+    expect(step.actionTaken?.type).toBe('updated_status')
+  })
+
   it('moves a ticket to another status', async () => {
     const r = await ask('move AP-10 to done')
     expect(r.actionTaken?.type).toBe('updated_status')

@@ -508,6 +508,9 @@ Both editions. Navigation, **Storyboards** (it can be hidden or moved in the sid
 ### A60. Giving tickets to people, one by one or from an epic (24 Nov 2026)  ◐
 Both editions. Hosted: an Owner, a member who was given a space, a viewer of that space, a team member and a person with no access to it.
 - [ ] Open a ticket and look at **Assignee**. Expect: a list that starts with Unassigned. Hosted: it holds the Owner, the Admins and the people who were given this space (directly or through a team), and not people who may only look, not people with no access, and not the sample names (Alex Morgan, Sarah Connor, Dev Team). Local edition: you, and the sample team.
+- [ ] Hosted: choose a person as a ticket's Assignee, wait a second, reload the page. Expect: the same person is still shown (the server stores them by account, not by typed name), and a person who changes their display name in Settings shows under the new name on that ticket.
+- [ ] Hosted: Board, Bulk actions, Reassign To a name that two people of the organisation share. Expect: both are listed; choosing the second gives the selected tickets to that very person (open a ticket: the right one is shown after a reload). A change that sets only a name (Viva, a child ticket) to a shared name shows "Two people are called ...: choose them from the list." and the ticket keeps its old assignee.
+- [ ] Hosted: Settings, Import a workspace whose tickets name an assignee who is not in the organisation (and one who is). Expect: before importing, a line says assignee names are matched to people; after, "N tickets left unassigned: names not found in this organisation: ..." and the matched tickets have their assignee.
 - [ ] Choose a person. Expect: their picture appears and the ticket is saved with them. Choose Unassigned: the picture goes. A ticket that is already given to someone who is no longer in the list still shows them.
 - [ ] Open an epic that has several tasks (or a task with subtasks that are tickets). Expect: the list of its work has an **Assigned to** column with a list on each row.
 - [ ] Split the work: give the first task to one person, the second to another, the third to a third, from the list itself, without opening any of them. Expect: each is saved at once and the row does not open the ticket; the same people are on the tickets when you open them; a status can still be changed in place.
@@ -591,12 +594,18 @@ Superseded by A58 for voting: the table of points under **Your points** was repl
 
 ### A52. Import a local workspace (24 Nov 2026)  ◐
 Hosted app, signed in as the Owner. Use a copy of the local data folder (never the real one), for example copy `data/` to a temporary folder first and leave `private` out.
-- [ ] Settings, **Import** (rail, under Workspace). Expect: a short explanation and two file choices (Files, and a data folder); nothing is shown yet.
+- [ ] Settings, **Import** (rail, under Workspace). Expect: a short explanation and two file choices (Files or a zip, and a data folder); nothing is shown yet.
 - [ ] Choose the copy's `lira-workspace.json`. Expect: "Found N spaces, N tickets, ..." and an Import button; nothing has been sent (the sidebar is unchanged).
 - [ ] Choose the whole data folder copy instead (including `projects.json`, `dashboards.json`, `roadmaps` and `private`). Expect: spaces and tickets found, plus projects, roadmaps and dashboards; the secrets folder is never read; files it does not use are listed under "Not used".
 - [ ] Press Import. Expect: "Importing x of y", then "Imported N spaces, N tickets, ...". The new spaces appear in the sidebar with their tickets.
 - [ ] Open an imported epic. Expect: its children are under it, links and blockers point at the right tickets, comments and labels are there, and ticket keys are new (the space's own counter).
-- [ ] Import the same files again. Expect: spaces whose key exists come in with a new key (for example AI2), and the report says what was left out and why.
+- [ ] Import the same files again. Expect: before pressing Import, "N tickets skipped: already imported" and "Imported into the spaces already here: ..."; after, no new space, no ticket twice, and projects, roadmaps and dashboards that were already there unchanged ("skipped: already here").
+- [ ] Sign in as a member with view access only to an imported space and import the same files. Expect: that space comes in with a new key (for example AI2), and the report says what was left out and why.
+- [ ] Sign in as a member with Edit (not Manage) on an imported space and import the same files. Expect: the preview says that space is not imported because importing into it needs Manage; the report lists it; nothing is added to it.
+- [ ] Import a file whose tickets have a status such as `review` or `closed`. Expect: the preview and the result say how many tickets had their status moved; they arrive as In Progress and Done.
+- [ ] Zip the copy of the data folder (with `private` and a `.bak` file inside) and choose the zip. Expect: the same "Found ..." as the folder; the secrets folder and backups are not read.
+- [ ] Choose a zip over 50 MB, a damaged zip (rename a text file to `.zip`), and a JSON file over 50 MB. Expect: each is refused with a line saying why ("is larger than 50 MB", "is not a zip file"); the other files chosen with them are still read.
+- [ ] Include `sprints.json` (with a sprint goal and a planned sprint). Expect: "N sprint settings" in Found; after Import, the Sprints page shows the goal on the imported space and the planned sprint; importing again adds none.
 - [ ] Projects, roadmaps and dashboards. Expect: they point at the new spaces; a dashboard filtered on a space shows that space's tickets.
 - [ ] Files attached to tickets. Expect: they are not imported (stated on the page).
 - [ ] Sign in as a member who is not an Owner or Admin. Expect: the Teams page is not offered, so there is no import.
@@ -942,3 +951,23 @@ Use a copy of your workspace with two spaces, a person linked to each, and one t
 - [ ] Copy call notes with several groupings on and one space chosen. Expect: the pasted notes follow the same grouping and only list that space's tickets.
 - [ ] Use the three buttons and the Spaces filter with the keyboard only. Expect: Tab reaches each, Enter or Space presses it, and the pressed state is read out.
 - [ ] Dark and light mode. Expect: the buttons, the filter and the grouped blocks are readable in both.
+
+### A77. Status moves one step at a time, hosted edition (5 Dec 2026)  ◐
+Hosted. An Owner, a Member and a Guest given Edit on a space, a Member given Manage on it, and a Viewer. Local edition: check once that none of this applies there.
+- [ ] As the Member with Edit, Board: drag a To Do card to In Progress, then back to To Do. Expect: both moves are kept after a reload.
+- [ ] As the Member with Edit: drag a To Do card to Done. Expect: the card stays in To Do and a short toast says "Move one step at a time".
+- [ ] As the Member with Edit: move a Done ticket to In Progress (drag or the ticket's Status menu). Expect: it is reopened and kept.
+- [ ] As the Member with Edit: open a To Do ticket, Status. Expect: Backlog, To Do and In Progress can be chosen; Done is greyed out and its tooltip says "Move one step at a time. Someone who manages this space can move it further."
+- [ ] As the Guest with Edit: the same two checks. Expect: the same.
+- [ ] As the Member with Manage and as the Owner: drag a Backlog card to Done; open a ticket and choose any status. Expect: allowed, kept after a reload.
+- [ ] As the Member with Edit: Filters page, tick 10 tickets of the space (some in To Do, some in In Progress), Set status Done, Apply. Expect: the In Progress ones move, and the line says "Updated N tickets; M of 10 skipped: one step at a time".
+- [ ] As the Member with Edit: Board, Bulk actions, Select all, Change Status to Done, Apply. Expect: only the In Progress tickets move, and the message ends with "M of N skipped: one step at a time". The status list shows Backlog, To Do, In Progress, Done.
+- [ ] As the Viewer: open a ticket of the space. Expect: nothing can be changed (as before).
+- [ ] Local edition: drag a Backlog card to Done and bulk-move tickets two steps. Expect: allowed, no toast, nothing skipped.
+- [ ] Use the ticket's Status menu with the keyboard only. Expect: the greyed-out choices are skipped or cannot be pressed, and the tooltip text is available.
+- [ ] Dark and light mode. Expect: the greyed-out statuses and the toast are readable in both.
+- [ ] Board: hover the Add button of In Progress and Done. Expect: "Add issue (new tickets start in To Do)"; pressing it opens Create with Status To Do, and the Status choice offers only Backlog and To Do (both editions).
+- [ ] As the Member with Edit: edit a roadmap item whose epic is in Backlog, set the item to Done, Save. Expect: the epic keeps Backlog and a notice says "Epic ... keeps its status. Someone who manages this space must move it." As the Owner: the epic moves to Done.
+- [ ] As the Member with Edit: ask Viva "move <a To Do ticket> to done". Expect: "Not moved ... Someone who manages this space must move it to Done", and the ticket stays in To Do. "move it to in progress" works.
+- [ ] Hosted, any refused change (for example two browsers, the Owner removes the Member's grant, then the Member renames a ticket). Expect: one message "Change not saved" with the server's reason, the ticket shows the server's value again, and the browser's network panel shows no repeated requests every 5 seconds. With the server stopped, a change is retried every 5 seconds until it comes back.
+- [ ] As the Member with Edit: Roadmap of the space, create epics for an item that is Done. Expect: its epic (and checklist task) is created in To Do, with no error. As the Owner: the epic is created in Done.

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useLiveCount } from '../../hooks/useLiveCount';
 import { myAccess } from '../../services/accessApi';
 import { googleStatus, listStandups, standupAudience, type Audience, type GoogleStatus, type Standup } from '../../services/standupsApi';
 
 export type StandupsLoad = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; calls: Standup[]; admin: boolean; owner: boolean; audience: Audience | null; google: GoogleStatus | null };
 
-/** The calls, the caller's role and, for Owners and Admins, the people to invite and the Google status. Loads again whenever `reloads` changes. */
+/** The calls, the caller's role and, for Owners and Admins, the people to invite and the Google status. Loads again whenever `reloads` changes, and when the server says the calls changed. */
 export function useStandupsLoad(org: string | null | undefined, reloads: number) {
   const [load, setLoad] = useState<StandupsLoad>({ state: 'loading' });
+  const live = useLiveCount('standup');
   useEffect(() => {
     if (!org) return;
     let current = true;
@@ -21,6 +23,6 @@ export function useStandupsLoad(org: string | null | undefined, reloads: number)
       if (current) setLoad({ state: 'ready', calls: calls.data, admin, owner, audience: audience?.ok ? audience.data : null, google: google?.ok ? google.data : null });
     })();
     return () => { current = false; };
-  }, [org, reloads]);
+  }, [org, reloads, live]);
   return { load, setLoad };
 }

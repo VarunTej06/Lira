@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
+import { ChangesService } from '../realtime/changes.service';
 import type { WriteKv } from './schemas';
 import { must } from '../common/must';
 
@@ -15,11 +16,13 @@ export class KvService {
   private readonly db: DbService;
   private readonly audit: AuditService;
   private readonly metrics: MetricsService;
+  private readonly changes: ChangesService;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService) {
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(ChangesService) changes: ChangesService) {
     this.db = db;
     this.audit = audit;
     this.metrics = metrics;
+    this.changes = changes;
   }
 
   /** `shared` is null for a person who may not see the shared data, so they can tell "no access" from "nothing saved". */
@@ -41,6 +44,9 @@ export class KvService {
       }, tx);
     });
     this.metrics.inc('kv_writes_total');
+    // Only the shared side is news to others. A person's own preferences would need a note addressed to one person, and their other tabs
+    // read them again on the next load, so nothing is said for them.
+    if (input.shared && Object.keys(input.shared).length) await this.changes.publish(orgId, { kind: 'settings', spaceId: null });
   }
 
   private async apply(tx: Queryable, orgId: string, owner: string | null, actor: string, entries: Entries): Promise<void> {

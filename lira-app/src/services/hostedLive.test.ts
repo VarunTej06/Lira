@@ -1,10 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { noteOf, startHostedLive, stopHostedLive } from './hostedLive';
+import { LIVE_EVENT, noteOf, startHostedLive, stopHostedLive } from './hostedLive';
 
 const refresh = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('./hostedRefresh', () => ({ refreshFromServer: refresh }));
 const collections = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock('./kvMirror', () => ({ refreshCollections: collections }));
+const sharedKv = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('./kvMirror', () => ({ refreshCollections: collections, refreshSharedKv: sharedKv }));
+
+/** The kinds the screens were told about through the window event, in order. */
+function announced(): { kinds: unknown[]; stop: () => void } {
+  const kinds: unknown[] = [];
+  const hear = (e: Event) => { if (e instanceof CustomEvent) kinds.push(e.detail); };
+  window.addEventListener(LIVE_EVENT, hear);
+  return { kinds, stop: () => window.removeEventListener(LIVE_EVENT, hear) };
+}
 
 class FakeSource {
   static all: FakeSource[] = [];
@@ -18,7 +27,7 @@ class FakeSource {
   say(data: unknown) { this.onmessage?.({ data }); }
 }
 
-beforeEach(() => { vi.useFakeTimers(); refresh.mockClear(); collections.mockClear(); FakeSource.all = []; vi.stubGlobal('EventSource', FakeSource); });
+beforeEach(() => { vi.useFakeTimers(); refresh.mockClear(); collections.mockClear(); sharedKv.mockClear(); FakeSource.all = []; vi.stubGlobal('EventSource', FakeSource); });
 afterEach(() => { stopHostedLive(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const note = (kind: string, spaceId: number | null) => JSON.stringify({ kind, spaceId });
@@ -28,10 +37,11 @@ describe('reading a note', () => {
     expect(noteOf(note('ticket', 4))).toEqual({ kind: 'ticket', spaceId: 4 });
     expect(noteOf(note('space', null))).toEqual({ kind: 'space', spaceId: null });
     expect(noteOf(note('object', null))).toEqual({ kind: 'object', spaceId: null });
+    for (const kind of ['standup', 'settings', 'invitation']) expect(noteOf(note(kind, null))).toEqual({ kind, spaceId: null });
   });
 
   it('ignores anything that is not a note', () => {
-    for (const bad of [undefined, 5, '', 'nope', 'null', note('kv', 1), JSON.stringify({ kind: 'ticket', spaceId: '4' }), JSON.stringify({ kind: 'ticket', spaceId: 1.5 }), JSON.stringify({ kind: 'ticket' })]) {
+    for (const bad of [undefined, 5, '', 'nope', 'null', note('kv', 1), note('toString', null), note('Standup', null), JSON.stringify({ kind: 'ticket', spaceId: '4' }), JSON.stringify({ kind: 'ticket', spaceId: 1.5 }), JSON.stringify({ kind: 'ticket' })]) {
       expect(noteOf(bad), String(bad)).toBeUndefined();
     }
   });
@@ -114,6 +124,55 @@ describe('the live stream', () => {
     await vi.advanceTimersByTimeAsync(300);
     expect(refresh).toHaveBeenLastCalledWith(null);
     expect(collections).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the shared settings again when they changed, once for a burst, and touches nothing else', async () => {
+    startHostedLive('o');
+    const s = FakeSource.all[0];
+    const told = announced();
+    s.say(note('settings', null)); s.say(note('settings', null));
+    await vi.advanceTimersByTimeAsync(300);
+    told.stop();
+    expect(sharedKv).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(collections).not.toHaveBeenCalled();
+    expect(told.kinds).toEqual([]);
+  });
+
+  it('tells the screens once that stand-up calls or invitations changed, so the ones that list them load again', async () => {
+    startHostedLive('o');
+    const s = FakeSource.all[0];
+    const told = announced();
+    s.say(note('standup', null)); s.say(note('standup', null)); s.say(note('invitation', null));
+    await vi.advanceTimersByTimeAsync(300);
+    told.stop();
+    expect(told.kinds.sort()).toEqual(['invitation', 'standup']);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(sharedKv).not.toHaveBeenCalled();
+  });
+
+  it('after a break reads everything again, including the shared settings, calls and invitations', async () => {
+    startHostedLive('o');
+    const s = FakeSource.all[0];
+    const told = announced();
+    s.onerror?.(); s.onopen?.();
+    await vi.advanceTimersByTimeAsync(300);
+    told.stop();
+    expect(refresh).toHaveBeenCalledWith(null);
+    expect(collections).toHaveBeenCalledTimes(1);
+    expect(sharedKv).toHaveBeenCalledTimes(1);
+    expect(told.kinds.sort()).toEqual(['invitation', 'standup']);
+  });
+
+  it('keeps listening when reading the shared settings again fails', async () => {
+    sharedKv.mockRejectedValueOnce(new Error('offline'));
+    startHostedLive('o');
+    const s = FakeSource.all[0];
+    s.say(note('settings', null));
+    await vi.advanceTimersByTimeAsync(300);
+    s.say(note('settings', null));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(sharedKv).toHaveBeenCalledTimes(2);
   });
 
   it('does nothing in a browser that has no event streams', () => {

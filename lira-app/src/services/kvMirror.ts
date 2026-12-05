@@ -339,6 +339,22 @@ export async function refreshCollections(): Promise<void> {
   }
 }
 
+/** An Owner or Admin changed the organisation's shared settings. Same rule as above: unsent changes in this browser win until they are sent. */
+export async function refreshSharedKv(): Promise<void> {
+  const unsent = () => localStorage.getItem(DIRTY_KEY) !== null
+  if (!hostedOrg || !ready || !mayShare || unsent()) return
+  const r = await readKv(hostedOrg)
+  // the person may have typed something while the server answered
+  if (!r.ok || r.data.shared === null || unsent()) return
+  const fresh = Object.fromEntries(Object.entries(r.data.shared).filter(([k]) => !isCollectionKey(k)))
+  const changed = Object.keys(serverHas).filter(k => isShared(k) && !(k in fresh))
+  changed.forEach(k => { delete serverHas[k]; must(rawRemove).call(localStorage, k) })
+  for (const [k, v] of Object.entries(fresh)) if (serverHas[k] !== v) { serverHas[k] = v; must(rawSet).call(localStorage, k, v); changed.push(k) }
+  if (!changed.length) return
+  changeListener?.()
+  for (const key of changed) window.dispatchEvent(new StorageEvent('storage', { key }))
+}
+
 /** For the tests: forgets the signed-in state. */
 export function resetHostedKv() { resetHostedObjects(); hostedOrg = null; serverHas = {}; mayShare = false; enabled = false; ready = false }
 

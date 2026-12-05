@@ -130,7 +130,7 @@ Base `/api/v1`, JSON, session cookie, CSRF token header on state-changing method
 | Planning | `/projects`, `/sprints`, `/roadmaps`, `/teams`, `/standups`, `/dashboards` (CRUD each) |
 | Search | `GET /search?q&filters` (permission-filtered) |
 | AI | `POST /ai/message` → reply or preview; `POST /ai/confirm`; `POST /ai/undo` |
-| Realtime | `GET /events` (Server-Sent Events, per organisation, permission-filtered) |
+| Realtime | `GET /orgs/{orgId}/events` (Server-Sent Events, per organisation, each note filtered for the listener; section 6) |
 | Admin | `GET /audit?filters`, `GET/PUT /ai/settings` (admin), `GET /health`, `GET /ready` |
 
 Conventions: cursor pagination (`limit` ≤ 100); errors as `{ "error": { "code", "message", "requestId" } }` with no stack traces; `409` for version conflicts; `422` for validation failures; `403` vs `404`: use `404` when the caller must not learn that an object exists.
@@ -161,7 +161,21 @@ authorize(user, action, resource) -> allow | deny
 ## 6. Realtime and sync (`[ADR-0005]`)
 
 - Client `DataStore` caches reads; writes are optimistic and rolled back on error.
-- The API emits `issue.created|updated|deleted`, `comment.created`, `sprint.updated` events on SSE, already filtered by the subscriber's permissions.
+- **Live updates (built, `api/src/realtime/`).** After a write commits, the service calls `ChangesService.publish(orgId, { kind, spaceId })`, which sends `pg_notify('lira_changes', …)`; every API copy LISTENs and hands the note to the streams of that organisation open on it. Publishing is best effort: a failure is counted (`realtime_publish_failed_total`) and the write still succeeds. A page opens `GET /orgs/{orgId}/events` (`text/event-stream`, a keep-alive comment every 25 s, closed after 55 min so the session is checked again, at most 6 streams per person, `429` beyond).
+- **The note** is `data: {"kind":…,"spaceId":…}` and nothing else: no title, text, address or person. The page asks the API again, which checks access as for any read.
+
+  | `kind` | Published by | `spaceId` | Who hears it | The page then |
+  |---|---|---|---|---|
+  | `ticket` | `TicketsService` create, update, delete | the space | those with at least View on the space | `refreshFromServer(spaceId)` |
+  | `space` | `SpacesService` create, update, delete; `PeopleService` grant changes | the space, or null | the space's viewers, or everyone when null | `refreshFromServer` (null = all) |
+  | `object` | `ObjectsService`, `VotesService` (projects, roadmaps, dashboards, storyboards, story boxes) | null | everyone in the organisation (each list is filtered when read) | `refreshCollections()` |
+  | `standup` | `StandupsService` create, update, delete | null | everyone in the organisation (the call list shows each person only the calls they are invited to) | screens using `useLiveCount('standup')` load the calls again |
+  | `settings` | `KvService.write` when the shared side has entries | null | Owner and Admin only (`mayReadShared`, the rule of `GET /kv`) | `refreshSharedKv()` |
+  | `invitation` | `InvitationsService` create, revoke, accept | null | those who may manage access (`canManageAccess`, the rule of `GET /invitations`) | `useTeamsData` loads people, teams and invitations again |
+
+- **Checked per note.** For every note the stream reads the session again (`AuthService.me`): a person who logged out or was removed from the organisation has the stream closed at the next note and hears nothing more. A stranger to the organisation gets `404` when opening it.
+- **Not sent live.** A person's own preferences (the `mine` side of `/kv`) and reminder switches: only that person's other tabs would care, a note addressed to one person would put a user id in the payload, and they load again on the next visit. Reminders themselves are emails and change nothing on screen.
+- **Client (`services/hostedLive.ts`).** Notes arriving within 250 ms are merged: one space is refreshed alone, two or more (or null) is one full refresh, and each other kind runs once. Calls and invitations live in their screens, so the client fires a `lira-live-change` window event that `hooks/useLiveCount.ts` counts and those screens put in their loading effect. After the stream drops and returns, everything is read again in case a note was missed. A browser with changes it has not sent keeps them: `refreshCollections` and `refreshSharedKv` skip it.
 - On `409`, the UI shows the server's version and lets the user re-apply their change.
 - Cache cleared on logout and when the signed-in user changes.
 

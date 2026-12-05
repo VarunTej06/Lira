@@ -148,4 +148,70 @@ describe.skipIf(!ADMIN_URL)('live updates over a stream, on a real database', ()
     expect(stranger.seen.filter(l => l.startsWith('data:'))).toEqual([]); // another organisation hears nothing
     await live.close(); await stranger.close();
   });
+
+  const call = { title: 'Secret stand-up', startsAt: '2026-11-23T04:30:00Z', durationMinutes: 15, timeZone: 'UTC', link: 'https://meet.google.com/abc-defg-hij' };
+
+  it('tells the organisation when a stand-up call is made, changed or deleted, with nothing about the call, and another organisation nothing', async () => {
+    const o = await owner(); const other = await owner();
+    const member = await db.addMember(o, `su-live${++n}@example.com`, 'member');
+    const live = await listen(member, o.orgId);
+    const stranger = await listen(other);
+    const made = await db.call('POST', `/api/orgs/${o.orgId}/standups`, { ...call, invitees: [{ type: 'user', id: member.userId }] }, o.session);
+    const id = (made.body as { id: string }).id;
+    await db.call('PATCH', `/api/orgs/${o.orgId}/standups/${id}`, { title: 'Moved' }, o.session);
+    await db.call('DELETE', `/api/orgs/${o.orgId}/standups/${id}`, undefined, o.session);
+    expect(await live.next(3)).toEqual([1, 2, 3].map(() => ({ kind: 'standup', spaceId: null })));
+    expect(live.seen.join('')).not.toContain('Secret stand-up');
+    await quiet();
+    expect(stranger.seen.filter(l => l.startsWith('data:'))).toEqual([]);
+    await live.close(); await stranger.close();
+  });
+
+  it('tells only owners and admins when the shared settings change, and nobody when a person saves their own preferences', async () => {
+    const o = await owner(); const other = await owner();
+    const admin = await db.addMember(o, `kv-admin${++n}@example.com`, 'admin');
+    const member = await db.addMember(o, `kv-member${n}@example.com`, 'member');
+    const [liveAdmin, liveMember, stranger] = await Promise.all([listen(admin, o.orgId), listen(member, o.orgId), listen(other)]);
+    await db.call('PUT', `/api/orgs/${o.orgId}/kv`, { mine: { lira_theme: 'dark' } }, o.session);
+    await quiet();
+    expect(liveAdmin.seen.filter(l => l.startsWith('data:'))).toEqual([]); // one person's preferences are nobody else's news
+    await db.call('PUT', `/api/orgs/${o.orgId}/kv`, { shared: { lira_sprint_meta: '{"secret":"goal"}' } }, o.session);
+    expect(await liveAdmin.next(1)).toEqual([{ kind: 'settings', spaceId: null }]);
+    expect(liveAdmin.seen.join('')).not.toContain('secret');
+    await quiet();
+    expect(liveMember.seen.filter(l => l.startsWith('data:'))).toEqual([]); // may not read the shared settings, so is not told
+    expect(stranger.seen.filter(l => l.startsWith('data:'))).toEqual([]);
+    await Promise.all([liveAdmin.close(), liveMember.close(), stranger.close()]);
+  });
+
+  it('tells those who manage access when an invitation is sent, revoked or accepted, and not a plain member or another organisation', async () => {
+    const o = await owner(); const other = await owner();
+    const admin = await db.addMember(o, `inv-admin${++n}@example.com`, 'admin');
+    const member = await db.addMember(o, `inv-member${n}@example.com`, 'member');
+    const [liveAdmin, liveMember, stranger] = await Promise.all([listen(admin, o.orgId), listen(member, o.orgId), listen(other)]);
+    const first = await db.call('POST', `/api/orgs/${o.orgId}/invitations`, { email: `inv-new${n}@example.com`, role: 'member' }, o.session);
+    await db.call('DELETE', `/api/orgs/${o.orgId}/invitations/${(first.body as { id: string }).id}`, undefined, o.session);
+    const second = await db.call('POST', `/api/orgs/${o.orgId}/invitations`, { email: `inv-joins${n}@example.com`, role: 'member' }, o.session);
+    const joiner = await db.signUp(`inv-joins${n}@example.com`);
+    const joined = await db.call('POST', '/api/invitations/accept', { token: (second.body as { token: string }).token }, joiner.session);
+    expect(joined.status).toBe(200);
+    expect(await liveAdmin.next(4)).toEqual([1, 2, 3, 4].map(() => ({ kind: 'invitation', spaceId: null })));
+    expect(liveAdmin.seen.join('')).not.toContain('@example.com');
+    await quiet();
+    expect(liveMember.seen.filter(l => l.startsWith('data:'))).toEqual([]);
+    expect(stranger.seen.filter(l => l.startsWith('data:'))).toEqual([]);
+    await Promise.all([liveAdmin.close(), liveMember.close(), stranger.close()]);
+  });
+
+  it('ends the stream of someone removed from the organisation at the next note, and tells them nothing more', async () => {
+    const o = await owner();
+    const leaver = await db.addMember(o, `leaver${++n}@example.com`, 'member');
+    const live = await listen(leaver, o.orgId);
+    expect((await db.call('DELETE', `/api/orgs/${o.orgId}/members/${leaver.userId}`, undefined, o.session)).status).toBe(204);
+    await db.call('POST', `/api/orgs/${o.orgId}/standups`, { ...call, invitees: [{ type: 'user', id: o.userId }] }, o.session);
+    const outcome = await Promise.race([(async () => { await live.closed; return 'ended'; })(), (async () => { await quiet(1500); return 'open'; })()]);
+    expect(outcome).toBe('ended');
+    expect(live.seen.filter(l => l.startsWith('data:'))).toEqual([]);
+    await live.close();
+  });
 });

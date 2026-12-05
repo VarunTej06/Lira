@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AuditService } from '../audit/audit.service';
 import type { DbService } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
+import type { Change, ChangesService } from '../realtime/changes.service';
 import { KvService } from './kv.service';
 
 interface Asked { text: string; params: unknown[] }
@@ -21,7 +22,9 @@ function fakes(failOn?: string) {
   const db = { transaction: async (work: (client: typeof tx) => Promise<unknown>) => work(tx) } as unknown as DbService;
   const audit = { record: async (entry: { action: string }) => { audited.push(entry.action); entries.push(entry); } } as unknown as AuditService;
   const metrics = new MetricsService();
-  return { service: new KvService(db, audit, metrics), asked, audited, entries, metrics };
+  const published: unknown[] = [];
+  const changes = { publish: async (orgId: string, change: Change) => { published.push({ orgId, change }); } } as unknown as ChangesService;
+  return { service: new KvService(db, audit, metrics, changes), asked, audited, entries, metrics, published };
 }
 
 const ORG = 'org-1';
@@ -75,5 +78,22 @@ describe('writing settings-style data', () => {
     await expect(service.write(ORG, USER, { mine: { lira_a: null, lira_b: 'x' } }, 'ip')).rejects.toThrow('database down');
     expect(asked).toEqual([]);
     expect(audited).toEqual([]);
+  });
+});
+
+describe('telling open pages', () => {
+  it('says the shared settings changed, naming no key or value, once the write is saved', async () => {
+    const { service, published } = fakes();
+    await service.write(ORG, USER, { shared: { lira_a: 'a secret value' }, mine: { lira_theme: 'dark' } }, 'ip');
+    expect(published).toEqual([{ orgId: ORG, change: { kind: 'settings', spaceId: null } }]);
+  });
+
+  it('says nothing for a person\'s own preferences, an empty shared side, or a write that failed', async () => {
+    const quiet = fakes();
+    await quiet.service.write(ORG, USER, { shared: {}, mine: { lira_theme: 'dark' } }, 'ip');
+    expect(quiet.published).toEqual([]);
+    const failing = fakes('INSERT INTO kv_entries');
+    await expect(failing.service.write(ORG, USER, { shared: { lira_a: '1' } }, 'ip')).rejects.toThrow('database down');
+    expect(failing.published).toEqual([]);
   });
 });

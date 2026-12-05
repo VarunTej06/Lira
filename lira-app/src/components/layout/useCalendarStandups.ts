@@ -5,6 +5,7 @@ import { activeOrg } from '../../utils/hostedOrg';
 import { isHosted } from '../../utils/edition';
 import { occurrences } from '../../utils/standupSchedule';
 import { reportError } from '../../utils/reportError';
+import { useLiveCount } from '../../hooks/useLiveCount';
 
 export interface CalendarStandup { id: string; title: string; at: number; link: string }
 
@@ -17,13 +18,14 @@ const DAY_MS = 86_400_000;
 export function useCalendarStandups(firstDay: Date, lastDay: Date): Map<string, CalendarStandup[]> {
   const [calls, setCalls] = useState<Standup[]>([]);
   const org = activeOrg();
+  const live = useLiveCount('standup');
 
   useEffect(() => {
     if (!isHosted() || !org) return;
     let current = true;
     void listStandups(org).then(r => { if (current && r.ok) setCalls(r.data); }).catch(reportError('list the stand-ups'));
     return () => { current = false; };
-  }, [org]);
+  }, [org, live]);
 
   const from = firstDay.getTime();
   const to = lastDay.getTime() + DAY_MS;

@@ -5,8 +5,16 @@ import { DbService } from '../db/db.service';
 import { logLine } from '../observability/log';
 import { MetricsService } from '../observability/metrics.service';
 
+/**
+ * What can change. Tickets and spaces name their space; the rest (projects and the other objects, stand-up calls, the organisation's
+ * shared settings, invitations) are about the whole organisation, so their spaceId is null.
+ */
+export const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation'] as const;
+export type ChangeKind = typeof KINDS[number];
+const isKind = (value: unknown): value is ChangeKind => KINDS.some(k => k === value);
+
 /** What changed, and where. It names no title, text or person: a page that hears it asks the API again, which checks access as always. */
-export interface Change { kind: 'ticket' | 'space' | 'object'; spaceId: number | null }
+export interface Change { kind: ChangeKind; spaceId: number | null }
 
 interface Subscriber { orgId: string; userId: string; send: (change: Change) => void }
 
@@ -69,7 +77,7 @@ export class ChangesService implements OnApplicationBootstrap, OnModuleDestroy {
     let note: unknown;
     try { note = JSON.parse(payload ?? ''); } catch { return; }
     const n = note as { o?: unknown; k?: unknown; s?: unknown } | null;
-    if (typeof n?.o !== 'string' || (n.k !== 'ticket' && n.k !== 'space' && n.k !== 'object') || !(n.s === null || (typeof n.s === 'number' && Number.isInteger(n.s)))) return;
+    if (typeof n?.o !== 'string' || !isKind(n.k) || !(n.s === null || (typeof n.s === 'number' && Number.isInteger(n.s)))) return;
     for (const sub of this.subscribers) if (sub.orgId === n.o) sub.send({ kind: n.k, spaceId: n.s });
   }
 

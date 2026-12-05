@@ -8,6 +8,8 @@ import { writeKvSchema } from './schemas';
 
 /** Until people and teams hold access to single objects (ADR-0010), only an owner or an admin reaches the organisation's shared data. */
 const SHARED_ROLES = ['owner', 'admin'];
+/** Also decides who is told that the shared data changed (realtime/events.controller.ts). */
+export const mayReadShared = (role: string): boolean => SHARED_ROLES.includes(role);
 
 @Controller('orgs/:orgId/kv')
 @UseGuards(ClientGuard, SessionGuard)
@@ -20,13 +22,13 @@ export class KvController {
 
   @Get()
   read(@Param('orgId') orgId: string, @Req() req: AuthedRequest) {
-    return this.kv.read(orgId, req.me.user.id, SHARED_ROLES.includes(roleIn(req.me, orgId)));
+    return this.kv.read(orgId, req.me.user.id, mayReadShared(roleIn(req.me, orgId)));
   }
 
   @Put()
   @HttpCode(204)
   async write(@Param('orgId') orgId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
-    const canShared = SHARED_ROLES.includes(roleIn(req.me, orgId));
+    const canShared = mayReadShared(roleIn(req.me, orgId));
     const parsed = writeKvSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(parsed.error) });
     if (parsed.data.shared && !canShared) throw new ForbiddenException('You do not have access to this.');

@@ -26,10 +26,9 @@ export class TicketsController {
     this.access = access;
   }
 
-  /** A ticket follows the access of its space: View to read, Edit to add, change and delete tickets in it. */
-  private async need(req: AuthedRequest, orgId: string, ticketId: number, level: Level): Promise<string> {
-    await this.access.require(req.me, orgId, 'space', await this.tickets.spaceIdOf(orgId, ticketId), level);
-    return req.me.user.id;
+  /** A ticket follows the access of its space: View to read, Edit to add, change and delete tickets in it. Returns the level held, which the status rules need. */
+  private async need(req: AuthedRequest, orgId: string, ticketId: number, level: Level): Promise<Level> {
+    return this.access.require(req.me, orgId, 'space', await this.tickets.spaceIdOf(orgId, ticketId), level);
   }
 
   @Get('spaces/:spaceId/tickets')
@@ -40,8 +39,8 @@ export class TicketsController {
 
   @Post('spaces/:spaceId/tickets')
   async create(@Param('orgId') orgId: string, @Param('spaceId', ParseIntPipe) spaceId: number, @Body() body: unknown, @Req() req: AuthedRequest) {
-    await this.access.require(req.me, orgId, 'space', spaceId, 'edit');
-    return this.tickets.create(orgId, spaceId, req.me.user.id, parse(createTicketSchema, body), address(req));
+    const level = await this.access.require(req.me, orgId, 'space', spaceId, 'edit');
+    return this.tickets.create(orgId, spaceId, parse(createTicketSchema, body), { actor: req.me.user.id, ip: address(req), level });
   }
 
   @Get('tickets/:id')
@@ -52,14 +51,14 @@ export class TicketsController {
 
   @Patch('tickets/:id')
   async update(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
-    const actor = await this.need(req, orgId, id, 'edit');
-    return this.tickets.update(orgId, id, actor, parse<UpdateTicket>(updateTicketSchema as ZodType<UpdateTicket>, body), address(req));
+    const level = await this.need(req, orgId, id, 'edit');
+    return this.tickets.update(orgId, id, parse<UpdateTicket>(updateTicketSchema as ZodType<UpdateTicket>, body), { actor: req.me.user.id, ip: address(req), level });
   }
 
   @Delete('tickets/:id')
   @HttpCode(204)
   async remove(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
-    const actor = await this.need(req, orgId, id, 'edit');
-    await this.tickets.remove(orgId, id, actor, parse(deleteTicketSchema, body).version, address(req));
+    await this.need(req, orgId, id, 'edit');
+    await this.tickets.remove(orgId, id, req.me.user.id, parse(deleteTicketSchema, body).version, address(req));
   }
 }

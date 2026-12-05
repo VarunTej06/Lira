@@ -1,4 +1,6 @@
 import { newTicketStatus } from '../../utils/newIssue';
+import { canMoveStatus } from '../../utils/statusRules';
+import { statusLabel } from '../../utils/status';
 import { descriptionToText } from '../../utils/richText';
 import { createIssue, updateIssue, getNextIssueKey } from '../../hooks/useIssues';
 import { v4 as uuidv4 } from 'uuid';
@@ -20,6 +22,14 @@ export async function handleStatusTransition(c: AgentContext): Promise<ChatMessa
   if (refinedGoal.intent === 'status_transition' && refinedGoal.targetTicket && refinedGoal.targetStatus) {
     const targetIssue = refinedGoal.targetTicket;
     const targetStatus = refinedGoal.targetStatus;
+    const space = spacesMap.get(targetIssue.spaceId) || refinedGoal.targetSpace;
+    // A jump the server would refuse is never proposed: Viva says who can make it instead.
+    if (!canMoveStatus(space, targetIssue.status, targetStatus)) {
+      return {
+        id: uuidv4(), sender: 'assistant', timestamp: now, refinedPrompt: refinedMetadata,
+        text: `**Not moved**: ${targetIssue.key} can move one step at a time from ${statusLabel(targetIssue.status)}. Someone who manages this space must move it to ${statusLabel(targetStatus)}.`,
+      };
+    }
     if (targetIssue.id) {
       await updateIssue(targetIssue.id, {
         status: targetStatus,
@@ -28,7 +38,6 @@ export async function handleStatusTransition(c: AgentContext): Promise<ChatMessa
       });
 
       const updated = { ...targetIssue, status: targetStatus };
-      const space = spacesMap.get(targetIssue.spaceId) || refinedGoal.targetSpace;
 
       return {
         id: uuidv4(),

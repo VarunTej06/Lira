@@ -5,6 +5,7 @@ import { DbService, type Queryable } from '../db/db.service';
 import { ChangesService } from '../realtime/changes.service';
 import { MetricsService } from '../observability/metrics.service';
 import type { Level } from '../access/access.service';
+import { assignablePeople } from './assignable';
 import type { CreateSpace, UpdateSpace } from './schemas';
 
 export interface SpaceOut { id: number; key: string; name: string; icon: string; color: string; description: string | null; version: number; createdAt: string; updatedAt: string; myLevel: Level }
@@ -48,13 +49,7 @@ export class SpacesService {
    * except people who may only look. Names and ids only, so that every member who can see the space can use the list.
    */
   async assignable(orgId: string, spaceId: number): Promise<{ userId: string; name: string }[]> {
-    const r = await this.db.query<{ id: string; name: string }>(
-      `SELECT u.id, u.name FROM memberships m JOIN users u ON u.id = m.user_id
-        WHERE m.org_id = $1 AND m.role <> 'viewer' AND (m.role IN ('owner', 'admin') OR EXISTS (
-          SELECT 1 FROM grants g WHERE g.org_id = m.org_id AND g.object_kind = 'space' AND g.object_id = $2::text
-            AND ((g.subject_type = 'user' AND g.subject_id = u.id) OR (g.subject_type = 'team' AND g.subject_id IN (SELECT team_id FROM team_members WHERE user_id = u.id)))))
-        ORDER BY u.name`, [orgId, String(spaceId)]);
-    return r.rows.map(x => ({ userId: x.id, name: x.name }));
+    return assignablePeople(this.db, orgId, spaceId);
   }
 
   async create(orgId: string, actor: string, input: CreateSpace, ip: string): Promise<SpaceOut> {

@@ -8,12 +8,19 @@ import { AssigneeSelect } from '../AssigneeSelect';
 import { useAssigneeHint } from '../../../hooks/useAssignees';
 import type { IssueDetailState } from './useIssueDetail';
 import { toneStyle } from '../../../utils/tone';
+import { useSpaces } from '../../../hooks/useSpaces';
+import { canMoveStatus } from '../../../utils/statusRules';
+
+const STEP_TITLE = 'Move one step at a time. Someone who manages this space can move it further.';
 
 const FIELD = 'w-full text-xs text-lira-text bg-white border border-lira-border hover:border-gray-400 rounded px-2 py-1 outline-none focus:border-lira-blue transition-colors cursor-pointer';
 
 /** The status button and its menu, with the Blocked switch under it. */
 export function StatusBlock(s: IssueDetailState) {
-  const { local, showStatusMenu, setShowStatusMenu, statusMenuRef, statusStyle, patch, blockers, blocking, handleBlockedChange, onNavigateToIssue } = s;
+  const { issue, local, showStatusMenu, setShowStatusMenu, statusMenuRef, statusStyle, patch, blockers, blocking, handleBlockedChange, onNavigateToIssue } = s;
+  const space = useSpaces().find(sp => sp.id === local.spaceId);
+  // Steps count from the saved status: the server compares with what it holds, not with this unsaved draft.
+  const saved = issue?.status ?? local.status;
   const statusName = STATUS_OPTIONS.find(o => o.value === local.status)?.label ?? local.status;
   return (
     <div className="px-4 pt-4 pb-3 border-b border-lira-border space-y-2">
@@ -25,12 +32,15 @@ export function StatusBlock(s: IssueDetailState) {
         </button>
         {showStatusMenu && (
           <div className="absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-lira-border rounded-lg py-1 animate-scale-in">
-            {STATUS_OPTIONS.map(opt => (
-              <button type="button" key={opt.value} onClick={() => { patch({ status: opt.value as IssueStatus }); setShowStatusMenu(false); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2">
+            {STATUS_OPTIONS.map(opt => {
+              const allowed = canMoveStatus(space, saved, opt.value);
+              return (
+              <button type="button" key={opt.value} disabled={!allowed} title={allowed ? undefined : STEP_TITLE} onClick={() => { patch({ status: opt.value as IssueStatus }); setShowStatusMenu(false); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
                 <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={toneStyle(opt.color, opt.bgColor)}>{opt.label}</span>
                 {local.status === opt.value && <span className="ml-auto text-lira-blue text-xs">✓</span>}
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

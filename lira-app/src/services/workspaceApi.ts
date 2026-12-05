@@ -21,11 +21,11 @@ function reviveDates<T>(value: T): T {
   return out as T;
 }
 
-/** The fields of a ticket the API accepts. Anything else on an older ticket stays in the browser's copy and is not sent. */
+/** The fields of a ticket the API accepts (the assignee goes as `assigneeId`; the API refuses a name). Anything else on an older ticket stays in the browser's copy and is not sent. */
 const TICKET_FIELDS = [
-  'parentId', 'epicId', 'title', 'type', 'status', 'priority', 'assignee', 'assigneeInitials', 'rank', 'description', 'reporter', 'reporterInitials',
+  'parentId', 'epicId', 'title', 'type', 'status', 'priority', 'assigneeId', 'assigneeInitials', 'rank', 'description', 'reporter', 'reporterInitials',
   'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'labels', 'inheritedLabels', 'subtasks', 'comments', 'activity',
-  'linkedIssues', 'watchers', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory', 'statusLog',
+  'linkedIssues', 'watchers', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory', 'statusLog', 'importedKey',
 ] as const;
 
 /**

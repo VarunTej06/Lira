@@ -72,23 +72,24 @@ describe.skipIf(!ADMIN_URL)('reminders by email on a real database', () => {
     expect(await reminders.runOnce(at('2026-12-01T09:48:00Z'))).toBe(0);
   });
 
-  it('reminds the assignee the day before a ticket is due, once, and only a person the name clearly stands for who may see the space', async () => {
+  it('reminds the assignee the day before a ticket is due, once, and only while they may still see the space and have not switched it off', async () => {
     const { owner, member } = await setup();
     const space = ((await db.call('POST', `/api/orgs/${owner.orgId}/spaces`, { key: 'REM', name: 'Rem', icon: 'x', color: '#336699' }, owner.session)).body as { id: number }).id;
     await db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: member.userId, kind: 'space', objectId: String(space), level: 'edit' }, owner.session);
-    await db.admin.query("UPDATE users SET name = 'Maya Member' WHERE id = $1", [member.userId]);
-    await db.call('POST', `/api/orgs/${owner.orgId}/spaces/${space}/tickets`, { ...ticket, assignee: 'Maya Member' }, owner.session);
-    await db.call('POST', `/api/orgs/${owner.orgId}/spaces/${space}/tickets`, { ...ticket, title: 'Done one', status: 'done', assignee: 'Maya Member' }, owner.session);
-    await db.call('POST', `/api/orgs/${owner.orgId}/spaces/${space}/tickets`, { ...ticket, title: 'Nobody', assignee: 'Someone Else' }, owner.session);
+    const make = (extra: object) => db.call('POST', `/api/orgs/${owner.orgId}/spaces/${space}/tickets`, { ...ticket, ...extra }, owner.session);
+    await make({ assigneeId: member.userId });
+    await make({ title: 'Done one', status: 'done', assigneeId: member.userId });
+    await make({ title: 'Nobody' });
+    await db.admin.query("INSERT INTO tickets (org_id, space_id, key, type, status, priority, title, assignee, rank, doc) SELECT org_id, space_id, 'REM-99', type, status, priority, 'Old name', 'Maya Member', 1, doc FROM tickets WHERE key = 'REM-1'");
     expect(await reminders.runOnce(at('2026-11-30T05:00:00Z'))).toBe(0); // before the hour of the day
-    expect(await reminders.runOnce(at('2026-11-30T08:00:00Z'))).toBe(1);
+    expect(await reminders.runOnce(at('2026-11-30T08:00:00Z'))).toBe(1); // a name with no id is never guessed into a person
     expect(await reminders.runOnce(at('2026-11-30T09:00:00Z'))).toBe(0);
     expect(reminded().at(-1)).toMatchObject({ to: `member${n}@example.com`, subject: `Due tomorrow: REM-1` });
     expect(must(reminded().at(-1)).text).not.toContain('Done one');
 
-    await db.admin.query("UPDATE users SET name = 'Maya Member' WHERE id = $1", [owner.userId]); // two people with that name: not clear who it means
+    await make({ title: 'Second', assigneeId: member.userId });
+    await db.admin.query('DELETE FROM grants WHERE org_id = $1 AND subject_id = $2', [owner.orgId, member.userId]); // lost the space since
     mail.sent.length = 0;
-    await db.call('POST', `/api/orgs/${owner.orgId}/spaces/${space}/tickets`, { ...ticket, title: 'Second', assignee: 'Maya Member' }, owner.session);
     expect(await reminders.runOnce(at('2026-11-30T08:30:00Z'))).toBe(0);
   });
 

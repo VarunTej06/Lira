@@ -10,6 +10,7 @@ import { db } from '../db/db';
 import { createIssue, getNextIssueKey } from '../hooks/useIssues';
 import { readRoadmaps, writeRoadmaps } from '../hooks/useRoadmaps';
 import { triggerDiskSync } from './localDiskSync';
+import { canMoveStatus, startStatus } from '../utils/statusRules';
 import { moveIssuesToSprint, getIssueSprint, sprintKey } from '../utils/sprintUtils';
 import { epicStatusFor, parseDay, type Roadmap, type RoadmapChild, type RoadmapItem } from '../utils/roadmapUtils';
 import type { Issue, Subtask } from '../types/issue';
@@ -36,7 +37,7 @@ export async function createEpicForItem(item: RoadmapItem, space: Space, roadmap
     title: item.title,
     description: item.description || '',
     type: 'epic',
-    status: epicStatusFor(item.status),
+    status: startStatus(space, epicStatusFor(item.status)),
     priority: 'medium',
     assignee: item.owner || ME(),
     assigneeInitials: (item.owner || ME()).slice(0, 2).toUpperCase(),
@@ -80,7 +81,7 @@ async function createTaskForItem(item: RoadmapItem, epic: Issue, roadmapName: st
     title: `Deliver: ${item.title}`,
     description: `Checklist for the roadmap item "${item.title}" (${roadmapName}). Each subtask is a step on the roadmap.`,
     type: 'task',
-    status: epicStatusFor(item.status),
+    status: startStatus(space, epicStatusFor(item.status)),
     priority: 'medium',
     assignee: item.owner || ME(),
     assigneeInitials: (item.owner || ME()).slice(0, 2).toUpperCase(),
@@ -153,11 +154,11 @@ export async function ensureEpics(rm: Roadmap, spaces: Space[]): Promise<EnsureR
   return { items, created: Array.from(epicKeys.values()), tasks: Array.from(taskKeys.values()) };
 }
 
-/** Pushes an item's title, description and dates to its epic and task. Pass status to also move the epic's board status. */
-export async function syncEpicFromItem(item: RoadmapItem, opts: { status?: boolean } = {}): Promise<void> {
-  if (!item.epicKey) return;
+/** Pushes an item's title, description and dates to its epic and task. Pass status to also move the epic's board status. True when that move was held back (hosted, Edit level, more than one step). */
+export async function syncEpicFromItem(item: RoadmapItem, opts: { status?: boolean } = {}): Promise<boolean> {
+  if (!item.epicKey) return false;
   const epic = await db.issues.where('key').equals(item.epicKey).first();
-  if (!epic?.id) return;
+  if (!epic?.id) return false;
   const patch: Partial<Issue> = {
     title: item.title,
     description: item.description || epic.description,
@@ -165,10 +166,14 @@ export async function syncEpicFromItem(item: RoadmapItem, opts: { status?: boole
     dueDate: parseDay(item.end),
     updatedAt: new Date(),
   };
-  if (opts.status && (item.status === 'planned' || item.status === 'inprogress' || item.status === 'done')) patch.status = epicStatusFor(item.status);
+  const wanted = opts.status && (item.status === 'planned' || item.status === 'inprogress' || item.status === 'done') ? epicStatusFor(item.status) : undefined;
+  // A jump the server would refuse is not sent at all; the person is told that a manager must move the epic.
+  const held = wanted !== undefined && !canMoveStatus(await db.spaces.get(epic.spaceId), epic.status, wanted);
+  if (wanted !== undefined && !held) patch.status = wanted;
   await db.issues.update(epic.id, patch);
   await syncTaskFromItem(item, false);
   triggerDiskSync();
+  return held;
 }
 
 /**

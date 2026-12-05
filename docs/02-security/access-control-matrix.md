@@ -28,7 +28,7 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | Edit space settings, columns, WIP limits | ✔ | ✔ | ✔ | ✖ | ✖ | ✖ |
 | Archive or delete a space | ✔ | ✔ | ◐ archive | ✖ | ✖ | ✖ |
 | Create ticket | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ if granted |
-| Edit ticket, change status, assign | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ if granted |
+| Edit ticket, change status, assign (the person assigned must be an Owner, an Admin, or a member given the space; the server checks it) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ if granted |
 | Delete ticket | ✔ | ✔ | ✔ | ◐ own | ✖ | ✖ |
 | Bulk actions | ✔ | ✔ | ✔ | ◐ own tickets | ✖ | ✖ |
 | Comment | ✔ | ✔ | ✔ | ✔ | ◐ if enabled | ◐ if granted |
@@ -49,7 +49,10 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 - Every denied attempt on an object the caller can see exists in a log; for objects they must not know about, the API returns `404`.
 - Any change to this table needs product-owner and security-lead approval and updates the tests in the same change.
 
+## Ticket status moves (decided 13 Nov 2026, built 5 Dec 2026)
+Manage on the space (Owner, Admin, or a Manage grant, the "Space Admin" above; a "Managers" team is given Manage) creates a ticket in any status and moves it anywhere. Edit (a Member or Guest given the space) creates only in Backlog or To Do and moves one step forward or back (Done to In Progress reopens). A Viewer cannot change tickets at all (403). The server decides (`api/src/tickets/statusRules.ts`, tests in `tickets.int.test.ts`); the screens only hide what it would refuse.
+
 ## Open items
-Which roles may create a ticket in any status or move it more than one step at a time (proposed: Owner, Admin and Space Admin, so a "Managers" group is given Space Admin or Admin); the tables for groups are not in `../01-architecture/LLD.md` yet.
+The tables for groups are not in `../01-architecture/LLD.md` yet.
 
 Guest scope at launch; whether Members may create spaces; whether Viewers may comment.

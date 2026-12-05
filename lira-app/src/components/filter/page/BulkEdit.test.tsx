@@ -106,9 +106,19 @@ describe('what a person who may only view cannot do (hosted edition)', () => {
     expect(tick('BBB-1').title).toBe('You can only view this space');
     await click(q('input[aria-label="Select all shown"]'));
     expect(must(bar()).textContent).toContain('1 selected');
-    await choose(q<HTMLSelectElement>('select[aria-label="Set status"]'), 'done');
+    await choose(q<HTMLSelectElement>('select[aria-label="Set status"]'), 'inprogress');
     await click(byText('button', 'Apply'));
     expect(api.updateIssue.mock.calls.map(c => c[0])).toEqual([1]);
+  });
+
+  it('skips the tickets that would jump more than one step for a person who edits the space, and counts them', async () => {
+    const ahead = makeIssue({ id: 4, key: 'AAA-4', spaceId: 1, status: 'inprogress', priority: 'low' });
+    show([t1, ahead], [A]);
+    await click(q('input[aria-label="Select all shown"]'));
+    await choose(q<HTMLSelectElement>('select[aria-label="Set status"]'), 'done');
+    await click(byText('button', 'Apply'));
+    expect(api.updateIssue.mock.calls).toEqual([[4, { status: 'done' }]]);
+    expect(must(q('[role="status"]')).textContent).toContain('Updated 1 ticket; 1 of 2 skipped: one step at a time');
   });
 
   it('refuses a space whose level is not known, rather than guessing', () => {

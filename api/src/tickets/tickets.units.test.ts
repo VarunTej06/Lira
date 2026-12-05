@@ -27,7 +27,7 @@ describe('ticket schemas', () => {
     expect(updateTicketSchema.safeParse({ title: 'x' }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1 }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1, title: 'x' }).success).toBe(true);
-    expect(updateTicketSchema.safeParse({ version: 1, assignee: null, dueDate: null, parentId: null }).success).toBe(true);
+    expect(updateTicketSchema.safeParse({ version: 1, assigneeId: null, dueDate: null, parentId: null }).success).toBe(true);
     expect(updateTicketSchema.safeParse({ version: 1, title: null }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1, status: null }).success).toBe(false);
   });
@@ -36,6 +36,28 @@ describe('ticket schemas', () => {
     expect(updateTicketSchema.safeParse({ version: 1, spaceId: 2 }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1, key: 'X-1' }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1, attachments: [] }).success).toBe(false);
+  });
+
+  it('takes the assignee as a user id or null, and refuses a name, a number, or an id that is not a uuid', () => {
+    const id = '6b0c9a3e-1d8e-4a52-9d0e-3f7a4c8f2b11';
+    expect(createTicketSchema.safeParse({ ...ticket, assigneeId: id }).success).toBe(true);
+    expect(createTicketSchema.safeParse(ticket).success).toBe(true);
+    expect(createTicketSchema.safeParse({ ...ticket, assigneeId: null }).success).toBe(true);
+    expect(updateTicketSchema.safeParse({ version: 1, assigneeId: id }).success).toBe(true);
+    expect(updateTicketSchema.safeParse({ version: 1, assigneeId: null }).success).toBe(true);
+    for (const extra of [{ assignee: 'Asha Rao' }, { assigneeId: 'Asha Rao' }, { assigneeId: 7 }, { assigneeId: '' }]) {
+      expect(createTicketSchema.safeParse({ ...ticket, ...extra }).success, JSON.stringify(extra)).toBe(false);
+    }
+    expect(updateTicketSchema.safeParse({ version: 1, assignee: 'Asha Rao' }).success).toBe(false);
+    expect(updateTicketSchema.safeParse({ version: 1, assigneeId: 'x' }).success).toBe(false);
+  });
+
+  it('keeps the original key of an imported ticket as a short text, and refuses a long or non-text one', () => {
+    expect(createTicketSchema.parse({ ...ticket, importedKey: 'CERT-14' }).importedKey).toBe('CERT-14');
+    expect(updateTicketSchema.safeParse({ version: 1, importedKey: 'CERT-14' }).success).toBe(true);
+    for (const importedKey of ['x'.repeat(101), 14, null]) {
+      expect(createTicketSchema.safeParse({ ...ticket, importedKey }).success, String(importedKey).slice(0, 20)).toBe(false);
+    }
   });
 
   it('needs a version to delete', () => {

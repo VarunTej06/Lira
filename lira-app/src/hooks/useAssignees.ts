@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { Assignable } from '../utils/assigneeIds';
 import { listAssignable } from '../services/workspaceApi';
 import { currentTimeMs } from '../utils/clock';
 import { isHosted } from '../utils/edition';
@@ -8,7 +9,8 @@ import { loadProfile } from '../utils/userPrefs';
 import { reportError } from '../utils/reportError';
 import { useScopePeople } from './useScopePeople';
 
-export interface AssigneeOption { value: string; label: string; initials: string }
+/** `userId` is set in the hosted edition only. */
+export interface AssigneeOption { value: string; label: string; initials: string; userId?: string }
 
 const NONE: AssigneeOption = { value: '', label: 'Unassigned', initials: '' };
 const KEEP_MS = 60_000;
@@ -21,9 +23,18 @@ function peopleOf(org: string, spaceId: number): Promise<AssigneeOption[]> {
   const key = `${org}/${spaceId}`;
   const hit = known.get(key);
   if (hit && currentTimeMs() - hit.at < KEEP_MS) return hit.people;
-  const people = (async () => { const r = await listAssignable(org, spaceId); return r.ok ? r.data.map(p => fromName(p.name)) : []; })();
+  const people = (async () => {
+    const r = await listAssignable(org, spaceId);
+    if (!r.ok) { known.delete(key); throw new Error(r.message); } // a failed answer is not kept: the next ask tries again
+    return r.data.map(p => ({ ...fromName(p.name), userId: p.userId }));
+  })();
   known.set(key, { at: currentTimeMs(), people });
   return people;
+}
+
+/** The same cached list as `useAssignees`, as names and ids, for the places that turn a name into the id the server stores. Throws when the server cannot be asked. */
+export async function assignablePeople(org: string, spaceId: number): Promise<Assignable[]> {
+  return (await peopleOf(org, spaceId)).flatMap(o => (o.userId ? [{ userId: o.userId, name: o.value }] : []));
 }
 
 /** Forgets the lists, for a sign-out or a change of workspace, and for tests. */

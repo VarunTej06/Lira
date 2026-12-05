@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, mount, q, settle } from '../test/render';
 import { setActiveOrg } from '../utils/hostedOrg';
-import { LINK_PEOPLE_HINT, forgetAssignees, useAssigneeHint, useAssignees } from './useAssignees';
+import { LINK_PEOPLE_HINT, assignablePeople, forgetAssignees, useAssigneeHint, useAssignees } from './useAssignees';
 import { must } from '../utils/must';
 import { act } from 'react';
 import { addPerson, createTeam, linkPerson, linkTeam, loadPeople, setTeamMembers, unlinkPerson, unlinkTeam } from '../utils/peopleStore';
@@ -135,6 +135,15 @@ describe('who a ticket can be given to, in the hosted edition', () => {
     mount(<Probe space={4} />);
     await settle(20);
     expect(must(q('#out')).textContent).toBe('|Unassigned|');
+  });
+  it('gives the ids with the names for turning a name into the id the server stores', async () => {
+    api.listAssignable.mockResolvedValue({ ok: true, data: [{ userId: 'u1', name: 'Asha Rao' }] });
+    expect(await assignablePeople('org-1', 4)).toEqual([{ userId: 'u1', name: 'Asha Rao' }]);
+  });
+  it('edge case: a failed answer is an error for the id lookup and is not remembered, so the next ask tries again', async () => {
+    api.listAssignable.mockResolvedValueOnce({ ok: false, status: 0, message: 'offline' }).mockResolvedValue({ ok: true, data: [{ userId: 'u1', name: 'Asha Rao' }] });
+    await expect(assignablePeople('org-1', 4)).rejects.toThrow('offline');
+    expect(await assignablePeople('org-1', 4)).toHaveLength(1);
   });
   it('asks nothing before there is a space', async () => {
     mount(<Probe space={undefined} />);

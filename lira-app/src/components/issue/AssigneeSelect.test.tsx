@@ -69,4 +69,14 @@ describe('choosing who a ticket is given to', () => {
     await new Promise(r => setTimeout(r, 30));
     expect(qa('option', select()).map(o => o.textContent)).toEqual(['Unassigned', 'Asha Rao (AR)']);
   });
+
+  it('hands back the user id of the person chosen in the hosted edition, and none for Unassigned', async () => {
+    hosted.on = true; setActiveOrg('org-1', 'member');
+    const onChange = show();
+    await new Promise(r => setTimeout(r, 30));
+    await choose(select(), 'Asha Rao');
+    expect(onChange).toHaveBeenLastCalledWith({ assignee: 'Asha Rao', assigneeInitials: 'AR', assigneeId: 'u1' });
+    await choose(select(), '');
+    expect(onChange.mock.lastCall?.[0].assigneeId).toBeUndefined();
+  });
 });

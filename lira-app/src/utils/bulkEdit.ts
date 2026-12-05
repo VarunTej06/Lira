@@ -1,6 +1,8 @@
 import type { Issue, Priority } from '../types/issue';
+import type { Space } from '../types/space';
 import { initialsOf } from './hostedProfile';
 import { STATUS_LIST } from './status';
+import { canMoveStatus } from './statusRules';
 
 export interface BulkChange { status?: string; priority?: Priority; assignee?: string }
 
@@ -33,3 +35,12 @@ export function summary(done: number, failed: number): string {
   const n = (c: number) => `${c} ticket${c === 1 ? '' : 's'}`;
   return failed === 0 ? `Updated ${n(done)}` : `Updated ${n(done)}, ${failed} could not be changed`;
 }
+
+/** The tickets a status change may move, and how many it must skip because they would jump more than one step (hosted edition, Edit level). */
+export function splitBySteps(issues: readonly Issue[], status: string | undefined, spaceOf: (issue: Issue) => Space | undefined): { moving: Issue[]; skipped: number } {
+  const moving = status ? issues.filter(i => canMoveStatus(spaceOf(i), i.status, status)) : [...issues];
+  return { moving, skipped: issues.length - moving.length };
+}
+
+/** "3 of 10 skipped: one step at a time", or nothing when none were skipped. */
+export const skippedNote = (skipped: number, total: number): string => (skipped === 0 ? '' : `${skipped} of ${total} skipped: one step at a time`);

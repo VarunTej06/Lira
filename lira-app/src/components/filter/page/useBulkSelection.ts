@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { updateIssue } from '../../../hooks/useIssues';
 import type { Issue } from '../../../types/issue';
 import type { Space } from '../../../types/space';
-import { beforeOf, isEmptyChange, patchOf, summary, type BulkChange } from '../../../utils/bulkEdit';
+import { beforeOf, isEmptyChange, patchOf, skippedNote, splitBySteps, summary, type BulkChange } from '../../../utils/bulkEdit';
 import { splitByAccess } from '../../../utils/spaceAccess';
 import { must } from '../../../utils/must';
 
@@ -30,10 +30,13 @@ export function useBulkSelection(shown: readonly Issue[], spaces: readonly Space
     const patch = patchOf(change);
     setBusy(true); setResult(null);
     const undo: BulkResult['undo'] = []; let failed = 0;
-    for (const issue of selected) {
+    const bySpace = new Map(spaces.map(s => [s.id, s]));
+    const { moving, skipped } = splitBySteps(selected, change.status, i => bySpace.get(i.spaceId));
+    for (const issue of moving) {
       try { await updateIssue(must(issue.id), patch); undo.push({ id: must(issue.id), before: beforeOf(issue, patch) }); } catch { failed += 1; }
     }
-    setBusy(false); setResult({ message: summary(undo.length, failed), failed, undo });
+    const note = skippedNote(skipped, selected.length);
+    setBusy(false); setResult({ message: note ? `${summary(undo.length, failed)}; ${note}` : summary(undo.length, failed), failed, undo });
     if (failed === 0) clear();
   }
   async function undo() {

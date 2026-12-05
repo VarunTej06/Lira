@@ -7,6 +7,9 @@ import {
   createSpaceOnServer, createTicketOnServer, deleteSpaceOnServer, deleteTicketOnServer, listSpaces, listTickets, updateSpaceOnServer, updateTicketOnServer,
 } from './workspaceApi';
 import { must } from '../utils/must';
+import { assignablePeople } from '../hooks/useAssignees';
+import { alertDialog } from '../components/common/dialogStore';
+import { resolveAssignee } from '../utils/assigneeIds';
 import { reportError } from '../utils/reportError';
 
 /**
@@ -24,6 +27,9 @@ const dirtySpaces = new Set<number>();
 const dirtyIssues = new Set<number>();
 const deletedSpaces = new Map<number, number>();
 const deletedIssues = new Map<number, number>();
+/** A ticket whose assignee was changed here and not yet confirmed by the server: what it was before, and whether the change named a person (a name only) or came with their id. */
+interface AssigneeEdit { before: Pick<Issue, 'assignee' | 'assigneeId' | 'assigneeInitials'>; byName: boolean }
+const assigneeEdits = new Map<number, AssigneeEdit>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running: Promise<void> = Promise.resolve();
 
@@ -69,7 +75,15 @@ function schedule(delay = DELAY_MS): void {
 function registerHooks(): void {
   if (hooked) return;
   hooked = true;
-  db.issues.hook('updating', (_mods, id, _row, tx) => { if (!fromServer.has(tx)) { dirtyIssues.add(Number(id)); schedule(); } });
+  db.issues.hook('updating', (mods, id, row, tx) => {
+    if (fromServer.has(tx)) return;
+    dirtyIssues.add(Number(id));
+    if ('assignee' in mods || 'assigneeId' in mods) {
+      const before = assigneeEdits.get(Number(id))?.before ?? { assignee: row.assignee, assigneeId: row.assigneeId, assigneeInitials: row.assigneeInitials };
+      assigneeEdits.set(Number(id), { before, byName: !('assigneeId' in mods) });
+    }
+    schedule();
+  });
   db.spaces.hook('updating', (_mods, id, _row, tx) => { if (!fromServer.has(tx)) { dirtySpaces.add(Number(id)); schedule(); } });
   db.issues.hook('deleting', (id, row, tx) => {
     if (fromServer.has(tx)) return;
@@ -94,15 +108,36 @@ async function reloadTickets(org: string, spaceId: number): Promise<void> {
   if (tickets.ok) await quietly(() => db.issues.bulkPut(tickets.data));
 }
 
+/** A refusal other than a stale version (400, 403, ...) is final: the same change would be refused again, so it is never re-sent. */
+const isFinal = (status: number): boolean => status >= 400 && status < 500 && status !== 409;
+type Refusal = { status: number; message: string; fields?: Record<string, string> };
+
+function tell(title: string, message: string): void {
+  void alertDialog({ title, message }).catch(reportError('say why a change was not saved'));
+}
+
+/** Puts the server's copy of a refused ticket back in the cache (or leaves the cache for the next refresh when it cannot be fetched) and says why, once. */
+async function refuseTicket(org: string, id: number, spaceId: number, r: Refusal): Promise<void> {
+  assigneeEdits.delete(id);
+  const fresh = await listTickets(org, spaceId);
+  const server = fresh.ok ? fresh.data.find(t => t.id === id) : undefined;
+  if (server) await quietly(() => db.issues.put(server));
+  tell(r.fields?.assigneeId ? 'Assignee not changed' : 'Change not saved', r.fields?.assigneeId ?? r.message);
+}
+
 async function sendDeletes(org: string): Promise<boolean> {
   let ok = true;
   for (const [id, version] of [...deletedIssues]) {
     const r = await deleteTicketOnServer(org, id, version);
-    if (r.ok || r.status === 404) deletedIssues.delete(id); else ok = false;
+    if (r.ok || r.status === 404) deletedIssues.delete(id);
+    else if (isFinal(r.status) || r.status === 409) { deletedIssues.delete(id); tell('Not deleted', r.message); }
+    else ok = false;
   }
   for (const [id, version] of [...deletedSpaces]) {
     const r = await deleteSpaceOnServer(org, id, version);
-    if (r.ok || r.status === 404) deletedSpaces.delete(id); else ok = false;
+    if (r.ok || r.status === 404) deletedSpaces.delete(id);
+    else if (isFinal(r.status) || r.status === 409) { deletedSpaces.delete(id); tell('Not deleted', r.message); }
+    else ok = false;
   }
   return ok;
 }
@@ -116,9 +151,28 @@ async function sendSpaces(org: string): Promise<boolean> {
     const r = await updateSpaceOnServer(org, id, row.version, { name: row.name, icon: row.icon, color: row.color, description: row.description });
     if (r.ok) await quietly(() => db.spaces.update(id, { version: r.data.version }));
     else if (r.status === 409) await reloadSpaces(org);
-    else if (r.status !== 404) { dirtySpaces.add(id); ok = false; }
+    else if (r.status === 404) continue;
+    else if (isFinal(r.status)) { await reloadSpaces(org); tell('Change not saved', r.message); }
+    else { dirtySpaces.add(id); ok = false; }
   }
   return ok;
+}
+
+/** Tells the person why a change of assignee was not kept, and puts the ticket back to how it was so the screen shows what the server holds. */
+async function undoAssignee(id: number, message: string): Promise<void> {
+  const edit = assigneeEdits.get(id);
+  assigneeEdits.delete(id);
+  if (edit) await quietly(() => db.issues.update(id, edit.before));
+  void alertDialog({ title: 'Assignee not changed', message }).catch(reportError('show the assignee message'));
+}
+
+/** The ticket as it should go to the server: a name set without an id is turned into the one person it means, or undone. Throws when the people cannot be listed. */
+async function withAssigneeId(org: string, id: number, row: Issue): Promise<Issue> {
+  if (!assigneeEdits.get(id)?.byName) return row;
+  const choice = resolveAssignee(row.assignee, await assignablePeople(org, row.spaceId));
+  if (choice.ok) return { ...row, assigneeId: choice.id ?? undefined };
+  await undoAssignee(id, choice.message);
+  return must(await db.issues.get(id));
 }
 
 async function sendIssues(org: string): Promise<boolean> {
@@ -127,10 +181,14 @@ async function sendIssues(org: string): Promise<boolean> {
     const row = await db.issues.get(id);
     dirtyIssues.delete(id);
     if (!row?.version) continue;
-    const r = await updateTicketOnServer(org, id, row.version, row);
-    if (r.ok) await quietly(() => db.issues.update(id, { version: r.data.version }));
+    let sending: Issue;
+    try { sending = await withAssigneeId(org, id, row); } catch (error) { reportError('list the assignable people')(error); dirtyIssues.add(id); ok = false; continue; }
+    const r = await updateTicketOnServer(org, id, row.version, sending);
+    if (r.ok) { assigneeEdits.delete(id); await quietly(() => db.issues.update(id, { version: r.data.version, ...(sending.assigneeId !== row.assigneeId ? { assigneeId: sending.assigneeId } : {}) })); }
     else if (r.status === 409) await reloadTickets(org, row.spaceId);
-    else if (r.status !== 404) { dirtyIssues.add(id); ok = false; }
+    else if (r.status === 404) continue;
+    else if (isFinal(r.status)) await refuseTicket(org, id, row.spaceId, r);
+    else { dirtyIssues.add(id); ok = false; }
   }
   return ok;
 }
@@ -160,7 +218,14 @@ export async function createSpaceHosted(space: Omit<Space, 'id'>): Promise<numbe
 
 /** Creates the ticket on the server first, because the server gives it its number and key; the cache then holds the server's row. */
 export async function createIssueHosted(issue: Omit<Issue, 'id'>): Promise<number> {
-  const r = await createTicketOnServer(orgOrThrow(), issue.spaceId, issue);
+  const org = orgOrThrow();
+  let body = issue;
+  if (issue.assignee && !issue.assigneeId) { // a name without an id (a child ticket, Viva): the server only takes the id
+    const choice = resolveAssignee(issue.assignee, await assignablePeople(org, issue.spaceId));
+    if (!choice.ok) throw new Error(choice.message);
+    body = { ...issue, assigneeId: choice.id ?? undefined };
+  }
+  const r = await createTicketOnServer(org, issue.spaceId, body);
   if (!r.ok) throw new Error(r.message);
   await quietly(() => db.issues.put(r.data));
   return must(r.data.id);
@@ -171,5 +236,5 @@ export function resetHostedSync(): void {
   if (timer) clearTimeout(timer);
   timer = undefined; running = Promise.resolve();
   for (const set of [dirtySpaces, dirtyIssues]) set.clear();
-  for (const map of [deletedSpaces, deletedIssues]) map.clear();
+  for (const map of [deletedSpaces, deletedIssues, assigneeEdits]) map.clear();
 }

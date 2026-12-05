@@ -5,6 +5,9 @@ import { must } from '../../../utils/must';
 import { makeIssue } from '../../../test/factories';
 import type { Issue } from '../../../types/issue';
 
+const hosted = vi.hoisted(() => ({ on: false, spaces: [] as { id: number; myLevel: string }[] }));
+vi.mock('../../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../../utils/edition')>()), isHosted: () => hosted.on }));
+vi.mock('../../../hooks/useSpaces', () => ({ useSpaces: () => hosted.spaces }));
 vi.mock('../AssigneeSelect', () => ({ AssigneeSelect: ({ assignee }: { assignee?: string }) => <span data-testid="assignee">{assignee ?? 'nobody'}</span> }));
 vi.mock('./BlockedToggle', () => ({ BlockedToggle: ({ blocked, onChange }: { blocked: boolean; onChange: (ids: number[]) => void }) => <button type="button" data-testid="blocked" onClick={() => onChange([7])}>{blocked ? 'blocked' : 'free'}</button> }));
 vi.mock('../../common/DatePicker', () => ({ DatePicker: ({ value, onChange, 'aria-label': label }: { value: string; onChange: (v: string) => void; 'aria-label'?: string }) => <input aria-label={label} value={value} onChange={e => onChange(e.target.value)} /> }));
@@ -21,7 +24,7 @@ import { lookFor } from './ticketDraft';
 import { TimeTracking, ActivityBox } from './sidebarParts';
 import type { IssueDetailState } from './useIssueDetail';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); hosted.on = false; hosted.spaces = []; });
 
 const parent = makeIssue({ type: 'epic', key: 'EP-1', title: 'Big' });
 
@@ -189,6 +192,31 @@ describe('IssueSidebar', () => {
     showSidebar(makeIssue());
     expect(document.body.textContent).not.toContain('Time tracking');
     expect(document.body.textContent).not.toContain('Category');
+  });
+});
+
+describe('the status menu in the hosted edition', () => {
+  const ticket = () => makeIssue({ spaceId: 1, status: 'todo' });
+  const option = (label: string) => must(qa<HTMLButtonElement>('button').find(b => b.textContent === label));
+
+  it('turns off the statuses more than one step from the saved one for a person who edits the space, and says why', async () => {
+    hosted.on = true; hosted.spaces = [{ id: 1, myLevel: 'edit' }];
+    const local = ticket();
+    const h = showSidebar(local, { issue: local });
+    await click(q('button[aria-haspopup="true"]'));
+    expect(option('Done').disabled).toBe(true);
+    expect(option('Done').title).toContain('Move one step at a time');
+    expect([option('Backlog').disabled, option('In Progress').disabled]).toEqual([false, false]);
+    await click(option('Done'));
+    expect(h.patch).not.toHaveBeenCalled();
+  });
+
+  it('offers every status to a person who manages the space', async () => {
+    hosted.on = true; hosted.spaces = [{ id: 1, myLevel: 'manage' }];
+    const local = ticket();
+    showSidebar(local, { issue: local });
+    await click(q('button[aria-haspopup="true"]'));
+    expect(['Backlog', 'To Do', 'In Progress', 'Done'].map(l => option(l).disabled)).toEqual([false, false, false, false]);
   });
 });
 

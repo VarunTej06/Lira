@@ -18,6 +18,8 @@ vi.mock('./BoardColumn', () => ({
   },
 }));
 vi.mock('../../hooks/useIssues', () => ({ moveIssue: dnd.move, updateIssue: dnd.update }));
+const edition = vi.hoisted(() => ({ hosted: false }));
+vi.mock('../../utils/edition', async importOriginal => ({ ...(await importOriginal<typeof import('../../utils/edition')>()), isHosted: () => edition.hosted }));
 
 import { KanbanBoard } from './KanbanBoard';
 import { makeIssue, makeSpace } from '../../test/factories';
@@ -28,7 +30,7 @@ import { must } from '../../utils/must';
 
 const Observer = class { observe() {} unobserve() {} disconnect() {} };
 beforeEach(() => { vi.stubGlobal('ResizeObserver', Observer); vi.stubGlobal('IntersectionObserver', Observer); dnd.move.mockClear(); dnd.update.mockClear(); dnd.columns = []; });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); appStorage.remove('lira_wip_limits'); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); appStorage.remove('lira_wip_limits'); edition.hosted = false; });
 
 const todoA = makeIssue({ id: 11, status: 'todo', rank: 100, priority: 'high', assignee: 'Ann Lee' });
 const todoB = makeIssue({ id: 12, status: 'todo', rank: 200, priority: 'low' });
@@ -142,5 +144,27 @@ describe('KanbanBoard columns', () => {
   it('shows only the tickets that match the search', () => {
     show({ searchQuery: 'zzzz-no-match' });
     expect(col('todo')).not.toContain('11');
+  });
+});
+
+describe('KanbanBoard status steps in the hosted edition', () => {
+  beforeEach(() => { edition.hosted = true; });
+
+  it('refuses a drop more than one column away for a person who edits the space, and says why', async () => {
+    show({ space: makeSpace({ myLevel: 'edit' }) });
+    await drop('11', 'done', 1);
+    expect(dnd.move).not.toHaveBeenCalled();
+    expect(col('todo')).toContain('11');
+    expect(must(q('[role="status"]')).textContent).toBe('Move one step at a time');
+  });
+
+  it('takes a drop one column away, and any drop from a person who manages the space', async () => {
+    show({ space: makeSpace({ myLevel: 'edit' }) });
+    await drop('11', 'inprogress', 0);
+    expect(dnd.move).toHaveBeenCalledWith(11, 'inprogress', expect.any(Number));
+    cleanup(); dnd.move.mockClear();
+    show({ space: makeSpace({ myLevel: 'manage' }) });
+    await drop('11', 'done', 1);
+    expect(dnd.move).toHaveBeenCalledWith(11, 'done', 400);
   });
 });

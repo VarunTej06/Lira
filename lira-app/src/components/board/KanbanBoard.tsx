@@ -11,6 +11,9 @@ import { useBoardScroll } from './useBoardScroll';
 import { useBoardContentHeight, useWipLimits } from './useKanbanParts';
 import { useResetWhen } from '../../hooks/useResetWhen';
 import { initialsOf } from '../../utils/hostedProfile';
+import { canMoveStatus, STEP_MESSAGE } from '../../utils/statusRules';
+import { useFlash } from '../../hooks/useFlash';
+import { Toast } from '../common/motion';
 
 interface KanbanBoardProps {
   issues: Issue[];
@@ -42,6 +45,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   // Where a card was just dropped, until the database catches up (so it does not jump back for a moment)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Record<number, string>>({});
   const wipLimits = useWipLimits();
+  const { message: toast, flash } = useFlash();
 
   const activeColumns = useMemo(() => columnsFor(groupBy, issues), [groupBy, issues]);
   const filteredIssues = useMemo(() => filterBoardIssues(issues, searchQuery, filterAssignee, activeFilters), [issues, searchQuery, filterAssignee, activeFilters]);
@@ -72,6 +76,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
     const columnId = destination.droppableId;
+    const from = issues.find(i => i.id === issueId)?.status;
+    if (groupBy === 'status' && from !== undefined && !canMoveStatus(space, from, columnId)) { flash(STEP_MESSAGE); return; }
     setOptimisticUpdates(prev => ({ ...prev, [issueId]: columnId }));
     try {
       await saveDrop(issueId, columnId, groupBy, (issuesByColumn[columnId] || []).filter(i => i.id !== issueId), destination.index);
@@ -105,6 +111,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           </div>
         </div>
       </DragDropContext>
+      <Toast message={toast} />
     </div>
   );
 };

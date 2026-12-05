@@ -17,7 +17,7 @@ Today a stand-up in the hosted edition is only a **call**: a time, a link and wh
 - API: [`api/src/standups/`](../../api/src/standups/) (`GET/POST/PATCH/DELETE /api/orgs/:orgId/standups`, `GET .../standups/audience`). Owner and Admin schedule calls; everyone else sees only the calls they are invited to, directly or through a team. Writes are audited (`standup.create|update|delete`) and counted (`standup_writes_total`).
 - App: the Calls page in [`lira-app/src/components/standups/`](../../lira-app/src/components/standups/) (`StandupsPage.tsx`, `StandupForm.tsx`, `useStandupsLoad.ts`).
 - Live updates: [`api/src/realtime/`](../../api/src/realtime/) sends a short "something changed" note (`Change.kind`: `ticket`, `space`, `object`; no text) over server-sent events; the page asks the API again.
-- Ticket history: a ticket's `statusLog` (`{ from, to, at }[]`) is part of the ticket document that **the browser sends** ([`api/src/tickets/schemas.ts`](../../api/src/tickets/schemas.ts)); the server stores it but does not write it, so it has no actor and its times come from the browser's clock. The ticket's `assignee` is a free-text name today; moving it to user ids is in progress on another branch (`fix/assignee-user-ids`, migration V22).
+- Ticket history: a ticket's `statusLog` (`{ from, to, at }[]`) is part of the ticket document that **the browser sends** ([`api/src/tickets/schemas.ts`](../../api/src/tickets/schemas.ts)); the server stores it but does not write it, so it has no actor and its times come from the browser's clock. A ticket's assignee is a user id (`assignee_id`, migration V22, merged 5 Dec 2026), checked by the server against the people who may be assigned in the space.
 
 Nobody can write what they did, what they will do and what blocks them, so a team in several time zones cannot hold a stand-up without a call. The owner's rules that apply: schemas at every layer (rule 7), audit (8), instrumentation (9), unit tests with every new thing (2), UI decided first with reference screens (3), own palette (4), and the secure-coding standard (6).
 
@@ -40,7 +40,7 @@ Option 1: a `calls.standup_entries` table scoped exactly as calls are scoped (or
 
 ## Proposal in detail
 
-### Table (migration, next free number at build time; V22 is claimed by the assignee change)
+### Table (migration, next free number at build time; V22 is the assignee change)
 
 ```sql
 CREATE TABLE calls.standup_entries (
@@ -122,7 +122,7 @@ For each person who wrote an entry, the page shows the tickets that changed stat
 
 **Decided (as recommended):** where that list comes from, in two steps:
 
-1. **First:** read the `statusLog` inside the ticket documents of the scope's tickets (only tickets the caller may view), for tickets assigned to that person, with `at` after the start of the previous working day. Shown with the label "as recorded on the tickets", because the server does not own `statusLog`: the browser writes it, it carries no actor and its time is the browser's clock. Matching a person to `assignee` needs the user-id assignee (branch `fix/assignee-user-ids`); until that is merged the match is by display name and may miss.
+1. **First:** read the `statusLog` inside the ticket documents of the scope's tickets (only tickets the caller may view), for tickets assigned to that person, with `at` after the start of the previous working day. Shown with the label "as recorded on the tickets", because the server does not own `statusLog`: the browser writes it, it carries no actor and its time is the browser's clock. A person is matched to their tickets by `assignee_id` (migration V22).
 2. **Later:** the server writes its own status history (a `work.ticket_status_changes` row with actor, from, to and server time, inside `TicketsService.update` when `status` changes), and the list reads from it. This is also what the LLD's `status_log` table proposed.
 
 Alternatives: the audit log (`ticket.update` rows know the fields that changed, not from and to); or no "changed" list in the first version.

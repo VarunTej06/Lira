@@ -21,7 +21,7 @@ Every choice the owner settled is marked **Decided:**; the owner took the recomm
 
 **The plan** in [`docs/01-architecture/LLD.md`](../01-architecture/LLD.md) sections 2, 3 and 7: `POST /ai/message` (reply or preview), `POST /ai/confirm`, `POST /ai/undo`, `GET/PUT /ai/settings` (admin), an `ai_settings` table with the key in Key Vault, undo "persisted per user with expiry", and a per-organisation token budget (not built). The confirmed requirements ([README](README.md)) say write tools need a preview, confirmation and undo, and every change through an assistant is audited as coming from one; CLAUDE.md says a model may not change records. Open question 7 in the README (each organisation's own AI keys, or Lira's) is still open.
 
-What the server does not check yet, and so cannot enforce for Viva either: a status against the space's columns (columns are not on the server), and an assignee against the people who may be assigned (in progress on branch `fix/assignee-user-ids`).
+Since 5 Dec 2026 the server checks an assignee against the people who may be assigned in the space, and lets a status move one step at a time unless the person has Manage on the space; it does not check a status against per-space columns (columns are not on the server).
 
 ## Options considered
 
@@ -100,7 +100,7 @@ Row-level security `tenant` policy as for every table. The preview shown to the 
 ### Applying a confirmed preview
 
 - In one transaction: for each change, `AccessService.require(me, orgId, 'space', spaceId, 'edit')` (the same check `TicketsController` makes today), then `TicketsService.create` or `update` with `actor = the person` and the stored base `version` (a stale version is 409 and the whole preview becomes `conflict`; the person asks again). All or nothing.
-- Status and assignee rules apply because the same service applies them; the status rule (one step at a time unless the person has Manage on the space, branch `fix/assignee-user-ids`) and the assignee check (same branch) once merged. Viva gains no rule of its own.
+- Status and assignee rules apply because the same service applies them; the status rule (one step at a time unless the person has Manage on the space) and the assignee check, both merged 5 Dec 2026. Viva gains no rule of its own.
 - Each ticket's normal audit row (`ticket.create` / `ticket.update`) carries `detail.via = 'viva'` and `detail.previewId`, so "coming from an assistant" is visible on the record itself. The change note goes out on the event stream as for any edit.
 - Consequence for the code: `TicketsService.create/update` take an optional `Queryable` (transaction), as `AuditService.record` already does, so several changes share one transaction.
 
@@ -159,7 +159,7 @@ No key, key reference that could be read back, or base URL is stored in the data
 
 `ai_requests_total{provider,outcome,kind="ask|message"}`, `ai_previews_total{outcome="proposed|rejected|confirmed|expired|conflict"}`, `ai_output_rejected_total{reason}`, `ai_undo_total{outcome}`, `ai_tokens_total{provider,direction}`. Latency needs a histogram, which `MetricsService` does not have yet (counters only); adding one is part of this work.
 
-### Migration outline (numbers are the next free ones at build time; V22 is claimed by the assignee change)
+### Migration outline (numbers are the next free ones at build time; V22 is the assignee change)
 
 1. `ai_settings`, `ai_usage` and their `tenant` policies.
 2. `ai_previews`, `ai_undo` and their `tenant` policies; purge branches in `purge_expired.sql`; grants to `lira_app` (SELECT, INSERT, UPDATE, DELETE; DELETE for the purge).

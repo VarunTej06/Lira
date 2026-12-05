@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { diffForServer, flushKv, refreshCollections, resetHostedKv, startHostedKv } from './kvMirror';
+import { diffForServer, flushKv, refreshCollections, refreshSharedKv, resetHostedKv, startHostedKv } from './kvMirror';
 import { must } from '../utils/must';
 
 const api = vi.hoisted(() => ({ readKv: vi.fn(), writeKv: vi.fn(), listObjects: vi.fn(), saveObject: vi.fn(), deleteObject: vi.fn() }));
@@ -197,5 +197,56 @@ describe('another person changes a project, roadmap, dashboard, storyboard or st
   it('does nothing when nobody is signed in to an organisation', async () => {
     await refreshCollections();
     expect(api.listObjects).not.toHaveBeenCalled();
+  });
+});
+
+describe('an owner or admin changes the organisation\'s shared settings', () => {
+  const started = async (shared: Record<string, string> | null, mine: Record<string, string> = {}) => {
+    api.readKv.mockResolvedValue(ok({ shared, mine }));
+    expect(await startHostedKv('org-1')).toBe(true);
+  };
+  const hear = async (work: () => Promise<void>) => {
+    const heard: (string | null)[] = [];
+    const listener = (e: Event) => heard.push((e as StorageEvent).key);
+    window.addEventListener('storage', listener);
+    await work();
+    window.removeEventListener('storage', listener);
+    return heard.sort();
+  };
+
+  it('reads them again, puts what changed in the browser, drops what was removed, and tells the screens about those keys only', async () => {
+    await started({ lira_sprint_defs: '{}', lira_standups: '[1]', lira_team_directory: 'x' }, { lira_theme: 'dark' });
+    api.readKv.mockResolvedValue(ok({ shared: { lira_sprint_defs: '{"a":1}', lira_standups: '[1]', lira_teams: '[]' }, mine: { lira_theme: 'dark' } }));
+    expect(await hear(refreshSharedKv)).toEqual(['lira_sprint_defs', 'lira_team_directory', 'lira_teams']);
+    expect(localStorage.getItem('lira_sprint_defs')).toBe('{"a":1}');
+    expect(localStorage.getItem('lira_teams')).toBe('[]');
+    expect(localStorage.getItem('lira_team_directory')).toBeNull();
+    expect(localStorage.getItem('lira_theme')).toBe('dark'); // the person's own preferences are not touched
+    await flushKv();
+    expect(api.writeKv).not.toHaveBeenCalled(); // what came from the server is not sent back
+  });
+
+  it('does not touch a browser that still has changes it has not sent, nor one whose person may not read them', async () => {
+    await started({ lira_sprint_defs: '{}' });
+    localStorage.setItem('lira_sprint_defs', '{"mine":"unsent"}');
+    api.readKv.mockClear();
+    await refreshSharedKv();
+    expect(api.readKv).not.toHaveBeenCalled();
+    expect(localStorage.getItem('lira_sprint_defs')).toBe('{"mine":"unsent"}');
+    await flushKv();
+    resetHostedKv();
+    await started(null);
+    api.readKv.mockClear();
+    await refreshSharedKv();
+    expect(api.readKv).not.toHaveBeenCalled();
+  });
+
+  it('keeps the browser as it was when the server cannot be asked, or when nobody is signed in', async () => {
+    await refreshSharedKv();
+    expect(api.readKv).not.toHaveBeenCalled();
+    await started({ lira_sprint_defs: '{}' });
+    api.readKv.mockResolvedValue(down);
+    expect(await hear(refreshSharedKv)).toEqual([]);
+    expect(localStorage.getItem('lira_sprint_defs')).toBe('{}');
   });
 });

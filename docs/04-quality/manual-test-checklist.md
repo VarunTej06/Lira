@@ -635,7 +635,10 @@ Hosted app, two browsers (or a normal and a private window) signed in as two peo
 - [ ] Log the second person out in another tab. Expect: that window stops updating (it is asked to log in again on the next action).
 - [ ] Open the same app in seven tabs as one person. Expect: the app keeps working; the seventh tab shows no live updates until another is closed.
 - [ ] In one browser rename a roadmap, add a project, make a storyboard or a story box. Expect: the other browser shows it within a second or two without a reload (unless it has unsaved changes of its own, which are never overwritten).
-- [ ] Note: shared settings (sprint definitions, teams, stand-up notes) are not live yet; they show after a reload.
+- [ ] (5 Dec 2026) The Owner schedules, edits and deletes a stand-up call that invites the second person, who has Stand-up calls (or the calendar, or a space's Calls window) open. Expect: each change shows within a second or two without a reload. A person not invited sees no call appear.
+- [ ] (5 Dec 2026) Owner and an Admin both signed in: the Owner changes a shared setting (a sprint goal or definition, a team in the local teams list). Expect: the Admin's screen shows it without a reload, unless the Admin has an unsent change of their own, which is kept. A Member sees no change and no error.
+- [ ] (5 Dec 2026) Owner and an Admin both on Teams: the Owner sends an invitation, then revokes it; another invitation is accepted. Expect: the Admin's pending list and people list follow each step without a reload.
+- [ ] Note: a person's own preferences (theme, layout) and reminder switches are not live between their tabs; they show after a reload.
 
 ### A49. Lighter theme picker (24 Nov 2026)  ◐
 Open Account settings, Appearance.

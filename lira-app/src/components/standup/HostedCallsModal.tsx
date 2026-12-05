@@ -4,6 +4,7 @@ import { deleteStandup, isMeetingLink, listStandups, standupAudience, type Audie
 import { currentTimeMs } from '../../utils/clock';
 import { formatDayDateTime } from '../../utils/dateUtils';
 import { activeOrg } from '../../utils/hostedOrg';
+import { useLiveCount } from '../../hooks/useLiveCount';
 import { CALL_KIND_LABEL, isForScope, type CallScope } from '../../utils/callScopes';
 import { nextOccurrence, repeatSummary } from '../../utils/standupSchedule';
 import { confirmDialog } from '../common/dialogStore';
@@ -53,6 +54,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   const [problem, setProblem] = useState('');
   const [now] = useState(currentTimeMs);
   const { type: scopeType, id: scopeId } = scope;
+  const live = useLiveCount('standup');
   const label = CALL_KIND_LABEL[scopeType];
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
       if (current) setLoad({ state: 'ready', calls: calls.data.filter(c => isForScope(c, { type: scopeType, id: scopeId })), audience: audience?.ok ? audience.data : null });
     })();
     return () => { current = false; };
-  }, [org, reloads, canManage, scopeType, scopeId]);
+  }, [org, reloads, live, canManage, scopeType, scopeId]);
 
   const reload = () => setReloads(n => n + 1);
   const remove = async (call: Standup) => {

@@ -1,12 +1,12 @@
 # ADR-0014: Viva actions on the server (propose, preview, confirm, undo)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date proposed:** 2026-12-05
-- **Date decided:** (blank until accepted)
+- **Date decided:** 5 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API maintainers; security review (AI output, prompt injection, secrets, cost)
 
-Every choice that needs the owner is marked **Decide:** with a recommendation and the alternatives. Nothing here is built.
+Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Nothing here is built yet.
 
 ## Context
 
@@ -81,9 +81,9 @@ export const modelOutput = z.strictObject({
 - Output that does not parse gets a plain answer ("Viva could not make a clear change; nothing was changed") and counts in `ai_output_rejected_total`. The raw model text is never stored or logged.
 - No kind deletes anything, changes access, moves a ticket between spaces, or changes settings.
 
-**Decide:** which kinds are in the first version. Recommended: `create_ticket`, `set_status`, `add_subtasks` (three of today's four browser intents). Alternatives: also `set_assignee` (after the user-id assignee lands) and `plan_sprint` (sprints are not rows on the server yet, so it would write `kv_entries`).
+**Decided (as recommended):** which kinds are in the first version: `create_ticket`, `set_status`, `add_subtasks` (three of today's four browser intents). Alternatives: also `set_assignee` (after the user-id assignee lands) and `plan_sprint` (sprints are not rows on the server yet, so it would write `kv_entries`).
 
-**Decide:** whether a delete kind is ever allowed. Recommended: never; a person deletes by hand. Alternative: allowed only for tickets Viva created in the same session, still with confirm.
+**Decided (as recommended):** whether a delete kind is ever allowed: never; a person deletes by hand. Alternative: allowed only for tickets Viva created in the same session, still with confirm.
 
 ### Pending previews (table `work.ai_previews`)
 
@@ -93,18 +93,18 @@ export const modelOutput = z.strictObject({
 | `changes jsonb NOT NULL` | The validated `proposedChange[]` after the context check (ticket titles here are the model's text: user data) |
 | `base_versions jsonb NOT NULL` | `{ ticketKey: version }` read when the preview was made |
 | `status text CHECK (status IN ('pending','applied','expired','cancelled','conflict'))` | Confirm is `UPDATE ... SET status = 'applied' WHERE id = $1 AND org_id = $2 AND user_id = $3 AND status = 'pending' AND expires_at > now() RETURNING ...`, so it is single-use even with two copies of the API |
-| `created_at`, `expires_at` | **Decide:** how long a preview stays confirmable. Recommended 10 minutes; alternatives 2 or 30 minutes |
+| `created_at`, `expires_at` | **Decided:** a preview stays confirmable for 10 minutes (alternatives were 2 or 30 minutes) |
 
 Row-level security `tenant` policy as for every table. The preview shown to the person is rendered from the stored `changes`, not from the model's prose, so what they confirm is exactly what runs.
 
 ### Applying a confirmed preview
 
 - In one transaction: for each change, `AccessService.require(me, orgId, 'space', spaceId, 'edit')` (the same check `TicketsController` makes today), then `TicketsService.create` or `update` with `actor = the person` and the stored base `version` (a stale version is 409 and the whole preview becomes `conflict`; the person asks again). All or nothing.
-- Status and assignee rules apply because the same service applies them; today that means none for status (columns are not on the server) and the assignee check once `fix/assignee-user-ids` is merged. Viva gains no rule of its own.
+- Status and assignee rules apply because the same service applies them; the status rule (one step at a time unless the person has Manage on the space, branch `fix/assignee-user-ids`) and the assignee check (same branch) once merged. Viva gains no rule of its own.
 - Each ticket's normal audit row (`ticket.create` / `ticket.update`) carries `detail.via = 'viva'` and `detail.previewId`, so "coming from an assistant" is visible on the record itself. The change note goes out on the event stream as for any edit.
 - Consequence for the code: `TicketsService.create/update` take an optional `Queryable` (transaction), as `AuditService.record` already does, so several changes share one transaction.
 
-**Decide:** whether a Viewer or Guest who cannot write may still get previews. Recommended: no; `/ai/message` proposes only for spaces where the caller has Edit (the access-control matrix already says Viva writes are Member and above), and for others it only answers. Alternative: show the preview with Confirm disabled.
+**Decided (as recommended):** whether a Viewer or Guest who cannot write may still get previews: no; `/ai/message` proposes only for spaces where the caller has Edit (the access-control matrix already says Viva writes are Member and above), and for others it only answers. Alternative: show the preview with Confirm disabled.
 
 ### Undo (table `work.ai_undo`)
 
@@ -118,7 +118,7 @@ Row-level security `tenant` policy as for every table. The preview shown to the 
 
 Undo applies through the same services and access checks, in one transaction, and is audited (`ai.undo`, plus the normal ticket rows with `via = 'viva'`). The snapshots hold ticket text, so the rows are purged when they expire (a new `ai_previews` and `ai_undo` branch in `database/procedures/purge_expired.sql`).
 
-**Decide:** the undo window. Recommended: 24 hours. Alternatives: 1 hour (less stored ticket text); 7 days.
+**Decided (as recommended):** the undo window: 24 hours. Alternatives: 1 hour (less stored ticket text); 7 days.
 
 ### Per-organisation settings (table `identity.ai_settings`, or `work`: the schema follows ADR-0012)
 
@@ -134,9 +134,9 @@ Undo applies through the same services and access checks, in one transaction, an
 
 No key, key reference that could be read back, or base URL is stored in the database. `GET/PUT /api/orgs/:orgId/ai/settings` is Owner and Admin only, zod `strictObject`, and returns whether a key is present, never the key.
 
-**Decide:** whose model keys are used (README open question 7). Recommended: Lira's keys for now (environment and Key Vault, as today), with organisation keys later as Key Vault secrets named from the organisation id (`ai-<orgId>-<provider>`), written by the API with its managed identity and never returned. Alternatives: organisation keys from the start; Lira's keys only.
+**Decided (as recommended):** whose model keys are used (README open question 7): Lira's keys for now (environment and Key Vault, as today), with organisation keys later as Key Vault secrets named from the organisation id (`ai-<orgId>-<provider>`), written by the API with its managed identity and never returned. Alternatives: organisation keys from the start; Lira's keys only.
 
-**Decide:** whether an organisation may set a custom provider address (the LLD's `base_url`). Recommended: no; only the fixed addresses in `providers.ts`, which removes the SSRF risk entirely. Alternative: an admin-entered address checked against an allow-list and refused for private and loopback ranges.
+**Decided (as recommended):** whether an organisation may set a custom provider address (the LLD's `base_url`): no; only the fixed addresses in `providers.ts`, which removes the SSRF risk entirely. Alternative: an admin-entered address checked against an allow-list and refused for private and loopback ranges.
 
 ### Prompt injection stance
 
@@ -149,7 +149,7 @@ No key, key reference that could be read back, or base URL is stored in the data
 
 - `/ai/message` counts against the existing `AI_PER_USER_PER_HOUR` (the count reads both `ai.ask` and `ai.message` rows). `/ai/confirm` and `/ai/undo` have their own limit, recommended 60 per hour per person, and a person may hold at most 5 pending previews.
 - Each provider request sets a maximum output size, as today.
-- **Cost guard:** token use is added to a counter per organisation and month (`work.ai_usage (org_id, month, input_tokens, output_tokens)`, one `INSERT ... ON CONFLICT DO UPDATE` per call), and a call is refused with 429 `ai_budget_reached` once `monthly_token_budget` is passed. **Decide:** the default budget and who may raise it. Recommended: a modest default set by the platform, raised by the Owner only. Alternatives: no budget while Lira's own keys are used only in the rehearsal; a budget per person as well.
+- **Cost guard:** token use is added to a counter per organisation and month (`work.ai_usage (org_id, month, input_tokens, output_tokens)`, one `INSERT ... ON CONFLICT DO UPDATE` per call), and a call is refused with 429 `ai_budget_reached` once `monthly_token_budget` is passed. **Decided (as recommended):** the default budget and who may raise it: a modest default set by the platform, raised by the Owner only. Alternatives: no budget while Lira's own keys are used only in the rehearsal; a budget per person as well.
 
 ### Audit
 
@@ -167,7 +167,7 @@ No key, key reference that could be read back, or base URL is stored in the data
 
 Build order after acceptance: settings and cost guard; `/ai/message` returning replies only; previews and confirm for `set_status`; then `create_ticket` and `add_subtasks`; then undo; then the app switches its hosted write path from `handlersWrite.ts` to the server and the browser journal stays for the local edition only.
 
-**Decide:** the local edition. Recommended: unchanged (browser intents and in-memory undo, its own keys), since it has one person and no server. Alternative: give it the same proposal shape through the local dev-server plugin.
+**Decided (as recommended):** the local edition: unchanged (browser intents and in-memory undo, its own keys), since it has one person and no server. Alternative: give it the same proposal shape through the local dev-server plugin.
 
 ## Tests to write
 

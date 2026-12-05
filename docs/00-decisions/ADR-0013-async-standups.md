@@ -1,12 +1,12 @@
 # ADR-0013: Written (asynchronous) stand-ups
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date proposed:** 2026-12-05
-- **Date decided:** (blank until accepted)
+- **Date decided:** 5 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API and app maintainers; security review (personal data, new table)
 
-Every choice that needs the owner is marked **Decide:** with a recommendation and the alternatives. Nothing here is built.
+Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Nothing here is built yet.
 
 ## Context
 
@@ -69,20 +69,20 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON calls.standup_entries TO lira_app;
 - `version` gives optimistic concurrency (two tabs of the same person): a stale save gets 409, as tickets do.
 - Text is **plain text**, rendered as text (no rich text, so nothing to sanitise into HTML; links are shown as text, or through `safeUrl` if made clickable).
 
-**Decide:** what a "day" is. Recommended: the writer's own calendar date, sent by the app and accepted only if it is today or yesterday in some time zone (server UTC date plus or minus one day). Alternatives: the call's time zone (`standup_calls.time_zone`), which needs a call to exist for the scope; or the organisation's time zone, which does not exist yet.
+**Decided (as recommended):** what a "day" is: the writer's own calendar date, sent by the app and accepted only if it is today or yesterday in some time zone (server UTC date plus or minus one day). Alternatives: the call's time zone (`standup_calls.time_zone`), which needs a call to exist for the scope; or the organisation's time zone, which does not exist yet.
 
-**Decide:** how long an entry can be changed. Recommended: the person may change or delete their entry until the end of the next day, then it is read-only history. Alternatives: always editable; editable only on its own day.
+**Decided (as recommended):** how long an entry can be changed: the person may change or delete their entry until the end of the next day, then it is read-only history. Alternatives: always editable; editable only on its own day.
 
 ### Who writes and who reads
 
 - **Writes:** each member writes, changes and deletes only their own entry. `user_id` always comes from the session, never from the body, and every write statement has `WHERE org_id = $1 AND user_id = $2`. Writing needs the person to be able to read the scope (below).
 - **Reads:** see the decision below. A scope the caller cannot see is 404, never 403 (the LLD rule: do not reveal that it exists).
 
-**Decide:** who may read a scope's entries. Recommended: anyone who may view the scope, using `AccessService` as everywhere else: the organisation scope is every member; a space or project needs View on it; a sprint is not an object the server knows (its scope id looks like `sprint:2026-11:all` and spans spaces, see `useCallScopeChoices.ts`), so a sprint scope is readable by every member of the organisation, while its "changed since" list still shows only tickets the reader may view. Alternative: only the people invited to a call with that scope, plus Owner and Admin (the rule `StandupsService.list` uses), which hides notes from people who can see the work but are not in the call and needs a call to exist first.
+**Decided (as recommended):** who may read a scope's entries: anyone who may view the scope, using `AccessService` as everywhere else: the organisation scope is every member; a space or project needs View on it; a sprint is not an object the server knows (its scope id looks like `sprint:2026-11:all` and spans spaces, see `useCallScopeChoices.ts`), so a sprint scope is readable by every member of the organisation, while its "changed since" list still shows only tickets the reader may view. Alternative: only the people invited to a call with that scope, plus Owner and Admin (the rule `StandupsService.list` uses), which hides notes from people who can see the work but are not in the call and needs a call to exist first.
 
-**Decide:** whether a Viewer or Guest may write an entry. Recommended: Viewer yes (writing about one's own day changes no work item), Guest no. Alternative: Member and above only, following "Edit" in the access-control matrix.
+**Decided (as recommended):** whether a Viewer or Guest may write an entry: Viewer yes (writing about one's own day changes no work item), Guest no. Alternative: Member and above only, following "Edit" in the access-control matrix.
 
-**Decide:** whether an Owner or Admin may delete someone else's entry (moderation). Recommended: delete only, never edit, and audited with the actor. Alternative: no moderation; the writer alone controls the entry.
+**Decided (as recommended):** whether an Owner or Admin may delete someone else's entry (moderation): delete only, never edit, and audited with the actor. Alternative: no moderation; the writer alone controls the entry.
 
 ### API (new controller `orgs/:orgId/standup-entries`, beside `standups/` so it does not collide with `standups/:id`)
 
@@ -120,14 +120,14 @@ The general body limit (16 KB) already covers three 2000-character fields.
 
 For each person who wrote an entry, the page shows the tickets that changed status since the previous working day, so the written note can be checked against the board.
 
-**Decide:** where that list comes from. Recommended, in two steps:
+**Decided (as recommended):** where that list comes from, in two steps:
 
 1. **First:** read the `statusLog` inside the ticket documents of the scope's tickets (only tickets the caller may view), for tickets assigned to that person, with `at` after the start of the previous working day. Shown with the label "as recorded on the tickets", because the server does not own `statusLog`: the browser writes it, it carries no actor and its time is the browser's clock. Matching a person to `assignee` needs the user-id assignee (branch `fix/assignee-user-ids`); until that is merged the match is by display name and may miss.
 2. **Later:** the server writes its own status history (a `work.ticket_status_changes` row with actor, from, to and server time, inside `TicketsService.update` when `status` changes), and the list reads from it. This is also what the LLD's `status_log` table proposed.
 
 Alternatives: the audit log (`ticket.update` rows know the fields that changed, not from and to); or no "changed" list in the first version.
 
-**Decide:** what "previous working day" means. Recommended: the previous Monday to Friday date; weekends and holidays are not known to the app. Alternative: simply the previous calendar day.
+**Decided (as recommended):** what "previous working day" means: the previous Monday to Friday date; weekends and holidays are not known to the app. Alternative: simply the previous calendar day.
 
 ### Live updates
 
@@ -145,17 +145,17 @@ Each write records `standup.entry.save` or `standup.entry.delete` (and `standup.
 
 ### Retention
 
-**Decide:** how long entries are kept. Recommended: 180 days, cleared by a new `standup_entries` branch in `database/procedures/purge_expired.sql` and the maintenance job (`api/src/maintenance/`), and named in the Privacy Policy draft. Alternatives: 90 days; one year; until the organisation is deleted. Entries of a person who leaves the organisation: recommended kept with the name shown as "former member" until the retention date (the `users` row still exists); removing the user erases them by `ON DELETE CASCADE`.
+**Decided (as recommended):** how long entries are kept: 180 days, cleared by a new `standup_entries` branch in `database/procedures/purge_expired.sql` and the maintenance job (`api/src/maintenance/`), and named in the Privacy Policy draft. Alternatives: 90 days; one year; until the organisation is deleted. Entries of a person who leaves the organisation: recommended kept with the name shown as "former member" until the retention date (the `users` row still exists); removing the user erases them by `ON DELETE CASCADE`.
 
 "Download my data" includes the entries the person may read, in the local folder layout.
 
-**Decide:** the local edition. Recommended: not offered (one person, no stand-up). Alternative: a personal daily log stored under `data/`.
+**Decided (as recommended):** the local edition: not offered (one person, no stand-up). Alternative: a personal daily log stored under `data/`.
 
 ### UI
 
 Lives in `lira-app/src/components/standups/`: `StandupNotes.tsx` (the day view), `StandupEntryForm.tsx` (my entry), `useStandupEntries.ts` (load, save, live refresh), the API calls in `services/standupsApi.ts`, and the pure logic (day window, previous working day, "changed since" from `statusLog`) in `lira-app/src/utils/standupEntries.ts`. It uses the existing `Skeleton`, `confirmDialog`, `useResetWhen` for restarting the draft when the day or scope changes, `clock` for today, and colours only from `theme/palette.ts` and the Tailwind tokens.
 
-**Decide:** where it is opened. Recommended: a "Notes" tab on each call (stand-up, space, project or sprint popup) and a "Stand-up notes" section on the Calls page for the organisation scope. Alternatives: a page of its own in the sidebar; inside the sprint page only.
+**Decided (as recommended):** where it is opened: a "Notes" tab on each call (stand-up, space, project or sprint popup) and a "Stand-up notes" section on the Calls page for the organisation scope. Alternatives: a page of its own in the sidebar; inside the sprint page only.
 
 States:
 

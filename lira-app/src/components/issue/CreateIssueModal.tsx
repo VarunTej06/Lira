@@ -7,6 +7,7 @@ import type React from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TicketSuggestions } from './TicketSuggestions';
+import { TicketTemplatePicker } from '../templates/TicketTemplatePicker';
 import type { Space } from '../../types/space';
 import type { Priority, IssueType, Issue } from '../../types/issue';
 import { NEW_TICKET_STATUSES } from '../../utils/newIssue';
@@ -26,6 +27,8 @@ interface CreateIssueModalProps {
   chooseSpace?: boolean;
   /** Sprint pre-selected when the modal opens. */
   defaultSprint?: string;
+  /** Ticket type the modal starts as, for the palette's `create bug in CERT`. */
+  defaultType?: IssueType;
 }
 
 const ISSUE_TYPES: { value: IssueType; label: string }[] = [
@@ -159,11 +162,12 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
   spaces = [],
   chooseSpace = false,
   defaultSprint,
+  defaultType,
 }) => {
   const focusRef = useFocusOnMount<HTMLInputElement>();
   const { title, setTitle, description, setDescription, attachments, setAttachments, type, setType, status, setStatus, parentId, setParentId,
     priority, setPriority, dueDate, setDueDate, labels, setLabels, setSprint, error, space, pickedSpaceId, pickSpace, openSprints, sprintValue,
-    loading, spaceIssues, handleSubmit, handleClose } = useCreateIssueModal({ isOpen, onClose, space: spaceProp, defaultStatus, spaces, chooseSpace, defaultSprint });
+    loading, spaceIssues, handleSubmit, handleClose } = useCreateIssueModal({ isOpen, onClose, space: spaceProp, defaultStatus, spaces, chooseSpace, defaultSprint, defaultType });
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={space ? `Create Issue in ${space.name}` : 'Create Issue'} size="lg">
@@ -171,6 +175,8 @@ export const CreateIssueModal: React.FC<CreateIssueModalProps> = ({
         {spaces.length > 0 && (
           <SpacePicker spaces={spaces} value={pickedSpaceId} onChange={pickSpace} />
         )}
+
+        <TicketTemplatePicker form={{ type, title, description, labels, priority, setType: t => { setType(t); setParentId(undefined); }, setTitle, setDescription, setLabels, setPriority }} />
 
         <TypePicker type={type} onChange={t => { setType(t); setParentId(undefined); }} />
 

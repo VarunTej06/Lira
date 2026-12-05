@@ -87,6 +87,7 @@ export function AppDialogs({ dialogs: d, navigate, createIssue, popup, spaceList
         spaces={spaceList}
         chooseSpace={createIssue.chooseSpace}
         defaultSprint={createIssue.sprint}
+        defaultType={createIssue.type}
         defaultStatus={createIssue.status}
       />
 

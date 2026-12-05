@@ -116,6 +116,13 @@ Phases 1 and 2 make every later phase cheaper, so they came first.
 
 ## Phase 5: Command palette, bulk edit, saved filters
 
+> Partly done (5 Dec 2026, branch `feat/phase5-productivity`).
+> - **Palette.** Ctrl+K jumps to pages, spaces, projects, sprints and tickets (by key or title; an exactly typed key comes first; at most 8 per group). "create bug in CERT" (also "new task cert", "add an epic") offers one action per space whose key starts with what is typed and opens the Create dialog in that space.
+> - **Shortcuts.** `c` create, `/` search, `g` then `b` the current space's board, `?` the shortcuts list (also the Shortcuts item under a space's More menu). One table (`utils/shortcuts.ts`) feeds the key handler and the list. Keys are ignored while typing, inside a dialog, or with Ctrl, Cmd or Alt.
+> - **Saved filters.** Pin a saved filter on the Filters page; it is listed under "Pinned filters" in the sidebar and opens `/filters?saved=<id>`. Saved filters are a per-person setting: `data/settings.json` locally, the person's own store in the hosted edition.
+> - **Ticket templates.** Type, title prefix, description, labels and priority under a name, shared by the organisation (`lira_ticket_templates`, `data/board-config.json` locally, the shared store hosted). The picker (`components/templates/TicketTemplatePicker.tsx`) still has to be placed in the Create dialog, and the palette's ticket type still has to reach it (both live in `components/issue`, owned by another branch).
+> - Bulk edit is on its own branch. Recurring tickets: not now.
+
 **Scope**
 - Ctrl+K palette: jump to any space, project, sprint or ticket; run actions such as "create bug in CERT".
 - Keyboard shortcuts (`c` create, `/` search, `g b` board, `?` help).

@@ -974,3 +974,17 @@ Hosted. An Owner, a Member and a Guest given Edit on a space, a Member given Man
 - [ ] As the Member with Edit: ask Viva "move <a To Do ticket> to done". Expect: "Not moved ... Someone who manages this space must move it to Done", and the ticket stays in To Do. "move it to in progress" works.
 - [ ] Hosted, any refused change (for example two browsers, the Owner removes the Member's grant, then the Member renames a ticket). Expect: one message "Change not saved" with the server's reason, the ticket shows the server's value again, and the browser's network panel shows no repeated requests every 5 seconds. With the server stopped, a change is retried every 5 seconds until it comes back.
 - [ ] As the Member with Edit: Roadmap of the space, create epics for an item that is Done. Expect: its epic (and checklist task) is created in To Do, with no error. As the Owner: the epic is created in Done.
+
+### A78. Palette, keyboard shortcuts, pinned filters, ticket templates (5 Dec 2026)  ◐
+Use a copy of your workspace with two spaces (one with the key CERT), a project and a sprint.
+- [ ] Ctrl+K, type part of a project name. Expect: a Projects group with it; Enter opens the project. Type a sprint's name. Expect: a Sprints group; Enter opens the sprint.
+- [ ] Ctrl+K, type a ticket key exactly (CERT-12). Expect: that ticket first in Tickets, above CERT-120 and the like; never more than 8 per group.
+- [ ] Ctrl+K, type "create bug in CE". Expect: "Create a bug in CERT" under Actions; Enter opens the Create dialog with CERT chosen. "new task cert" and "add an epic" work too; "create bug in NOPE" offers no such action.
+- [ ] On a page with nothing focused press c. Expect: the Create dialog opens. Press g then b. Expect: the board of the current space. Press ?. Expect: "Keyboard shortcuts" lists Ctrl K, /, c, g b and ?; Escape closes it.
+- [ ] Type c, g b and ? inside a ticket's title, a description, a comment and the search box. Expect: they are typed, nothing opens. With a dialog open, c does nothing.
+- [ ] Open a space, More, Shortcuts. Expect: the menu closes and the same list opens.
+- [ ] Filters page, save a filter, press its pin button. Expect: the pin is pressed and "Pinned filters" appears in the sidebar with its name. Click it from another page. Expect: the Filters page opens with that filter applied and the address is plain /filters again. Unpin it. Expect: it leaves the sidebar.
+- [ ] Hosted edition (`npm run hosted`): pin a filter, sign out and in again, or open another browser. Expect: the saved filter and its pin are still there, and another account does not see them.
+- [ ] Ticket templates, once the picker is placed in the Create dialog: fill in type, title prefix, description, labels and priority, Save as template, name it. Open Create again, choose it, Fill in. Expect: the fields are filled and the prefix goes before what was typed (once). Delete it after the question. Expect: it is gone for everyone (hosted: another account of the organisation sees the change after reload).
+- [ ] Save as template with nothing filled in, or a name already used. Expect: a dialog saying why; nothing saved.
+- [ ] Keyboard only: reach the pin button, the template choice and its buttons; their names are read out. Dark and light mode: the shortcuts list, the Pinned filters heading and the picker are readable in both.

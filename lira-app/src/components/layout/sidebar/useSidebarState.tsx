@@ -19,6 +19,8 @@ export interface LeftSidebarProps {
   onCreateSpace: () => void;
   onEditSpace?: (space: Space) => void;
   onNavigateToFilters?: () => void;
+  /** Opens the Filters page with one saved filter applied (a pinned filter). */
+  onOpenSavedFilter?: (id: string) => void;
   onNavigateToDashboards?: () => void;
   onNavigateToMindMaps?: () => void;
   onNavigateToStoryBoxes?: () => void;

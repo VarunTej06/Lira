@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeSpace } from '../test/factories';
-import { addSaved, describeSpec, hasAnyFilter, MAX_NAME, MAX_SAVED, readSpec, removeSaved, renameSaved, sameSpec, type FilterSpec, type SavedFilter } from './savedFilters';
+import { addSaved, describeSpec, hasAnyFilter, MAX_NAME, MAX_SAVED, pinnedFilters, readSpec, removeSaved, renameSaved, sameSpec, savedFilterPreset, savedSpecFor, togglePinned, type FilterSpec, type SavedFilter } from './savedFilters';
 
 const empty = (): FilterSpec => ({ query: '', spaces: [], statuses: [], priorities: [], types: [], assignees: [], labels: [], team: 'all', recentOnly: false, sort: 'updatedAt', ascending: false });
 const open = (): FilterSpec => ({ ...empty(), statuses: ['todo', 'inprogress'] });
@@ -71,5 +71,26 @@ describe('keeping saved filters', () => {
     expect(renameSaved(list, 'a', 'b').error).toContain('exists');
     expect(renameSaved(list, 'a', '').error).toBe('Give it a name.');
     expect(renameSaved(list, 'a', 'x'.repeat(61)).error).toContain('60');
+  });
+});
+
+describe('pinning a saved filter to the sidebar', () => {
+  it('pins and unpins one filter, leaving the others as they were', () => {
+    const list = [saved('a', 'Open'), saved('b', 'Mine')];
+    const pinned = togglePinned(list, 'b');
+    expect(pinned.map(f => !!f.pinned)).toEqual([false, true]);
+    expect(togglePinned(pinned, 'b').map(f => !!f.pinned)).toEqual([false, false]);
+    expect(list.every(f => !f.pinned)).toBe(true);
+  });
+  it('lists only the pinned filters that can still be read, in their saved order', () => {
+    const list: SavedFilter[] = [{ ...saved('a', 'Open'), pinned: true }, saved('b', 'Mine'), { ...saved('c', 'Broken'), pinned: true, spec: { query: 5 } as unknown as FilterSpec }, { ...saved('d', 'Bugs'), pinned: true }];
+    expect(pinnedFilters(list).map(f => f.name)).toEqual(['Open', 'Bugs']);
+    expect(pinnedFilters([])).toEqual([]);
+  });
+  it('turns a "saved:<id>" preset back into its filter, and nothing for an unknown id or another preset', () => {
+    const list = [saved('a', 'Open')];
+    expect(savedSpecFor(savedFilterPreset('a'), list)).toEqual(open());
+    expect(savedSpecFor(savedFilterPreset('zzz'), list)).toBeNull();
+    expect(savedSpecFor('open', list)).toBeNull();
   });
 });

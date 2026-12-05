@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup } from '../../../test/render';
 import { hookResult } from '../../board/hookProbe';
 import { useFilterSelection } from './useFilterSelection';
+import { appStorage } from '../../../utils/appStorage';
+import { SAVED_FILTERS_KEY, savedFilterPreset } from '../../../utils/savedFilters';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); appStorage.remove(SAVED_FILTERS_KEY); });
 
 const hook = () => hookResult(useFilterSelection);
 
@@ -29,6 +31,23 @@ describe('useFilterSelection', () => {
     act(() => r.current.applyPreset('all'));
     expect(r.current.currentSpec.query).toBe('');
     expect(r.current.selectedStatuses).toEqual([]);
+  });
+
+  it('applies a pinned saved filter given as a "saved:<id>" preset', () => {
+    const spec = { ...hook().current.currentSpec, labels: ['api'], sort: 'title' as const };
+    appStorage.set(SAVED_FILTERS_KEY, JSON.stringify([{ id: 'f1', name: 'API', spec, createdAt: 'now', pinned: true }]));
+    const r = hook();
+    act(() => r.current.applyPreset(savedFilterPreset('f1')));
+    expect(r.current.currentSpec).toEqual(spec);
+    expect(r.current.activePreset).toBe('all');
+  });
+
+  it('leaves the filters alone for a saved filter that is gone', () => {
+    const r = hook();
+    act(() => r.current.setSearchQuery('login'));
+    act(() => r.current.applyPreset(savedFilterPreset('gone')));
+    expect(r.current.searchQuery).toBe('login');
+    expect(r.current.activePreset).toBe('all');
   });
 
   it('puts a saved filter back and resets the preset to "all"', () => {

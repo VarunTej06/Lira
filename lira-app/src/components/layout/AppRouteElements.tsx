@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { NotFound } from '../common/PageBoundary';
 import { SpaceView } from '../space/SpaceView';
 import { spacePath, type AppRoute } from '../../routes';
@@ -6,6 +6,7 @@ import type { Project } from '../../types/project';
 import type { Space } from '../../types/space';
 import type { Issue } from '../../types/issue';
 import { must } from '../../utils/must';
+import { savedFilterPreset } from '../../utils/savedFilters';
 import { FiltersPage, ForYouPage, ProjectDetailView, SprintsPage } from './appPages';
 
 export type AddIssue = (status: string, opts?: { sprint?: string; spaceId?: number; chooseSpace?: boolean }) => void;
@@ -45,6 +46,7 @@ export interface AppRoutesProps {
 export function FiltersRoute(p: AppRoutesProps) {
   const navigate = useNavigate();
   const { activeSpace } = p;
+  const saved = useSearchParams()[0].get('saved'); // a pinned filter opened from the sidebar: /filters?saved=<id>
   return (
     <FiltersPage
       issues={p.everyIssue}
@@ -52,8 +54,8 @@ export function FiltersRoute(p: AppRoutesProps) {
       onSelectIssue={p.onOpenIssue}
       onSelectSpace={p.onOpenSpaceBoard}
       onBackToBoard={() => { p.onExpandSidebar(); if (activeSpace) navigate(spacePath(activeSpace.key, 'Board')); else navigate('/'); }}
-      initialPreset={p.filterPreset}
-      onClearPreset={() => p.onClearPreset()}
+      initialPreset={saved ? savedFilterPreset(saved) : p.filterPreset}
+      onClearPreset={() => { if (saved) navigate('/filters', { replace: true }); p.onClearPreset(); }}
     />
   );
 }

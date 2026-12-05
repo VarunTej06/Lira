@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { countActiveFilters, presetSpec } from '../../../utils/filterPresets';
-import type { FilterSpec } from '../../../utils/savedFilters';
+import { isSavedPreset, SAVED_FILTERS_KEY, savedSpecFor, type FilterSpec, type SavedFilter } from '../../../utils/savedFilters';
+import { readList } from '../../../hooks/useStoredList';
 
 type SortField = FilterSpec['sort'];
 
@@ -31,7 +32,11 @@ export function useFilterSelection() {
   };
   const applySpec = (spec: FilterSpec) => { setAll(spec); setActivePreset('all'); };
   const clearAllFilters = () => { setAll(presetSpec('all', currentSpec)); setActivePreset('all'); };
-  const applyPreset = (preset: string) => { setActivePreset(preset); setAll(presetSpec(preset, currentSpec)); };
+  const applyPreset = (preset: string) => {
+    if (!isSavedPreset(preset)) { setActivePreset(preset); setAll(presetSpec(preset, currentSpec)); return; }
+    const saved = savedSpecFor(preset, readList<SavedFilter>(SAVED_FILTERS_KEY)); // a pinned filter opened from the sidebar
+    if (saved) applySpec(saved);
+  };
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) setSortAsc(!sortAsc);

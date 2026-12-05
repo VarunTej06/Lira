@@ -1,16 +1,25 @@
-import type { Issue } from '../types/issue';
+import type { Issue, IssueType } from '../types/issue';
+import type { Project } from '../types/project';
 import type { Space } from '../types/space';
 import { spacePath } from '../routes';
+import { sprintName } from './sprintUtils';
+import { must } from './must';
 
-export type CommandGroup = 'Go to' | 'Spaces' | 'Tickets' | 'Actions';
-export const GROUP_ORDER: readonly CommandGroup[] = ['Go to', 'Spaces', 'Tickets', 'Actions'];
+export type CommandGroup = 'Go to' | 'Spaces' | 'Projects' | 'Sprints' | 'Tickets' | 'Actions';
+export const GROUP_ORDER: readonly CommandGroup[] = ['Go to', 'Spaces', 'Projects', 'Sprints', 'Tickets', 'Actions'];
 
 export interface Command { id: string; group: CommandGroup; label: string; detail?: string; keywords?: string; run: () => void }
 
-/** How well one word matches some text: 0 for no match, more for a text that starts with it, then a word that starts with it, then a text that contains it, then (for the visible label only) letters in order. */
+/**
+ * How well one word matches some text: 0 for no match, more for a text whose first word it is (a ticket key typed in full), a text that starts
+ * with it, a whole word, a word that starts with it, then a text that contains it, then (for the visible label only) letters in order.
+ */
 function wordScore(text: string, word: string, fuzzy = false): number {
   const t = text.toLowerCase();
+  const words = t.split(/\s+/);
+  if (words[0] === word) return 110;
   if (t.startsWith(word)) return 100;
+  if (words.includes(word)) return 90;
   if (t.split(/[\s\-_/:.]+/).some(w => w.startsWith(word))) return 80;
   if (t.includes(word)) return 60;
   if (!fuzzy || word.length < 3) return 0; // letters in order are a guess, so only the label that is on the screen is guessed at
@@ -69,3 +78,31 @@ export const actionCommands = (actions: { createTicket: () => void; createSpace:
   { id: 'action:create-ticket', group: 'Actions', label: 'Create a ticket', keywords: 'new add issue task bug', run: actions.createTicket },
   { id: 'action:create-space', group: 'Actions', label: 'Create a space', keywords: 'new add board', run: actions.createSpace },
 ];
+
+export const projectCommands = (projects: readonly Project[], go: (path: string) => void): Command[] =>
+  projects.map(p => ({ id: `project:${p.id}`, group: 'Projects' as const, label: p.name, detail: p.key, keywords: 'project', run: () => go(`/projects/${encodeURIComponent(p.id)}`) }));
+
+export const sprintCommands = (keys: readonly string[], go: (path: string) => void, nameOf: (key: string) => string = sprintName): Command[] =>
+  keys.map(key => ({ id: `sprint:${key}`, group: 'Sprints' as const, label: nameOf(key), detail: key, keywords: 'sprint iteration', run: () => go(`/sprints/${key}`) }));
+
+const CREATE = /^\s*(?:create|new|add)\s+(?:an?\s+)?(task|bug|epic|subtask)(?:\s+in)?(?:\s+(\S+))?\s*$/i;
+const MAX_CREATE_SPACES = 5;
+
+/** "create bug in CERT", "new task cert", "add an epic": the type and what was typed of the space key (maybe nothing), or null. */
+export function parseCreate(query: string): { type: IssueType; spaceKey: string } | null {
+  const m = CREATE.exec(query);
+  return m ? { type: m[1].toLowerCase() as IssueType, spaceKey: m[2] ?? '' } : null;
+}
+
+/** For a typed "create <type> in <key>": one action per space whose key starts with it (the exact key first), to open the Create dialog there. */
+export function createCommands(query: string, spaces: readonly Space[], create: (type: IssueType, spaceId: number) => void): Command[] {
+  const parsed = parseCreate(query);
+  if (!parsed) return [];
+  const typed = parsed.spaceKey.toUpperCase();
+  const matching = spaces.filter(s => s.id !== undefined && s.key.toUpperCase().startsWith(typed));
+  const exactFirst = [...matching.filter(s => s.key.toUpperCase() === typed), ...matching.filter(s => s.key.toUpperCase() !== typed)];
+  return exactFirst.slice(0, MAX_CREATE_SPACES).map(s => ({
+    id: `action:create-${parsed.type}-${s.id}`, group: 'Actions' as const, label: `Create a ${parsed.type} in ${s.key}`, detail: s.name, keywords: 'create new add',
+    run: () => create(parsed.type, must(s.id)),
+  }));
+}

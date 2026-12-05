@@ -10,6 +10,7 @@ import { CreateSpaceModal } from '../board/CreateSpaceModal';
 import { CreateSprintModal } from '../sprints/CreateSprintModal';
 import { CreateProjectModal } from '../projects/CreateProjectModal';
 import { IssueCrashFallback } from '../../AppParts';
+import { AppShortcuts } from '../shortcuts/AppShortcuts';
 import { db } from '../../db/db';
 import { spacePath } from '../../routes';
 import { spaceForCreate } from '../../utils/createIssueSpace';
@@ -48,6 +49,7 @@ interface AppDialogsProps {
   spaceList: Space[];
   activeSpace: Space | undefined;
   selectedProject: Project | undefined;
+  projects: Project[];
   allIssues: Issue[];
   everyIssue: Issue[];
   globalSprintKeys: string[];
@@ -55,19 +57,21 @@ interface AppDialogsProps {
   expandSidebar: () => void;
 }
 
-/** Everything that opens over the page: dialogs, toasts, link menu, the dashboard scheduler, command palette, ticket popup, create dialogs and the Viva chat. */
-export function AppDialogs({ dialogs: d, navigate, createIssue, popup, spaceList, activeSpace, selectedProject, allIssues, everyIssue, globalSprintKeys, openIssue, expandSidebar }: AppDialogsProps) {
+/** Everything that opens over the page: dialogs, toasts, link menu, the dashboard scheduler, keyboard shortcuts, command palette, ticket popup, create dialogs and the Viva chat. */
+export function AppDialogs({ dialogs: d, navigate, createIssue, popup, spaceList, activeSpace, selectedProject, projects, allIssues, everyIssue, globalSprintKeys, openIssue, expandSidebar }: AppDialogsProps) {
+  const createTicket = () => createIssue.open('todo', { chooseSpace: true });
   return (
     <>
       <DialogHost />
       <SavedToastHost />
       <LinkMenuHost />
       <DashboardScheduler issues={allIssues} spaces={spaceList} />
+      <AppShortcuts onCreate={createTicket} onBoard={() => { if (activeSpace) navigate(spacePath(activeSpace.key, 'Board')); }} />
 
     <Suspense fallback={null}>
       {d.paletteOpen && (
-        <AppCommandPalette spaces={spaceList} issues={everyIssue} go={navigate} openIssue={openIssue} onClose={() => d.setPaletteOpen(false)}
-          createTicket={() => createIssue.open('todo', { chooseSpace: true })} createSpace={() => d.setShowCreateSpace(true)} />
+        <AppCommandPalette data={{ spaces: spaceList, projects, sprintKeys: globalSprintKeys, issues: everyIssue }} onClose={() => d.setPaletteOpen(false)}
+          actions={{ go: navigate, openIssue, createTicket, createIn: (type, spaceId) => createIssue.open('todo', { spaceId, type }), createSpace: () => d.setShowCreateSpace(true) }} />
       )}
       {/* Issue detail modal */}
       <ErrorBoundary fallback={<IssueCrashFallback onClose={popup.closeModal} />}>

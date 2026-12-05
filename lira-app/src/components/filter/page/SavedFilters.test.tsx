@@ -108,4 +108,15 @@ describe('saved filters', () => {
     expect(apply).not.toHaveBeenCalled();
     expect(qa('section button').some(b => b.textContent === 'Fine' && !(b as HTMLButtonElement).disabled)).toBe(true);
   });
+  it('pins a saved filter to the sidebar and unpins it again', async () => {
+    seed(item('a', 'Open work'));
+    show();
+    const pin = () => must(q<HTMLButtonElement>('button[aria-label="Pin Open work to the sidebar"]'));
+    expect(pin().getAttribute('aria-pressed')).toBe('false');
+    await click(pin());
+    expect(stored()[0]).toMatchObject({ id: 'a', pinned: true });
+    expect(pin().getAttribute('aria-pressed')).toBe('true');
+    await click(pin());
+    expect(stored()[0]).toMatchObject({ id: 'a', pinned: false });
+  });
 });

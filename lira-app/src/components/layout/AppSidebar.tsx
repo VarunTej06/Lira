@@ -46,6 +46,7 @@ export function AppSidebar(p: AppSidebarProps) {
       onNavigateToRoadmaps={() => navigate('/roadmaps')}
       onNavigateToForYou={() => navigate('/for-you')}
       onNavigateToAllTickets={() => navigate('/tickets')}
+      onOpenSavedFilter={id => navigate(`/filters?saved=${encodeURIComponent(id)}`)}
       projects={p.projects}
       activeProjectId={route.kind === 'projects' ? route.projectId : undefined}
       onSelectProject={(project) => navigate(`/projects/${encodeURIComponent(project.id)}`)}

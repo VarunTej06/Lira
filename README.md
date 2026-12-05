@@ -42,7 +42,7 @@
 | **Attachments** | **Add attachment** opens a window to choose the source: this computer (drag and drop or browse), a Google Drive, OneDrive or Dropbox share link, or any web link. |
 | **Dates** | A themed date picker everywhere a date is chosen. Click the month and year to jump to any month of any year. The month calendar has the same chooser and "+N more" days. |
 | **Security** | The 20-point check is in [SECURITY_REPORT.md](SECURITY_REPORT.md): the local API only answers Lira itself, safe file names, safe links, security headers, audit log, 0 known vulnerable packages. |
-| **Code health** | Large files split into small parts (no component over about 350 lines), 3977 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
+| **Code health** | Large files split into small parts (no component over about 350 lines), 4135 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
 
 ## Key Highlights
 
@@ -76,6 +76,8 @@
 * **Interactive & Reactive "Customise Your Sidebar"**: Modal drawer allowing users to customize visible navigation items (For you, Recent, Filters, Dashboards, Teams, Apps, Starred, Spaces) with instant reactive rendering and `localStorage` persistence.
 * **Space Visibility & Lifecycle Management (Hide & Archive)**: Dedicated **"Hidden Spaces"** and **"Archived Spaces"** sidebar sections with real-time counters, expand/collapse toggles, and contextual 3-dots options. Users can hide/unhide and archive/unarchive spaces either directly from sidebar space rows or from the Kanban board toolbar (`...` menu). Hidden and archived spaces remain fully accessible to view, edit, modify issues, and update space settings at any time.
 * **Seamless Project-to-Space Navigation**: Smoothly transition between the Projects overview/workspace and any Space board with automatic state switching and sidebar restoration.
+* **Keyboard and palette**: Ctrl+K (Cmd+K) opens a palette that jumps to any page, space, project, sprint or ticket (by key or title) and understands "create bug in CERT". Shortcuts: `c` create a ticket, `/` search, `g` then `b` the board of the current space, `?` the list of shortcuts (also under a space's More menu, Shortcuts). They never fire while you type.
+* **Saved filters and templates**: a saved filter can be pinned to the sidebar ("Pinned filters"), which opens the Filters page with it applied. Ticket templates (type, title prefix, description, labels, priority) are shared by the organisation.
 * **Top bar**: the Lira mark at the left, one centred box with Your work, Filters, search and Create, and the bell, settings and account in circles at the right. (The nine-dot app switcher was removed on 18 Nov 2026; Viva opens from its own button, Backup is in Settings.)
 
 ### 4. Viva AI: Copilot & Autonomous Agent
@@ -113,7 +115,7 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Same, and also opens Lira to your own Wi-Fi for a tablet or phone (private link and QR code in **Settings, Other devices**) |
-| `npm test` | 3977 automated tests (Vitest) |
+| `npm test` | 4135 automated tests (Vitest) |
 | `npm run test:coverage` | The same tests with a coverage report in `coverage/` (git-ignored) |
 | `npm run test:health` | Read-only check of your `data/` folder (15 checks) |
 | `npm run test:all` | Type check, lint, all tests, data health |
@@ -144,7 +146,7 @@ Lira/
 │   ├── teams.json, standups.json       # Teams and standups
 │   ├── dashboards.json                 # Your saved dashboards (widgets, filters, alerts, snapshot schedule)
 │   ├── snapshots/*.md                  # Weekly dashboard snapshots (Markdown)
-│   ├── board-config.json, settings.json# Board settings, theme, profile, Viva settings
+│   ├── board-config.json, settings.json# Board settings, ticket templates, theme, profile, saved filters, Viva settings
 │   └── private/                        # Git-ignored: API key, tablet link secret, audit log
 ├── Prompts and Architectures/          # Design, architecture and user guides (01 to 09)
 ├── lira-app/                           # The web app (run every command from here)

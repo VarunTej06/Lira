@@ -6,6 +6,7 @@ import { useSidebarState, type LeftSidebarProps } from './sidebar/useSidebarStat
 import { CollapsedRail } from './sidebar/CollapsedRail';
 import { NavigationList } from './sidebar/NavigationList';
 import { StarredSection } from './sidebar/StarredSection';
+import { PinnedFiltersSection } from './sidebar/PinnedFiltersSection';
 import { SpacesSection } from './sidebar/SpacesSection';
 import { ProjectsSection } from './sidebar/ProjectsSection';
 import { SprintsSection } from './sidebar/SprintsSection';
@@ -70,6 +71,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = (props) => {
           <div key="full" className={`relative z-10 w-full flex flex-col flex-shrink-0 animate-sidebar-in ${phone ? '' : 'min-w-[262px]'}`}>
             <NavigationList {...s} />
             <StarredSection {...s} />
+            <PinnedFiltersSection onOpenSavedFilter={s.onOpenSavedFilter} />
             {visibleSectionKeys.map(k => <React.Fragment key={k}>{sections[k]}</React.Fragment>)}
             <ArchivedSection {...s} />
           </div>

@@ -67,6 +67,22 @@ describe('FiltersRoute', () => {
   });
 });
 
+describe('FiltersRoute with a pinned filter', () => {
+  it('applies the saved filter named in the address, then drops it from the address', async () => {
+    const p = base();
+    show(<FiltersRoute {...p} />, '/filters?saved=f1');
+    expect(calls.current.initialPreset).toBe('saved:f1');
+    await fire('onClearPreset');
+    expect(calls.current.initialPreset).toBe('mine');
+    expect(where()).toBe('/filters');
+    expect(p.onClearPreset).toHaveBeenCalled();
+  });
+  it('uses the preset as before when the address names no saved filter', () => {
+    show(<FiltersRoute {...base({ filterPreset: null })} />, '/filters?saved=');
+    expect(calls.current.initialPreset).toBeNull();
+  });
+});
+
 describe('ForYouRoute', () => {
   it('shows every ticket and starts a new ticket by asking which space', async () => {
     const p = base();

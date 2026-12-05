@@ -8,14 +8,15 @@ Build order for the versions of Lira. Pick a phase number to start and it will b
 | 2 | Routing and file splitting | Foundation | Medium | **Done** |
 | 3 | Teams feature, real standup and invites | Collaboration | Large | **Mostly built in version 4.0.0 (hosted edition)**: teams, per-object permissions, invitations by email, calls with Google Meet links, repeating calls. Not built: Microsoft Teams links, reminders, Google Calendar events |
 | 4 | Sprint planning, rollover, retros, reports | Agile | Large | **Done** |
-| 5 | Command palette, bulk edit, saved filters | Productivity | Medium | Not started |
+| 5 | Command palette, bulk edit, saved filters | Productivity | Medium | **Mostly done (5 Dec 2026)**: Ctrl+K jumps to spaces, projects, sprints and tickets and runs "create bug in CERT"; keys c, g b and ?; bulk status, priority and assignee (tickets move between sprints in bulk on the sprint page); saved filters synced per account and pinned to the sidebar; ticket templates shared by the organisation. Not built: bulk labels, and recurring tickets (needs a server scheduler) |
 | 6 | Viva AI: confirm-and-undo, sprint-aware prompts | AI | Medium | **Done** |
-| 7 | Multi-user with SSO | Architecture | Very large | **In progress: version 4.0.0 has the hosted edition (Liraspaces) running in a rehearsal.** Accounts, Google sign-up and sign-in, roles, teams and permissions, server storage, attachments in Blob Storage. Email confirmation and password reset are built (24 Nov 2026). Next: a real Azure subscription, Microsoft sign-in, realtime updates, Viva on the server, the data importer. Plan: [PUBLIC_EDITION_PLAN.md](PUBLIC_EDITION_PLAN.md); decisions in [docs/00-decisions](docs/00-decisions/README.md) |
+| 7 | Multi-user with SSO | Architecture | Very large | **In progress: version 4.0.0 has the hosted edition (Liraspaces) running in a rehearsal.** Accounts, Google sign-up and sign-in, roles, teams and permissions, server storage, attachments in Blob Storage. Email confirmation and password reset are built (24 Nov 2026). Built 5 Dec 2026: assignees are user ids the server checks, statuses move one step unless the person manages the space, live updates for tickets, spaces, objects, stand-up calls, shared settings and invitations, and the importer (files, a folder or a zip, skipping what was imported before). Decided, not built: written stand-ups ([ADR-0013](docs/00-decisions/ADR-0013-async-standups.md)) and Viva actions on the server ([ADR-0014](docs/00-decisions/ADR-0014-viva-actions-on-the-server.md)). Next: a real Azure subscription (Terraform in LiraSpaces-Infra), Microsoft sign-in, those two ADRs. Plan: [PUBLIC_EDITION_PLAN.md](PUBLIC_EDITION_PLAN.md); decisions in [docs/00-decisions](docs/00-decisions/README.md) |
 
 Phases 1 and 2 make every later phase cheaper, so they came first.
 
 ### Also done, outside the phases
 
+- **Hosted edition, 5 Dec 2026:** a ticket's assignee is a user id the server checks against the space's assignable people (migration V22; a security fix); status moves one step at a time unless the person has Manage on the space; a refused change is final instead of retried; live updates for stand-up calls, shared settings and invitations; the importer reads a zip (capped), sprints, and skips tickets imported before.
 - **Hosted edition, version 4.0.0 (19 to 21 Nov 2026):** the `api/` server (NestJS, PostgreSQL with row-level security, migrations V1 to V13), sign-up and log-in with email or Google, an organisation of one for each new account, Owner, Admin, Member, Viewer and Guest roles with View, Edit or Manage on spaces, projects, roadmaps and dashboards for people and teams, a Teams page, invitations by email through Gmail, calls (stand-ups, sprint, project and space calls) with Google Meet links and repeats, a Calls page, attachments in Blob Storage, all data on the server with the browser as a cache, a landing page, and the script that rebuilds the Azure rehearsal. Details: [docs/01-architecture/HLD.md](docs/01-architecture/HLD.md) section 0.
 - **Calls (21 Nov 2026):** the agenda lists every open ticket (no cut-off), and a comment icon on each ticket row, shown on hover, writes a comment without leaving the call.
 
@@ -115,6 +116,13 @@ Phases 1 and 2 make every later phase cheaper, so they came first.
 ---
 
 ## Phase 5: Command palette, bulk edit, saved filters
+
+> Partly done (5 Dec 2026, branch `feat/phase5-productivity`).
+> - **Palette.** Ctrl+K jumps to pages, spaces, projects, sprints and tickets (by key or title; an exactly typed key comes first; at most 8 per group). "create bug in CERT" (also "new task cert", "add an epic") offers one action per space whose key starts with what is typed and opens the Create dialog in that space.
+> - **Shortcuts.** `c` create, `/` search, `g` then `b` the current space's board, `?` the shortcuts list (also the Shortcuts item under a space's More menu). One table (`utils/shortcuts.ts`) feeds the key handler and the list. Keys are ignored while typing, inside a dialog, or with Ctrl, Cmd or Alt.
+> - **Saved filters.** Pin a saved filter on the Filters page; it is listed under "Pinned filters" in the sidebar and opens `/filters?saved=<id>`. Saved filters are a per-person setting: `data/settings.json` locally, the person's own store in the hosted edition.
+> - **Ticket templates.** Type, title prefix, description, labels and priority under a name, shared by the organisation (`lira_ticket_templates`, `data/board-config.json` locally, the shared store hosted). The picker (`components/templates/TicketTemplatePicker.tsx`) still has to be placed in the Create dialog, and the palette's ticket type still has to reach it (both live in `components/issue`, owned by another branch).
+> - Bulk edit is on its own branch. Recurring tickets: not now.
 
 **Scope**
 - Ctrl+K palette: jump to any space, project, sprint or ticket; run actions such as "create bug in CERT".

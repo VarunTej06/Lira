@@ -86,7 +86,7 @@ export default function App() {
 
       <AppDialogs
         dialogs={dialogs} navigate={navigate} allIssues={allIssues} createIssue={createIssue} popup={popup} spaceList={spaceList} activeSpace={activeSpace}
-        selectedProject={selectedProject} everyIssue={everyIssue} globalSprintKeys={globalSprintKeys}
+        selectedProject={selectedProject} projects={projects} everyIssue={everyIssue} globalSprintKeys={globalSprintKeys}
         openIssue={popup.openIssue} expandSidebar={() => setSidebarCollapsed(false)}
       />
     </div>

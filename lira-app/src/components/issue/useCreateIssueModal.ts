@@ -2,6 +2,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { propagateLabels } from '../../services/labelPropagation';
 import type { Space } from '../../types/space';
+import type { IssueType } from '../../types/issue';
 import { createIssue, getNextIssueKey, useIssuesBySpace } from '../../hooks/useIssues';
 import { buildNewIssue, newTicketStatus } from '../../utils/newIssue';
 import { currentSprintKey } from '../../utils/sprintUtils';
@@ -19,16 +20,18 @@ interface Options {
   spaces: Space[];
   chooseSpace: boolean;
   defaultSprint: string | undefined;
+  /** The ticket type the dialog starts as (the palette's `create bug in CERT`); the usual default when absent. */
+  defaultType?: IssueType;
 }
 
 /** State and submit of the Create Issue dialog: the chosen space, the fields, the sprints on offer and saving the ticket. */
-export function useCreateIssueModal({ isOpen, onClose, space: spaceProp, defaultStatus, spaces, chooseSpace, defaultSprint }: Options) {
+export function useCreateIssueModal({ isOpen, onClose, space: spaceProp, defaultStatus, spaces, chooseSpace, defaultSprint, defaultType }: Options) {
   // When opened from a cross-space page (e.g. Sprints), the user picks which space gets the ticket
   const [pickedSpaceId, setPickedSpaceId] = useState<number | undefined>(undefined);
   // The space is always chosen explicitly; it is pre-selected when the caller already has a space in context.
   const space = spaces.length > 0 ? spaces.find(s => s.id === pickedSpaceId) : spaceProp;
   const fields = useCreateIssueFields(newTicketStatus(defaultStatus));
-  const { title, description, attachments, type, status, parentId, priority, dueDate, labels, sprint, setStatus, setSprint, setParentId, setError, clearFields } = fields;
+  const { title, description, attachments, type, status, parentId, priority, dueDate, labels, sprint, setStatus, setType, setSprint, setParentId, setError, clearFields } = fields;
   const openSprints = sprintsOpenTo(sprintChoices(defaultSprint), space?.id);
   const sprintValue = effectiveSprint(sprint, openSprints);
   const [loading, setLoading] = useState(false);
@@ -36,11 +39,12 @@ export function useCreateIssueModal({ isOpen, onClose, space: spaceProp, default
   const spaceIssues = useIssuesBySpace(space?.id) ?? NO_ISSUES;
 
   // Sync status when defaultStatus changes
-  useResetWhen([isOpen, defaultStatus, defaultSprint, chooseSpace, spaceProp?.id], () => {
+  useResetWhen([isOpen, defaultStatus, defaultSprint, defaultType, chooseSpace, spaceProp?.id], () => {
     if (isOpen) {
       setStatus(newTicketStatus(defaultStatus));
       setSprint(defaultSprint || currentSprintKey());
       setPickedSpaceId(chooseSpace ? undefined : spaceProp?.id);
+      if (defaultType) setType(defaultType);
       setParentId(undefined);
     }
   });

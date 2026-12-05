@@ -25,6 +25,8 @@ vi.mock('../../services/labelPropagation', () => ({ propagateLabels }));
 
 import { CreateIssueModal } from './CreateIssueModal';
 import { must } from '../../utils/must';
+import { appStorage } from '../../utils/appStorage';
+import { TICKET_TEMPLATES_KEY } from '../../utils/ticketTemplates';
 
 const space = (id: number, key: string, name = key): Space => ({ id, key, name, icon: 'x', color: '#000000', createdAt: new Date(0), updatedAt: new Date(0) });
 const LIRA = space(1, 'LIRA', 'Lira');
@@ -187,5 +189,45 @@ describe('CreateIssueModal', () => {
     await click(byText('button', 'Cancel'));
     expect(onClose).toHaveBeenCalled();
     expect(title().value).toBe('');
+  });
+
+  describe('starting type', () => {
+    const isChosen = (label: string) => typeButton(label).className.includes('font-semibold');
+    it('starts as a Bug when opened with defaultType bug', () => {
+      open({ defaultType: 'bug' });
+      expect(isChosen('Bug')).toBe(true);
+      expect(isChosen('Task')).toBe(false);
+    });
+    it('keeps Task as the default without a defaultType', () => {
+      open();
+      expect(isChosen('Task')).toBe(true);
+      expect(isChosen('Bug')).toBe(false);
+    });
+  });
+
+  describe('ticket templates', () => {
+    const template = { id: 't1', name: 'Login bug', type: 'bug', titlePrefix: '[Login] ', description: 'Steps', labels: 'auth', priority: 'high', createdAt: 'now' };
+    const picker = () => must(q<HTMLSelectElement>('#ticket-template'));
+    afterEach(() => { appStorage.remove(TICKET_TEMPLATES_KEY); });
+
+    it('fills type, title, description, labels and priority from the chosen template', async () => {
+      appStorage.set(TICKET_TEMPLATES_KEY, JSON.stringify([template]));
+      open();
+      await choose(picker(), 't1');
+      await click(byText('button', 'Fill in'));
+      expect(typeButton('Bug').className).toContain('font-semibold');
+      expect(title().value).toBe('[Login] ');
+      expect(must(q<HTMLTextAreaElement>('[data-testid="description"]')).value).toBe('Steps');
+      expect(must(q<HTMLInputElement>('input[aria-label="Labels"]')).value).toBe('auth');
+      expect(selects().find(s => s.value === 'high')).toBeDefined();
+    });
+
+    it('offers nothing to fill in when there are no templates, or the stored one has an invalid type', () => {
+      appStorage.set(TICKET_TEMPLATES_KEY, JSON.stringify([{ ...template, type: 'nonsense' }]));
+      open();
+      expect(picker().disabled).toBe(true);
+      expect(picker().textContent).toContain('No templates yet');
+      expect(must(byText<HTMLButtonElement>('button', 'Fill in')).disabled).toBe(true);
+    });
   });
 });

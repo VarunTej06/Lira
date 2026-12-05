@@ -8,7 +8,10 @@ export interface FilterSpec {
   query: string; spaces: number[]; statuses: string[]; priorities: string[]; types: string[]; assignees: string[]; labels: string[];
   team: string; recentOnly: boolean; sort: SortField; ascending: boolean;
 }
-export interface SavedFilter { id: string; name: string; spec: FilterSpec; createdAt: string }
+export interface SavedFilter { id: string; name: string; spec: FilterSpec; createdAt: string; pinned?: boolean }
+
+/** Where the saved filters are kept: a per-person setting (data/settings.json locally, the person's own store in the hosted edition). */
+export const SAVED_FILTERS_KEY = 'lira_saved_filters';
 
 export const MAX_SAVED = 50;
 export const MAX_NAME = 60;
@@ -66,4 +69,22 @@ export function renameSaved(list: readonly SavedFilter[], id: string, name: stri
   if (clean.length > MAX_NAME) return { list: [...list], error: `Use at most ${MAX_NAME} characters.` };
   if (taken(list, clean, id)) return { list: [...list], error: 'A saved filter with this name exists.' };
   return { list: list.map(f => (f.id === id ? { ...f, name: clean } : f)) };
+}
+
+/** Pins a saved filter to the sidebar, or takes it off. */
+export const togglePinned = (list: readonly SavedFilter[], id: string): SavedFilter[] => list.map(f => (f.id === id ? { ...f, pinned: !f.pinned } : f));
+
+/** The pinned filters the sidebar lists: only those whose filter can still be read. */
+export const pinnedFilters = (list: readonly SavedFilter[]): SavedFilter[] => list.filter(f => f.pinned && readSpec(f.spec) !== null);
+
+const SAVED_PRESET = 'saved:';
+/** The Filters page preset that applies one saved filter (used by the sidebar's pinned filters). */
+export const savedFilterPreset = (id: string): string => `${SAVED_PRESET}${id}`;
+export const isSavedPreset = (preset: string): boolean => preset.startsWith(SAVED_PRESET);
+
+/** The filter a "saved:<id>" preset stands for, or null when it is another preset or the saved filter is gone or unreadable. */
+export function savedSpecFor(preset: string, list: readonly SavedFilter[]): FilterSpec | null {
+  if (!isSavedPreset(preset)) return null;
+  const found = list.find(f => f.id === preset.slice(SAVED_PRESET.length));
+  return found ? readSpec(found.spec) : null;
 }

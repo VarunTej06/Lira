@@ -1,17 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { useStoredList } from '../../../hooks/useStoredList';
 import { currentTime } from '../../../utils/clock';
-import { addSaved, describeSpec, hasAnyFilter, readSpec, removeSaved, sameSpec, type SavedFilter } from '../../../utils/savedFilters';
+import { addSaved, describeSpec, hasAnyFilter, readSpec, removeSaved, sameSpec, SAVED_FILTERS_KEY, togglePinned, type SavedFilter } from '../../../utils/savedFilters';
+import { Pin, PinOff } from 'lucide-react';
 import { confirmDialog } from '../../common/dialogStore';
 import type { FiltersState } from './useFiltersState';
 import { useFocusOnMount } from '../../../hooks/useFocusOnMount';
 
-const KEY = 'lira_saved_filters';
-
-/** The filters this person has saved: one button each to apply it, a cross to delete it, and a way to save what is chosen now. */
+/** The filters this person has saved: one button each to apply it, a pin to list it in the sidebar, a cross to delete it, and a way to save what is chosen now. */
 export function SavedFilters({ currentSpec, applySpec, spaces }: Pick<FiltersState, 'currentSpec' | 'applySpec' | 'spaces'>) {
   const focusRef = useFocusOnMount<HTMLInputElement>();
-  const [list, save] = useStoredList<SavedFilter>(KEY);
+  const [list, save] = useStoredList<SavedFilter>(SAVED_FILTERS_KEY);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -39,6 +38,10 @@ export function SavedFilters({ currentSpec, applySpec, spaces }: Pick<FiltersSta
           <span key={f.id} className={`inline-flex items-center rounded border ${active ? 'border-lira-blue bg-lira-blue-light' : 'border-lira-border bg-lira-surface'}`}>
             <button type="button" disabled={!spec} aria-pressed={active} title={spec ? describeSpec(spec, spaces) : 'This saved filter can no longer be read'} onClick={() => spec && applySpec(spec)}
               className="px-2.5 py-1 text-lira-text disabled:opacity-50">{f.name}</button>
+            <button type="button" aria-pressed={!!f.pinned} aria-label={`Pin ${f.name} to the sidebar`} title={f.pinned ? 'Pinned to the sidebar: click to unpin' : 'Pin to the sidebar'}
+              onClick={() => save(togglePinned(list, f.id))} className={`px-1.5 py-1 border-l border-lira-border ${f.pinned ? 'text-lira-blue' : 'text-lira-muted'}`}>
+              {f.pinned ? <PinOff aria-hidden className="w-3.5 h-3.5" /> : <Pin aria-hidden className="w-3.5 h-3.5" />}
+            </button>
             <button type="button" aria-label={`Delete saved filter ${f.name}`} onClick={() => { void remove(f); }} className="px-1.5 py-1 text-lira-muted border-l border-lira-border">×</button>
           </span>
         );

@@ -57,6 +57,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <motion.div
         {...dialogPanel}
+        role="dialog" aria-modal="true" aria-label={title}
         className={`
           bg-white rounded-xl w-full
           flex flex-col overflow-hidden text-lira-text

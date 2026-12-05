@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { motion } from '../../common/motionPresets';
 import { slide } from '../../common/motionPresets';
 import { mainTabs, MORE_TABS } from './useActionBarState';
+import { showShortcuts } from '../../../utils/shortcuts';
 import type { ActionBarState } from './useActionBarState';
 
 /** The coloured pill that sits around the tab you are on, and slides to the next one. */
@@ -66,7 +67,7 @@ export function SubViewTabs(s: ActionBarState) {
                 <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
                   Archived work items
                 </button>
-                <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
+                <button type="button" onClick={() => { setShowMore(false); showShortcuts(); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-lira-muted">
                   Shortcuts
                 </button>
               </div>

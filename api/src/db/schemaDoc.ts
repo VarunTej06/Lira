@@ -73,6 +73,8 @@ function addAction(table: Table, action: string): void {
   if (constraint) { table.constraints.push(constraint[1]); return; }
   const moved = /^SET SCHEMA (\w+)$/i.exec(flat);
   if (moved) { table.schema = moved[1]; return; }
+  const dropped = /^DROP COLUMN (\w+)$/i.exec(flat);
+  if (dropped) { table.columns = table.columns.filter(c => c.name !== dropped[1]); return; }
   const drop = /^ALTER COLUMN (\w+) DROP NOT NULL$/i.exec(flat);
   if (drop) { const c = table.columns.find(x => x.name === drop[1]); if (c) c.required = false; }
 }

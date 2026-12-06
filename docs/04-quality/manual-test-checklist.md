@@ -988,3 +988,7 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Ticket templates (the **From template** row at the top of the Create dialog): fill in type, title prefix, description, labels and priority, Save as template, name it. Open Create again, choose it, Fill in. Expect: the fields are filled and the prefix goes before what was typed (once). Delete it after the question. Expect: it is gone for everyone (hosted: another account of the organisation sees the change after reload).
 - [ ] Save as template with nothing filled in, or a name already used. Expect: a dialog saying why; nothing saved.
 - [ ] Keyboard only: reach the pin button, the template choice and its buttons; their names are read out. Dark and light mode: the shortcuts list, the Pinned filters heading and the picker are readable in both.
+
+### A79. A refused delete comes back; the server writes the status history (hosted, 6 Dec 2026)
+- [ ] As a Viewer, delete a ticket and then a space. Expect: one "Not deleted" message each with the server's reason, and the ticket, and the space with all its tickets, reappear without refreshing the page. With the server stopped, a delete stays gone and is retried until it is accepted.
+- [ ] Move a ticket's status (for example To Do to In Progress to Done), then open its history and the cycle-time figures. Expect: each move is recorded with the right time (the server writes it), with no error and no duplicate entries.

@@ -45,7 +45,7 @@ beforeAll(async () => {
   await ticketOf(org, space, 'member of another org', 'Zed Elsewhere');
   await ticketOf(org, space, 'unassigned', null);
   await ticketOf(other, otherSpace, 'other org', 'Ann Lee');
-  expect(await applyMigrations(sql, all)).toEqual([22]);
+  expect(await applyMigrations(sql, all.filter(m => m.version <= 22))).toEqual([22]);
 });
 afterAll(async () => { await pg?.close(); });
 

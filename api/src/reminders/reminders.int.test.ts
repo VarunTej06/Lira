@@ -80,9 +80,9 @@ describe.skipIf(!ADMIN_URL)('reminders by email on a real database', () => {
     await make({ assigneeId: member.userId });
     await make({ title: 'Done one', status: 'done', assigneeId: member.userId });
     await make({ title: 'Nobody' });
-    await db.admin.query("INSERT INTO tickets (org_id, space_id, key, type, status, priority, title, assignee, rank, doc) SELECT org_id, space_id, 'REM-99', type, status, priority, 'Old name', 'Maya Member', 1, doc FROM tickets WHERE key = 'REM-1'");
+    await db.admin.query("INSERT INTO tickets (org_id, space_id, key, type, status, priority, title, rank, doc) SELECT org_id, space_id, 'REM-99', type, status, priority, 'No person', 1, doc FROM tickets WHERE key = 'REM-1'");
     expect(await reminders.runOnce(at('2026-11-30T05:00:00Z'))).toBe(0); // before the hour of the day
-    expect(await reminders.runOnce(at('2026-11-30T08:00:00Z'))).toBe(1); // a name with no id is never guessed into a person
+    expect(await reminders.runOnce(at('2026-11-30T08:00:00Z'))).toBe(1); // a ticket with no assignee id reminds no one
     expect(await reminders.runOnce(at('2026-11-30T09:00:00Z'))).toBe(0);
     expect(reminded().at(-1)).toMatchObject({ to: `member${n}@example.com`, subject: `Due tomorrow: REM-1` });
     expect(must(reminded().at(-1)).text).not.toContain('Done one');

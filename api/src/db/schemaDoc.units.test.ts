@@ -62,6 +62,10 @@ describe('the tables after every migration', () => {
     expect(byName('users').constraints).toEqual(['UNIQUE (email)']);
     expect(byName('users').privileges).toEqual({ lira_app: 'SELECT, INSERT' });
   });
+  it('removes a dropped column, and ignores a drop of one that is not there', () => {
+    const after = parseMigrations([...sample, { version: 3, sql: 'ALTER TABLE notes DROP COLUMN body; ALTER TABLE notes DROP COLUMN missing;' }]);
+    expect(must(after.find(t => t.name === 'notes')).columns.map(c => c.name)).toEqual(['id', 'user_id', 'pinned']);
+  });
   it('draws one relationship line per foreign key', () => {
     expect(erDiagram(tables)).toBe('erDiagram\n  users ||--o{ notes : "user_id"');
   });

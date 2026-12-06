@@ -6,7 +6,7 @@ import { ChangesService } from '../realtime/changes.service';
 import { MetricsService } from '../observability/metrics.service';
 import type { Level } from '../access/access.service';
 import { isAssignable } from '../spaces/assignable';
-import type { COLUMN_FIELDS, CreateTicket, UpdateTicket } from './schemas';
+import { STATUS_LOG_MAX, type COLUMN_FIELDS, type CreateTicket, type UpdateTicket } from './schemas';
 import { statusRefusal } from './statusRules';
 
 /** Who is writing: the person, their address for the audit, and their level on the ticket's space for the status rules. */
@@ -30,11 +30,11 @@ export type TicketOut = Record<string, unknown> & { id: number; key: string; spa
 
 interface Row {
   id: string; space_id: string; key: string; parent_id: string | null; epic_id: string | null; type: string; status: string; priority: string;
-  title: string; assignee: string | null; assignee_id: string | null; assignee_name: string | null; rank: number; doc: Record<string, unknown>; version: number; created_at: Date; updated_at: Date;
+  title: string; assignee_id: string | null; assignee_name: string | null; rank: number; doc: Record<string, unknown>; version: number; created_at: Date; updated_at: Date;
 }
 
-/** The assignee's name comes from the person's own record, so a rename shows everywhere; the old typed name is only for a ticket with no person. */
-const SELECT = `SELECT t.id, t.space_id, t.key, t.parent_id, t.epic_id, t.type, t.status, t.priority, t.title, t.assignee, t.assignee_id, u.name AS assignee_name, t.rank, t.doc, t.version, t.created_at, t.updated_at
+/** The assignee's name comes from the person's own record, so a rename shows everywhere; a ticket with no person has no name. */
+const SELECT = `SELECT t.id, t.space_id, t.key, t.parent_id, t.epic_id, t.type, t.status, t.priority, t.title, t.assignee_id, u.name AS assignee_name, t.rank, t.doc, t.version, t.created_at, t.updated_at
   FROM tickets t LEFT JOIN users u ON u.id = t.assignee_id`;
 /** The names of the columns, fixed here: a request chooses which fields to send, never which column they land in. */
 const COLUMN_OF = { parentId: 'parent_id', epicId: 'epic_id', title: 'title', type: 'type', status: 'status', priority: 'priority', assigneeId: 'assignee_id', rank: 'rank' } as const;
@@ -44,7 +44,7 @@ const num = (v: string | null) => (v === null ? undefined : Number(v));
 /** The document first, the columns after it, so nothing in the document can pose as an id, a key or a version. */
 const out = (r: Row): TicketOut => ({
   ...r.doc, id: Number(r.id), key: r.key, spaceId: Number(r.space_id), parentId: num(r.parent_id), epicId: num(r.epic_id), type: r.type, status: r.status,
-  priority: r.priority, title: r.title, assigneeId: r.assignee_id ?? undefined, assignee: r.assignee_name ?? r.assignee ?? undefined, rank: r.rank, version: r.version, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
+  priority: r.priority, title: r.title, assigneeId: r.assignee_id ?? undefined, assignee: r.assignee_name ?? undefined, rank: r.rank, version: r.version, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
 });
 
 /** Tickets of one organisation. Every query carries the organisation, so one organisation can never reach another's tickets. */
@@ -106,7 +106,8 @@ export class TicketsService {
   async update(orgId: string, id: number, input: UpdateTicket, { actor, ip, level }: Caller): Promise<TicketOut> {
     const row = await this.db.transaction(async tx => {
       const { version, ...changes } = input;
-      const current = await tx.query<{ space_id: string; assignee_id: string | null; status: string }>('SELECT space_id, assignee_id, status FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id]);
+      const current = await tx.query<{ space_id: string; assignee_id: string | null; status: string; log: StatusChange[] | null }>(
+        "SELECT space_id, assignee_id, status, doc->'statusLog' AS log FROM tickets WHERE org_id = $1 AND id = $2", [orgId, id]);
       if (!current.rows[0]) throw new NotFoundException('Not found.');
       if (typeof changes.status === 'string') requireStatusMove(level, current.rows[0].status, changes.status);
       const spaceId = Number(current.rows[0].space_id);
@@ -115,9 +116,11 @@ export class TicketsService {
       const person = changes.assigneeId;
       if (typeof person === 'string' && person !== current.rows[0].assignee_id) await this.requireAssignable(tx, orgId, spaceId, person);
       const { columns, doc } = split(changes);
+      if (typeof changes.status === 'string' && changes.status !== current.rows[0].status) {
+        doc.statusLog = appendStatusChange(current.rows[0].log, current.rows[0].status, changes.status, new Date());
+      }
       const sets: string[] = []; const params: unknown[] = [orgId, id, version];
       for (const [name, value] of Object.entries(columns)) { params.push(value); sets.push(`${COLUMN_OF[name as keyof typeof COLUMN_OF]} = $${params.length}`); }
-      if ('assigneeId' in columns) sets.push('assignee = NULL'); // the person's own name takes over from any typed one
       params.push(JSON.stringify(doc)); sets.push(`doc = jsonb_strip_nulls(doc || $${params.length}::jsonb)`);
       const changed = await tx.query(
         `UPDATE tickets SET ${sets.join(', ')}, version = version + 1, updated_at = now() WHERE org_id = $1 AND id = $2 AND version = $3`, params);
@@ -170,6 +173,13 @@ export class TicketsService {
     const found = await at.query('SELECT 1 FROM tickets WHERE org_id = $1 AND space_id = $2 AND id = ANY($3::bigint[])', [orgId, spaceId, wanted]);
     if (found.rowCount !== wanted.length) throw new BadRequestException({ code: 'invalid_input', message: 'The parent or epic is not a ticket of this space.', fields: { parentId: 'Not a ticket of this space.' } });
   }
+}
+
+interface StatusChange { from: string; to: string; at: string }
+
+/** The log with one more move, by the server's clock; only the last STATUS_LOG_MAX are kept. */
+export function appendStatusChange(log: StatusChange[] | null, from: string, to: string, at: Date): StatusChange[] {
+  return [...(log ?? []), { from, to, at: at.toISOString() }].slice(-STATUS_LOG_MAX);
 }
 
 /** Splits the fields of a request into the ones that are columns and the ones that go in the document. */

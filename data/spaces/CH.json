@@ -3,7 +3,7 @@
   "spaceId": 2,
   "spaceKey": "CH",
   "spaceName": "Creator Hub",
-  "updatedAt": "2026-11-30T11:29:48.770Z",
+  "updatedAt": "2026-12-06T13:51:37.549Z",
   "issueCount": 8,
   "space": {
     "id": 2,
@@ -71,6 +71,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "0bb2e247-9879-4ea2-81c6-8f5541dd2456",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.094Z"
         }
       ],
       "attachments": [],
@@ -82,8 +92,8 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:47.580Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.093Z",
+      "sprint": "2026-12",
       "statusLog": [
         {
           "from": "inprogress",
@@ -95,6 +105,9 @@
           "to": "inprogress",
           "at": "2026-11-06T15:54:14.820Z"
         }
+      ],
+      "sprintHistory": [
+        "2026-11"
       ]
     },
     {
@@ -151,6 +164,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "322b6e40-e9f8-4a2b-a297-2ca4ff41ad12",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.094Z"
         }
       ],
       "attachments": [],
@@ -162,8 +185,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:47.734Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.094Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 113,
@@ -219,6 +245,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "e26c489b-628f-43e4-aaeb-e457b161b7c7",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.095Z"
         }
       ],
       "attachments": [],
@@ -230,8 +266,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:47.817Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.095Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 114,
@@ -363,6 +402,16 @@
           "author": "VY",
           "description": "created task linked to epic CH-4",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "aa463cf4-854e-4451-a7fc-2aaa4a71e657",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.096Z"
         }
       ],
       "attachments": [],
@@ -374,8 +423,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:47.896Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.096Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 116,
@@ -434,6 +486,16 @@
           "author": "VY",
           "description": "created task linked to epic CH-4",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "b1d70b55-3cf3-4dc5-818c-945e84906407",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.098Z"
         }
       ],
       "attachments": [],
@@ -445,8 +507,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:47.979Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.097Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 117,
@@ -505,6 +570,16 @@
           "author": "VY",
           "description": "created task linked to epic CH-4",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "6e1b0f6e-bbc0-443e-872c-a4d692be527f",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.099Z"
         }
       ],
       "attachments": [],
@@ -516,8 +591,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:48.050Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.098Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 118,
@@ -576,6 +654,16 @@
           "author": "VY",
           "description": "created task linked to epic CH-4",
           "createdAt": "2026-10-31T18:52:48.174Z"
+        },
+        {
+          "id": "6c79beff-849e-4443-8ba8-13d13b4b946e",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.100Z"
         }
       ],
       "attachments": [],
@@ -587,8 +675,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:52:48.174Z",
-      "updatedAt": "2026-11-30T11:29:48.149Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.099Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     }
   ]
 }

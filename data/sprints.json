@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-09T16:40:24.452Z",
+  "updatedAt": "2026-12-06T13:52:23.200Z",
   "entries": {
     "lira_deleted_sprints": [
       "2026-11-09"
@@ -8,7 +8,14 @@
     "lira_planned_sprints": [],
     "lira_sprint_defs": {},
     "lira_sprint_meta": {
+      "all:2026-09": {
+        "completedAt": "2026-12-06T13:52:22.694Z"
+      },
+      "all:2026-10": {
+        "completedAt": "2026-12-06T13:52:17.732Z"
+      },
       "all:2026-11": {
+        "completedAt": "2026-12-06T13:52:10.556Z",
         "goal": ""
       }
     }

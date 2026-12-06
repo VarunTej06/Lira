@@ -3,7 +3,7 @@
   "spaceId": 5,
   "spaceKey": "AP",
   "spaceName": "Atmos - Weather App",
-  "updatedAt": "2026-11-06T02:28:32.132Z",
+  "updatedAt": "2026-12-06T13:51:37.549Z",
   "issueCount": 9,
   "space": {
     "id": 5,
@@ -95,6 +95,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:26.948Z"
+        },
+        {
+          "id": "ee609bca-87ed-4b21-8f7d-4a872ea1df2c",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.055Z"
         }
       ],
       "attachments": [],
@@ -106,10 +116,11 @@
       ],
       "id": 54,
       "createdAt": "2026-10-28T19:03:34.766Z",
-      "updatedAt": "2026-11-05T15:08:26.947Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.055Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -150,6 +161,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:26.958Z"
+        },
+        {
+          "id": "db485137-06e0-4c82-bd61-a370c781d3c4",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.056Z"
         }
       ],
       "attachments": [],
@@ -161,10 +182,11 @@
       ],
       "id": 55,
       "createdAt": "2026-10-28T19:03:34.766Z",
-      "updatedAt": "2026-11-05T15:08:26.957Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.056Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -206,6 +228,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:26.962Z"
+        },
+        {
+          "id": "314fa886-e6f9-4266-b0e9-5d43f3ed4516",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.057Z"
         }
       ],
       "attachments": [],
@@ -217,10 +249,11 @@
       ],
       "id": 56,
       "createdAt": "2026-10-28T19:03:34.766Z",
-      "updatedAt": "2026-11-05T15:08:26.961Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.057Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -262,6 +295,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:26.966Z"
+        },
+        {
+          "id": "62ec25ad-214c-4986-9bff-a4dd67629b27",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.058Z"
         }
       ],
       "attachments": [],
@@ -273,10 +316,11 @@
       ],
       "id": 57,
       "createdAt": "2026-10-28T19:03:34.766Z",
-      "updatedAt": "2026-11-05T15:08:26.965Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.058Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -317,6 +361,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:26.977Z"
+        },
+        {
+          "id": "a180e686-8a4a-4621-a5c8-a4c83ec2a8a7",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.059Z"
         }
       ],
       "attachments": [],
@@ -328,10 +382,11 @@
       ],
       "id": 58,
       "createdAt": "2026-10-28T19:03:34.766Z",
-      "updatedAt": "2026-11-05T15:08:26.976Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.059Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -461,20 +516,31 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.099Z"
+        },
+        {
+          "id": "7cd24042-3641-42b6-8614-85363bf14d3c",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.078Z"
         }
       ],
       "attachments": [],
       "linkedIssues": [],
       "rank": 1793470560383,
       "createdAt": "2026-10-31T18:16:00.383Z",
-      "updatedAt": "2026-11-05T15:08:27.098Z",
+      "updatedAt": "2026-12-06T13:51:37.078Z",
       "watchers": [
         "VY"
       ],
       "id": 93,
-      "sprint": "2026-11",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     }
   ]

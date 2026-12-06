@@ -3,8 +3,8 @@
   "spaceId": 6,
   "spaceKey": "LIRA",
   "spaceName": "Lira",
-  "updatedAt": "2026-12-06T13:51:37.549Z",
-  "issueCount": 131,
+  "updatedAt": "2026-12-06T14:10:24.373Z",
+  "issueCount": 132,
   "space": {
     "id": 6,
     "name": "Lira",
@@ -14,7 +14,7 @@
     "description": "Lira product roadmap, feature development, DevOps and AI assistant",
     "createdAt": "2026-10-18T08:15:46.633Z",
     "updatedAt": "2026-11-25T12:00:00.000Z",
-    "issueCount": 131,
+    "issueCount": 132,
     "file": "spaces/LIRA.json"
   },
   "issues": [
@@ -8461,6 +8461,50 @@
         }
       ],
       "resolvedAt": "2026-12-06T09:53:29.127Z"
+    },
+    {
+      "key": "LIRA-145",
+      "spaceId": 6,
+      "title": "Board sprint filter showed closed epics from earlier sprints",
+      "type": "bug",
+      "status": "done",
+      "priority": "medium",
+      "labels": [
+        "board",
+        "sprints",
+        "bug"
+      ],
+      "description": "## Bug\nWith the board (space or project) filtered to December 2026, 16 epics closed in November showed in Done. The filter kept every epic whatever its sprint, so tasks could show under them.\n\n## Fix\nutils/boardSprint.ts: an epic of another sprint shows only while open or when one of its tickets is in the chosen sprint. Used by useAppIssues and useProjectData. Branch fix/board-sprint-epics.\n\n## Done when\n- Unit tests for the rule\n- Checklist A80 and the Excel rows",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796050806005,
+      "createdAt": "2026-12-06T13:59:17.056Z",
+      "updatedAt": "2026-12-06T14:10:19.928Z",
+      "startDate": "2026-12-06T13:59:17.056Z",
+      "sprint": "2026-12",
+      "storyPoints": 1,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 336,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-06T14:10:19.974Z"
+        }
+      ],
+      "resolvedAt": "2026-12-06T14:10:19.974Z"
     }
   ]
 }

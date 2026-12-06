@@ -17,7 +17,7 @@ Today a stand-up in the hosted edition is only a **call**: a time, a link and wh
 - API: [`api/src/standups/`](../../api/src/standups/) (`GET/POST/PATCH/DELETE /api/orgs/:orgId/standups`, `GET .../standups/audience`). Owner and Admin schedule calls; everyone else sees only the calls they are invited to, directly or through a team. Writes are audited (`standup.create|update|delete`) and counted (`standup_writes_total`).
 - App: the Calls page in [`lira-app/src/components/standups/`](../../lira-app/src/components/standups/) (`StandupsPage.tsx`, `StandupForm.tsx`, `useStandupsLoad.ts`).
 - Live updates: [`api/src/realtime/`](../../api/src/realtime/) sends a short "something changed" note (`Change.kind`: `ticket`, `space`, `object`; no text) over server-sent events; the page asks the API again.
-- Ticket history: a ticket's `statusLog` (`{ from, to, at }[]`) is part of the ticket document that **the browser sends** ([`api/src/tickets/schemas.ts`](../../api/src/tickets/schemas.ts)); the server stores it but does not write it, so it has no actor and its times come from the browser's clock. A ticket's assignee is a user id (`assignee_id`, migration V22, merged 5 Dec 2026), checked by the server against the people who may be assigned in the space.
+- Ticket history: a ticket's `statusLog` (`{ from, to, at }[]`) is part of the ticket document. Since 6 Dec 2026 **the server writes it** when a ticket's status changes (`api/src/tickets/tickets.service.ts`, server time, last 500 entries) and an update that carries it is refused; only a create (an import, [`api/src/tickets/schemas.ts`](../../api/src/tickets/schemas.ts)) may bring history. It still has no actor. A ticket's assignee is a user id (`assignee_id`, migration V22, merged 5 Dec 2026), checked by the server against the people who may be assigned in the space.
 
 Nobody can write what they did, what they will do and what blocks them, so a team in several time zones cannot hold a stand-up without a call. The owner's rules that apply: schemas at every layer (rule 7), audit (8), instrumentation (9), unit tests with every new thing (2), UI decided first with reference screens (3), own palette (4), and the secure-coding standard (6).
 
@@ -122,7 +122,7 @@ For each person who wrote an entry, the page shows the tickets that changed stat
 
 **Decided (as recommended):** where that list comes from, in two steps:
 
-1. **First:** read the `statusLog` inside the ticket documents of the scope's tickets (only tickets the caller may view), for tickets assigned to that person, with `at` after the start of the previous working day. Shown with the label "as recorded on the tickets", because the server does not own `statusLog`: the browser writes it, it carries no actor and its time is the browser's clock. A person is matched to their tickets by `assignee_id` (migration V22).
+1. **First:** read the `statusLog` inside the ticket documents of the scope's tickets (only tickets the caller may view), for tickets assigned to that person, with `at` after the start of the previous working day. Shown with the label "as recorded on the tickets", because `statusLog` carries no actor (the server writes it, with its own clock, since 6 Dec 2026; imported history is the importer's). A person is matched to their tickets by `assignee_id` (migration V22).
 2. **Later:** the server writes its own status history (a `work.ticket_status_changes` row with actor, from, to and server time, inside `TicketsService.update` when `status` changes), and the list reads from it. This is also what the LLD's `status_log` table proposed.
 
 Alternatives: the audit log (`ticket.update` rows know the fields that changed, not from and to); or no "changed" list in the first version.
@@ -215,7 +215,7 @@ The wireframe is checked against the 30 design tells in `docs/04-quality/vibe-ch
 
 - One more table of personal text: covered by retention, "Download my data", the Privacy Policy and the threat model.
 - `Change.kind` gains `'standup'`, so the event stream's consumers must ignore kinds they do not know (check `hostedSync.ts`).
-- The "changed since" list is only as good as `statusLog` until the server owns status history; the label says so.
+- The "changed since" list is only as good as `statusLog`, which has no actor and, for imported tickets, carries the importer's history; the label says so.
 - Docs to update in the same change: `docs/01-architecture/LLD.md` (section 0: migration row and folder table), `docs/01-architecture/HLD.md` section 0, `api/README.md` (routes), `database/SCHEMA.md` (regenerated with `npm run schema-doc`), `docs/02-security/access-control-matrix.md` (rows for writing and reading stand-up notes), `docs/02-security/threat-model.md`, `docs/06-legal/` Privacy Policy draft (what is kept and for how long), `docs/04-quality/manual-test-checklist.md` and `Lira-manual-test-cases.xlsx`, `docs/04-quality/doc-freshness.md` (log entry), this ADR's status and `docs/00-decisions/README.md`.
 
 ## Security and operations impact

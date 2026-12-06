@@ -3,7 +3,7 @@
   "spaceId": 3,
   "spaceKey": "CERT",
   "spaceName": "Certifications",
-  "updatedAt": "2026-11-28T13:25:15.706Z",
+  "updatedAt": "2026-12-06T13:51:37.549Z",
   "issueCount": 15,
   "space": {
     "id": 3,
@@ -438,6 +438,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.044Z"
+        },
+        {
+          "id": "95cd59a2-e0c7-4590-b67d-e1921a04bc4d",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.070Z"
         }
       ],
       "attachments": [],
@@ -448,10 +458,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.043Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.069Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -523,6 +534,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.047Z"
+        },
+        {
+          "id": "c30c9396-7ad2-41c3-9978-5458460a8dae",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.071Z"
         }
       ],
       "attachments": [],
@@ -533,10 +554,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.047Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.070Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -614,6 +636,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.057Z"
+        },
+        {
+          "id": "0e74fe88-e9f2-49d8-8020-87531c5ca2b3",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.072Z"
         }
       ],
       "attachments": [],
@@ -624,10 +656,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.057Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.071Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -691,6 +724,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.061Z"
+        },
+        {
+          "id": "82eec7e2-d799-4435-bec6-1c1de29bf8ec",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.072Z"
         }
       ],
       "attachments": [],
@@ -701,10 +744,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.060Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.072Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -775,6 +819,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.064Z"
+        },
+        {
+          "id": "33cfcc66-df52-4e92-a057-f0f111dfa0cc",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.074Z"
         }
       ],
       "attachments": [],
@@ -785,10 +839,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.064Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.073Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -858,6 +913,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.073Z"
+        },
+        {
+          "id": "701e6d3c-b905-4220-86db-445ca0d93396",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.075Z"
         }
       ],
       "attachments": [],
@@ -868,10 +933,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.072Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.074Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -948,6 +1014,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.076Z"
+        },
+        {
+          "id": "41a35878-1ecd-46e0-be05-9f23b549a962",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.076Z"
         }
       ],
       "attachments": [],
@@ -958,10 +1034,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.075Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.075Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -1032,6 +1109,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.078Z"
+        },
+        {
+          "id": "afef57e9-4937-44fa-9237-ea26fa63484a",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.077Z"
         }
       ],
       "attachments": [],
@@ -1042,10 +1129,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.078Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.076Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     },
     {
@@ -1315,6 +1403,16 @@
           "oldValue": "October 2026 Sprint",
           "newValue": "November 2026 Sprint",
           "createdAt": "2026-11-05T15:08:27.096Z"
+        },
+        {
+          "id": "9cd8d769-2755-493d-9704-dd22cb88e165",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.078Z"
         }
       ],
       "attachments": [],
@@ -1325,10 +1423,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:06:36.244Z",
-      "updatedAt": "2026-11-05T15:08:27.095Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.077Z",
+      "sprint": "2026-12",
       "sprintHistory": [
-        "2026-10"
+        "2026-10",
+        "2026-11"
       ]
     }
   ]

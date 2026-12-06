@@ -252,6 +252,64 @@ describe('a refusal is final, never sent again', () => {
   });
 });
 
+describe('a refused delete comes back', () => {
+  beforeEach(async () => { await initHostedSync(); });
+  const lostRow = makeIssue({ id: 11, spaceId: 1, key: 'LIRA-2', title: 'Second', version: 1 });
+
+  it('edge case: a refused ticket delete (403) puts the ticket back in the cache and says why', async () => {
+    api.deleteTicketOnServer.mockResolvedValue(refused(403, 'You only have view access.'));
+    await db.issues.delete(10);
+    await delayPasses();
+    expect(must(await db.issues.get(10)).title).toBe('From the server');
+    expect(waitingIssues().size).toBe(0);
+    expect(dialog.alertDialog).toHaveBeenCalledTimes(1);
+    expect(dialog.alertDialog).toHaveBeenCalledWith({ title: 'Not deleted', message: 'You only have view access.' });
+  });
+
+  it('edge case: a stale version (409) brings back the newer copy', async () => {
+    api.deleteTicketOnServer.mockResolvedValue(refused(409, 'Someone changed it first.'));
+    api.listTickets.mockResolvedValue(ok([{ ...serverTicket, title: 'Newer', version: 2 }]));
+    await db.issues.delete(10);
+    await delayPasses();
+    expect(must(await db.issues.get(10)).title).toBe('Newer');
+    expect(dialog.alertDialog).toHaveBeenCalledTimes(1);
+  });
+
+  it('edge case: a refused space delete brings back the space and its tickets, with one message', async () => {
+    api.deleteSpaceOnServer.mockResolvedValue(refused(403, 'Only an owner can delete a space.'));
+    api.deleteTicketOnServer.mockResolvedValue(refused(403, 'You only have view access.'));
+    api.listTickets.mockResolvedValue(ok([serverTicket, lostRow]));
+    await db.issues.put(lostRow);
+    await db.issues.bulkDelete([10, 11]);
+    await db.spaces.delete(1);
+    await delayPasses();
+    expect(await db.spaces.get(1)).toBeDefined();
+    expect(await db.issues.count()).toBe(2);
+    expect(dialog.alertDialog).toHaveBeenCalledTimes(1);
+    expect(dialog.alertDialog).toHaveBeenCalledWith({ title: 'Not deleted', message: 'Only an owner can delete a space.' });
+  });
+
+  it('edge case: a 404 means it is already gone, so nothing is restored or shown', async () => {
+    api.deleteTicketOnServer.mockResolvedValue(refused(404));
+    await db.issues.delete(10);
+    await delayPasses();
+    expect(await db.issues.get(10)).toBeUndefined();
+    expect(dialog.alertDialog).not.toHaveBeenCalled();
+  });
+
+  it('edge case: a network failure keeps the delete queued and the row gone', async () => {
+    api.deleteTicketOnServer.mockResolvedValue(refused(0, 'offline'));
+    await db.issues.delete(10);
+    await delayPasses();
+    expect(waitingIssues().has(10)).toBe(true);
+    expect(await db.issues.get(10)).toBeUndefined();
+    api.deleteTicketOnServer.mockResolvedValue(ok(undefined));
+    await vi.advanceTimersByTimeAsync(6000);
+    await vi.waitFor(() => expect(waitingIssues().size).toBe(0));
+    expect(dialog.alertDialog).not.toHaveBeenCalled();
+  });
+});
+
 describe('creating', () => {
   it('creates a ticket with the id of the person named, and refuses clearly when the name is not one person', async () => {
     api.createTicketOnServer.mockResolvedValue(ok({ ...serverTicket, id: 78, version: 1 }));

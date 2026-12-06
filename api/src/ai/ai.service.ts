@@ -62,7 +62,7 @@ export class AiService {
       if (visible !== 'all') spaces = [...visible.keys()].map(Number).filter(Number.isInteger);
     }
     const rows = await this.db.query<TicketFacts>(
-      `SELECT t.key, t.title, t.type, t.status, t.priority, COALESCE(u.name, t.assignee) AS assignee FROM tickets t LEFT JOIN users u ON u.id = t.assignee_id
+      `SELECT t.key, t.title, t.type, t.status, t.priority, u.name AS assignee FROM tickets t LEFT JOIN users u ON u.id = t.assignee_id
         WHERE t.org_id = $1 AND ($2::bigint[] IS NULL OR t.space_id = ANY($2::bigint[])) ORDER BY t.updated_at DESC, t.id DESC LIMIT ${MAX_TICKETS}`, [orgId, spaces]);
     return { tickets: rows.rows, scope };
   }

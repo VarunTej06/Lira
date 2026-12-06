@@ -12,6 +12,8 @@ const activity = z.strictObject({
   description: text(2000), oldValue: text(2000).optional(), newValue: text(2000).optional(), createdAt: when,
 });
 const link = z.strictObject({ id: short, issueId: id, linkType: z.enum(['relates_to', 'blocks', 'blocked_by', 'duplicates', 'duplicated_by', 'cloned_by']) });
+/** The most status changes kept on a ticket. */
+export const STATUS_LOG_MAX = 500;
 const statusChange = z.strictObject({ from: short, to: short, at: when });
 
 /**
@@ -34,7 +36,7 @@ const fields = {
   linkedIssues: z.array(link).max(100), watchers: z.array(short).max(200),
   timeEstimate: z.number().int().min(0).optional(), timeLogged: z.number().int().min(0).optional(),
   category: short.optional(), team: short.optional(), epicLink: short.optional(), storyPoints: z.number().min(0).max(1000).optional(),
-  sprint: text(20).optional(), sprintHistory: z.array(text(20)).max(100).optional(), statusLog: z.array(statusChange).max(500).optional(),
+  sprint: text(20).optional(), sprintHistory: z.array(text(20)).max(100).optional(), statusLog: z.array(statusChange).max(STATUS_LOG_MAX).optional(),
   // The key a ticket had where it was imported from (e.g. "CERT-14"), so a second import can skip it.
   importedKey: short.optional(),
 };
@@ -43,12 +45,13 @@ export const createTicketSchema = z.strictObject(fields);
 
 /**
  * An update names the version the person saw and any of the fields. The space of a ticket cannot be changed here. A field that
- * may be left empty is cleared by sending null.
+ * may be left empty is cleared by sending null. The status log is not among them: the server writes it when the status changes,
+ * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket).
  */
-const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory', 'statusLog']);
+const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
 export const updateTicketSchema = z.strictObject({
   version: z.number().int().min(1),
-  ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
+  ...Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'statusLog').map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
 }).refine(v => Object.keys(v).some(k => k !== 'version'), { message: 'Nothing to change.' });
 
 export const deleteTicketSchema = z.strictObject({ version: z.number().int().min(1) });

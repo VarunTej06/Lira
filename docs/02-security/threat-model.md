@@ -59,7 +59,7 @@ Checked against the code, not a pen test. "Built" means the control exists and h
 | T7 Prompt injection | Built for Viva on the server: ticket text is flattened, marked as data and kept apart from the question; the model has no way to write; the context holds only what the caller may view; negative tests cover a hidden space and another organisation |
 | T10 | Not built: no sign-out of leavers beyond removing the membership |
 
-Reminder emails go only to a person the system can identify without guessing: a call's invitees, or the assignee of a ticket when exactly one member of the organisation has that name and may see its space (a ticket stores a name, not an account, so an ambiguous name gets no email). Emails carry a ticket key and title, never its description or comments.
+Reminder emails go only to a person the system can identify without guessing: a call's invitees, or the assignee of a ticket (`assignee_id`, a member of the ticket's organisation) while that person may still see its space and has not switched reminders off (a ticket with no assignee gets no email). Emails carry a ticket key and title, never its description or comments.
 
 Live updates (server-sent events) carry only a kind and a space number, never ticket text, a call's title, a setting or an address. A note reaches a person only when they may view that space; a note about the shared settings only Owners and Admins, and one about invitations only those who may manage access (the same rules as the lists they point at); and the session and membership are checked again for every note, so a person who is removed or logs out stops hearing at once. Streams are capped per person and last at most 55 minutes.
 

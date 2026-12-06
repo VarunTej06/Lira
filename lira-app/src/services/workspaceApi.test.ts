@@ -90,6 +90,15 @@ describe('calls', () => {
     expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toEqual({ version: 4 });
   });
 
+  it('an update never sends the status log (the server writes it), but a create does (an import brings history)', async () => {
+    const f = stubFetch(() => json(200, { id: 4, version: 4, createdAt: at }));
+    const statusLog = [{ from: 'todo', to: 'done', at: new Date(at) }];
+    await updateTicketOnServer('o', 4, 3, { status: 'done', statusLog });
+    await createTicketOnServer('o', 1, { title: 'x', statusLog });
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string)).toEqual({ version: 3, status: 'done' });
+    expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toHaveProperty('statusLog');
+  });
+
   it('gives back the ticket with real dates after a create, and the message after a refusal', async () => {
     stubFetch(() => json(201, { id: 9, key: 'LIRA-9', version: 1, createdAt: at }));
     const made = await createTicketOnServer('o', 1, issue);

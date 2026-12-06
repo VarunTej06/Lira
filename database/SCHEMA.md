@@ -217,7 +217,6 @@ Created in V4. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. R
 | status | text | yes | check (length(status) BETWEEN 1 AND 50) |
 | priority | text | yes | check (priority IN ('highest','high','medium','low','lowest')) |
 | title | text | yes | check (length(title) BETWEEN 1 AND 500) |
-| assignee | text | no | check (length(assignee) <= 100) |
 | rank | double precision | yes |  |
 | doc | jsonb | yes | default '{}'::jsonb; check (pg_column_size(doc) <= 524288) |
 | version | integer | yes | default 1 |

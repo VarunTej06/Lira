@@ -26,7 +26,8 @@ let hooked = false;
 const dirtySpaces = new Set<number>();
 const dirtyIssues = new Set<number>();
 const deletedSpaces = new Map<number, number>();
-const deletedIssues = new Map<number, number>();
+/** The space is kept with the version so a refused delete can fetch that space's tickets again. */
+const deletedIssues = new Map<number, { version: number; spaceId: number }>();
 /** A ticket whose assignee was changed here and not yet confirmed by the server: what it was before, and whether the change named a person (a name only) or came with their id. */
 interface AssigneeEdit { before: Pick<Issue, 'assignee' | 'assigneeId' | 'assigneeInitials'>; byName: boolean }
 const assigneeEdits = new Map<number, AssigneeEdit>();
@@ -88,7 +89,7 @@ function registerHooks(): void {
   db.issues.hook('deleting', (id, row, tx) => {
     if (fromServer.has(tx)) return;
     dirtyIssues.delete(Number(id));
-    if (row.version) { deletedIssues.set(Number(id), row.version); schedule(); }
+    if (row.version) { deletedIssues.set(Number(id), { version: row.version, spaceId: row.spaceId }); schedule(); }
   });
   db.spaces.hook('deleting', (id, row, tx) => {
     if (fromServer.has(tx)) return;
@@ -125,20 +126,27 @@ async function refuseTicket(org: string, id: number, spaceId: number, r: Refusal
   tell(r.fields?.assigneeId ? 'Assignee not changed' : 'Change not saved', r.fields?.assigneeId ?? r.message);
 }
 
+/** Spaces first: when the server refuses one, its tickets (deleted in the cache with it) are refused too, and the person is told once, not once per ticket. A refused delete puts the server's copy back, since the row is already gone from the screen. */
 async function sendDeletes(org: string): Promise<boolean> {
   let ok = true;
-  for (const [id, version] of [...deletedIssues]) {
-    const r = await deleteTicketOnServer(org, id, version);
-    if (r.ok || r.status === 404) deletedIssues.delete(id);
-    else if (isFinal(r.status) || r.status === 409) { deletedIssues.delete(id); tell('Not deleted', r.message); }
-    else ok = false;
-  }
+  const refusedSpaces = new Set<number>();
+  const restoreTickets = new Set<number>();
   for (const [id, version] of [...deletedSpaces]) {
     const r = await deleteSpaceOnServer(org, id, version);
     if (r.ok || r.status === 404) deletedSpaces.delete(id);
-    else if (isFinal(r.status) || r.status === 409) { deletedSpaces.delete(id); tell('Not deleted', r.message); }
+    else if (isFinal(r.status) || r.status === 409) { deletedSpaces.delete(id); refusedSpaces.add(id); restoreTickets.add(id); tell('Not deleted', r.message); }
     else ok = false;
   }
+  for (const [id, { version, spaceId }] of [...deletedIssues]) {
+    const r = await deleteTicketOnServer(org, id, version);
+    if (r.ok || r.status === 404) deletedIssues.delete(id);
+    else if (isFinal(r.status) || r.status === 409) {
+      deletedIssues.delete(id); restoreTickets.add(spaceId);
+      if (!refusedSpaces.has(spaceId)) tell('Not deleted', r.message);
+    } else ok = false;
+  }
+  if (refusedSpaces.size) await reloadSpaces(org);
+  await Promise.all([...restoreTickets].map(spaceId => reloadTickets(org, spaceId)));
   return ok;
 }
 

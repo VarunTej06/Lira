@@ -3,7 +3,7 @@
   "spaceId": 1,
   "spaceKey": "GT",
   "spaceName": "General Tasks",
-  "updatedAt": "2026-11-13T08:20:39.558Z",
+  "updatedAt": "2026-12-06T13:51:37.549Z",
   "issueCount": 13,
   "space": {
     "id": 1,
@@ -69,6 +69,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "708dce8f-724b-4f19-a0ac-2914c2e52828",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.101Z"
         }
       ],
       "attachments": [],
@@ -79,8 +89,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-11-05T13:08:22.170Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.100Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 120,
@@ -133,6 +146,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "072a9570-0b5a-4fdc-8d7e-f38e10207c37",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.102Z"
         }
       ],
       "attachments": [],
@@ -143,8 +166,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.101Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 121,
@@ -197,6 +223,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "285f7770-22a8-4839-8596-f3d96d469b26",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.102Z"
         }
       ],
       "attachments": [],
@@ -207,8 +243,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.102Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 122,
@@ -261,6 +300,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "c6c77e57-5030-4b85-b657-c49f88f1cb0a",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.103Z"
         }
       ],
       "attachments": [],
@@ -271,8 +320,8 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-11-13T08:20:39.044Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.103Z",
+      "sprint": "2026-12",
       "statusLog": [
         {
           "from": "inprogress",
@@ -284,6 +333,9 @@
           "to": "inprogress",
           "at": "2026-11-13T08:20:39.085Z"
         }
+      ],
+      "sprintHistory": [
+        "2026-11"
       ]
     },
     {
@@ -419,6 +471,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "efe53544-96bb-47c5-9022-58a922553ecc",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.104Z"
         }
       ],
       "attachments": [],
@@ -429,8 +491,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.104Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 125,
@@ -492,6 +557,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "480f7430-b330-4937-9071-b1174f0774bc",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.105Z"
         }
       ],
       "attachments": [],
@@ -502,8 +577,8 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-11-09T12:35:23.839Z",
-      "sprint": "2026-11",
+      "updatedAt": "2026-12-06T13:51:37.105Z",
+      "sprint": "2026-12",
       "statusLog": [
         {
           "from": "backlog",
@@ -520,6 +595,9 @@
           "to": "backlog",
           "at": "2026-11-09T12:34:19.339Z"
         }
+      ],
+      "sprintHistory": [
+        "2026-11"
       ]
     },
     {
@@ -574,6 +652,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "e7272fd3-c410-4eb3-ab7b-70e502110beb",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.106Z"
         }
       ],
       "attachments": [],
@@ -584,8 +672,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T19:00:25.408Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.106Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 127,
@@ -639,6 +730,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "ef1e9553-d4d7-4bb2-b367-d4117db92b45",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.107Z"
         }
       ],
       "attachments": [],
@@ -649,8 +750,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.106Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 128,
@@ -704,6 +808,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "779af0c1-dfa6-4b32-9e3d-99cf248dcea3",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.108Z"
         }
       ],
       "attachments": [],
@@ -714,8 +828,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.107Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 129,
@@ -768,6 +885,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "828c8031-4869-45ed-a2f8-aed6936b5dd8",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.109Z"
         }
       ],
       "attachments": [],
@@ -778,8 +905,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.108Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 130,
@@ -833,6 +963,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "2b799b6c-fc4e-43a3-948a-dd7d0324ed41",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.110Z"
         }
       ],
       "attachments": [],
@@ -843,8 +983,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.109Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     },
     {
       "id": 131,
@@ -898,6 +1041,16 @@
           "author": "VY",
           "description": "created task",
           "createdAt": "2026-10-31T18:58:39.340Z"
+        },
+        {
+          "id": "490c907a-7c25-42c0-8462-9f38ff06f3e9",
+          "type": "field_change",
+          "author": "VY",
+          "authorInitials": "VY",
+          "description": "moved from November 2026 Sprint to December 2026 Sprint",
+          "oldValue": "November 2026 Sprint",
+          "newValue": "December 2026 Sprint",
+          "createdAt": "2026-12-06T13:51:37.110Z"
         }
       ],
       "attachments": [],
@@ -908,8 +1061,11 @@
         "VY"
       ],
       "createdAt": "2026-10-31T18:58:39.340Z",
-      "updatedAt": "2026-10-31T18:58:39.340Z",
-      "sprint": "2026-11"
+      "updatedAt": "2026-12-06T13:51:37.110Z",
+      "sprint": "2026-12",
+      "sprintHistory": [
+        "2026-11"
+      ]
     }
   ]
 }

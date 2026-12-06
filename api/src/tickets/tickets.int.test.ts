@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { must } from '../common/must';
 import { ADMIN_URL, startRealDb, type RealDb } from '../testing/realDb';
 
 const ticket = {
@@ -265,35 +266,18 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
       expect((await db.call('PATCH', onePath(s.owner, id), { version: 3, assigneeId: s.viaTeam.userId }, s.owner.session)).status).toBe(200);
     });
 
-    it('returns the current name of the assignee, or the old stored name when a ticket has only that', async () => {
-      const s = await setup('name');
-      const id = idOf(await create(s.owner, s.space, { assigneeId: s.worker.userId }));
-      await db.admin.query("UPDATE users SET name = 'Renamed Worker' WHERE id = $1", [s.worker.userId]);
-      const listed = (await db.call('GET', listPath(s.owner, s.space), undefined, s.owner.session)).body as { id: number; assignee?: string; assigneeId?: string }[];
-      expect(listed.find(t => t.id === id)).toMatchObject({ assignee: 'Renamed Worker', assigneeId: s.worker.userId });
-      expect((await db.call('GET', onePath(s.owner, id), undefined, s.owner.session)).body).toMatchObject({ assignee: 'Renamed Worker' });
-      const legacy = idOf(await create(s.owner, s.space));
-      await db.admin.query("UPDATE tickets SET assignee = 'Old Name' WHERE id = $1", [legacy]);
-      const old = (await db.call('GET', onePath(s.owner, legacy), undefined, s.owner.session)).body as Record<string, unknown>;
-      expect([old.assignee, old.assigneeId]).toEqual(['Old Name', undefined]);
-      const moved = (await db.call('PATCH', onePath(s.owner, legacy), { version: 1, assigneeId: s.owner.userId }, s.owner.session)).body as Record<string, unknown>;
-      expect(moved.assignee).not.toBe('Old Name');
-      expect((await db.rows<{ assignee: string | null }>('SELECT assignee FROM tickets WHERE id = $1', [legacy]))[0].assignee).toBeNull();
-    });
-
-    it('answers with the assignee own name: at creation, after a rename, and the old stored name for a ticket that has no person', async () => {
+    it('answers with the assignee own name: at creation and after a rename, and none for a ticket that has no person', async () => {
       const s = await setup('own-name');
       const id = idOf(await create(s.owner, s.space, { assigneeId: s.worker.userId }));
       const nameOf = async () => (await db.rows<{ name: string }>('SELECT name FROM users WHERE id = $1', [s.worker.userId]))[0].name;
       const read = async (ticketId: number) => (await db.call('GET', onePath(s.owner, ticketId), undefined, s.owner.session)).body as { assignee?: string; assigneeId?: string };
       expect(await read(id)).toMatchObject({ assignee: await nameOf(), assigneeId: s.worker.userId });
       await db.rows('UPDATE users SET name = $2 WHERE id = $1', [s.worker.userId, 'Wren Renamed']);
-      expect(await read(id)).toMatchObject({ assignee: 'Wren Renamed', assigneeId: s.worker.userId });
-      const legacy = idOf(await create(s.owner, s.space));
-      await db.rows("UPDATE tickets SET assignee = 'Typed Long Ago' WHERE id = $1", [legacy]);
-      const old = await read(legacy);
-      expect(old.assignee).toBe('Typed Long Ago');
-      expect(old).not.toHaveProperty('assigneeId');
+      const listed = (await db.call('GET', listPath(s.owner, s.space), undefined, s.owner.session)).body as { id: number; assignee?: string }[];
+      expect(listed.find(t => t.id === id)?.assignee).toBe('Wren Renamed');
+      const none = await read(idOf(await create(s.owner, s.space)));
+      expect(none).not.toHaveProperty('assignee');
+      expect(none).not.toHaveProperty('assigneeId');
     });
 
     it('unassigns the tickets of a person removed from the organisation, and keeps the tickets', async () => {
@@ -303,6 +287,46 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
       const rows = await db.rows<{ assignee_id: string | null; org_id: string }>('SELECT assignee_id, org_id FROM tickets WHERE id = $1', [id]);
       expect(rows).toEqual([{ assignee_id: null, org_id: s.owner.orgId }]);
       expect((await db.call('GET', onePath(s.owner, id), undefined, s.owner.session)).body).not.toHaveProperty('assigneeId');
+    });
+  });
+
+  describe('the status log is written by the server', () => {
+    type Log = { from: string; to: string; at: string }[];
+    const logOf = async (id: number) => (await db.rows<{ log: Log | null }>("SELECT doc->'statusLog' AS log FROM tickets WHERE id = $1", [id]))[0].log;
+
+    it('appends one entry with the server time when the status changes, and none when it does not', async () => {
+      const p = await db.signUp('statuslog@example.com');
+      const id = idOf(await create(p, await makeSpace(p)));
+      const before = Date.now();
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, status: 'inprogress' }, p.session)).status).toBe(200);
+      const log = must(await logOf(id));
+      expect(log.map(e => [e.from, e.to])).toEqual([['todo', 'inprogress']]);
+      expect(Math.abs(Date.parse(log[0].at) - before)).toBeLessThan(60_000);
+      expect((await db.call('PATCH', onePath(p, id), { version: 2, status: 'inprogress', title: 'Same status' }, p.session)).status).toBe(200);
+      expect((await db.call('PATCH', onePath(p, id), { version: 3, labels: ['x'] }, p.session)).status).toBe(200);
+      expect(await logOf(id)).toHaveLength(1);
+      expect((await db.call('PATCH', onePath(p, id), { version: 4, status: 'done' }, p.session)).status).toBe(200);
+      expect(must(await logOf(id)).map(e => e.to)).toEqual(['inprogress', 'done']);
+    });
+
+    it('refuses a statusLog in an update, keeps the stored one, and still takes it when a ticket is created', async () => {
+      const p = await db.signUp('statuslog-refuse@example.com');
+      const space = await makeSpace(p);
+      const history = [{ from: 'todo', to: 'done', at: '2026-01-01T00:00:00.000Z' }];
+      const id = idOf(await create(p, space, { statusLog: history }));
+      expect(await logOf(id)).toEqual(history);
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, statusLog: [] }, p.session)).status).toBe(400);
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, statusLog: null }, p.session)).status).toBe(400);
+      expect(await logOf(id)).toEqual(history);
+    });
+
+    it('keeps at most the last 500 entries', async () => {
+      const p = await db.signUp('statuslog-cap@example.com');
+      const old = Array.from({ length: 500 }, (_, i) => ({ from: 'todo', to: `s${i}`, at: '2026-01-01T00:00:00.000Z' }));
+      const id = idOf(await create(p, await makeSpace(p), { statusLog: old }));
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, status: 'inprogress' }, p.session)).status).toBe(200);
+      const log = must(await logOf(id));
+      expect([log.length, log[0].to, log[499].to]).toEqual([500, 's1', 'inprogress']);
     });
   });
 });

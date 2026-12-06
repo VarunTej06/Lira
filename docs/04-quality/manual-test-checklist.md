@@ -992,3 +992,7 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 ### A79. A refused delete comes back; the server writes the status history (hosted, 6 Dec 2026)
 - [ ] As a Viewer, delete a ticket and then a space. Expect: one "Not deleted" message each with the server's reason, and the ticket, and the space with all its tickets, reappear without refreshing the page. With the server stopped, a delete stays gone and is retried until it is accepted.
 - [ ] Move a ticket's status (for example To Do to In Progress to Done), then open its history and the cycle-time figures. Expect: each move is recorded with the right time (the server writes it), with no error and no duplicate entries.
+
+### A80. The board's sprint filter shows only that sprint's tickets and open epics (6 Dec 2026)
+- [ ] On a space board pick the current sprint. Expect: closed epics of earlier sprints are not in Done; open epics of earlier sprints and epics with a ticket in the sprint still show.
+- [ ] Do the same on a project's Board tab. Expect the same result; picking the earlier sprint shows its closed epics.

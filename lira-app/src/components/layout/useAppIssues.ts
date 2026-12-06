@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useIssuesBySpace, useAllIssues } from '../../hooks/useIssues';
 import { usePlannedSprints } from '../../hooks/usePlannedSprints';
-import { allSprintKeys, getIssueSprint } from '../../utils/sprintUtils';
+import { allSprintKeys } from '../../utils/sprintUtils';
+import { ticketsOnSprintBoard } from '../../utils/boardSprint';
 import { sprintCounts } from '../../utils/sprintCounts';
 import { NO_ISSUES } from '../../utils/emptyLists';
 
@@ -13,9 +14,9 @@ export function useAppIssues(activeSpaceId: number | undefined, sprintFilter: st
   const spaceSprintKeys = useMemo(() => allSprintKeys(spaceIssues, plannedSprints), [spaceIssues, plannedSprints]);
   const globalSprintKeys = useMemo(() => allSprintKeys(allIssues, plannedSprints), [allIssues, plannedSprints]);
   const globalSprintCounts = useMemo(() => sprintCounts(allIssues, globalSprintKeys), [globalSprintKeys, allIssues]);
-  // Board / List / Calendar / Summary see the chosen sprint (epics stay visible so grouping still works)
+  // Board / List / Calendar / Summary see the chosen sprint (open epics and epics holding those tickets stay visible so grouping still works)
   const issues = useMemo(
-    () => sprintFilter === 'all' ? spaceIssues : spaceIssues.filter(i => i.type === 'epic' || getIssueSprint(i) === sprintFilter),
+    () => ticketsOnSprintBoard(spaceIssues, sprintFilter),
     [spaceIssues, sprintFilter]
   );
   const everyIssue = allIssues.length > 0 ? allIssues : issues;

@@ -32,7 +32,7 @@ describe('useAppIssues', () => {
     mount(<Probe />);
     expect(out().issues).toEqual(['J-1', 'J-2']);
   });
-  it('keeps only the chosen sprint, but always the epics so grouping still works', () => {
+  it('keeps only the chosen sprint, plus open epics so grouping still works', () => {
     spaceData = [inJune, inJuly, epic];
     mount(<Probe filter="2026-06" />);
     expect(out().issues).toEqual(['J-1', 'E-1']);

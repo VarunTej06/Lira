@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Project } from '../../../types/project';
 import type { Issue } from '../../../types/issue';
-import { allSprintKeys, getIssueSprint } from '../../../utils/sprintUtils';
+import { allSprintKeys } from '../../../utils/sprintUtils';
+import { ticketsOnSprintBoard } from '../../../utils/boardSprint';
 import { filterTickets, issuesOfProject, priorityCountsOf, projectInitialsOf, projectStats, recentIssuesOf, ticketCountsOf } from '../../../utils/projectIssues';
 import type { TicketSubTab } from './types';
 
@@ -29,7 +30,7 @@ export function useProjectData(project: Project, issues: Issue[]) {
   const [ticketSprint, setTicketSprint] = useState('all');
   const [boardSprint, setBoardSprint] = useState('all');
   const boardIssues = useMemo(
-    () => boardSprint === 'all' ? projectIssues : projectIssues.filter(i => i.type === 'epic' || getIssueSprint(i) === boardSprint),
+    () => ticketsOnSprintBoard(projectIssues, boardSprint),
     [projectIssues, boardSprint]
   );
   const sprintKeys = useMemo(() => allSprintKeys(projectIssues), [projectIssues]);

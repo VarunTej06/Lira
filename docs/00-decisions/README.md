@@ -64,6 +64,7 @@ Consequences that are now requirements too: an email-sending service (magic link
 | [0013](ADR-0013-async-standups.md) | Written (asynchronous) stand-ups: a `standup_entries` table, routes, who writes and reads, history, "changed since yesterday" | Should | Accepted (5 Dec 2026) | Not built; every recommendation accepted |
 | [0014](ADR-0014-viva-actions-on-the-server.md) | Viva actions on the server: the model proposes a typed change, the person confirms, the server applies and can undo; per-organisation AI settings and cost guard | Should | Accepted (5 Dec 2026) | Not built; every recommendation accepted |
 | [0015](ADR-0015-sprints-on-the-server.md) | Sprints recorded by the server: a `sprints` table, one route to close a sprint, carry-over written by the server | Should | Proposed (7 Dec 2026) | Not built; waiting for the owner's decisions |
+| [0016](ADR-0016-attachment-malware-scanning.md) | Malware scanning of attachments: Defender for Storage, Event Grid, an Azure Function, files usable only once clean, uploads that never block the person | Must | Proposed (8 Dec 2026) | Not built; waiting for the owner's decisions |
 
 ## Readiness checklist (gate before coding)
 

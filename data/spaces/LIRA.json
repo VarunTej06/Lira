@@ -3,8 +3,8 @@
   "spaceId": 6,
   "spaceKey": "LIRA",
   "spaceName": "Lira",
-  "updatedAt": "2026-12-06T14:10:24.373Z",
-  "issueCount": 132,
+  "updatedAt": "2026-12-07T04:35:16.720Z",
+  "issueCount": 133,
   "space": {
     "id": 6,
     "name": "Lira",
@@ -8505,6 +8505,50 @@
         }
       ],
       "resolvedAt": "2026-12-06T14:10:19.974Z"
+    },
+    {
+      "key": "LIRA-146",
+      "spaceId": 6,
+      "title": "The server records when a ticket was done (resolvedAt)",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "labels": [
+        "hosted",
+        "api",
+        "security"
+      ],
+      "description": "## Task\nresolvedAt was stamped by the browser and sent with every update, so it used the browser clock and any request could set it. The API now sets it with server time when a ticket moves to Done (same moment as the status log entry), clears it on reopen, and refuses it in an update; a create (import) may bring it. The app no longer sends it in updates. Branch fix/server-resolved-at.\n\n## Done when\n- Unit and database tests\n- LLD, checklist A81 and the Excel rows updated",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796050807005,
+      "createdAt": "2026-12-07T04:35:10.414Z",
+      "updatedAt": "2026-12-07T04:35:10.529Z",
+      "startDate": "2026-12-07T04:35:10.414Z",
+      "sprint": "2026-12",
+      "storyPoints": 1,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 338,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-07T04:35:12.497Z"
+        }
+      ],
+      "resolvedAt": "2026-12-07T04:35:12.497Z"
     }
   ]
 }

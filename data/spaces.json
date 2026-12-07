@@ -1,8 +1,8 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-12-06T13:59:23.475Z",
+  "savedAt": "2026-12-07T04:35:16.720Z",
   "spaceCount": 9,
-  "totalIssueCount": 244,
+  "totalIssueCount": 245,
   "spaces": [
     {
       "id": 1,
@@ -73,7 +73,7 @@
       "description": "Lira product roadmap, feature development, DevOps and AI assistant",
       "createdAt": "2026-10-18T08:15:46.633Z",
       "updatedAt": "2026-11-25T12:00:00.000Z",
-      "issueCount": 132,
+      "issueCount": 133,
       "file": "spaces/LIRA.json"
     },
     {

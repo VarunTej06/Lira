@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-12-07T04:35:16.720Z",
+  "savedAt": "2026-12-07T07:23:35.376Z",
   "filePath": "D:\\MLOps_LLMOps\\Lira\\data\\lira-workspace.json",
   "spaces": [
     {
@@ -16889,6 +16889,50 @@
         }
       ],
       "resolvedAt": "2026-12-07T04:35:12.497Z"
+    },
+    {
+      "key": "LIRA-147",
+      "spaceId": 6,
+      "title": "The server records who did what on a ticket (reporter, history, comments)",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "labels": [
+        "hosted",
+        "api",
+        "security"
+      ],
+      "description": "## Task\nThe browser still decided reporter, watchers, history entries, blocked time, subtask times and comment authors, so a request could forge or rewrite them. The API now sets them from the session and its own clock (imports keep originals) and refuses them in updates. Comments have their own routes: author and time from the session, only the author edits, Viewers cannot comment. Sprints: ADR-0015 proposed. Branch fix/server-resolved-at.\n\n## Done when\n- API 543 and app 4158 tests pass\n- LLD, api README, threat model, checklist A82 and Excel rows updated",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796050808005,
+      "createdAt": "2026-12-07T07:23:33.972Z",
+      "updatedAt": "2026-12-07T07:23:34.026Z",
+      "startDate": "2026-12-07T07:23:33.972Z",
+      "sprint": "2026-12",
+      "storyPoints": 2,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 339,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-07T07:23:34.034Z"
+        }
+      ],
+      "resolvedAt": "2026-12-07T07:23:34.034Z"
     }
   ]
 }

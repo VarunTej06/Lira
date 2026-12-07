@@ -1,9 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T03:06:17.620Z",
+  "updatedAt": "2026-12-07T20:22:59.017Z",
   "entries": {
     "lira_scope_team:space:6": [],
     "lira_scope_teams:space:17": [
+      "1856340d-da3a-47f3-8882-22d0fe76ab80"
+    ],
+    "lira_scope_teams:space:4": [
       "1856340d-da3a-47f3-8882-22d0fe76ab80"
     ],
     "lira_team_directory": {
@@ -27,6 +30,11 @@
         "key": "raju",
         "name": "Raju M"
       },
+      "rohit-g": {
+        "email": "worldxadminrohit@gmail.com",
+        "key": "rohit-g",
+        "name": "Rohit G"
+      },
       "sai-ghantasala": {
         "email": "worldxadminsai@gmail.com",
         "key": "sai-ghantasala",
@@ -47,7 +55,8 @@
           "naveen",
           "raju",
           "lokesh",
-          "sai-ghantasala"
+          "sai-ghantasala",
+          "rohit-g"
         ],
         "name": "Liraspaces TF Admins"
       }

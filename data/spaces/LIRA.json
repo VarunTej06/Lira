@@ -3,8 +3,8 @@
   "spaceId": 6,
   "spaceKey": "LIRA",
   "spaceName": "Lira",
-  "updatedAt": "2026-12-07T07:23:35.376Z",
-  "issueCount": 134,
+  "updatedAt": "2026-12-07T21:01:27.417Z",
+  "issueCount": 135,
   "space": {
     "id": 6,
     "name": "Lira",
@@ -14,7 +14,7 @@
     "description": "Lira product roadmap, feature development, DevOps and AI assistant",
     "createdAt": "2026-10-18T08:15:46.633Z",
     "updatedAt": "2026-11-25T12:00:00.000Z",
-    "issueCount": 132,
+    "issueCount": 134,
     "file": "spaces/LIRA.json"
   },
   "issues": [
@@ -8593,6 +8593,50 @@
         }
       ],
       "resolvedAt": "2026-12-07T07:23:34.034Z"
+    },
+    {
+      "key": "LIRA-148",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Server cleans rich text, files in comments, Edit only on your own comments",
+      "labels": [
+        "hosted",
+        "api",
+        "security"
+      ],
+      "description": "## Task\nThe API stored comment and description text as sent, so a hostile page could be saved for another person's session to run. It is now cleaned on write with sanitize-html (2.18.2, MIT), allowing only what the editor writes. Comments in the hosted edition can carry files, stored as the ticket's attachments and checked to belong to the same ticket. The Edit button and 'my tickets' views match by account id, not name or initials. npm audit fix updated cross-spawn to 7.1.2. Branch fix/server-resolved-at.\n\n## Done when\n- API 567 and app 4183 tests pass, npm audit 0\n- LLD, api README, threat model, secure coding standard, ADR-0011, checklist A83 and Excel rows updated",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796677286257,
+      "createdAt": "2026-12-07T21:01:26.257Z",
+      "updatedAt": "2026-12-07T21:01:26.298Z",
+      "startDate": "2026-12-07T21:01:26.257Z",
+      "sprint": "2026-12",
+      "storyPoints": 3,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 340,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-07T21:01:26.644Z"
+        }
+      ],
+      "resolvedAt": "2026-12-07T21:01:26.644Z"
     }
   ]
 }

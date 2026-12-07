@@ -4,7 +4,7 @@ import { AccessService, type Level } from '../access/access.service';
 import { ClientGuard } from '../auth/client.guard';
 import { fieldErrors } from '../auth/schemas';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
-import { createTicketSchema, deleteTicketSchema, updateTicketSchema, type UpdateTicket } from './schemas';
+import { commentBodySchema, createTicketSchema, deleteTicketSchema, updateTicketSchema, type UpdateTicket } from './schemas';
 import { TicketsService } from './tickets.service';
 
 function parse<T>(schema: ZodType<T>, body: unknown): T {
@@ -14,6 +14,7 @@ function parse<T>(schema: ZodType<T>, body: unknown): T {
 }
 
 const address = (req: AuthedRequest): string => req.ip ?? 'unknown';
+const caller = (req: AuthedRequest, level: Level) => ({ actor: req.me.user.id, name: req.me.user.name, ip: address(req), level });
 
 @Controller('orgs/:orgId')
 @UseGuards(ClientGuard, SessionGuard)
@@ -40,7 +41,7 @@ export class TicketsController {
   @Post('spaces/:spaceId/tickets')
   async create(@Param('orgId') orgId: string, @Param('spaceId', ParseIntPipe) spaceId: number, @Body() body: unknown, @Req() req: AuthedRequest) {
     const level = await this.access.require(req.me, orgId, 'space', spaceId, 'edit');
-    return this.tickets.create(orgId, spaceId, parse(createTicketSchema, body), { actor: req.me.user.id, ip: address(req), level });
+    return this.tickets.create(orgId, spaceId, parse(createTicketSchema, body), caller(req, level));
   }
 
   @Get('tickets/:id')
@@ -52,7 +53,20 @@ export class TicketsController {
   @Patch('tickets/:id')
   async update(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
     const level = await this.need(req, orgId, id, 'edit');
-    return this.tickets.update(orgId, id, parse<UpdateTicket>(updateTicketSchema as ZodType<UpdateTicket>, body), { actor: req.me.user.id, ip: address(req), level });
+    return this.tickets.update(orgId, id, parse<UpdateTicket>(updateTicketSchema as ZodType<UpdateTicket>, body), caller(req, level));
+  }
+
+  /** Comments are added and edited here, never through the ticket's update: the author and the times are the server's. */
+  @Post('tickets/:id/comments')
+  async addComment(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const level = await this.need(req, orgId, id, 'edit');
+    return this.tickets.addComment(orgId, id, parse(commentBodySchema, body), caller(req, level));
+  }
+
+  @Patch('tickets/:id/comments/:commentId')
+  async editComment(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Param('commentId') commentId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const level = await this.need(req, orgId, id, 'edit');
+    return this.tickets.editComment(orgId, id, commentId, parse(commentBodySchema, body), caller(req, level));
   }
 
   @Delete('tickets/:id')

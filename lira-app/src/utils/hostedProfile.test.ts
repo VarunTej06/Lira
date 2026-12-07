@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { appStorage } from './appStorage';
 import { applyServerProfile, initialsOf } from './hostedProfile';
+import { signedInUserId } from './hostedOrg';
 import { loadProfile } from './userPrefs';
 
 const me = (name: string, role = 'owner') => ({ user: { id: '1', email: 'test@gmail.com', name }, organisations: [{ orgId: 'o', orgName: 'x', role }] });
@@ -27,5 +28,10 @@ describe('applyServerProfile', () => {
     applyServerProfile(me('First Person'));
     applyServerProfile({ user: { id: '2', email: 'second@example.com', name: 'Second' }, organisations: [] });
     expect(loadProfile()).toMatchObject({ name: 'Second', email: 'second@example.com', initials: 'S', role: 'Member' });
+  });
+
+  it('remembers the account id, which is what tells two people with the same name apart', () => {
+    applyServerProfile(me('Test User'));
+    expect(signedInUserId()).toBe('1');
   });
 });

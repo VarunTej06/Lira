@@ -1,6 +1,8 @@
 import type { Issue } from '../types/issue';
 import type { Project } from '../types/project';
 import { getIssueSprint } from './sprintUtils';
+import { isMine as assignedToMe } from './currentUser';
+import { isHosted } from './edition';
 import type { TicketSubTab } from '../components/projects/detail/types';
 
 const OPEN_STATUSES = ['backlog', 'todo', 'inprogress'];
@@ -10,6 +12,7 @@ const isDone = (i: Issue) => i.status.toLowerCase() === 'done';
 const isOpen = (i: Issue) => OPEN_STATUSES.includes(i.status.toLowerCase());
 const isHigh = (i: Issue) => HIGH_PRIORITIES.includes(i.priority?.toLowerCase());
 const isMine = (i: Issue) => {
+  if (isHosted()) return assignedToMe(i);
   const a = (i.assignee || '').toLowerCase();
   const init = (i.assigneeInitials || '').toUpperCase();
   return a.includes('varun') || a.includes('tej') || init === 'VY' || a === 'vy';

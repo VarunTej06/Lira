@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTicketSchema, deleteTicketSchema, updateTicketSchema } from './schemas';
+import { commentBodySchema, createTicketSchema, deleteTicketSchema, updateTicketSchema } from './schemas';
 
 const ticket = {
   title: ' Fix the board ', type: 'task', status: 'todo', priority: 'medium', rank: 1000, description: '<p>text</p>',
@@ -41,6 +41,14 @@ describe('ticket schemas', () => {
     }
   });
 
+  it('takes resolvedAt when a ticket is created, and refuses it in an update, also null or a bad date', () => {
+    const resolvedAt = '2026-01-01T00:00:00.000Z';
+    expect(createTicketSchema.safeParse({ ...ticket, resolvedAt }).success).toBe(true);
+    for (const value of [resolvedAt, null, 'not a date']) {
+      expect(updateTicketSchema.safeParse({ version: 1, resolvedAt: value }).success, String(value)).toBe(false);
+    }
+  });
+
   it('refuses unknown fields in an update, and a change of space', () => {
     expect(updateTicketSchema.safeParse({ version: 1, spaceId: 2 }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1, key: 'X-1' }).success).toBe(false);
@@ -72,5 +80,53 @@ describe('ticket schemas', () => {
   it('needs a version to delete', () => {
     expect(deleteTicketSchema.safeParse({}).success).toBe(false);
     expect(deleteTicketSchema.safeParse({ version: 2 }).success).toBe(true);
+  });
+});
+
+describe('server-owned fields', () => {
+  const owned = { statusLog: [], resolvedAt: '2026-01-01T00:00:00.000Z', activity: [], comments: [], reporter: 'Asha Rao', reporterInitials: 'AR', blockedAt: '2026-01-01T00:00:00.000Z', watchers: ['AR'] };
+
+  it('takes every one of them when a ticket is created (an import brings its history)', () => {
+    expect(createTicketSchema.safeParse({ ...ticket, ...owned }).success).toBe(true);
+  });
+
+  it('refuses each one in an update, also empty or null', () => {
+    for (const [name, value] of Object.entries(owned)) {
+      for (const v of [value, null]) expect(updateTicketSchema.safeParse({ version: 1, [name]: v }).success, `${name} ${JSON.stringify(v)}`).toBe(false);
+    }
+  });
+
+  it('refuses a comment whose text is empty or too long, and one with extra fields', () => {
+    expect(commentBodySchema.safeParse({ content: 'Looks good' }).success).toBe(true);
+    for (const body of [{ content: '   ' }, { content: '' }, { content: 'x'.repeat(100001) }, { content: 'x', authorId: 'y' }, {}]) {
+      expect(commentBodySchema.safeParse(body).success, JSON.stringify(body).slice(0, 40)).toBe(false);
+    }
+  });
+
+  it('takes file ids with or without text, and refuses none, too many, repeated or malformed ones', () => {
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    expect(commentBodySchema.safeParse({ content: '', attachmentIds: [id(1)] }).success).toBe(true);
+    expect(commentBodySchema.safeParse({ content: 'x', attachmentIds: Array.from({ length: 20 }, (_, i) => id(i)) }).success).toBe(true);
+    const refused = commentBodySchema.safeParse({ content: ' ', attachmentIds: [] });
+    expect(refused.success).toBe(false);
+    expect(JSON.stringify(refused.error?.issues)).toContain('Write a comment or add a file.');
+    for (const body of [{ content: 'x', attachmentIds: Array.from({ length: 21 }, (_, i) => id(i)) }, { content: 'x', attachmentIds: [id(1), id(1)] }, { content: 'x', attachmentIds: ['1'] }, { content: 'x', attachments: [] }]) {
+      expect(commentBodySchema.safeParse(body).success, JSON.stringify(body).slice(0, 40)).toBe(false);
+    }
+  });
+
+  it('accepts the file references an imported comment brings, and refuses extra fields or a bad id in them', () => {
+    const c = { id: '1', author: 'a', authorInitials: 'A', content: 'x', createdAt: '2026-11-20T10:00:00Z' };
+    const ref = { id: '6b0c9a3e-1d8e-4a52-9d0e-3f7a4c8f2b11', name: 'a.png', size: 3, type: 'image/png', createdAt: '2026-11-20T10:00:00Z' };
+    expect(createTicketSchema.safeParse({ ...ticket, comments: [{ ...c, attachments: [ref] }] }).success).toBe(true);
+    for (const bad of [{ ...ref, url: 'x' }, { ...ref, id: 'nope' }, { ...ref, size: -1 }]) {
+      expect(createTicketSchema.safeParse({ ...ticket, comments: [{ ...c, attachments: [bad] }] }).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('accepts a comment with or without an author id, and refuses an id that is not a uuid', () => {
+    const c = { id: '1', author: 'a', authorInitials: 'A', content: 'x', createdAt: '2026-11-20T10:00:00Z' };
+    expect(createTicketSchema.safeParse({ ...ticket, comments: [c, { ...c, authorId: '6b0c9a3e-1d8e-4a52-9d0e-3f7a4c8f2b11' }] }).success).toBe(true);
+    expect(createTicketSchema.safeParse({ ...ticket, comments: [{ ...c, authorId: 'nope' }] }).success).toBe(false);
   });
 });

@@ -43,8 +43,9 @@ export function ticketToServer(issue: Partial<Issue>, clearing = false): Record<
   return body;
 }
 
-/** The server writes the status log itself when a status changes and refuses one in an update; only a create (an import with history) may carry it. */
-const withoutStatusLog = ({ statusLog: _log, ...body }: Record<string, unknown>) => body;
+/** Facts the server records itself (who did what, and when) and refuses in an update; only a create (an import) may carry them. Comments have their own calls. */
+const SERVER_OWNED = ['statusLog', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers'];
+const withoutServerOwned = (body: Record<string, unknown>) => Object.fromEntries(Object.entries(body).filter(([name]) => !SERVER_OWNED.includes(name)));
 
 export const spaceToServer = (space: Pick<Space, 'key' | 'name' | 'icon' | 'color' | 'description'>) =>
   ({ key: space.key, name: space.name, icon: space.icon, color: space.color, ...(space.description ? { description: space.description } : {}) });
@@ -91,5 +92,11 @@ export const listTickets = (orgId: string, spaceId: number) => map(send<Raw[]>('
 export const createTicketOnServer = (orgId: string, spaceId: number, issue: Partial<Issue>) =>
   map(send<Raw>('POST', `${org(orgId)}/spaces/${spaceId}/tickets`, ticketToServer(issue)), ticketFromServer);
 export const updateTicketOnServer = (orgId: string, id: number, version: number, changes: Partial<Issue>) =>
-  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${id}`, { version, ...withoutStatusLog(ticketToServer(changes, true)) }), ticketFromServer);
+  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${id}`, { version, ...withoutServerOwned(ticketToServer(changes, true)) }), ticketFromServer);
+/** The server sets the comment's id, author and time; the answer is the whole ticket. Only the author may edit (403 for anyone else). */
+export const addCommentOnServer = (orgId: string, ticketId: number, content: string, attachmentIds: string[] = []) =>
+  map(send<Raw>('POST', `${org(orgId)}/tickets/${ticketId}/comments`, attachmentIds.length ? { content, attachmentIds } : { content }), ticketFromServer);
+/** `attachmentIds` is the comment's whole file list after the edit: files left out are taken off the comment (they stay on the ticket). */
+export const editCommentOnServer = (orgId: string, ticketId: number, commentId: string, content: string, attachmentIds: string[]) =>
+  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${ticketId}/comments/${encodeURIComponent(commentId)}`, { content, attachmentIds }), ticketFromServer);
 export const deleteTicketOnServer = (orgId: string, id: number, version: number) => send<void>('DELETE', `${org(orgId)}/tickets/${id}`, { version });

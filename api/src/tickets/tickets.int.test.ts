@@ -25,7 +25,7 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
     const a = await makeSpace(p, 'AAA'); const b = await makeSpace(p, 'BBB');
     const first = await create(p, a); const second = await create(p, a, { title: 'Second' }); const other = await create(p, b);
     expect([first.status, (first.body as { key: string }).key, (second.body as { key: string }).key, (other.body as { key: string }).key]).toEqual([201, 'AAA-1', 'AAA-2', 'BBB-1']);
-    expect(first.body).toMatchObject({ spaceId: a, title: 'Fix the board', labels: ['ui'], description: '<p>text</p>', version: 1, reporter: 'Asha Rao' });
+    expect(first.body).toMatchObject({ spaceId: a, title: 'Fix the board', labels: ['ui'], description: '<p>text</p>', version: 1, reporter: 'Test Person' });
     expect(typeof (first.body as { id: unknown }).id).toBe('number');
     const listed = await db.call('GET', listPath(p, a), undefined, p.session);
     expect((listed.body as { key: string }[]).map(t => t.key)).toEqual(['AAA-1', 'AAA-2']);
@@ -327,6 +327,43 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
       expect((await db.call('PATCH', onePath(p, id), { version: 1, status: 'inprogress' }, p.session)).status).toBe(200);
       const log = must(await logOf(id));
       expect([log.length, log[0].to, log[499].to]).toEqual([500, 's1', 'inprogress']);
+    });
+  });
+
+  describe('resolvedAt is written by the server', () => {
+    const resolvedOf = async (id: number) => (await db.rows<{ r: string | null }>("SELECT doc->>'resolvedAt' AS r FROM tickets WHERE id = $1", [id]))[0].r;
+
+    it('sets it with the server time on the way to done, clears it on reopening, and leaves it on other changes', async () => {
+      const p = await db.signUp('resolved@example.com');
+      const id = idOf(await create(p, await makeSpace(p)));
+      expect(await resolvedOf(id)).toBeNull();
+      const before = Date.now();
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, status: 'done' }, p.session)).status).toBe(200);
+      const stamped = must(await resolvedOf(id));
+      expect(Math.abs(Date.parse(stamped) - before)).toBeLessThan(60_000);
+      expect((await db.call('PATCH', onePath(p, id), { version: 2, title: 'Renamed' }, p.session)).status).toBe(200);
+      expect(await resolvedOf(id)).toBe(stamped);
+      expect((await db.call('PATCH', onePath(p, id), { version: 3, status: 'inprogress' }, p.session)).status).toBe(200);
+      expect(await resolvedOf(id)).toBeNull();
+    });
+
+    it('refuses resolvedAt in an update, also null, and keeps the stored value', async () => {
+      const p = await db.signUp('resolved-refuse@example.com');
+      const id = idOf(await create(p, await makeSpace(p), { status: 'done', resolvedAt: '2026-01-01T00:00:00.000Z' }));
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, resolvedAt: '2026-02-02T00:00:00.000Z' }, p.session)).status).toBe(400);
+      expect((await db.call('PATCH', onePath(p, id), { version: 1, resolvedAt: null }, p.session)).status).toBe(400);
+      expect(Date.parse(must(await resolvedOf(id)))).toBe(Date.parse('2026-01-01T00:00:00.000Z'));
+    });
+
+    it('gives a ticket created in done the server time, and keeps one an import brings', async () => {
+      const p = await db.signUp('resolved-create@example.com');
+      const space = await makeSpace(p);
+      const plain = idOf(await create(p, space, { status: 'done' }));
+      expect(Math.abs(Date.parse(must(await resolvedOf(plain))) - Date.now())).toBeLessThan(60_000);
+      const imported = idOf(await create(p, space, { status: 'done', resolvedAt: '2025-05-05T00:00:00.000Z' }));
+      expect(Date.parse(must(await resolvedOf(imported)))).toBe(Date.parse('2025-05-05T00:00:00.000Z'));
+      const open = idOf(await create(p, space, { status: 'todo' }));
+      expect(await resolvedOf(open)).toBeNull();
     });
   });
 });

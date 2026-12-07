@@ -996,3 +996,26 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 ### A80. The board's sprint filter shows only that sprint's tickets and open epics (6 Dec 2026)
 - [ ] On a space board pick the current sprint. Expect: closed epics of earlier sprints are not in Done; open epics of earlier sprints and epics with a ticket in the sprint still show.
 - [ ] Do the same on a project's Board tab. Expect the same result; picking the earlier sprint shows its closed epics.
+
+### A81. The server records when a ticket was done (hosted, 7 Dec 2026)
+- [ ] Move a ticket to Done. Expect: its resolved date and cycle time use that moment; reopen it and the resolved date is cleared.
+- [ ] Open the dashboards after moving it to Done and back. Expect: throughput counts it once, in the week it was done.
+
+### A82. The server records who did what on a ticket (hosted, 7 Dec 2026)
+
+- [ ] Create a ticket: the reporter is you, and the history says you created it, at the right time.
+- [ ] Change the status and other fields: each history entry carries your name and the server's time.
+- [ ] Mark a ticket Blocked, then unblock it: the blocked time is set, then cleared.
+- [ ] Add a subtask: its time is when you added it.
+- [ ] Add a comment: it shows your name and time. Another member cannot edit it (no Edit button, or a refusal message), and your text stays in the box when a comment is refused.
+- [ ] A Viewer cannot comment.
+
+### A83. Comments in the hosted edition: own comments only, and files (8 Dec 2026)
+
+- [ ] Two members with the same initials (for example Sara Lane and Sam Lee, both SL) comment on one ticket. Each sees the Edit button only on their own comment, not on the other's.
+- [ ] A member who manages the space sees Edit on an older comment that has no recorded author; a member who only edits does not.
+- [ ] Post a comment with a file chosen through "Attach files": the comment shows the file, its Download button saves it, and the same file is listed in the ticket's Attachments panel without reopening the ticket.
+- [ ] Edit your comment: add a second file and remove the first. The comment shows the new list; the removed file stays in the Attachments panel.
+- [ ] Choose a file the server refuses (too big or a blocked kind). Expect: a "Comment not saved" message naming the file, nothing posted, and your text and files still in the box.
+- [ ] Put hostile HTML in a ticket description and in a comment (a script tag, an onerror image, a javascript: link). Expect: it is shown as harmless text or removed, nothing runs, and reloading shows the same cleaned text.
+- [ ] Assigned-to-me views (For You, "show only my tickets", a project's My tasks, the dashboards' "me" filter) list only tickets given to you, not tickets of someone with the same initials.

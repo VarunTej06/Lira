@@ -1,6 +1,6 @@
 import type { Me } from '../services/authApi';
 import { appStorage } from './appStorage';
-import { WORKSPACE_KEY, chooseOrg, setActiveOrg, setOrganisations } from './hostedOrg';
+import { WORKSPACE_KEY, chooseOrg, setActiveOrg, setOrganisations, setSignedInUser } from './hostedOrg';
 import { cleanProfile, saveProfile } from './userPrefs';
 
 /** Up to two capital letters from a name: "Asha Rao" gives "AR", "Asha" gives "A". */
@@ -15,6 +15,7 @@ export function applyServerProfile(me: Me): void {
   const current = chooseOrg(me.organisations, appStorage.get(WORKSPACE_KEY));
   const role = current?.role ?? 'member';
   setOrganisations(me.organisations);
+  setSignedInUser(me.user.id);
   setActiveOrg(current?.orgId ?? null, current?.role ?? null, current?.hideSprints === true);
   saveProfile(cleanProfile({
     name: me.user.name,

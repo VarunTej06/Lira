@@ -2,6 +2,8 @@ import type { Level } from '../access/access.service';
 
 /** The statuses in board order; the same list as lira-app/src/utils/status.ts. */
 export const STATUSES = ['backlog', 'todo', 'inprogress', 'done'] as const;
+/** The names the app shows for each status; the history shows these, not the ids. */
+export const STATUS_LABELS: Record<string, string> = { backlog: 'Backlog', todo: 'To Do', inprogress: 'In Progress', done: 'Done' };
 const position = (status: string | undefined): number => (STATUSES as readonly string[]).indexOf(status ?? '');
 
 /**

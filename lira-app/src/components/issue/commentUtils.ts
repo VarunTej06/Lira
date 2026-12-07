@@ -1,10 +1,16 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Attachment, Comment } from '../../types/issue';
 import { currentUser } from '../../utils/currentUser';
+import { isHosted } from '../../utils/edition';
+import { signedInUserId } from '../../utils/hostedOrg';
 import { descriptionToText } from '../../utils/richText';
 
-/** A comment can be edited by the person who wrote it. */
-export function isOwnComment(c: Comment): boolean {
+/**
+ * A comment can be edited by the person who wrote it. Hosted: by account id (names and initials are not unique); a comment with no
+ * id (written before the server recorded one) can be edited only by someone who manages the space, as the server allows.
+ */
+export function isOwnComment(c: Comment, canManage = false): boolean {
+  if (isHosted()) return c.authorId ? c.authorId === signedInUserId() : canManage;
   const me = currentUser();
   return [c.author, c.authorInitials].some(v => !!v && (v === me.initials || v === me.name));
 }

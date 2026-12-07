@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-12-06T14:10:24.373Z",
+  "savedAt": "2026-12-07T21:01:27.417Z",
   "filePath": "D:\\MLOps_LLMOps\\Lira\\data\\lira-workspace.json",
   "spaces": [
     {
@@ -72,7 +72,7 @@
       "description": "Lira product roadmap, feature development, DevOps and AI assistant",
       "createdAt": "2026-10-18T08:15:46.633Z",
       "updatedAt": "2026-11-25T12:00:00.000Z",
-      "issueCount": 132,
+      "issueCount": 134,
       "file": "spaces/LIRA.json"
     },
     {
@@ -16845,6 +16845,138 @@
         }
       ],
       "resolvedAt": "2026-12-06T14:10:19.974Z"
+    },
+    {
+      "key": "LIRA-146",
+      "spaceId": 6,
+      "title": "The server records when a ticket was done (resolvedAt)",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "labels": [
+        "hosted",
+        "api",
+        "security"
+      ],
+      "description": "## Task\nresolvedAt was stamped by the browser and sent with every update, so it used the browser clock and any request could set it. The API now sets it with server time when a ticket moves to Done (same moment as the status log entry), clears it on reopen, and refuses it in an update; a create (import) may bring it. The app no longer sends it in updates. Branch fix/server-resolved-at.\n\n## Done when\n- Unit and database tests\n- LLD, checklist A81 and the Excel rows updated",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796050807005,
+      "createdAt": "2026-12-07T04:35:10.414Z",
+      "updatedAt": "2026-12-07T04:35:10.529Z",
+      "startDate": "2026-12-07T04:35:10.414Z",
+      "sprint": "2026-12",
+      "storyPoints": 1,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 338,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-07T04:35:12.497Z"
+        }
+      ],
+      "resolvedAt": "2026-12-07T04:35:12.497Z"
+    },
+    {
+      "key": "LIRA-147",
+      "spaceId": 6,
+      "title": "The server records who did what on a ticket (reporter, history, comments)",
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "labels": [
+        "hosted",
+        "api",
+        "security"
+      ],
+      "description": "## Task\nThe browser still decided reporter, watchers, history entries, blocked time, subtask times and comment authors, so a request could forge or rewrite them. The API now sets them from the session and its own clock (imports keep originals) and refuses them in updates. Comments have their own routes: author and time from the session, only the author edits, Viewers cannot comment. Sprints: ADR-0015 proposed. Branch fix/server-resolved-at.\n\n## Done when\n- API 543 and app 4158 tests pass\n- LLD, api README, threat model, checklist A82 and Excel rows updated",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796050808005,
+      "createdAt": "2026-12-07T07:23:33.972Z",
+      "updatedAt": "2026-12-07T07:23:34.026Z",
+      "startDate": "2026-12-07T07:23:33.972Z",
+      "sprint": "2026-12",
+      "storyPoints": 2,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 339,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-07T07:23:34.034Z"
+        }
+      ],
+      "resolvedAt": "2026-12-07T07:23:34.034Z"
+    },
+    {
+      "key": "LIRA-148",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Server cleans rich text, files in comments, Edit only on your own comments",
+      "labels": [
+        "hosted",
+        "api",
+        "security"
+      ],
+      "description": "## Task\nThe API stored comment and description text as sent, so a hostile page could be saved for another person's session to run. It is now cleaned on write with sanitize-html (2.18.2, MIT), allowing only what the editor writes. Comments in the hosted edition can carry files, stored as the ticket's attachments and checked to belong to the same ticket. The Edit button and 'my tickets' views match by account id, not name or initials. npm audit fix updated cross-spawn to 7.1.2. Branch fix/server-resolved-at.\n\n## Done when\n- API 567 and app 4183 tests pass, npm audit 0\n- LLD, api README, threat model, secure coding standard, ADR-0011, checklist A83 and Excel rows updated",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796677286257,
+      "createdAt": "2026-12-07T21:01:26.257Z",
+      "updatedAt": "2026-12-07T21:01:26.298Z",
+      "startDate": "2026-12-07T21:01:26.257Z",
+      "sprint": "2026-12",
+      "storyPoints": 3,
+      "parentId": 332,
+      "epicId": 332,
+      "epicLink": "Hosted edition: sync gaps after the 5 Dec merges",
+      "id": 340,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-07T21:01:26.644Z"
+        }
+      ],
+      "resolvedAt": "2026-12-07T21:01:26.644Z"
     }
   ]
 }

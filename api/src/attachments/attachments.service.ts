@@ -7,6 +7,7 @@ import { matchesDeclaredType } from './file-signature';
 import { BLOB_STORE, type BlobStore } from './blob-store';
 import { IMAGE_TYPES, type RequestUpload } from './schemas';
 import { must } from '../common/must';
+import type { FileRef } from '../tickets/serverOwned';
 
 export interface AttachmentOut { id: string; ticketId: number; name: string; size: number; type: string; createdAt: string }
 export interface UploadOut { attachment: AttachmentOut; upload: { url: string; method: 'PUT'; headers: Record<string, string>; expiresAt: string } }
@@ -124,6 +125,19 @@ export class AttachmentsService {
     });
     await store.remove(path);
     this.metrics.inc('attachment_writes_total', { action: 'delete' });
+  }
+
+  /**
+   * The confirmed files of this ticket (and no other ticket or organisation) among `ids`, in the order given; null when any is not one.
+   * One query, so a comment can point at its files without a lookup per file.
+   */
+  async refsOf(at: Queryable, orgId: string, ticketId: number, ids: string[]): Promise<FileRef[] | null> {
+    if (ids.length === 0) return [];
+    const rows = await at.query<Row>(
+      `SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND ticket_id = $2 AND status = 'ready' AND id = ANY($3::uuid[])`, [orgId, ticketId, ids]);
+    const byId = new Map(rows.rows.map(r => [r.id, r]));
+    if (byId.size !== ids.length) return null;
+    return ids.map(id => { const { name, size, type, createdAt } = out(must(byId.get(id))); return { id, name, size, type, createdAt }; });
   }
 
   /** The stored paths of the files of one ticket. Read before the rows are deleted by the cascade. */

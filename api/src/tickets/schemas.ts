@@ -6,7 +6,24 @@ const when = z.iso.datetime({ offset: true });
 const id = z.number().int().positive();
 
 const subtask = z.strictObject({ id: short, title: text(500), completed: z.boolean(), createdAt: when });
-const comment = z.strictObject({ id: short, author: short, authorInitials: text(10), content: text(100000), createdAt: when, updatedAt: when.optional() });
+// `authorId` is optional so comments imported from a workspace file, which has no account ids, still validate.
+/** The most files one comment can point at. */
+export const COMMENT_FILES_MAX = 20;
+/** A file of a comment is only a reference to a ticket attachment (ADR-0011); the file itself is stored once, with the ticket. */
+const fileRef = z.strictObject({ id: z.uuid(), name: text(255), size: z.number().int().min(0), type: text(100), createdAt: when });
+const comment = z.strictObject({
+  id: short, author: short, authorInitials: text(10), authorId: z.uuid().optional(), content: text(100000), createdAt: when, updatedAt: when.optional(),
+  attachments: z.array(fileRef).max(COMMENT_FILES_MAX).optional(),
+});
+/**
+ * What a person sends for a comment: the text and the ids of files already uploaded to the same ticket. The author, the times and the
+ * name, size and type of each file are the server's. A comment needs text or at least one file.
+ */
+export const commentBodySchema = z.strictObject({
+  content: text(100000),
+  attachmentIds: z.array(z.uuid()).max(COMMENT_FILES_MAX, `Add at most ${COMMENT_FILES_MAX} files.`).refine(ids => new Set(ids).size === ids.length, 'Add each file once.').optional(),
+}).refine(b => b.content.trim().length > 0 || (b.attachmentIds?.length ?? 0) > 0, { path: ['content'], message: 'Write a comment or add a file.' });
+export type CommentBody = z.infer<typeof commentBodySchema>;
 const activity = z.strictObject({
   id: short, type: z.enum(['comment', 'status_change', 'field_change', 'created', 'attachment']), author: short, authorInitials: text(10),
   description: text(2000), oldValue: text(2000).optional(), newValue: text(2000).optional(), createdAt: when,
@@ -46,12 +63,15 @@ export const createTicketSchema = z.strictObject(fields);
 /**
  * An update names the version the person saw and any of the fields. The space of a ticket cannot be changed here. A field that
  * may be left empty is cleared by sending null. The status log is not among them: the server writes it when the status changes,
- * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket).
+ * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket). The same
+ * goes for everything that says who did what and when: `resolvedAt` (stamped when the status reaches done), `activity`, `comments` (they have
+ * their own routes), `reporter`, `reporterInitials`, `blockedAt` and `watchers`. The server writes them (serverOwned.ts); a create keeps what an import brings.
  */
-const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
+const SERVER_OWNED = new Set(['statusLog', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers']);
+const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
 export const updateTicketSchema = z.strictObject({
   version: z.number().int().min(1),
-  ...Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'statusLog').map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
+  ...Object.fromEntries(Object.entries(fields).filter(([k]) => !SERVER_OWNED.has(k)).map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
 }).refine(v => Object.keys(v).some(k => k !== 'version'), { message: 'Nothing to change.' });
 
 export const deleteTicketSchema = z.strictObject({ version: z.number().int().min(1) });

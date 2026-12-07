@@ -18,7 +18,7 @@ interface SaveContext {
   commentDraft: CommentDraft;
   unsentComment: boolean;
   setCommentDraft: (draft: CommentDraft) => void;
-  addComment: (comment: Comment) => Promise<void>;
+  addComment: (comment: Comment) => Promise<boolean>;
 }
 
 /** "Save changes": asks about an unsent comment, checks the title, writes the ticket and closes it. */

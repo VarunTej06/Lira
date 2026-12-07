@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, Plus, Upload, X } from 'lucide-react';
-import { deleteAttachment, downloadAddress, listAttachments, uploadAttachment, type ServerAttachment } from '../../services/attachmentsApi';
+import { startDownload } from '../../services/fileDownload';
+import { deleteAttachment, listAttachments, uploadAttachment, type ServerAttachment } from '../../services/attachmentsApi';
 import { formatBytes } from '../../utils/attachments';
 import { activeOrg } from '../../utils/hostedOrg';
 import { Skeleton } from '../common/Skeleton';
@@ -52,7 +53,7 @@ function HostedFileList({ org, load, onRetry, onDownload, onRemove }: HostedFile
  * Hosted edition: the files of one ticket, kept in Blob Storage and listed from the server. It looks like the local list, but a
  * file is sent to storage, never kept inside the ticket or the browser. Links to Drive, OneDrive or Dropbox are not offered here yet.
  */
-export function HostedAttachments({ ticketId }: { ticketId: number }) {
+export function HostedAttachments({ ticketId, refreshKey = '' }: { ticketId: number; refreshKey?: string }) {
   const org = activeOrg();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [busy, setBusy] = useState(0);
@@ -68,7 +69,7 @@ export function HostedAttachments({ ticketId }: { ticketId: number }) {
     let current = true;
     void listAttachments(org, ticketId).then(r => { if (current) setLoad(r.ok ? { state: 'ready', files: r.data } : { state: 'error', message: r.message }); }).catch(reportError('list the attachments'));
     return () => { current = false; };
-  }, [org, ticketId, reloads]);
+  }, [org, ticketId, reloads, refreshKey]);
 
   const add = async (files: FileList | null) => {
     if (!org || !files?.length) return;
@@ -83,8 +84,7 @@ export function HostedAttachments({ ticketId }: { ticketId: number }) {
   };
 
   const download = async (file: ServerAttachment) => {
-    const r = await downloadAddress(must(org), file.id);
-    if (r.ok) window.location.assign(r.data.url); else setProblem(r.message);
+    setProblem(await startDownload(must(org), file.id));
   };
 
   const remove = async (file: ServerAttachment) => {

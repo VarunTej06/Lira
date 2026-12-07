@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Issue } from '../../types/issue';
-import { updateIssue } from '../../hooks/useIssues';
+import { addComment } from '../../services/hostedComments';
 import { newComment, plainToCommentHtml } from '../issue/commentUtils';
 import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 
@@ -26,8 +26,8 @@ export function CommentBox({ issue, onClose }: { issue: Issue; onClose: () => vo
   const [text, setText] = useState('');
   const post = async () => {
     if (!text.trim() || !issue.id) return;
-    await updateIssue(issue.id, { comments: [...(issue.comments ?? []), newComment({ html: plainToCommentHtml(text), files: [] })] });
-    onClose();
+    const saved = await addComment({ ...issue, id: issue.id }, newComment({ html: plainToCommentHtml(text), files: [] }));
+    if (saved) onClose(); // a refused comment keeps the text
   };
   return (
     <div className="px-3 pb-2 pt-1 flex flex-col gap-1.5 bg-gray-50 border-b border-lira-border last:border-0">

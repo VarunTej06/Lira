@@ -1,0 +1,48 @@
+# ADR-0015: Sprints recorded by the server (close, carry-over, goal, capacity, retro)
+
+- **Status:** Proposed
+- **Date proposed:** 2026-12-07
+- **Decision owner:** product owner
+- **Reviewers:** API maintainers; security review (who may close a sprint, audit)
+
+## Context
+
+In the hosted edition the server now records who did what on a ticket: status history, the done time, the reporter, blocked time, subtask times, activity and comment authors (branch `fix/server-resolved-at`, 7 Dec 2026). Sprints are the last part still decided by the browser:
+
+- **Sprint details** (goal, capacity, retro, closed time, spaces in the sprint) are one shared settings value, `lira_sprint_meta`, written whole by the browser through `PUT /kv` ([`lira-app/src/utils/sprintUtils.ts`](../../lira-app/src/utils/sprintUtils.ts) `setSprintMeta`). Anyone who may write shared settings can change any sprint's details, and `completedAt` is the browser's clock. The server records only who last wrote the value (`kv_entries.updated_by`) and an audit row.
+- **Closing a sprint** (`completeSprint`) moves every unfinished ticket to the next sprint one ticket update at a time from the browser, then stamps `completedAt`. Half a close can happen if the browser stops part way.
+- **Carry-over** (`sprintHistory` on a ticket) is appended by the browser when a ticket moves to a later sprint (`moveIssuesToSprint`), so it can be set or erased by any ticket update.
+- Planned, deleted and custom sprints (`lira_planned_sprints`, `lira_deleted_sprints`, `lira_sprint_defs`) are also shared settings.
+
+ADR-0014 already notes that sprints are not rows on the server, which keeps Viva's `plan_sprint` out of its first version.
+
+## Decisions to make
+
+### 1. Where sprint details live
+
+- **Option A (recommended): a `sprints` table.** One row per organisation, scope (a space or all spaces) and sprint key: `goal`, `capacity`, `space_ids`, `retro` (jsonb), `completed_at`, `completed_by`, `version`, timestamps. Routes `GET/PATCH /api/orgs/:org/sprints/:key`. The server stamps `completed_at` and `completed_by`, checks access per space, audits every change, and takes a version like tickets do. A migration copies today's `lira_sprint_meta` values into rows.
+- **Option B: keep the settings value, add server rules.** `PUT /kv` refuses changes to `completedAt` in `lira_sprint_meta`; only the close route below may set it. Smaller, but sprint details stay one blob any writer can change, and per-space access cannot be checked.
+- **Option C: leave it.** Not recommended: it is the one place left where the browser decides a fact others rely on (velocity, reports, carry-over counts).
+
+### 2. Closing a sprint
+
+- **Recommended: one server route**, `POST /api/orgs/:org/sprints/:key/close` with the scope and the target sprint. In one transaction it moves every unfinished ticket of the scope to the target (one statement), appends the closed sprint to their `sprintHistory`, adds their activity entries, and stamps `completed_at` and `completed_by`. All or nothing; one audit row with the counts.
+- Who may close: **recommended Manage on every space in the scope** (Owner and Admin always). Alternative: Edit, as today in the browser.
+
+### 3. Carry-over on a ticket
+
+- **Recommended:** `sprintHistory` becomes server-owned like `statusLog`: refused in ticket updates; when an update moves a ticket to a later sprint, the server appends the earlier one (the browser's rule today, `from < target`). An import may still bring it on create.
+
+### 4. Planned, deleted and custom sprints
+
+- **Recommended:** move into the same table (a row exists for a planned or custom sprint; `deleted_at` for a deleted one), so one place answers "which sprints exist". Alternative: leave them as shared settings for now; they are plans, not facts.
+
+## Consequences
+
+- With A, the app reads and writes sprint details through the new routes instead of `lira_sprint_meta`; the local edition keeps its files. Realtime gets a `sprint` change kind.
+- Reports, velocity and Viva's future `plan_sprint` read server facts.
+- Size: about one migration, one service with its routes and tests, and the app's sprint hooks switched over in the hosted edition. Larger than the ticket fields done on 7 Dec.
+
+## Not decided here
+
+Sprint permissions beyond closing (who may set a goal or capacity: today anyone who may write shared settings).

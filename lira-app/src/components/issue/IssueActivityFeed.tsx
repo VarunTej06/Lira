@@ -13,9 +13,9 @@ import { currentUser } from '../../utils/currentUser';
 interface IssueActivityFeedProps {
   comments: Comment[];
   activity: ActivityEntry[];
-  onAddComment: (comment: Comment) => void;
+  onAddComment: (comment: Comment) => unknown;
   /** Changes a comment. Only the person who wrote it can do this. */
-  onEditComment?: (id: string, content: string, attachments: Attachment[]) => void;
+  onEditComment?: (id: string, content: string, attachments: Attachment[]) => unknown;
   /** The comment being written. It is kept by the ticket popup so that Save changes can ask about it. */
   draft: CommentDraft;
   onDraftChange: (draft: CommentDraft) => void;
@@ -48,7 +48,7 @@ const FeedTabs: React.FC<{ active: ViewTab; onChange: (tab: ViewTab) => void }> 
 interface CommentBoxProps {
   commentDraft: CommentDraft;
   onDraftChange: (draft: CommentDraft) => void;
-  onAddComment: (comment: Comment) => void;
+  onAddComment: (comment: Comment) => unknown;
 }
 
 const CommentBox: React.FC<CommentBoxProps> = ({ commentDraft, onDraftChange, onAddComment }) => {
@@ -59,10 +59,10 @@ const CommentBox: React.FC<CommentBoxProps> = ({ commentDraft, onDraftChange, on
 
   const reset = () => { onDraftChange(NO_COMMENT_DRAFT); setFocused(false); };
 
-  const handleSubmit = () => {
+  // A refused comment (false) keeps what was written
+  const handleSubmit = async () => {
     if (!hasCommentContent(draft, draftFiles)) return;
-    onAddComment(newComment(commentDraft));
-    reset();
+    if (await onAddComment(newComment(commentDraft)) !== false) reset();
   };
 
   return (
@@ -148,9 +148,9 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
   const [editFiles, setEditFiles] = useState<Attachment[]>([]);
 
   const startEdit = (c: Comment) => { setEditingId(c.id); setEditText(c.content); setEditFiles(c.attachments ?? []); };
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (!editingId || !hasCommentContent(editText, editFiles)) return;
-    onEditComment?.(editingId, editText, editFiles);
+    if (await onEditComment?.(editingId, editText, editFiles) === false) return;
     setEditingId(null);
   };
 

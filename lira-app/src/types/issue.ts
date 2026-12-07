@@ -22,6 +22,7 @@ export interface Comment {
   id: string;
   author: string;
   authorInitials: string;
+  authorId?: string; // hosted edition: the account that wrote it, set by the server
   content: string; // HTML written by the comment editor (older comments are plain text)
   createdAt: Date;
   updatedAt?: Date;

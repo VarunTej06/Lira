@@ -6,7 +6,10 @@ const when = z.iso.datetime({ offset: true });
 const id = z.number().int().positive();
 
 const subtask = z.strictObject({ id: short, title: text(500), completed: z.boolean(), createdAt: when });
-const comment = z.strictObject({ id: short, author: short, authorInitials: text(10), content: text(100000), createdAt: when, updatedAt: when.optional() });
+// `authorId` is optional so comments imported from a workspace file, which has no account ids, still validate.
+const comment = z.strictObject({ id: short, author: short, authorInitials: text(10), authorId: z.uuid().optional(), content: text(100000), createdAt: when, updatedAt: when.optional() });
+/** The text of a comment: the only thing a person sends; the author and the times are the server's. */
+export const commentBodySchema = z.strictObject({ content: text(100000).refine(v => v.trim().length > 0, 'Write a comment.') });
 const activity = z.strictObject({
   id: short, type: z.enum(['comment', 'status_change', 'field_change', 'created', 'attachment']), author: short, authorInitials: text(10),
   description: text(2000), oldValue: text(2000).optional(), newValue: text(2000).optional(), createdAt: when,
@@ -47,9 +50,10 @@ export const createTicketSchema = z.strictObject(fields);
  * An update names the version the person saw and any of the fields. The space of a ticket cannot be changed here. A field that
  * may be left empty is cleared by sending null. The status log is not among them: the server writes it when the status changes,
  * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket). The same
- * goes for `resolvedAt`: the server stamps it when the status reaches done and clears it on reopening.
+ * goes for everything that says who did what and when: `resolvedAt` (stamped when the status reaches done), `activity`, `comments` (they have
+ * their own routes), `reporter`, `reporterInitials`, `blockedAt` and `watchers`. The server writes them (serverOwned.ts); a create keeps what an import brings.
  */
-const SERVER_OWNED = new Set(['statusLog', 'resolvedAt']);
+const SERVER_OWNED = new Set(['statusLog', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers']);
 const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
 export const updateTicketSchema = z.strictObject({
   version: z.number().int().min(1),

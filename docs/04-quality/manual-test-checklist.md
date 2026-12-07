@@ -1000,3 +1000,12 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 ### A81. The server records when a ticket was done (hosted, 7 Dec 2026)
 - [ ] Move a ticket to Done. Expect: its resolved date and cycle time use that moment; reopen it and the resolved date is cleared.
 - [ ] Open the dashboards after moving it to Done and back. Expect: throughput counts it once, in the week it was done.
+
+### A82. The server records who did what on a ticket (hosted, 7 Dec 2026)
+
+- [ ] Create a ticket: the reporter is you, and the history says you created it, at the right time.
+- [ ] Change the status and other fields: each history entry carries your name and the server's time.
+- [ ] Mark a ticket Blocked, then unblock it: the blocked time is set, then cleared.
+- [ ] Add a subtask: its time is when you added it.
+- [ ] Add a comment: it shows your name and time. Another member cannot edit it (no Edit button, or a refusal message), and your text stays in the box when a comment is refused.
+- [ ] A Viewer cannot comment.

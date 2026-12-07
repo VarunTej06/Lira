@@ -57,6 +57,7 @@ Checked against the code, not a pen test. "Built" means the control exists and h
 | T15 Audit | Built: `audit_log` is insert-only for the application role |
 | T6 Outbound calls | Built for Viva on the server: the three provider addresses are fixed in code, the allow-list is the administrator's `AI_PROVIDERS`, nothing from a request reaches an address, model names are restricted to plain characters |
 | T7 Prompt injection | Built for Viva on the server: ticket text is flattened, marked as data and kept apart from the question; the model has no way to write; the context holds only what the caller may view; negative tests cover a hidden space and another organisation |
+| T15 History | Built (7 Dec 2026): a ticket's reporter, activity, comment authors, status log and done and blocked times are written by the server from the session and its clock; an update that carries them is refused, so a client cannot forge who did what or when. Only the author may edit a comment |
 | T10 | Not built: no sign-out of leavers beyond removing the membership |
 
 Reminder emails go only to a person the system can identify without guessing: a call's invitees, or the assignee of a ticket (`assignee_id`, a member of the ticket's organisation) while that person may still see its space and has not switched reminders off (a ticket with no assignee gets no email). Emails carry a ticket key and title, never its description or comments.

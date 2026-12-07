@@ -25,7 +25,7 @@ describe.skipIf(!ADMIN_URL)('tickets on a real database', () => {
     const a = await makeSpace(p, 'AAA'); const b = await makeSpace(p, 'BBB');
     const first = await create(p, a); const second = await create(p, a, { title: 'Second' }); const other = await create(p, b);
     expect([first.status, (first.body as { key: string }).key, (second.body as { key: string }).key, (other.body as { key: string }).key]).toEqual([201, 'AAA-1', 'AAA-2', 'BBB-1']);
-    expect(first.body).toMatchObject({ spaceId: a, title: 'Fix the board', labels: ['ui'], description: '<p>text</p>', version: 1, reporter: 'Asha Rao' });
+    expect(first.body).toMatchObject({ spaceId: a, title: 'Fix the board', labels: ['ui'], description: '<p>text</p>', version: 1, reporter: 'Test Person' });
     expect(typeof (first.body as { id: unknown }).id).toBe('number');
     const listed = await db.call('GET', listPath(p, a), undefined, p.session);
     expect((listed.body as { key: string }[]).map(t => t.key)).toEqual(['AAA-1', 'AAA-2']);

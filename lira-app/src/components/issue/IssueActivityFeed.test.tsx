@@ -77,6 +77,20 @@ describe('IssueActivityFeed', () => {
     expect(cb.onDraftChange).toHaveBeenCalledWith(NO_COMMENT_DRAFT);
   });
 
+  it('a refused comment keeps what was written, and a refused edit keeps the editor open', async () => {
+    const draft: CommentDraft = { html: '<p>Looks good</p>', files: [] };
+    const cb = show({ draft, comments: [comment('1')] });
+    cb.onAddComment.mockResolvedValue(false);
+    cb.onEditComment.mockResolvedValue(false);
+    await click(q('[data-testid="comment-placeholder"]'));
+    await click(q('[data-testid="post-comment"]'));
+    expect(cb.onDraftChange).not.toHaveBeenCalled();
+    expect(q('[data-testid="comment-composer"]')).not.toBeNull();
+    await click(q('[data-testid="edit-comment"]'));
+    await click(q('[data-testid="save-comment-edit"]'));
+    expect(q('[data-testid="comment-editor"]')).not.toBeNull();
+  });
+
   it('an empty comment cannot be saved', async () => {
     const cb = show();
     await click(q('[data-testid="comment-placeholder"]'));

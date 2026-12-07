@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STATUS_LOG_MAX } from './schemas';
-import { appendStatusChange, resolvedChange } from './tickets.service';
+import { appendStatusChange, resolvedChange } from './serverOwned';
 
 const at = new Date('2026-12-06T10:00:00.000Z');
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Issue } from '../types/issue';
 import {
-  createSpaceOnServer, createTicketOnServer, deleteTicketOnServer, listSpaces, listTickets, spaceFromServer, spaceToServer, ticketFromServer, ticketToServer,
+  addCommentOnServer, createSpaceOnServer, createTicketOnServer, editCommentOnServer, deleteTicketOnServer, listSpaces, listTickets, spaceFromServer, spaceToServer, ticketFromServer, ticketToServer,
   updateTicketOnServer,
 } from './workspaceApi';
 import { must } from '../utils/must';
@@ -98,6 +98,35 @@ describe('calls', () => {
     expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string)).toEqual({ version: 3, status: 'done' });
     expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toMatchObject({ resolvedAt: at });
     expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toHaveProperty('statusLog');
+  });
+
+  it('an update never sends any fact the server records itself, and a create still does', async () => {
+    const f = stubFetch(() => json(200, { id: 4, version: 4, createdAt: at }));
+    const owned = {
+      statusLog: [], resolvedAt: new Date(at), activity: [], comments: [], reporter: 'A', reporterInitials: 'A', blockedAt: at, watchers: ['A'],
+    } as Partial<Issue>;
+    await updateTicketOnServer('o', 4, 3, { title: 'x', ...owned });
+    await createTicketOnServer('o', 1, { title: 'x', ...owned });
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string)).toEqual({ version: 3, title: 'x' });
+    expect(Object.keys(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).sort()).toEqual(
+      ['activity', 'blockedAt', 'comments', 'reporter', 'reporterInitials', 'resolvedAt', 'statusLog', 'title', 'watchers']);
+  });
+
+  it('adds and edits a comment through its own routes and gives back the ticket with real dates', async () => {
+    const f = stubFetch(() => json(200, { id: 4, version: 5, createdAt: at, comments: [{ id: 'c1', createdAt: at }] }));
+    const added = await addCommentOnServer('o', 4, '<p>hi</p>');
+    const edited = await editCommentOnServer('o', 4, 'c 1', '<p>ho</p>');
+    expect(f.mock.calls.map(c => [c[0], (c[1] as RequestInit).method, (c[1] as RequestInit).body])).toEqual([
+      ['/api/orgs/o/tickets/4/comments', 'POST', JSON.stringify({ content: '<p>hi</p>' })],
+      ['/api/orgs/o/tickets/4/comments/c%201', 'PATCH', JSON.stringify({ content: '<p>ho</p>' })],
+    ]);
+    expect(added.ok && added.data.comments[0].createdAt).toBeInstanceOf(Date);
+    expect(edited.ok && edited.data.version).toBe(5);
+  });
+
+  it('a refused comment comes back as the status and message, not as a ticket', async () => {
+    stubFetch(() => json(403, { error: { code: 'forbidden', message: 'Only the author can edit a comment.' } }));
+    expect(await editCommentOnServer('o', 4, 'c1', 'x')).toEqual({ ok: false, status: 403, message: 'Only the author can edit a comment.' });
   });
 
   it('gives back the ticket with real dates after a create, and the message after a refusal', async () => {

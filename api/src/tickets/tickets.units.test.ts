@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTicketSchema, deleteTicketSchema, updateTicketSchema } from './schemas';
+import { commentBodySchema, createTicketSchema, deleteTicketSchema, updateTicketSchema } from './schemas';
 
 const ticket = {
   title: ' Fix the board ', type: 'task', status: 'todo', priority: 'medium', rank: 1000, description: '<p>text</p>',
@@ -80,5 +80,32 @@ describe('ticket schemas', () => {
   it('needs a version to delete', () => {
     expect(deleteTicketSchema.safeParse({}).success).toBe(false);
     expect(deleteTicketSchema.safeParse({ version: 2 }).success).toBe(true);
+  });
+});
+
+describe('server-owned fields', () => {
+  const owned = { statusLog: [], resolvedAt: '2026-01-01T00:00:00.000Z', activity: [], comments: [], reporter: 'Asha Rao', reporterInitials: 'AR', blockedAt: '2026-01-01T00:00:00.000Z', watchers: ['AR'] };
+
+  it('takes every one of them when a ticket is created (an import brings its history)', () => {
+    expect(createTicketSchema.safeParse({ ...ticket, ...owned }).success).toBe(true);
+  });
+
+  it('refuses each one in an update, also empty or null', () => {
+    for (const [name, value] of Object.entries(owned)) {
+      for (const v of [value, null]) expect(updateTicketSchema.safeParse({ version: 1, [name]: v }).success, `${name} ${JSON.stringify(v)}`).toBe(false);
+    }
+  });
+
+  it('refuses a comment whose text is empty or too long, and one with extra fields', () => {
+    expect(commentBodySchema.safeParse({ content: 'Looks good' }).success).toBe(true);
+    for (const body of [{ content: '   ' }, { content: '' }, { content: 'x'.repeat(100001) }, { content: 'x', authorId: 'y' }, {}]) {
+      expect(commentBodySchema.safeParse(body).success, JSON.stringify(body).slice(0, 40)).toBe(false);
+    }
+  });
+
+  it('accepts a comment with or without an author id, and refuses an id that is not a uuid', () => {
+    const c = { id: '1', author: 'a', authorInitials: 'A', content: 'x', createdAt: '2026-11-20T10:00:00Z' };
+    expect(createTicketSchema.safeParse({ ...ticket, comments: [c, { ...c, authorId: '6b0c9a3e-1d8e-4a52-9d0e-3f7a4c8f2b11' }] }).success).toBe(true);
+    expect(createTicketSchema.safeParse({ ...ticket, comments: [{ ...c, authorId: 'nope' }] }).success).toBe(false);
   });
 });

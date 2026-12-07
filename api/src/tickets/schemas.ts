@@ -7,9 +7,23 @@ const id = z.number().int().positive();
 
 const subtask = z.strictObject({ id: short, title: text(500), completed: z.boolean(), createdAt: when });
 // `authorId` is optional so comments imported from a workspace file, which has no account ids, still validate.
-const comment = z.strictObject({ id: short, author: short, authorInitials: text(10), authorId: z.uuid().optional(), content: text(100000), createdAt: when, updatedAt: when.optional() });
-/** The text of a comment: the only thing a person sends; the author and the times are the server's. */
-export const commentBodySchema = z.strictObject({ content: text(100000).refine(v => v.trim().length > 0, 'Write a comment.') });
+/** The most files one comment can point at. */
+export const COMMENT_FILES_MAX = 20;
+/** A file of a comment is only a reference to a ticket attachment (ADR-0011); the file itself is stored once, with the ticket. */
+const fileRef = z.strictObject({ id: z.uuid(), name: text(255), size: z.number().int().min(0), type: text(100), createdAt: when });
+const comment = z.strictObject({
+  id: short, author: short, authorInitials: text(10), authorId: z.uuid().optional(), content: text(100000), createdAt: when, updatedAt: when.optional(),
+  attachments: z.array(fileRef).max(COMMENT_FILES_MAX).optional(),
+});
+/**
+ * What a person sends for a comment: the text and the ids of files already uploaded to the same ticket. The author, the times and the
+ * name, size and type of each file are the server's. A comment needs text or at least one file.
+ */
+export const commentBodySchema = z.strictObject({
+  content: text(100000),
+  attachmentIds: z.array(z.uuid()).max(COMMENT_FILES_MAX, `Add at most ${COMMENT_FILES_MAX} files.`).refine(ids => new Set(ids).size === ids.length, 'Add each file once.').optional(),
+}).refine(b => b.content.trim().length > 0 || (b.attachmentIds?.length ?? 0) > 0, { path: ['content'], message: 'Write a comment or add a file.' });
+export type CommentBody = z.infer<typeof commentBodySchema>;
 const activity = z.strictObject({
   id: short, type: z.enum(['comment', 'status_change', 'field_change', 'created', 'attachment']), author: short, authorInitials: text(10),
   description: text(2000), oldValue: text(2000).optional(), newValue: text(2000).optional(), createdAt: when,

@@ -94,8 +94,9 @@ export const createTicketOnServer = (orgId: string, spaceId: number, issue: Part
 export const updateTicketOnServer = (orgId: string, id: number, version: number, changes: Partial<Issue>) =>
   map(send<Raw>('PATCH', `${org(orgId)}/tickets/${id}`, { version, ...withoutServerOwned(ticketToServer(changes, true)) }), ticketFromServer);
 /** The server sets the comment's id, author and time; the answer is the whole ticket. Only the author may edit (403 for anyone else). */
-export const addCommentOnServer = (orgId: string, ticketId: number, content: string) =>
-  map(send<Raw>('POST', `${org(orgId)}/tickets/${ticketId}/comments`, { content }), ticketFromServer);
-export const editCommentOnServer = (orgId: string, ticketId: number, commentId: string, content: string) =>
-  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${ticketId}/comments/${encodeURIComponent(commentId)}`, { content }), ticketFromServer);
+export const addCommentOnServer = (orgId: string, ticketId: number, content: string, attachmentIds: string[] = []) =>
+  map(send<Raw>('POST', `${org(orgId)}/tickets/${ticketId}/comments`, attachmentIds.length ? { content, attachmentIds } : { content }), ticketFromServer);
+/** `attachmentIds` is the comment's whole file list after the edit: files left out are taken off the comment (they stay on the ticket). */
+export const editCommentOnServer = (orgId: string, ticketId: number, commentId: string, content: string, attachmentIds: string[]) =>
+  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${ticketId}/comments/${encodeURIComponent(commentId)}`, { content, attachmentIds }), ticketFromServer);
 export const deleteTicketOnServer = (orgId: string, id: number, version: number) => send<void>('DELETE', `${org(orgId)}/tickets/${id}`, { version });

@@ -12,6 +12,8 @@ import type { DashboardFilters, GroupBy, ListKind, Measure, ProgressBy, StatMetr
 import { PALETTE as BASE_COLORS } from '../../theme/palette';
 import { appStorage } from '../appStorage';
 import { must } from '../must';
+import { isMine as assignedToMe } from '../currentUser';
+import { isHosted } from '../edition';
 
 /**
  * Everything a dashboard shows is worked out here from the tickets, projects and roadmaps: pure functions, no screens.
@@ -57,8 +59,9 @@ export function myNames(): string[] {
   return [...out];
 }
 
+/** Hosted: by account id (see currentUser.isMine), since "vy" or two matching initials do not identify a person there. */
 const isMine = (i: Issue, me: string[]) =>
-  me.includes((i.assigneeInitials || '').toLowerCase()) || me.includes((i.assignee || '').toLowerCase());
+  isHosted() ? assignedToMe(i) : me.includes((i.assigneeInitials || '').toLowerCase()) || me.includes((i.assignee || '').toLowerCase());
 
 export function mergeFilters(base: DashboardFilters, over?: Partial<DashboardFilters>): DashboardFilters {
   return { ...base, ...(over ?? {}) };

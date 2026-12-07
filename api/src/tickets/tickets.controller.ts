@@ -60,13 +60,13 @@ export class TicketsController {
   @Post('tickets/:id/comments')
   async addComment(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
     const level = await this.need(req, orgId, id, 'edit');
-    return this.tickets.addComment(orgId, id, parse(commentBodySchema, body).content, caller(req, level));
+    return this.tickets.addComment(orgId, id, parse(commentBodySchema, body), caller(req, level));
   }
 
   @Patch('tickets/:id/comments/:commentId')
   async editComment(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Param('commentId') commentId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     const level = await this.need(req, orgId, id, 'edit');
-    return this.tickets.editComment(orgId, id, commentId, parse(commentBodySchema, body).content, caller(req, level));
+    return this.tickets.editComment(orgId, id, commentId, parse(commentBodySchema, body), caller(req, level));
   }
 
   @Delete('tickets/:id')

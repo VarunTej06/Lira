@@ -12,7 +12,13 @@ let role: string | null = null;
 let noSprints = false;
 let known: OrgChoice[] = [];
 
-export const setActiveOrg = (orgId: string | null, roleInOrg: string | null = null, hideSprints = false): void => { active = orgId; role = roleInOrg; noSprints = hideSprints; };
+let userId: string | null = null;
+
+/** The signed-in account's id, from the server. Names and initials are not unique across people; this is. */
+export const setSignedInUser = (id: string | null): void => { userId = id; };
+export const signedInUserId = (): string | null => userId;
+
+export const setActiveOrg =(orgId: string | null, roleInOrg: string | null = null, hideSprints = false): void => { active = orgId; role = roleInOrg; noSprints = hideSprints; };
 export const activeOrg = (): string | null => active;
 /** True for someone who is in this organisation by invitation to its spaces: neither its Owner nor an Admin, who have everything. */
 export const isInvitedMember = (): boolean => role !== null && role !== 'owner' && role !== 'admin';

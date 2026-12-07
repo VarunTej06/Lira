@@ -6,6 +6,7 @@ import { activeOrg } from '../utils/hostedOrg';
 import { isHosted } from '../utils/edition';
 import { reportError } from '../utils/reportError';
 import { writeFromServer } from './hostedSync';
+import { forgetCommentFiles, uploadCommentFiles } from './commentUploads';
 import { addCommentOnServer, editCommentOnServer, type Versioned } from './workspaceApi';
 import type { AuthResult } from './authApi';
 
@@ -27,15 +28,26 @@ async function throughServer(ticketId: number, call: (org: string) => Promise<Au
   return comments;
 }
 
+/** Uploads the comment's new files first; if one is refused nothing is posted and the person keeps their text and files. */
+async function withFiles(org: string, ticketId: number, files: Attachment[], save: (ids: string[]) => Promise<AuthResult<Versioned<Issue>>>) {
+  const uploaded = await uploadCommentFiles(org, ticketId, files);
+  if (!uploaded.ok) return uploaded;
+  const saved = await save(uploaded.data);
+  if (saved.ok) forgetCommentFiles(files);
+  return saved;
+}
+
 export async function addComment(issue: Issue & { id: number }, comment: Comment): Promise<Comment[] | null> {
-  if (isHosted()) return throughServer(issue.id, org => addCommentOnServer(org, issue.id, comment.content));
+  if (isHosted()) {
+    return throughServer(issue.id, org => withFiles(org, issue.id, comment.attachments ?? [], ids => addCommentOnServer(org, issue.id, comment.content, ids)));
+  }
   const next = [...(issue.comments ?? []), comment];
   await updateIssue(issue.id, { comments: next });
   return next;
 }
 
 export async function editComment(issue: Issue & { id: number }, commentId: string, content: string, attachments: Attachment[]): Promise<Comment[] | null> {
-  if (isHosted()) return throughServer(issue.id, org => editCommentOnServer(org, issue.id, commentId, content));
+  if (isHosted()) return throughServer(issue.id, org => withFiles(org, issue.id, attachments, ids => editCommentOnServer(org, issue.id, commentId, content, ids)));
   const next = (issue.comments ?? []).map(c => (c.id === commentId ? { ...c, content, attachments, updatedAt: new Date() } : c));
   await updateIssue(issue.id, { comments: next });
   return next;

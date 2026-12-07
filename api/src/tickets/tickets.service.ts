@@ -6,8 +6,9 @@ import { ChangesService } from '../realtime/changes.service';
 import { MetricsService } from '../observability/metrics.service';
 import type { Level } from '../access/access.service';
 import { isAssignable } from '../spaces/assignable';
-import type { COLUMN_FIELDS, CreateTicket, UpdateTicket } from './schemas';
-import { COMMENTS_MAX, DONE, buildComment, canEditComment, createRecords, updateRecords, type StoredComment, type Stored } from './serverOwned';
+import type { COLUMN_FIELDS, CommentBody, CreateTicket, UpdateTicket } from './schemas';
+import { cleanRichText, cleanTicketText } from './richText';
+import { COMMENTS_MAX, DONE, buildComment, canEditComment, createRecords, updateRecords, type FileRef, type StoredComment, type Stored } from './serverOwned';
 import { statusRefusal } from './statusRules';
 
 /** Who is writing: the person, their address for the audit, and their level on the ticket's space for the status rules. */
@@ -88,7 +89,8 @@ export class TicketsService {
     return out(await this.read(this.db, orgId, id));
   }
 
-  async create(orgId: string, spaceId: number, input: CreateTicket, { actor, name, ip, level }: Caller): Promise<TicketOut> {
+  async create(orgId: string, spaceId: number, body: CreateTicket, { actor, name, ip, level }: Caller): Promise<TicketOut> {
+    const input = cleanTicketText(body);
     requireStatusMove(level, undefined, input.status);
     const row = await this.db.transaction(async tx => {
       const counter = await tx.query<{ key: string; n: number }>(
@@ -113,9 +115,9 @@ export class TicketsService {
     return out(row);
   }
 
-  async update(orgId: string, id: number, input: UpdateTicket, { actor, name, ip, level }: Caller): Promise<TicketOut> {
+  async update(orgId: string, id: number, body: UpdateTicket, { actor, name, ip, level }: Caller): Promise<TicketOut> {
+    const { version, ...changes } = cleanTicketText(body);
     const row = await this.db.transaction(async tx => {
-      const { version, ...changes } = input;
       const current = await tx.query<CurrentRow>(
         'SELECT space_id, assignee_id, status, title, type, priority, parent_id, epic_id, doc FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id]);
       if (!current.rows[0]) throw new NotFoundException('Not found.');
@@ -142,11 +144,11 @@ export class TicketsService {
   }
 
   /** Adds a comment. The author and the time are the server's; it takes no version, so it never fails because the title was edited meanwhile. */
-  async addComment(orgId: string, id: number, content: string, { actor, name, ip }: Caller): Promise<TicketOut> {
+  async addComment(orgId: string, id: number, body: CommentBody, { actor, name, ip }: Caller): Promise<TicketOut> {
     const row = await this.db.transaction(async tx => {
       const comments = await this.lockedComments(tx, orgId, id);
       if (comments.length >= COMMENTS_MAX) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: { content: 'This ticket has the most comments it can hold.' } });
-      const made = buildComment({ id: actor, name }, content, new Date());
+      const made = buildComment({ id: actor, name }, cleanRichText(body.content), new Date(), await this.fileRefs(tx, orgId, id, body.attachmentIds) ?? []);
       await this.saveComments(tx, orgId, id, [...comments, made]);
       await this.audit.record({ actor, orgId, action: 'ticket.comment.create', outcome: 'ok', sourceIp: ip, detail: { ticketId: id, commentId: made.id } }, tx);
       return this.read(tx, orgId, id);
@@ -155,17 +157,28 @@ export class TicketsService {
   }
 
   /** Changes the text of a comment: its author may, and for one with no author, someone who manages the space. */
-  async editComment(orgId: string, id: number, commentId: string, content: string, { actor, ip, level }: Caller): Promise<TicketOut> {
+  async editComment(orgId: string, id: number, commentId: string, body: CommentBody, { actor, ip, level }: Caller): Promise<TicketOut> {
     const row = await this.db.transaction(async tx => {
       const comments = await this.lockedComments(tx, orgId, id);
       const found = comments.find(c => c.id === commentId);
       if (!found) throw new NotFoundException('Not found.');
       if (!canEditComment(found, actor, level)) throw new ForbiddenException('Only the author of a comment can change it.');
-      await this.saveComments(tx, orgId, id, comments.map(c => (c === found ? { ...c, content, updatedAt: new Date().toISOString() } : c)));
+      const files = await this.fileRefs(tx, orgId, id, body.attachmentIds);
+      const edited = { ...found, content: cleanRichText(body.content), updatedAt: new Date().toISOString(), ...(files ? { attachments: files } : {}) };
+      if (files?.length === 0) delete edited.attachments;
+      await this.saveComments(tx, orgId, id, comments.map(c => (c === found ? edited : c)));
       await this.audit.record({ actor, orgId, action: 'ticket.comment.update', outcome: 'ok', sourceIp: ip, detail: { ticketId: id, commentId } }, tx);
       return this.read(tx, orgId, id);
     });
     return this.commented(orgId, row, 'comment_update');
+  }
+
+  /** The files a comment points at, or undefined when the request names none (an edit then keeps its list). A file that is not this ticket's confirmed one is refused without saying which. */
+  private async fileRefs(tx: Queryable, orgId: string, ticketId: number, ids: string[] | undefined): Promise<FileRef[] | undefined> {
+    if (ids === undefined) return undefined;
+    const refs = await this.files.refsOf(tx, orgId, ticketId, ids);
+    if (!refs) throw new BadRequestException({ code: 'invalid_input', message: 'A file is not on this ticket.', fields: { attachmentIds: 'A file is not on this ticket.' } });
+    return refs;
   }
 
   private async commented(orgId: string, row: Row, action: string): Promise<TicketOut> {

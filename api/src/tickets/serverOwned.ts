@@ -7,7 +7,9 @@ import { STATUS_LABELS } from './statusRules';
 export interface Person { id: string; name: string }
 export interface StatusChange { from: string; to: string; at: string }
 interface Entry { id: string; type: string; author: string; authorInitials: string; description: string; oldValue?: string; newValue?: string; createdAt: string }
-export interface StoredComment { id: string; authorId?: string; content: string; updatedAt?: string; [key: string]: unknown }
+/** A file of a comment: a reference to a ticket attachment, with what the list needs to show it. */
+export interface FileRef { id: string; name: string; size: number; type: string; createdAt: string }
+export interface StoredComment { id: string; authorId?: string; content: string; updatedAt?: string; attachments?: FileRef[]; [key: string]: unknown }
 
 const ACTIVITY_MAX = 2000;
 export const COMMENTS_MAX = 500;
@@ -109,8 +111,8 @@ export function updateRecords(stored: Stored, changes: Record<string, unknown>, 
 }
 
 /** The comment as the server records it: the person and the time are the server's, never the request's. */
-export const buildComment = (who: Person, content: string, at: Date) =>
-  ({ id: randomUUID(), author: who.name, authorInitials: initialsOf(who.name), authorId: who.id, content, createdAt: at.toISOString() });
+export const buildComment = (who: Person, content: string, at: Date, attachments: FileRef[] = []) =>
+  ({ id: randomUUID(), author: who.name, authorInitials: initialsOf(who.name), authorId: who.id, content, createdAt: at.toISOString(), ...(attachments.length > 0 ? { attachments } : {}) });
 
 /** Only a comment's author may edit it; one with no author (imported, or from before) only someone who manages the space. */
 export const canEditComment = (comment: Pick<StoredComment, 'authorId'>, userId: string, level: Level): boolean =>

@@ -97,6 +97,13 @@ describe('comments', () => {
     const a = buildComment(who, 'Hello', at); const b = buildComment(who, 'Hello', at);
     expect(a).toMatchObject({ author: 'Asha Rao', authorInitials: 'AR', authorId: who.id, content: 'Hello', createdAt: NOW });
     expect(a.id).not.toBe(b.id);
+    expect('attachments' in a).toBe(false);
+  });
+
+  it('puts the file references on a comment only when there are some', () => {
+    const ref = { id: 'f1', name: 'a.png', size: 1, type: 'image/png', createdAt: NOW };
+    expect(buildComment(who, 'x', at, [ref]).attachments).toEqual([ref]);
+    expect('attachments' in buildComment(who, 'x', at, [])).toBe(false);
   });
 
   it('lets the author edit, refuses another person, and leaves a comment without an author to Manage only', () => {

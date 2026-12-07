@@ -1009,3 +1009,13 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Add a subtask: its time is when you added it.
 - [ ] Add a comment: it shows your name and time. Another member cannot edit it (no Edit button, or a refusal message), and your text stays in the box when a comment is refused.
 - [ ] A Viewer cannot comment.
+
+### A83. Comments in the hosted edition: own comments only, and files (8 Dec 2026)
+
+- [ ] Two members with the same initials (for example Sara Lane and Sam Lee, both SL) comment on one ticket. Each sees the Edit button only on their own comment, not on the other's.
+- [ ] A member who manages the space sees Edit on an older comment that has no recorded author; a member who only edits does not.
+- [ ] Post a comment with a file chosen through "Attach files": the comment shows the file, its Download button saves it, and the same file is listed in the ticket's Attachments panel without reopening the ticket.
+- [ ] Edit your comment: add a second file and remove the first. The comment shows the new list; the removed file stays in the Attachments panel.
+- [ ] Choose a file the server refuses (too big or a blocked kind). Expect: a "Comment not saved" message naming the file, nothing posted, and your text and files still in the box.
+- [ ] Put hostile HTML in a ticket description and in a comment (a script tag, an onerror image, a javascript: link). Expect: it is shown as harmless text or removed, nothing runs, and reloading shows the same cleaned text.
+- [ ] Assigned-to-me views (For You, "show only my tickets", a project's My tasks, the dashboards' "me" filter) list only tickets given to you, not tickets of someone with the same initials.

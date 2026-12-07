@@ -9,6 +9,8 @@ import { CopyButton } from '../common/CopyButton';
 import { descriptionToText } from '../../utils/richText';
 import { isOwnComment, hasCommentContent, newComment, NO_COMMENT_DRAFT, type CommentDraft } from './commentUtils';
 import { currentUser } from '../../utils/currentUser';
+import { isHosted } from '../../utils/edition';
+import { CommentFiles } from './CommentFiles';
 
 interface IssueActivityFeedProps {
   comments: Comment[];
@@ -16,6 +18,8 @@ interface IssueActivityFeedProps {
   onAddComment: (comment: Comment) => unknown;
   /** Changes a comment. Only the person who wrote it can do this. */
   onEditComment?: (id: string, content: string, attachments: Attachment[]) => unknown;
+  /** Hosted: the person manages this ticket's space, so they may also edit a comment the server recorded no author for. */
+  canManage?: boolean;
   /** The comment being written. It is kept by the ticket popup so that Save changes can ask about it. */
   draft: CommentDraft;
   onDraftChange: (draft: CommentDraft) => void;
@@ -98,13 +102,14 @@ const CommentBox: React.FC<CommentBoxProps> = ({ commentDraft, onDraftChange, on
               autoFocus
               value={draft}
               onChange={setDraft}
-              attachments={draftFiles}
-              onAttachmentsChange={setDraftFiles}
+              attachments={isHosted() ? undefined : draftFiles}
+              onAttachmentsChange={isHosted() ? undefined : setDraftFiles}
               placeholder="Add a comment..."
               minHeight={72}
               ariaLabel="Add a comment"
               onSubmit={handleSubmit}
             />
+            {isHosted() && <CommentFiles files={draftFiles} onChange={setDraftFiles} />}
             <div className="flex items-center justify-end pt-2">
               <div className="flex gap-2">
                 <button type="button" onClick={reset} className="px-3 py-1 text-xs text-lira-muted hover:text-lira-text rounded cursor-pointer">Cancel</button>
@@ -141,7 +146,7 @@ const ActivityLine: React.FC<{ entry: ActivityEntry; date: Date | string }> = ({
   </div>
 );
 
-export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, activity, onAddComment, onEditComment, draft: commentDraft, onDraftChange }) => {
+export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, activity, onAddComment, onEditComment, canManage, draft: commentDraft, onDraftChange }) => {
   const [activeTab, setActiveTab] = useState<ViewTab>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
@@ -182,7 +187,7 @@ export const IssueActivityFeed: React.FC<IssueActivityFeedProps> = ({ comments, 
                   comment={entry.data as Comment}
                   date={entry.date}
                   editing={editingId === (entry.data as Comment).id}
-                  canEdit={!!onEditComment && isOwnComment(entry.data as Comment)}
+                  canEdit={!!onEditComment && isOwnComment(entry.data as Comment, canManage)}
                   onStartEdit={() => startEdit(entry.data as Comment)}
                   editText={editText}
                   setEditText={setEditText}
@@ -239,12 +244,13 @@ const CommentView: React.FC<CommentViewProps> = ({ comment: c, date, editing, ca
           autoFocus
           value={editText}
           onChange={setEditText}
-          attachments={editFiles}
-          onAttachmentsChange={setEditFiles}
+          attachments={isHosted() ? undefined : editFiles}
+          onAttachmentsChange={isHosted() ? undefined : setEditFiles}
           minHeight={72}
           ariaLabel="Edit comment"
           onSubmit={onSaveEdit}
         />
+        {isHosted() && <CommentFiles files={editFiles} onChange={setEditFiles} />}
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onCancelEdit} className="px-3 py-1 text-xs text-lira-muted hover:text-lira-text rounded cursor-pointer">Cancel</button>
           <button type="button"
@@ -259,7 +265,8 @@ const CommentView: React.FC<CommentViewProps> = ({ comment: c, date, editing, ca
       </div>
     ) : (
       <div className="bg-gray-50 rounded-lg px-3 py-2 border border-lira-border" data-testid="comment-body">
-        <RichTextEditor key="view" readOnly variant="compact" value={c.content} onChange={() => {}} attachments={c.attachments ?? []} ariaLabel="Comment" />
+        <RichTextEditor key="view" readOnly variant="compact" value={c.content} onChange={() => {}} attachments={isHosted() ? undefined : c.attachments ?? []} ariaLabel="Comment" />
+        {isHosted() && <CommentFiles files={c.attachments ?? []} />}
       </div>
     )}
   </div>

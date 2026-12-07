@@ -4,6 +4,7 @@ import { descriptionToText, isHtmlDescription } from '../../../utils/richText';
 import { RichTextEditor } from '../../common/richtext/RichTextEditor';
 import { TypeIcon } from '../../common/Icons';
 import { useState } from 'react';
+import { useSpaces } from '../../../hooks/useSpaces';
 import { Plus, ChevronDown, Link, ListTree } from 'lucide-react';
 import type { IssueType, LinkedIssue } from '../../../types/issue';
 import { TicketPicker } from '../../common/TicketPicker';
@@ -140,7 +141,7 @@ function AttachmentsSection({ s }: { s: IssueDetailState }) {
     <section>
       <SectionToggle title="Attachments" collapsed={s.attCollapsed} count={total > 0 ? `(${total})` : undefined} onToggle={el => keepPlace(el, () => s.setAttCollapsed(c => !c))} />
       {!s.attCollapsed && (isHosted() && s.local.id !== undefined
-        ? <HostedAttachments ticketId={s.local.id} />
+        ? <HostedAttachments ticketId={s.local.id} refreshKey={fromComments.map(f => f.attachment.id).join()} />
         : <IssueAttachments attachments={own} onUpdate={a => s.patch({ attachments: a })} fromComments={fromComments} />)}
     </section>
   );
@@ -220,6 +221,7 @@ function Pickers({ s, picker, onClose }: { s: IssueDetailState; picker: Picker; 
 export function IssueMain(s: IssueDetailState) {
   const { local, resolvedParent, onNavigateToIssue } = s;
   const [picker, setPicker] = useState<Picker>(null);
+  const canManage = useSpaces().find(sp => sp.id === local.spaceId)?.myLevel === 'manage';
   return (
     <div className="md:flex-1 md:overflow-y-auto min-w-0 px-4 md:px-6 pt-4 pb-10 space-y-5">
       <QuickActions type={local.type} onPick={setPicker} />
@@ -231,7 +233,7 @@ export function IssueMain(s: IssueDetailState) {
       <LinkedSection s={s} onAdd={() => setPicker('link')} />
       {local.type === 'task' && <IssueSubtasks subtasks={safeArr(local.subtasks)} onUpdate={subtasks => s.patch({ subtasks })} />}
       <div className="border-t border-lira-border pt-5">
-        <IssueActivityFeed comments={safeArr(local.comments)} activity={safeArr(local.activity)} onAddComment={s.handleAddComment} onEditComment={s.handleEditComment} draft={s.commentDraft} onDraftChange={s.setCommentDraft} />
+        <IssueActivityFeed comments={safeArr(local.comments)} activity={safeArr(local.activity)} onAddComment={s.handleAddComment} onEditComment={s.handleEditComment} canManage={canManage} draft={s.commentDraft} onDraftChange={s.setCommentDraft} />
       </div>
       <Pickers s={s} picker={picker} onClose={() => setPicker(null)} />
     </div>

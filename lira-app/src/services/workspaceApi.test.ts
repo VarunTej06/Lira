@@ -90,12 +90,13 @@ describe('calls', () => {
     expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toEqual({ version: 4 });
   });
 
-  it('an update never sends the status log (the server writes it), but a create does (an import brings history)', async () => {
+  it('an update never sends the status log or resolvedAt (the server writes them), but a create does (an import brings them)', async () => {
     const f = stubFetch(() => json(200, { id: 4, version: 4, createdAt: at }));
     const statusLog = [{ from: 'todo', to: 'done', at: new Date(at) }];
-    await updateTicketOnServer('o', 4, 3, { status: 'done', statusLog });
-    await createTicketOnServer('o', 1, { title: 'x', statusLog });
+    await updateTicketOnServer('o', 4, 3, { status: 'done', statusLog, resolvedAt: new Date(at) });
+    await createTicketOnServer('o', 1, { title: 'x', statusLog, resolvedAt: new Date(at) });
     expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string)).toEqual({ version: 3, status: 'done' });
+    expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toMatchObject({ resolvedAt: at });
     expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toHaveProperty('statusLog');
   });
 

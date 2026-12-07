@@ -90,6 +90,7 @@ export class TicketsService {
       await this.requireInSpace(tx, orgId, spaceId, [input.parentId, input.epicId]);
       await this.requireAssignable(tx, orgId, spaceId, input.assigneeId);
       const { columns, doc } = split(input);
+      if (input.status === DONE && !input.resolvedAt) doc.resolvedAt = new Date().toISOString();
       const made = await tx.query<{ id: string; key: string }>(
         `INSERT INTO tickets (org_id, space_id, key, parent_id, epic_id, type, status, priority, title, assignee_id, rank, doc, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13) RETURNING id, key`,
@@ -117,7 +118,10 @@ export class TicketsService {
       if (typeof person === 'string' && person !== current.rows[0].assignee_id) await this.requireAssignable(tx, orgId, spaceId, person);
       const { columns, doc } = split(changes);
       if (typeof changes.status === 'string' && changes.status !== current.rows[0].status) {
-        doc.statusLog = appendStatusChange(current.rows[0].log, current.rows[0].status, changes.status, new Date());
+        const at = new Date();
+        doc.statusLog = appendStatusChange(current.rows[0].log, current.rows[0].status, changes.status, at);
+        const resolved = resolvedChange(current.rows[0].status, changes.status, at);
+        if (resolved !== undefined) doc.resolvedAt = resolved;
       }
       const sets: string[] = []; const params: unknown[] = [orgId, id, version];
       for (const [name, value] of Object.entries(columns)) { params.push(value); sets.push(`${COLUMN_OF[name as keyof typeof COLUMN_OF]} = $${params.length}`); }
@@ -180,6 +184,15 @@ interface StatusChange { from: string; to: string; at: string }
 /** The log with one more move, by the server's clock; only the last STATUS_LOG_MAX are kept. */
 export function appendStatusChange(log: StatusChange[] | null, from: string, to: string, at: Date): StatusChange[] {
   return [...(log ?? []), { from, to, at: at.toISOString() }].slice(-STATUS_LOG_MAX);
+}
+
+const DONE = 'done';
+
+/** The new `resolvedAt` for a status move: the time when it reaches done, null to clear it on reopening, undefined to leave it. */
+export function resolvedChange(from: string, to: string, at: Date): string | null | undefined {
+  if (to === DONE && from !== DONE) return at.toISOString();
+  if (from === DONE && to !== DONE) return null;
+  return undefined;
 }
 
 /** Splits the fields of a request into the ones that are columns and the ones that go in the document. */

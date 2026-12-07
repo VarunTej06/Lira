@@ -43,8 +43,8 @@ export function ticketToServer(issue: Partial<Issue>, clearing = false): Record<
   return body;
 }
 
-/** The server writes the status log itself when a status changes and refuses one in an update; only a create (an import with history) may carry it. */
-const withoutStatusLog = ({ statusLog: _log, ...body }: Record<string, unknown>) => body;
+/** The server writes the status log and the resolved time itself when a status changes and refuses them in an update; only a create (an import) may carry them. */
+const withoutServerOwned = ({ statusLog: _log, resolvedAt: _resolved, ...body }: Record<string, unknown>) => body;
 
 export const spaceToServer = (space: Pick<Space, 'key' | 'name' | 'icon' | 'color' | 'description'>) =>
   ({ key: space.key, name: space.name, icon: space.icon, color: space.color, ...(space.description ? { description: space.description } : {}) });
@@ -91,5 +91,5 @@ export const listTickets = (orgId: string, spaceId: number) => map(send<Raw[]>('
 export const createTicketOnServer = (orgId: string, spaceId: number, issue: Partial<Issue>) =>
   map(send<Raw>('POST', `${org(orgId)}/spaces/${spaceId}/tickets`, ticketToServer(issue)), ticketFromServer);
 export const updateTicketOnServer = (orgId: string, id: number, version: number, changes: Partial<Issue>) =>
-  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${id}`, { version, ...withoutStatusLog(ticketToServer(changes, true)) }), ticketFromServer);
+  map(send<Raw>('PATCH', `${org(orgId)}/tickets/${id}`, { version, ...withoutServerOwned(ticketToServer(changes, true)) }), ticketFromServer);
 export const deleteTicketOnServer = (orgId: string, id: number, version: number) => send<void>('DELETE', `${org(orgId)}/tickets/${id}`, { version });

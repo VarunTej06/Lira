@@ -41,6 +41,14 @@ describe('ticket schemas', () => {
     }
   });
 
+  it('takes resolvedAt when a ticket is created, and refuses it in an update, also null or a bad date', () => {
+    const resolvedAt = '2026-01-01T00:00:00.000Z';
+    expect(createTicketSchema.safeParse({ ...ticket, resolvedAt }).success).toBe(true);
+    for (const value of [resolvedAt, null, 'not a date']) {
+      expect(updateTicketSchema.safeParse({ version: 1, resolvedAt: value }).success, String(value)).toBe(false);
+    }
+  });
+
   it('refuses unknown fields in an update, and a change of space', () => {
     expect(updateTicketSchema.safeParse({ version: 1, spaceId: 2 }).success).toBe(false);
     expect(updateTicketSchema.safeParse({ version: 1, key: 'X-1' }).success).toBe(false);

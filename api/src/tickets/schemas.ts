@@ -46,12 +46,14 @@ export const createTicketSchema = z.strictObject(fields);
 /**
  * An update names the version the person saw and any of the fields. The space of a ticket cannot be changed here. A field that
  * may be left empty is cleared by sending null. The status log is not among them: the server writes it when the status changes,
- * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket).
+ * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket). The same
+ * goes for `resolvedAt`: the server stamps it when the status reaches done and clears it on reopening.
  */
-const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'resolvedAt', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
+const SERVER_OWNED = new Set(['statusLog', 'resolvedAt']);
+const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
 export const updateTicketSchema = z.strictObject({
   version: z.number().int().min(1),
-  ...Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'statusLog').map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
+  ...Object.fromEntries(Object.entries(fields).filter(([k]) => !SERVER_OWNED.has(k)).map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),
 }).refine(v => Object.keys(v).some(k => k !== 'version'), { message: 'Nothing to change.' });
 
 export const deleteTicketSchema = z.strictObject({ version: z.number().int().min(1) });

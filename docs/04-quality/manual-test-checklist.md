@@ -996,3 +996,7 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 ### A80. The board's sprint filter shows only that sprint's tickets and open epics (6 Dec 2026)
 - [ ] On a space board pick the current sprint. Expect: closed epics of earlier sprints are not in Done; open epics of earlier sprints and epics with a ticket in the sprint still show.
 - [ ] Do the same on a project's Board tab. Expect the same result; picking the earlier sprint shows its closed epics.
+
+### A81. The server records when a ticket was done (hosted, 7 Dec 2026)
+- [ ] Move a ticket to Done. Expect: its resolved date and cycle time use that moment; reopen it and the resolved date is cleared.
+- [ ] Open the dashboards after moving it to Done and back. Expect: throughput counts it once, in the week it was done.

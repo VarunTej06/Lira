@@ -117,7 +117,7 @@ src/
 ├── components/
 │   ├── ai/                        # Viva AI chat card and avatar
 │   ├── board/                     # Kanban board, summary, capacity, reports; actionbar/, modals/, forms/, capacity/ parts
-│   ├── common/                    # Modal, Button, motion.tsx + motionPresets.ts (animations), dialogs (dialogStore.ts holds the calls), Confetti, PageBoundary / ErrorBoundary
+│   ├── common/                    # Modal, Button, motion.tsx + motionPresets.ts (animations), dialogs (dialogStore.ts holds the calls), Toasts (toastStore.ts holds the popups: the one shared popup area), Confetti, PageBoundary / ErrorBoundary
 │   ├── filter/ foryou/            # Filters page, For you
 │   ├── issue/                     # Ticket popup (detail/), create form with suggestions
 │   ├── layout/                    # TopNavigation (topnav/), LeftSidebar (sidebar/), settings/ (incl. Other devices)
@@ -127,11 +127,12 @@ src/
 ├── db/                            # Dexie database (stamps resolvedAt and a status log), seed data, backup
 ├── theme/palette.ts               # The fixed colours used as data (chart series, badges, avatars)
 ├── types/                         # Issue, Space, Project and the structured rows
-├── hooks/                         # useIssues, useProjects, useRoadmaps, useIssuePopup, useSpacePrefs, useMediaQuery; useResetWhen and useLatest
+├── hooks/                         # useIssues, useProjects, useRoadmaps, useIssuePopup, useSpacePrefs, useMediaQuery; useUploadQueue (hosted uploads); useResetWhen and useLatest
 ├── services/
 │   ├── ai/                        # Viva: intent, handlers, preview, undo, provider, suggest, sprintInsights
 │   ├── kvMirror.ts                # Mirrors every lira_* browser setting to data/*.json
 │   ├── localDiskSync.ts           # Tickets to and from disk
+│   ├── uploadQueue.ts, putFile.ts, fileDownload.ts   # Hosted files: parallel uploads in the background with real progress and scan state, one upload to storage, the download
 │   ├── structuredStore.ts         # Dexie copies of projects, sprints, teams, standups
 │   └── roadmapEpics.ts            # Keeps roadmap items and their epics in step
 └── utils/

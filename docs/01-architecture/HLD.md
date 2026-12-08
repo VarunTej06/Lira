@@ -24,7 +24,7 @@ Why the Container Instance: the sandbox refuses every certificate resource, so C
 | External identity provider, OIDC, BFF cookie `[ADR-0001]` | The API keeps its own accounts (email and password) and signs people up and in with **Google** (OpenID Connect, code flow with PKCE, ID token checked). The session is an `HttpOnly` cookie. Microsoft sign-in is not built `[ADR-0009]` |
 | Roles and per-space grants `[ADR-0004]` | Owner, Admin, Member, Viewer, Guest on the organisation, and View, Edit or Manage on a space, project, roadmap or dashboard for a person or a team `[ADR-0010]`. Everyone who signs up owns an organisation of one |
 | `DataStore` interface, `ApiStore` `[ADR-0005]` | The same React app; in hosted mode spaces and tickets are written through to the server (`services/hostedSync.ts`), projects, roadmaps and dashboards are rows (`services/hostedObjects.ts`), other settings go through `/kv` (`kvMirror.ts`). The browser database is a cache only |
-| Attachments in object storage | Done: upload and download straight to Blob Storage through addresses valid for minutes, size checked after upload `[ADR-0011]` |
+| Attachments in object storage | Done: upload and download straight to Blob Storage through addresses valid for minutes, size checked after upload `[ADR-0011]`. Malware scan built 8 Dec 2026 (Defender for Storage, a storage queue, the Function in `functions/`; a file downloads only when clean) `[ADR-0016]`, not deployed yet; see [malware-scanning.md](malware-scanning.md) |
 | Invitations, calendar and e-mail (later phase) | Done: invitations by email (Gmail), calls with Google Meet links, repeating, shown in the calendar. No Microsoft Teams link creation yet |
 | Realtime events (SSE) | Done: `GET /orgs/:orgId/events` tells open pages that tickets, spaces, projects and the other objects, stand-up calls, the shared settings or invitations changed (a note of `{ kind, spaceId }` only, fanned out between API copies with PostgreSQL LISTEN/NOTIFY), and each page asks the API again. A person's own preferences and reminder switches are not sent live; they load on the next visit. Details in LLD section 6 |
 | Importer from `data/` `[ADR-0008]` | No CLI importer. In the hosted app, Settings, Import brings in a local workspace (files, a folder or a zip) through the API, and importing again skips what is already there |
@@ -72,7 +72,7 @@ External systems: the identity provider `[ADR-0001]`, AI model providers (admin-
 | **API service** | Authentication session, authorisation, validation, business rules, audit, realtime events | Stateless container; Node/TypeScript `[ADR-0002]` |
 | **Core package** | Types, zod schemas, sprint/roadmap/report logic, Viva's intent and sprint logic | Shared by web and API, no browser or file access `[ADR-0007]` |
 | **Database** | System of record: orgs, users, memberships, spaces, tickets, comments, audit log | PostgreSQL + RLS `[ADR-0003]` |
-| **Object storage** | Attachment bytes, referenced by id | Pre-signed, short-lived URLs; virus scan before release |
+| **Object storage** | Attachment bytes, referenced by id | Pre-signed, short-lived URLs; virus scan before release (built, not deployed: ADR-0016) |
 | **Identity provider** | Sign-in, MFA, group claims | OIDC code + PKCE; BFF session cookie `[ADR-0001]` |
 | **Secret store** | Database credentials, AI keys, signing keys | Key Vault, accessed through managed identity |
 | **Observability** | Structured logs, metrics, traces, alerts | Request id on every log line; no tokens or ticket bodies in logs |

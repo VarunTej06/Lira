@@ -7,9 +7,9 @@ import { MetricsService } from '../observability/metrics.service';
 
 /**
  * What can change. Tickets and spaces name their space; the rest (projects and the other objects, stand-up calls, the organisation's
- * shared settings, invitations) are about the whole organisation, so their spaceId is null.
+ * shared settings, invitations) are about the whole organisation, so their spaceId is null. A file's scan result names the space of its ticket.
  */
-export const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation'] as const;
+export const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation', 'attachment'] as const;
 export type ChangeKind = typeof KINDS[number];
 const isKind = (value: unknown): value is ChangeKind => KINDS.some(k => k === value);
 
@@ -53,9 +53,13 @@ export class ChangesService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Says that something changed. Best effort: a note that cannot be sent is not worth failing the write for. */
-  async publish(orgId: string, change: Change): Promise<void> {
+  publish(orgId: string, change: Change): Promise<void> { return this.publishMany([{ orgId, change }]); }
+
+  /** Says that several things changed, in one statement. */
+  async publishMany(notes: { orgId: string; change: Change }[]): Promise<void> {
+    if (notes.length === 0) return;
     try {
-      await this.db.query('SELECT pg_notify($1, $2)', [CHANNEL, JSON.stringify({ o: orgId, k: change.kind, s: change.spaceId })]);
+      await this.db.query('SELECT pg_notify($1, p) FROM unnest($2::text[]) AS p', [CHANNEL, notes.map(n => JSON.stringify({ o: n.orgId, k: n.change.kind, s: n.change.spaceId }))]);
     } catch (error) {
       this.metrics.inc('realtime_publish_failed_total');
       logLine('warn', 'could not publish a change', { reason: error instanceof Error ? error.name : 'unknown' });

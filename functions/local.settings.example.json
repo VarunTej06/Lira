@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "ScanQueue": "UseDevelopmentStorage=true",
+    "ATTACHMENTS_ACCOUNT_URL": "https://example-account.blob.core.windows.net",
+    "API_BASE_URL": "https://api.example.invalid",
+    "SCAN_API_AUDIENCE": "api://example-api-audience"
+  }
+}

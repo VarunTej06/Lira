@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-12-07T21:01:27.417Z",
+  "savedAt": "2026-12-08T04:12:41.105Z",
   "filePath": "D:\\MLOps_LLMOps\\Lira\\data\\lira-workspace.json",
   "spaces": [
     {
@@ -72,7 +72,7 @@
       "description": "Lira product roadmap, feature development, DevOps and AI assistant",
       "createdAt": "2026-10-18T08:15:46.633Z",
       "updatedAt": "2026-11-25T12:00:00.000Z",
-      "issueCount": 134,
+      "issueCount": 135,
       "file": "spaces/LIRA.json"
     },
     {
@@ -16977,6 +16977,48 @@
         }
       ],
       "resolvedAt": "2026-12-07T21:01:26.644Z"
+    },
+    {
+      "key": "LIRA-149",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Malware scanning of attachments: app, API and Azure Function (ADR-0016)",
+      "labels": [
+        "hosted",
+        "api",
+        "security",
+        "azure"
+      ],
+      "description": "## Task\nAttachments were shared with the organisation unchecked. Defender for Storage scans each upload; Event Grid sends the result to a new Azure Function (functions/), which quarantines a malicious file and reports to the API's internal route (Entra token checked with node:crypto). Files are downloadable only once clean; states scanning, clean, blocked, could not be checked (migration V24). The app has one shared upload queue with real progress bars, uploads that carry on while you use Lira, and popups for success and malware; Owner and Admin see blocked files in notifications. Files are kept with no time limit. Branch feat/attachment-malware-scan.\n\n## Done when\n- App 4236, API 601 and Function 41 tests pass; e2e passes\n- ADR-0016, LLD, HLD, api README, threat model, checklist A84 and Excel rows updated\n\n## Not in this ticket\nAzure setup (Defender, Event Grid, Function App, quarantine container) in the infra repo, and the deploy pipeline.",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796703154315,
+      "createdAt": "2026-12-08T04:12:34.315Z",
+      "updatedAt": "2026-12-08T04:12:35.185Z",
+      "startDate": "2026-12-08T04:12:34.315Z",
+      "sprint": "2026-12",
+      "storyPoints": 8,
+      "id": 341,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-08T04:12:36.712Z"
+        }
+      ],
+      "resolvedAt": "2026-12-08T04:12:36.712Z"
     }
   ]
 }

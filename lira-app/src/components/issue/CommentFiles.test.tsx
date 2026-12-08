@@ -5,13 +5,18 @@ import { setActiveOrg } from '../../utils/hostedOrg';
 import { must } from '../../utils/must';
 import type { Attachment } from '../../types/issue';
 import { CommentFiles } from './CommentFiles';
+import type { ServerAttachment } from '../../services/attachmentsApi';
+import { applyRows, resetUploadQueue } from '../../services/uploadQueue';
+import { clearToasts } from '../common/toastStore';
+
+vi.mock('../../services/attachmentsApi', () => ({ uploadAttachment: vi.fn(), listAttachments: vi.fn() }));
 
 const dl = vi.hoisted(() => ({ startDownload: vi.fn() }));
 vi.mock('../../services/fileDownload', () => dl);
 
 const file: Attachment = { id: 'a1', name: 'plan.png', size: 2048, type: 'image/png', createdAt: new Date() };
 beforeEach(() => { dl.startDownload.mockReset(); setActiveOrg('org-1'); });
-afterEach(() => { cleanup(); setActiveOrg(null); });
+afterEach(() => { cleanup(); setActiveOrg(null); resetUploadQueue(); clearToasts(); });
 
 describe('files on a comment in the hosted edition', () => {
   it('lists the files with their size and downloads one through the server', async () => {
@@ -65,5 +70,28 @@ describe('files on a comment in the hosted edition', () => {
     await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
     expect(onChange).not.toHaveBeenCalled();
     expect(qa('li')).toHaveLength(0);
+  });
+});
+
+describe('the state of a comment file that is being checked', () => {
+  const server = (status: ServerAttachment['status']) => ({ id: 'a1', ticketId: 4, name: 'plan.png', size: 2048, type: 'image/png', createdAt: '2026-12-08T10:00:00Z', status });
+
+  it('shows Checking for malware and no Download while the server checks it', () => {
+    act(() => { applyRows('org-1', 4, [server('scanning')]); });
+    mount(<CommentFiles files={[file]} />);
+    expect(must(q('[role="status"]')).textContent).toBe('Checking for malware…');
+    expect(q('[aria-label="Download plan.png"]')).toBeNull();
+  });
+
+  it('shows a blocked file as blocked with no Download, and brings Download back once it is clean', () => {
+    act(() => { applyRows('org-1', 4, [server('scanning')]); applyRows('org-1', 4, [server('blocked')]); });
+    mount(<CommentFiles files={[file]} />);
+    expect(must(q('li')).textContent).toContain('Blocked: malware found');
+    expect(q('[aria-label="Download plan.png"]')).toBeNull();
+    cleanup();
+    resetUploadQueue();
+    act(() => { applyRows('org-1', 4, [server('scanning')]); applyRows('org-1', 4, [server('clean')]); });
+    mount(<CommentFiles files={[file]} />);
+    expect(q('[aria-label="Download plan.png"]')).not.toBeNull();
   });
 });

@@ -22,6 +22,8 @@ export const setActiveOrg =(orgId: string | null, roleInOrg: string | null = nul
 export const activeOrg = (): string | null => active;
 /** True for someone who is in this organisation by invitation to its spaces: neither its Owner nor an Admin, who have everything. */
 export const isInvitedMember = (): boolean => role !== null && role !== 'owner' && role !== 'admin';
+/** True for the organisation's Owner and Admins: the people who are told about files the malware scan blocked. */
+export const isOrgAdmin = (): boolean => role === 'owner' || role === 'admin';
 /** True when the owner switched sprints off for this person: the sprint pages and the sidebar's Sprints section are not shown. */
 export const sprintsHidden = (): boolean => noSprints;
 

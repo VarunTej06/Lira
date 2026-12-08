@@ -3,6 +3,8 @@ import { z } from 'zod';
 /** A model name goes into a web address for one provider, so only plain characters are allowed. */
 const MODEL_NAME = /^[A-Za-z0-9._-]{1,64}$/;
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_SSL: z.enum(['require', 'disable']).default('require'),
@@ -16,6 +18,10 @@ const schema = z.object({
   STORAGE_ACCOUNT: z.string().regex(/^[a-z0-9]{3,24}$/, 'STORAGE_ACCOUNT must be 3 to 24 lower-case letters or digits').optional(),
   STORAGE_KEY: z.string().min(20).optional(),
   STORAGE_CONTAINER: z.string().regex(/^[a-z0-9-]{3,63}$/).default('attachments'),
+  // The malware scan function reports results to /internal/attachments/scan-result with an Entra access token (ADR-0016). All three, or the route answers 404.
+  SCAN_ENTRA_TENANT_ID: z.string().regex(GUID, 'SCAN_ENTRA_TENANT_ID must be a tenant id (a GUID)').optional(),
+  SCAN_API_AUDIENCE: z.string().min(1).max(200).optional(),
+  SCAN_FUNCTION_PRINCIPAL_ID: z.string().regex(GUID, 'SCAN_FUNCTION_PRINCIPAL_ID must be an object id (a GUID)').optional(),
   // Google (Meet links and invitation emails). All four together, or none: without them the app asks people to paste a link and sends no email.
   GOOGLE_CLIENT_ID: z.string().min(10).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(10).optional(),
@@ -63,6 +69,8 @@ export interface Config {
   metricsToken?: string;
   /** Where attachments are kept; absent when no storage account is configured. */
   storage?: { account: string; key: string; container: string };
+  /** Who may report a scan result, and for which audience; absent unless all three settings are given, and the route is then off. */
+  scan?: { tenantId: string; audience: string; principalId: string };
   /** The Google client of this product and the key that protects the tokens it is given; absent when Google is not set up. */
   google?: { clientId: string; clientSecret: string; redirectUri: string; tokenKey: string };
   /** The email service for the product's own emails; absent when none is set up. */
@@ -123,6 +131,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     breachCheck: v.BREACH_CHECK === 'true',
     ai: { providers: parseAiProviders(v), perUserPerHour: v.AI_PER_USER_PER_HOUR },
     ...(v.MAIL_CONNECTION_STRING && v.MAIL_FROM ? { mail: { connectionString: v.MAIL_CONNECTION_STRING, from: v.MAIL_FROM } } : {}),
+    ...(v.SCAN_ENTRA_TENANT_ID && v.SCAN_API_AUDIENCE && v.SCAN_FUNCTION_PRINCIPAL_ID
+      ? { scan: { tenantId: v.SCAN_ENTRA_TENANT_ID, audience: v.SCAN_API_AUDIENCE, principalId: v.SCAN_FUNCTION_PRINCIPAL_ID } } : {}),
     ...(v.STORAGE_ACCOUNT && v.STORAGE_KEY ? { storage: { account: v.STORAGE_ACCOUNT, key: v.STORAGE_KEY, container: v.STORAGE_CONTAINER } } : {}),
   };
 }

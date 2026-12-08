@@ -18,6 +18,8 @@ export const LIMITS: Readonly<Record<string, Limit>> = {
   'auth/verify-email': { perAddress: 20 },
   'auth/google/start': { perAddress: 30 },
   'auth/google/callback': { perAddress: 30 },
+  // The scan function reports one file at a time; this only stops a flood of forged calls (each is refused before it costs a query).
+  'attachments/scan-result': { perAddress: 600 },
 };
 
 /** A fixed-window counter. `hit` says whether the key is still inside its allowance for the current window. */

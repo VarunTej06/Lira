@@ -6,6 +6,7 @@ Step-by-step procedures for running and supporting Lira. They are written for th
 |---|---|---|---|
 | [Google](google-setup.md) | Connect Google (Meet links and invitation emails) | Product owner | When Google is set up or moved |
 | [Email](email-setup.md) | The product's own email (confirm an address, reset a password) | Product owner | When the email service or sender changes |
+| [Entra](entra-scan-api-registration.md) | Register the Lira API in Entra ID (so the malware-scan Function can report results) | Product owner | Once per environment |
 | [01](SOP-01-release-and-rollback.md) | Release and rollback | Release manager | Each quarter |
 | [02](SOP-02-backup-and-restore.md) | Backup and restore drill | Platform owner | Each quarter (drill) |
 | [03](SOP-03-incident-response.md) | Incident and security response | Security lead | Twice a year |

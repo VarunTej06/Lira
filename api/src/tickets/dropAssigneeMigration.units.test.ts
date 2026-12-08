@@ -32,7 +32,7 @@ beforeAll(async () => {
   await add('no activity yet', 'Gone Person', { keep: 'yes' });
   await add('has activity', 'Ben Twin', { activity: [{ id: 'a1', type: 'comment', author: 'x', authorInitials: 'X', description: 'hi', createdAt: '2026-01-01T00:00:00.000Z' }] });
   await add('no leftover name', null, {});
-  expect(await applyMigrations(sql, all)).toEqual([23]);
+  expect(await applyMigrations(sql, all.filter(m => m.version <= 23))).toEqual([23]);
 });
 afterAll(async () => { await pg?.close(); });
 

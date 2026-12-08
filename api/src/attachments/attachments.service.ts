@@ -9,16 +9,22 @@ import { IMAGE_TYPES, type RequestUpload } from './schemas';
 import { must } from '../common/must';
 import type { FileRef } from '../tickets/serverOwned';
 
-export interface AttachmentOut { id: string; ticketId: number; name: string; size: number; type: string; createdAt: string }
+/** pending: upload address issued; scanning: confirmed, waiting for the malware scan; then clean, blocked (malware found) or scan_failed (could not be checked). */
+export type AttachmentStatus = 'pending' | 'scanning' | 'clean' | 'blocked' | 'scan_failed';
+export interface AttachmentOut { id: string; ticketId: number; name: string; size: number; type: string; createdAt: string; status: AttachmentStatus }
 export interface UploadOut { attachment: AttachmentOut; upload: { url: string; method: 'PUT'; headers: Record<string, string>; expiresAt: string } }
 
-interface Row { id: string; ticket_id: string; name: string; size: string; content_type: string; blob_path: string; created_at: Date }
+interface Row { id: string; ticket_id: string; name: string; size: string; content_type: string; blob_path: string; created_at: Date; status: AttachmentStatus }
 
-const COLUMNS = 'id, ticket_id, name, size, content_type, blob_path, created_at';
-const out = (r: Row): AttachmentOut => ({ id: r.id, ticketId: Number(r.ticket_id), name: r.name, size: Number(r.size), type: r.content_type, createdAt: r.created_at.toISOString() });
+const COLUMNS = 'id, ticket_id, name, size, content_type, blob_path, created_at, status';
+const out = (r: Row): AttachmentOut => ({ id: r.id, ticketId: Number(r.ticket_id), name: r.name, size: Number(r.size), type: r.content_type, createdAt: r.created_at.toISOString(), status: r.status });
 
 const UPLOAD_SECONDS = 600;
 const DOWNLOAD_SECONDS = 300;
+/** Why a file that is not clean cannot be downloaded. */
+const NOT_DOWNLOADABLE: Record<'scanning' | 'blocked' | 'scan_failed', string> = {
+  scanning: 'This file is still being checked.', blocked: 'This file was blocked: malware was found.', scan_failed: 'This file could not be checked.',
+};
 /** A ticket holds at most this many files, counting ones still being uploaded, so a loop cannot fill the storage. */
 const MAX_PER_TICKET = 50;
 /** How much of the start of a file is read to check it is what it was declared as. */
@@ -59,13 +65,12 @@ export class AttachmentsService {
     return { attachment: out(row), upload: { url: signed.url, method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': input.type }, expiresAt: signed.expiresAt.toISOString() } };
   }
 
-  /** Marks the file ready once the server has seen it in storage with the size that was declared. Anything else is removed. */
+  /** Sends the file to the malware scan once the server has seen it in storage with the size that was declared. Anything else is removed. A download stays refused until the scan says the file is clean. */
   async confirm(orgId: string, id: string, actor: string, ip: string): Promise<AttachmentOut> {
     const store = this.storage();
-    const found = await this.db.query<Row & { status: string }>(`SELECT ${COLUMNS}, status FROM attachments WHERE org_id = $1 AND id = $2`, [orgId, id]);
+    const found = await this.db.query<Row>(`SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND id = $2`, [orgId, id]);
     const row = found.rows[0];
     if (!row) throw new NotFoundException('Not found.');
-    if (row.status === 'ready') return out(row);
     const stored = await store.size(row.blob_path);
     if (stored === null) throw new ConflictException({ code: 'not_uploaded', message: 'The file has not arrived yet. Upload it, then confirm.' });
     if (stored !== Number(row.size)) {
@@ -78,12 +83,16 @@ export class AttachmentsService {
       await this.audit.record({ actor, orgId, action: 'attachment.add', outcome: 'denied', sourceIp: ip, detail: { attachmentId: id, ticketId: Number(row.ticket_id), reason: 'content_mismatch' } });
       throw new ConflictException({ code: 'content_mismatch', message: 'The file is not the kind it was declared as, so it was removed.' });
     }
-    await this.db.transaction(async tx => {
-      await tx.query("UPDATE attachments SET status = 'ready' WHERE org_id = $1 AND id = $2", [orgId, id]);
+    // Only a pending row moves on. A repeated confirm, or a scan result that came before it, leaves the status as it is.
+    const moved = await this.db.transaction(async tx => {
+      const up = await tx.query("UPDATE attachments SET status = 'scanning', confirmed_at = now() WHERE org_id = $1 AND id = $2 AND status = 'pending' RETURNING status", [orgId, id]);
+      if (up.rowCount === 0) return false;
       await this.audit.record({ actor, orgId, action: 'attachment.add', outcome: 'ok', sourceIp: ip, detail: { attachmentId: id, ticketId: Number(row.ticket_id), size: Number(row.size), type: row.content_type } }, tx);
+      return true;
     });
-    this.metrics.inc('attachment_writes_total', { action: 'add' });
-    return out(row);
+    if (moved) this.metrics.inc('attachment_writes_total', { action: 'add' });
+    const now = await this.db.query<Row>(`SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND id = $2`, [orgId, id]);
+    return out(must(now.rows[0]));
   }
 
   /** Drops a refused upload: the stored file and its row do not depend on each other, so both go at once. */
@@ -100,16 +109,17 @@ export class AttachmentsService {
 
   async list(orgId: string, ticketId: number): Promise<AttachmentOut[]> {
     if ((await this.db.query('SELECT 1 FROM tickets WHERE org_id = $1 AND id = $2', [orgId, ticketId])).rowCount === 0) throw new NotFoundException('Not found.');
-    const rows = await this.db.query<Row>(`SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND ticket_id = $2 AND status = 'ready' ORDER BY created_at`, [orgId, ticketId]);
+    const rows = await this.db.query<Row>(`SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND ticket_id = $2 AND status <> 'pending' ORDER BY created_at`, [orgId, ticketId]);
     return rows.rows.map(out);
   }
 
   /** A short-lived link. It always downloads: only the picture types are sent with their own type, so nothing runs as a page. */
   async download(orgId: string, id: string): Promise<{ url: string; expiresAt: string }> {
     const store = this.storage();
-    const found = await this.db.query<Row>(`SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND id = $2 AND status = 'ready'`, [orgId, id]);
+    const found = await this.db.query<Row>(`SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND id = $2`, [orgId, id]);
     const row = found.rows[0];
-    if (!row) throw new NotFoundException('Not found.');
+    if (!row || row.status === 'pending') throw new NotFoundException('Not found.');
+    if (row.status !== 'clean') throw new ConflictException({ code: `file_${row.status}`, message: NOT_DOWNLOADABLE[row.status] });
     const signed = store.downloadUrl(row.blob_path, DOWNLOAD_SECONDS, row.name, IMAGE_TYPES.includes(row.content_type) ? row.content_type : 'application/octet-stream');
     this.metrics.inc('attachment_reads_total');
     return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
@@ -128,13 +138,13 @@ export class AttachmentsService {
   }
 
   /**
-   * The confirmed files of this ticket (and no other ticket or organisation) among `ids`, in the order given; null when any is not one.
+   * The confirmed files of this ticket that are being checked or are clean (and no other ticket or organisation) among `ids`, in the order given; null when any is not one.
    * One query, so a comment can point at its files without a lookup per file.
    */
   async refsOf(at: Queryable, orgId: string, ticketId: number, ids: string[]): Promise<FileRef[] | null> {
     if (ids.length === 0) return [];
     const rows = await at.query<Row>(
-      `SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND ticket_id = $2 AND status = 'ready' AND id = ANY($3::uuid[])`, [orgId, ticketId, ids]);
+      `SELECT ${COLUMNS} FROM attachments WHERE org_id = $1 AND ticket_id = $2 AND status IN ('scanning', 'clean') AND id = ANY($3::uuid[])`, [orgId, ticketId, ids]);
     const byId = new Map(rows.rows.map(r => [r.id, r]));
     if (byId.size !== ids.length) return null;
     return ids.map(id => { const { name, size, type, createdAt } = out(must(byId.get(id))); return { id, name, size, type, createdAt }; });

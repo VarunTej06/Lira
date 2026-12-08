@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Attachment } from '../types/issue';
-import { uploadAttachment } from './attachmentsApi';
+import { dismissUpload, enqueueUpload } from './uploadQueue';
 import type { AuthResult } from './authApi';
 
 /**
@@ -18,19 +18,34 @@ export function draftFile(file: File): Attachment {
   return attachment;
 }
 
-/** The ids the comment should carry: new files are uploaded first, files that are already on the server keep their id. The first refusal stops it. */
+/** One file's way to a server id: it is sent now, or it is already there, or an earlier try already sent it. */
+async function sendOne(orgId: string, ticketId: number, attachment: Attachment): Promise<AuthResult<string>> {
+  const file = picked.get(attachment.id);
+  if (!file) return { ok: true, data: attachment.id };
+  const sent = uploaded.get(attachment.id);
+  if (sent) return { ok: true, data: sent };
+  // Through the shared queue, so the file shows its progress and its malware check on the ticket and on the comment's chip. The comment
+  // can be posted while the check runs: the server accepts a file that is still being checked.
+  const { id, done } = enqueueUpload(orgId, ticketId, file, attachment.id);
+  const result = await done;
+  if (!result.ok) {
+    dismissUpload(id); // this flow tells the person itself; the panel need not offer a second Retry
+    return { ...result, message: `${attachment.name}: ${result.fields?.type ?? result.fields?.size ?? result.fields?.name ?? result.message}` };
+  }
+  uploaded.set(attachment.id, result.data.id);
+  return { ok: true, data: result.data.id };
+}
+
+/**
+ * The ids the comment should carry: new files are uploaded first, all at once, and files that are already on the server keep their id.
+ * If any file is refused nothing is posted and the first refused file in the list is named; the files that did arrive are remembered.
+ */
 export async function uploadCommentFiles(orgId: string, ticketId: number, files: Attachment[]): Promise<AuthResult<string[]>> {
+  const results = await Promise.all(files.map(attachment => sendOne(orgId, ticketId, attachment)));
   const ids: string[] = [];
-  for (const attachment of files) {
-    const file = picked.get(attachment.id);
-    let serverId = file ? uploaded.get(attachment.id) : attachment.id;
-    if (file && !serverId) {
-      const result = await uploadAttachment(orgId, ticketId, file);
-      if (!result.ok) return { ...result, message: `${attachment.name}: ${result.fields?.type ?? result.fields?.size ?? result.fields?.name ?? result.message}` };
-      serverId = result.data.id;
-      uploaded.set(attachment.id, serverId);
-    }
-    ids.push(serverId ?? attachment.id);
+  for (const result of results) {
+    if (!result.ok) return result;
+    ids.push(result.data);
   }
   return { ok: true, data: ids };
 }

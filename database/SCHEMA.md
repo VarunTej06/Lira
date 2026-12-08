@@ -247,9 +247,14 @@ Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. R
 | size | bigint | yes | check (size BETWEEN 1 AND 26214400) |
 | content_type | text | yes | check (length(content_type) BETWEEN 3 AND 100) |
 | blob_path | text | yes | unique |
-| status | text | yes | default 'pending'; check (status IN ('pending','ready')) |
+| status | text | yes | default 'pending' |
 | created_by | uuid | no | -> users.id |
 | created_at | timestamptz | yes | default now() |
+| scanned_at | timestamptz | no |  |
+| confirmed_at | timestamptz | no |  |
+
+Constraints:
+- `attachments_status_check CHECK (status IN ('pending','scanning','clean','blocked','scan_failed'))`
 
 Indexes:
 - `attachments_ticket (org_id, ticket_id)`
@@ -311,7 +316,7 @@ Created in V7. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. R
 | org_id | uuid | yes | -> organisations.id |
 | subject_type | text | yes | check (subject_type IN ('user','team')) |
 | subject_id | uuid | yes |  |
-| object_kind | text | yes | check (object_kind IN ('space','project','roadmap','dashboard')) |
+| object_kind | text | yes |  |
 | object_id | text | yes | check (length(object_id) BETWEEN 1 AND 80) |
 | level | text | yes | check (level IN ('view','edit','manage')) |
 | created_by | uuid | no | -> users.id |
@@ -332,7 +337,7 @@ Created in V8. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. R
 | Column | Type | Required | Notes |
 |---|---|---|---|
 | org_id | uuid | yes | -> organisations.id |
-| kind | text | yes | check (kind IN ('project','roadmap','dashboard')) |
+| kind | text | yes |  |
 | id | text | yes | check (id ~ '^[A-Za-z0-9_.:-]{1,80}$') |
 | position | integer | yes | default 0 |
 | doc | jsonb | yes | check (pg_column_size(doc) <= 262144) |

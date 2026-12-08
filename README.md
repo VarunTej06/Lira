@@ -10,7 +10,7 @@
 [![Storage](https://img.shields.io/badge/Storage-JSON_files_in_data/-emerald.svg)](./data/)
 [![Tests](https://img.shields.io/badge/tests-2277_passing-brightgreen.svg)](#-tests)
 
-**Version 4.0.0 (21 Nov 2026): two editions.** The **local edition** (everything below: one person, files in `data/`, works offline) is unchanged. The **hosted edition, Liraspaces**, is new: anyone signs up with email or Google and gets their own organisation, invites people by email, shares spaces, projects, roadmaps and dashboards as View, Edit or Manage with people and teams, schedules calls with Google Meet links, and keeps everything on the server (PostgreSQL and Blob Storage); the browser holds only a cache. It runs in a rehearsal on a temporary Azure sandbox. Design, decisions, security standard, SOPs and the rebuild script are in [docs/](docs/README.md), [api/README.md](api/README.md) and [infra/azure-playground/README.md](infra/azure-playground/README.md); rules for contributors and AI assistants are in [CLAUDE.md](CLAUDE.md). Where the text below says "everything is in files" or "single user", it means the local edition.
+**Version 4.0.0 (21 Nov 2026): two editions.** The **local edition** (everything below: one person, files in `data/`, works offline) is unchanged. The **hosted edition, Liraspaces**, is new: anyone signs up with email or Google and gets their own organisation, invites people by email, shares spaces, projects, roadmaps and dashboards as View, Edit or Manage with people and teams, schedules calls with Google Meet links, and keeps everything on the server (PostgreSQL and Blob Storage); the browser holds only a cache. It runs in a rehearsal on a temporary Azure sandbox. Design, decisions, security standard, SOPs and the rebuild script are in [docs/](docs/README.md), [api/README.md](api/README.md) and [infra/azure-playground/README.md](infra/azure-playground/README.md); rules for contributors and AI assistants are in [CLAUDE.md](CLAUDE.md). Attachments are checked for malware before anyone can download them (Defender for Storage, an Azure Function in [functions/](functions/README.md), ADR-0016); the Function is built but not deployed yet, and its deploy pipeline is still to be planned. Where the text below says "everything is in files" or "single user", it means the local edition.
 
 **Documents:** [SETUP.md](SETUP.md) (install, run, data, URLs, tablet and phone) · [ROADMAP.md](ROADMAP.md) (what is done and what is next) · [SECURITY_REPORT.md](SECURITY_REPORT.md) (20-point security check) · [PUBLIC_EDITION_PLAN.md](PUBLIC_EDITION_PLAN.md) (plan for a hosted, multi-user edition on Azure) · [LiraSpaces-Infra](https://github.com/VarunTej06/LiraSpaces-Infra) (Terraform for the hosted edition; [section below](#infrastructure-liraspaces-infra)) · [Prompts and Architectures/](Prompts%20and%20Architectures/) (design documents)
 
@@ -42,7 +42,7 @@
 | **Attachments** | **Add attachment** opens a window to choose the source: this computer (drag and drop or browse), a Google Drive, OneDrive or Dropbox share link, or any web link. |
 | **Dates** | A themed date picker everywhere a date is chosen. Click the month and year to jump to any month of any year. The month calendar has the same chooser and "+N more" days. |
 | **Security** | The 20-point check is in [SECURITY_REPORT.md](SECURITY_REPORT.md): the local API only answers Lira itself, safe file names, safe links, security headers, audit log, 0 known vulnerable packages. |
-| **Code health** | Large files split into small parts (no component over about 350 lines), 4183 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
+| **Code health** | Large files split into small parts (no component over about 350 lines), 4243 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
 
 ## Key Highlights
 
@@ -115,7 +115,7 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Same, and also opens Lira to your own Wi-Fi for a tablet or phone (private link and QR code in **Settings, Other devices**) |
-| `npm test` | 4183 automated tests (Vitest) |
+| `npm test` | 4243 automated tests (Vitest) |
 | `npm run test:coverage` | The same tests with a coverage report in `coverage/` (git-ignored) |
 | `npm run test:health` | Read-only check of your `data/` folder (15 checks) |
 | `npm run test:all` | Type check, lint, all tests, data health |

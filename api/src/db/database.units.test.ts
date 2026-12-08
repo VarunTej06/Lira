@@ -78,7 +78,7 @@ describe('upgrading a database made before the schemas (V21)', () => {
       await old.exec("INSERT INTO users (email, name, password_hash) VALUES ('kept@x.co', 'Kept', 'h')");
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS v")).rows[0]).toEqual({ v: 'member_organisations' });
 
-      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21, 22, 23]);
+      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21, 22, 23, 24]);
       expect(await applyRepeatables(sql, await readRepeatables())).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
       expect((await old.query("SELECT email FROM identity.users")).rows).toEqual([{ email: 'kept@x.co' }]);
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS gone, to_regclass('identity.member_organisations') AS here")).rows[0]).toEqual({ gone: null, here: 'member_organisations' });

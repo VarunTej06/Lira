@@ -1,7 +1,7 @@
 # CLAUDE.md — Lira engineering rules
 
 Lira is a work-tracking app (tickets, boards, sprints, roadmaps, dashboards, an AI copilot called Viva).
-It has two editions (version 4.0.0): the **local edition**, a single-user app with files in `data/`, and the **hosted edition (Liraspaces)**, a multi-user app with accounts, roles, teams, a NestJS API in `api/` and PostgreSQL, running in an Azure rehearsal (decided 9 Nov 2026; SSO is Google so far).
+It has two editions (version 4.0.0): the **local edition**, a single-user app with files in `data/`, and the **hosted edition (Liraspaces)**, a multi-user app with accounts, roles, teams, a NestJS API in `api/` and PostgreSQL, running in an Azure rehearsal (decided 9 Nov 2026; SSO is Google so far). An Azure Function in `functions/` receives the malware-scan results for attachments (ADR-0016): it is built and tested but **not deployed yet**; its Function App, the Azure setup (in [LiraSpaces-Infra](https://github.com/VarunTej06/LiraSpaces-Infra)) and its deploy pipeline are still to do.
 Read `docs/README.md` first. Decisions that are not yet made are in `docs/00-decisions/`. Do not invent them: ask.
 
 ## How to work here
@@ -32,7 +32,7 @@ These are the owner's own standing requirements; they apply to every change.
 
 | Check | Command |
 |---|---|
-| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 4183 tests, data health) |
+| Everything | `npm run test:all` (typecheck, oxlint with **0 warnings**, 4243 tests, data health) |
 | Types | `npx tsc -b` |
 | Lint | `npm run lint` (must report 0 warnings) |
 | Browser tests (34) | `npm run e2e`: the real app in Chromium (Playwright) against a throwaway data folder in the system's temp directory, never `data/`; page smoke tests, the storyboard and story box flows, and an accessibility scan of every page (needs `npx playwright install chromium` once; not part of `test:all`) |
@@ -41,6 +41,7 @@ These are the owner's own standing requirements; they apply to every change.
 | Build | `npm run build` (typecheck, then the production bundle) |
 | Dev server | `npm run dev` (`dev:lan` opens it to the local network). It rewrites files under `data/`: do not run it against the real workspace |
 | API (hosted edition) | In `api/`: `npm run build`, `npm run migrate` (needs `ADMIN_DATABASE_URL` and `APP_DB_PASSWORD`), `npm test` (the database tests run only when `TEST_DATABASE_URL` is set; run it against a throwaway schema, never a real database) |
+| Function (hosted edition) | In `functions/`: `npm run build`, `npm test` (typecheck, then unit tests; no Azure needed), `npm audit`. Not deployed yet: no pipeline |
 | Hosted edition | `npm run hosted` builds the public pages at `/` with the app under `/app` and serves them at port 5175 (`build:hosted` and `preview:hosted` do the two steps; `dev:hosted` is the dev server on 5175 and, like `dev`, rewrites `data/`). The default build is the local edition |
 
 ## Protected paths

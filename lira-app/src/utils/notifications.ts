@@ -1,7 +1,8 @@
 import type { Issue } from '../types/issue';
+import type { BlockedAttachment } from '../services/attachmentsApi';
 import { must } from './must';
 
-export type NotificationKind = 'created' | 'edited' | 'closed';
+export type NotificationKind = 'created' | 'edited' | 'closed' | 'blocked';
 export interface Notification {
   id: string;
   issue: Issue;
@@ -59,7 +60,18 @@ function notificationsFor(issue: Issue): Notification[] {
   ];
 }
 
-/** The latest 20 happenings across the tickets: finished tickets, activity entries, and (for tickets with no activity) their creation and later edits. */
-export function buildNotifications(issues: Issue[]): Notification[] {
-  return issues.flatMap(notificationsFor).sort((a, b) => when(b.createdAt) - when(a.createdAt)).slice(0, 20);
+/** A file the malware scan blocked, on a ticket the person can see. A ticket that is not in the list is left out: there is nothing to open. */
+function blockedEntries(blocked: BlockedAttachment[], issues: Issue[]): Notification[] {
+  return blocked.flatMap(file => {
+    const issue = issues.find(i => i.id === file.ticketId);
+    return issue ? [{ id: `blocked-${file.id}`, issue, author: file.createdBy || 'Someone', category: 'blocked' as const, actionText: `uploaded ${file.name}: malware found, it was not added`, createdAt: file.scannedAt ?? issue.updatedAt ?? issue.createdAt }] : [];
+  });
+}
+
+/**
+ * The latest 20 happenings across the tickets: finished tickets, activity entries, and (for tickets with no activity) their creation
+ * and later edits. For the Owner and Admins, `blocked` adds the files the malware scan refused.
+ */
+export function buildNotifications(issues: Issue[], blocked: BlockedAttachment[] = []): Notification[] {
+  return [...blockedEntries(blocked, issues), ...issues.flatMap(notificationsFor)].sort((a, b) => when(b.createdAt) - when(a.createdAt)).slice(0, 20);
 }

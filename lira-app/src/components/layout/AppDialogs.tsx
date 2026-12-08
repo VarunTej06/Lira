@@ -3,6 +3,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { lazyNamed } from '../../utils/lazyNamed';
 import { DialogHost } from '../common/dialogs';
 import { SavedToastHost } from '../common/SavedToast';
+import { ToastsHost } from '../common/Toasts';
 import { LinkMenuHost } from '../common/LinkMenu';
 import { DashboardScheduler } from '../dashboards/DashboardScheduler';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -64,6 +65,7 @@ export function AppDialogs({ dialogs: d, navigate, createIssue, popup, spaceList
     <>
       <DialogHost />
       <SavedToastHost />
+      <ToastsHost onView={ticketId => { const issue = everyIssue.find(i => i.id === ticketId); if (issue) openIssue(issue); }} />
       <LinkMenuHost />
       <DashboardScheduler issues={allIssues} spaces={spaceList} />
       <AppShortcuts onCreate={createTicket} onBoard={() => { if (activeSpace) navigate(spacePath(activeSpace.key, 'Board')); }} />

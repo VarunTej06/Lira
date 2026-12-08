@@ -1019,3 +1019,16 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Choose a file the server refuses (too big or a blocked kind). Expect: a "Comment not saved" message naming the file, nothing posted, and your text and files still in the box.
 - [ ] Put hostile HTML in a ticket description and in a comment (a script tag, an onerror image, a javascript: link). Expect: it is shown as harmless text or removed, nothing runs, and reloading shows the same cleaned text.
 - [ ] Assigned-to-me views (For You, "show only my tickets", a project's My tasks, the dashboards' "me" filter) list only tickets given to you, not tickets of someone with the same initials.
+
+### A84. Files are checked for malware, with progress and popups (hosted, 8 Dec 2026)
+
+- [ ] Add a file of a few MB to a ticket's Attachments panel. Expect: a bar fills with a real percentage ("Uploading 64%"); close the ticket and open another page while it uploads, then come back: the upload carried on and the file is in the list.
+- [ ] Add three files at once (drop or browse). Expect: all three show their own bar and finish; one failing (for example a blocked kind) shows "Upload failed" with Retry and Dismiss and does not stop the others. Retry sends it again.
+- [ ] After the upload ends, watch the file. Expect: a moving bar "Checking for malware" with no Download button, then a popup at the bottom right "<file> uploaded" with View (it opens the ticket) that closes by itself after about 5 seconds; the row shows Download.
+- [ ] Upload a text file holding the standard EICAR test string (a harmless test pattern, never a real virus). Expect: the row shows "Blocked: malware found" with Remove, and a popup "Malware detected in <file>. It was not added." that stays until you close it; a screen reader announces it.
+- [ ] While a file is still being checked (or blocked), try to download it from the panel and from a comment chip. Expect: there is no Download button, and a download address asked for by hand is refused by the server with a message.
+- [ ] Leave a file in the checking state for about a minute (for example with the scanner stopped). Expect: after about a minute "Could not be checked" with Remove and a popup that stays until closed. Then let the scanner answer late: the row and a popup update to "Ready" ("<file> uploaded") or "Blocked" without a reload.
+- [ ] Post a comment with two or three files. Expect: every file shows its own bar at the same time; if one is refused nothing is posted, the message names that file and why, the text and files stay, and sending again does not upload the files that already arrived.
+- [ ] Sign in as the Owner or an Admin and open the bell after a file was blocked. Expect: an entry "Blocked" naming the file and the ticket, which opens the ticket; a member sees no such entry.
+- [ ] Post a comment with a file chosen through "Attach files" and post it at once. Expect: the comment is posted while the file is still being checked; its chip says "Checking for malware" and has no Download until it is clean, then shows Download.
+- [ ] With the operating system set to reduce motion, upload a file. Expect: the popups appear and disappear with no sliding, and the checking bar does not pulse.

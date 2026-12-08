@@ -23,7 +23,7 @@ Logs hold the event id, the verdict and a reason; never a file name or a blob pa
 |---|---|
 | `ATTACHMENTS_ACCOUNT_URL` | `https://<account>.blob.core.windows.net` (https only) |
 | `API_BASE_URL` | The API's address (https only) |
-| `SCAN_API_AUDIENCE` | The API's Entra audience, for example `api://<client id>` |
+| `SCAN_API_AUDIENCE` | The API's Application ID URI in Entra, for example `api://<client id>`: the name the Function asks Entra for a token for. It must equal the API's `SCAN_API_AUDIENCE`. Why it exists: [malware-scanning.md, section 6](../docs/01-architecture/malware-scanning.md#6-the-application-id-uri-what-it-is-and-why-we-need-it) |
 | `ScanQueue__queueServiceUri` | `https://<account>.queue.core.windows.net`: the identity-based connection to the queue account, read by the runtime (not by `src/config.ts`). No connection string. Locally, set `ScanQueue` to `UseDevelopmentStorage=true` instead |
 
 `host.json` `extensions.queues`: `messageEncoding` `none`, `maxDequeueCount` 5, `visibilityTimeout` 5 seconds (a retry well inside the one-minute target), `batchSize` 16.

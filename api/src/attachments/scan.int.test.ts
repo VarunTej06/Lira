@@ -175,20 +175,72 @@ describe.skipIf(!ADMIN_URL)('the malware scan result, on a real database', () =>
     expect((await db.call('GET', `/api/orgs/${b.p.orgId}/attachments/blocked`, undefined, a.p.session)).status).toBe(404);
   });
 
-  it('gives up on a file nobody answered for, after the scan time, and audits and counts each', async () => {
+  it('stores the time of the confirm, and a repeated confirm does not move it', async () => {
+    const { p, t } = await setup('scan-confirmed-at@example.com');
+    const f = await scanning(p, t);
+    const at = async () => (await db.rows<{ confirmed_at: Date | null }>('SELECT confirmed_at FROM attachments WHERE id = $1', [f.id]))[0].confirmed_at;
+    const first = await at();
+    expect(first).toBeInstanceOf(Date);
+    await db.call('POST', `/api/orgs/${p.orgId}/attachments/${f.id}/confirm`, undefined, p.session);
+    expect(await at()).toEqual(first);
+  });
+
+  it('gives up on a file nobody answered for 60 seconds after its confirm, and audits and counts each', async () => {
     const { p, space, t } = await setup('scan-timeout@example.com');
-    const [old, fresh] = [await scanning(p, t, 'old.png'), await scanning(p, t, 'fresh.png')];
-    await db.admin.query("UPDATE attachments SET created_at = now() - interval '30 minutes' WHERE id = $1", [old.id]);
+    const [old, fresh, edge] = [await scanning(p, t, 'old.png'), await scanning(p, t, 'fresh.png'), await scanning(p, t, 'edge.png')];
+    await db.admin.query("UPDATE attachments SET confirmed_at = now() - interval '61 seconds' WHERE id = $1", [old.id]);
+    await db.admin.query("UPDATE attachments SET confirmed_at = now() - interval '50 seconds' WHERE id = $1", [edge.id]);
+    await db.admin.query("UPDATE attachments SET created_at = now() - interval '30 minutes' WHERE id = $1", [fresh.id]); // the age of the upload address does not count
     const heard: Change[] = [];
     db.app.get(ChangesService).subscribe(p.orgId, p.userId, c => heard.push(c));
     await new Promise(r => setTimeout(r, 200));
-    const done = await db.app.get(MaintenanceService).runOnce();
-    expect(done.scan_timeouts).toBeGreaterThanOrEqual(1);
-    expect([(await statusOf(old.id)).status, (await statusOf(fresh.id)).status]).toEqual(['scan_failed', 'scanning']);
+    expect(await db.app.get(MaintenanceService).expireScans()).toBeGreaterThanOrEqual(1);
+    expect([(await statusOf(old.id)).status, (await statusOf(edge.id)).status, (await statusOf(fresh.id)).status]).toEqual(['scan_failed', 'scanning', 'scanning']);
     const audit = await db.rows<{ detail: { verdict: string; attachmentId: string } }>("SELECT detail FROM audit_log WHERE action = 'attachment.scan' AND org_id = $1", [p.orgId]);
     expect(audit.map(a => [a.detail.verdict, a.detail.attachmentId])).toEqual([['timeout', old.id]]);
     expect(db.app.get(MetricsService).render()).toContain('attachment_scans_total{verdict="timeout"}');
     await vi.waitFor(() => expect(heard).toContainEqual({ kind: 'attachment', spaceId: space }), { timeout: 3000 });
     expect((await download(p, old.id)).status).toBe(409);
+  });
+
+  /** A file whose scan timed out. */
+  const timedOut = async (p: Person, t: number, name: string) => {
+    const f = await scanning(p, t, name);
+    await db.admin.query("UPDATE attachments SET confirmed_at = now() - interval '2 minutes' WHERE id = $1", [f.id]);
+    await db.app.get(MaintenanceService).expireScans();
+    expect((await statusOf(f.id)).status).toBe('scan_failed');
+    return f;
+  };
+
+  it('a late clean or malicious result replaces "scan_failed", with audit, metric and a note to the space', async () => {
+    const { p, space, t } = await setup('scan-late@example.com');
+    const [fine, bad] = [await timedOut(p, t, 'fine.png'), await timedOut(p, t, 'bad.png')];
+    const heard: Change[] = [];
+    db.app.get(ChangesService).subscribe(p.orgId, p.userId, c => heard.push(c));
+    await new Promise(r => setTimeout(r, 200));
+    expect((await verdict(fine.path, 'clean', 'late-1')).status).toBe(204);
+    expect((await verdict(bad.path, 'malicious', 'late-2')).status).toBe(204);
+    expect([(await statusOf(fine.id)).status, (await statusOf(bad.id)).status]).toEqual(['clean', 'blocked']);
+    expect((await download(p, fine.id)).status).toBe(200);
+    expect((await download(p, bad.id)).status).toBe(409);
+    const audit = await db.rows<{ detail: { verdict: string } }>("SELECT detail FROM audit_log WHERE action = 'attachment.scan' AND org_id = $1 ORDER BY at", [p.orgId]);
+    expect(audit.map(a => a.detail.verdict).sort()).toEqual(['clean', 'malicious', 'timeout', 'timeout']);
+    await vi.waitFor(() => expect(heard).toContainEqual({ kind: 'attachment', spaceId: space }), { timeout: 3000 });
+  });
+
+  it('a late "failed" result leaves "scan_failed" alone, and an answered file never changes after a timeout pass', async () => {
+    const { p, t } = await setup('scan-late-failed@example.com');
+    const f = await timedOut(p, t, 'f.png');
+    const before = await statusOf(f.id);
+    expect((await verdict(f.path, 'failed', 'late-3')).status).toBe(204);
+    expect(await statusOf(f.id)).toEqual(before);
+    const done = [await scanning(p, t, 'c.png'), await scanning(p, t, 'm.png')];
+    await verdict(done[0].path, 'clean');
+    await verdict(done[1].path, 'malicious');
+    await db.admin.query("UPDATE attachments SET confirmed_at = now() - interval '2 minutes' WHERE id = ANY($1::uuid[])", [done.map(d => d.id)]);
+    await db.app.get(MaintenanceService).expireScans();
+    expect([(await statusOf(done[0].id)).status, (await statusOf(done[1].id)).status]).toEqual(['clean', 'blocked']);
+    await verdict(done[0].path, 'malicious', 'late-4');
+    expect((await statusOf(done[0].id)).status).toBe('clean');
   });
 });

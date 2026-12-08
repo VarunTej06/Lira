@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIVE_EVENT } from './hostedLive';
-import { CHECK_LIMIT_MS, POLL_MS, applyRows, dismissUpload, enqueueUpload, forgetAttachment, resetUploadQueue, retryUpload, snapshot } from './uploadQueue';
+import { CHECK_LIMIT_MS, LATE_LIMIT_MS, POLL_MS, applyRows, dismissUpload, enqueueUpload, forgetAttachment, resetUploadQueue, retryUpload, snapshot } from './uploadQueue';
 import { clearToasts, snapshot as toasts } from '../components/common/toastStore';
 import type { ServerAttachment } from './attachmentsApi';
 import { must } from '../utils/must';
@@ -96,7 +96,7 @@ describe('popups when the check ends', () => {
 describe('waiting for the check', () => {
   const startChecking = async () => { api.uploadAttachment.mockResolvedValue(stored('s1')); await enqueueUpload('o', 4, file('a.pdf')).done; };
 
-  it('asks the ticket\'s list every 10 seconds and settles the file when the server says so', async () => {
+  it('asks the ticket\'s list every 5 seconds and settles the file when the server says so', async () => {
     await startChecking();
     api.listAttachments.mockResolvedValueOnce({ ok: true, data: [row('s1', 'scanning')] }).mockResolvedValue({ ok: true, data: [row('s1', 'clean')] });
     await vi.advanceTimersByTimeAsync(POLL_MS);
@@ -127,15 +127,81 @@ describe('waiting for the check', () => {
     expect(api.listAttachments).toHaveBeenCalledTimes(1);
   });
 
-  it('gives up after the 15 minutes the server also allows, and says it could not be checked', async () => {
+  it('polls every 5 seconds, not every 10', () => {
+    expect(POLL_MS).toBe(5_000);
+  });
+
+  it('gives up 60 seconds after the file reached checking, not before, and says it could not be checked', async () => {
     await startChecking();
     api.listAttachments.mockResolvedValue({ ok: true, data: [row('s1', 'scanning')] });
-    await vi.advanceTimersByTimeAsync(CHECK_LIMIT_MS + POLL_MS);
+    expect(CHECK_LIMIT_MS).toBe(60_000);
+    await vi.advanceTimersByTimeAsync(CHECK_LIMIT_MS - POLL_MS);
+    expect(snapshot()[0].phase).toBe('checking');
+    expect(toasts()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(2 * POLL_MS);
     expect(snapshot()[0].phase).toBe('scan_failed');
     expect(toasts().map(t => t.text)).toEqual(['a.pdf could not be checked']);
     const calls = api.listAttachments.mock.calls.length;
     await vi.advanceTimersByTimeAsync(POLL_MS * 3);
     expect(api.listAttachments).toHaveBeenCalledTimes(calls);
+  });
+
+  describe('a late result after giving up', () => {
+    const giveUp = async () => {
+      await startChecking();
+      api.listAttachments.mockResolvedValue({ ok: true, data: [row('s1', 'scanning')] });
+      await vi.advanceTimersByTimeAsync(CHECK_LIMIT_MS + POLL_MS);
+      expect(snapshot()[0].phase).toBe('scan_failed');
+      api.listAttachments.mockClear();
+    };
+    const tell = () => window.dispatchEvent(new CustomEvent(LIVE_EVENT, { detail: 'attachment' }));
+
+    it('moves to clean with the uploaded popup when the server later says clean, without any polling', async () => {
+      await giveUp();
+      await vi.advanceTimersByTimeAsync(POLL_MS * 6);
+      expect(api.listAttachments).not.toHaveBeenCalled();
+      api.listAttachments.mockResolvedValue({ ok: true, data: [row('s1', 'clean')] });
+      tell();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(snapshot()[0].phase).toBe('clean');
+      expect(toasts().map(t => t.text)).toEqual(['a.pdf could not be checked', 'a.pdf uploaded']);
+    });
+
+    it('moves to blocked with the malware popup when the server later says blocked', async () => {
+      await giveUp();
+      api.listAttachments.mockResolvedValue({ ok: true, data: [row('s1', 'blocked')] });
+      tell();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(snapshot()[0].phase).toBe('blocked');
+      expect(toasts().at(-1)).toMatchObject({ kind: 'danger', text: 'Malware detected in a.pdf' });
+    });
+
+    it('error: stays could-not-be-checked when the server still says so, or the list cannot be read', async () => {
+      await giveUp();
+      api.listAttachments.mockResolvedValueOnce({ ok: false, status: 0, message: 'offline' }).mockResolvedValue({ ok: true, data: [row('s1', 'scan_failed')] });
+      tell();
+      await vi.advanceTimersByTimeAsync(0);
+      tell();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(snapshot()[0].phase).toBe('scan_failed');
+      expect(toasts()).toHaveLength(1);
+    });
+
+    it('stops listening when the person dismisses the file, and after 10 minutes', async () => {
+      await giveUp();
+      forgetAttachment('s1');
+      tell();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.listAttachments).not.toHaveBeenCalled();
+      resetUploadQueue();
+      clearToasts();
+      await giveUp();
+      await vi.advanceTimersByTimeAsync(LATE_LIMIT_MS + 1000);
+      tell();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.listAttachments).not.toHaveBeenCalled();
+      expect(snapshot()[0].phase).toBe('scan_failed');
+    });
   });
 
   it('keeps waiting when the list cannot be read, and drops a file that is gone from the server', async () => {

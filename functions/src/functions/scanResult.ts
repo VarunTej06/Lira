@@ -1,8 +1,9 @@
-import { app, type EventGridEvent, type InvocationContext } from '@azure/functions';
+import { app, type InvocationContext } from '@azure/functions';
 import { DefaultAzureCredential } from '@azure/identity';
 import { BlobServiceClient } from '@azure/storage-blob';
 import { type ScanConfig, loadConfig } from '../config';
 import { handleScanEvent, type Log } from '../handle';
+import { eventFromQueueMessage } from '../queueMessage';
 
 let loaded: { config: ScanConfig; credential: DefaultAzureCredential; blobs: BlobServiceClient } | undefined;
 
@@ -21,8 +22,13 @@ const logOf = (context: InvocationContext): Log => ({
   error: (message, fields) => context.error(message, fields ?? {}),
 });
 
-export async function scanResult(event: EventGridEvent, context: InvocationContext): Promise<void> {
+export async function scanResult(message: unknown, context: InvocationContext): Promise<void> {
   const log = logOf(context);
+  const event = eventFromQueueMessage(message);
+  if (event === undefined) {
+    log.warn('queue message ignored', { reason: 'malformed' }); // never the content; retrying cannot fix it
+    return;
+  }
   let rt: ReturnType<typeof runtime>;
   try {
     rt = runtime();
@@ -37,4 +43,4 @@ export async function scanResult(event: EventGridEvent, context: InvocationConte
   }, log);
 }
 
-app.eventGrid('scanResult', { handler: scanResult });
+app.storageQueue('scanResult', { queueName: 'scan-results', connection: 'ScanQueue', handler: scanResult });

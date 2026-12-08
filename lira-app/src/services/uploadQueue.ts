@@ -27,12 +27,15 @@ export interface UploadItem {
   message?: string;
   /** Found already being checked (not started here): its end is not announced with a popup. */
   quiet?: boolean;
-  /** When the check began, for the 15-minute limit the server also keeps. */
+  /** When the check began (or, for a file that could not be checked, when that was decided), for the one-minute limit the server also keeps. */
   since?: number;
 }
 
-export const POLL_MS = 10_000;
-export const CHECK_LIMIT_MS = 15 * 60 * 1000;
+export const POLL_MS = 5_000;
+/** The malware check has a minute; the server gives up on it at the same time. */
+export const CHECK_LIMIT_MS = 60_000;
+/** After giving up, a late result is still waited for (through the server's change notice only, no polling) for this long. */
+export const LATE_LIMIT_MS = 10 * 60_000;
 
 let items: readonly UploadItem[] = [];
 let counter = 0;
@@ -42,16 +45,30 @@ export const subscribe = (l: () => void) => { listeners.add(l); return () => { l
 export const snapshot = (): readonly UploadItem[] => items;
 
 let poll: number | undefined;
+let listening = false;
+let lateTimer: number | undefined;
 let inFlight = false;
 const check = () => { void refreshChecking().catch(reportError('check the uploaded files')); };
 const hear = (e: Event) => { if (e instanceof CustomEvent && e.detail === 'attachment') check(); };
 
-/** Replaces the list, tells the screens, and keeps the 10-second fallback poll and the realtime listener on only while a file is being checked. */
+/** A file that could not be checked but whose late result is still welcome. */
+const awaitsLate = (i: UploadItem, now: number): boolean => i.phase === 'scan_failed' && i.attachmentId !== undefined && now - (i.since ?? 0) < LATE_LIMIT_MS;
+
+/**
+ * Replaces the list, tells the screens, and keeps the 5-second fallback poll on only while a file is being checked. The realtime
+ * listener stays on a little longer, for a late result of a check that was given up on.
+ */
 function commit(next: readonly UploadItem[]): void {
   items = next;
   const waiting = next.some(i => i.phase === 'checking');
-  if (waiting && poll === undefined) { poll = window.setInterval(check, POLL_MS); window.addEventListener(LIVE_EVENT, hear); }
-  if (!waiting && poll !== undefined) { window.clearInterval(poll); poll = undefined; window.removeEventListener(LIVE_EVENT, hear); }
+  const now = currentTimeMs();
+  const late = next.some(i => awaitsLate(i, now));
+  if (waiting && poll === undefined) poll = window.setInterval(check, POLL_MS);
+  if (!waiting && poll !== undefined) { window.clearInterval(poll); poll = undefined; }
+  if ((waiting || late) && !listening) { window.addEventListener(LIVE_EVENT, hear); listening = true; }
+  if (!waiting && !late && listening) { window.removeEventListener(LIVE_EVENT, hear); listening = false; }
+  if (late && lateTimer === undefined) lateTimer = window.setTimeout(() => { lateTimer = undefined; commit(items); }, LATE_LIMIT_MS);
+  if (!late && lateTimer !== undefined) { window.clearTimeout(lateTimer); lateTimer = undefined; }
   listeners.forEach(l => { l(); });
 }
 
@@ -107,6 +124,13 @@ export function forgetAttachment(attachmentId: string): void {
   commit(items.filter(i => i.attachmentId !== attachmentId));
 }
 
+/** A file that could not be checked becomes clean or blocked when the server later says so; any other answer leaves it. */
+function lateResult(item: UploadItem, row: ServerAttachment | undefined, now: number): UploadPhase {
+  if (!row || !awaitsLate(item, now)) return item.phase;
+  const phase = phaseOfStatus(row.status);
+  return phase === 'clean' || phase === 'blocked' ? phase : item.phase;
+}
+
 /**
  * What the server says now about one ticket's files: a file being checked moves on to its result (or off the list if it is gone),
  * and a file found still being checked that this tab did not start is watched too, without a popup.
@@ -117,10 +141,12 @@ export function applyRows(orgId: string, ticketId: number, rows: readonly Server
   const added = rows.filter(r => phaseOfStatus(r.status) === 'checking' && !known.has(r.id))
     .map((r): UploadItem => ({ id: `found-${r.id}`, orgId, ticketId, name: r.name, size: r.size, phase: 'checking', percent: 100, attachmentId: r.id, quiet: true, since: currentTimeMs() }));
   const settled: UploadItem[] = [];
+  const now = currentTimeMs();
   const next = items.filter(i => !(mine(i) && i.phase === 'checking' && !rows.some(r => r.id === i.attachmentId))).map(i => {
-    const phase = mine(i) && i.phase === 'checking' ? phaseOfStatus(rows.find(r => r.id === i.attachmentId)?.status) : i.phase;
+    const row = rows.find(r => r.id === i.attachmentId);
+    const phase = mine(i) && i.phase === 'checking' ? phaseOfStatus(row?.status) : mine(i) ? lateResult(i, row, now) : i.phase;
     if (phase === i.phase) return i;
-    const moved = { ...i, phase };
+    const moved = { ...i, phase, since: now };
     settled.push(moved);
     return moved;
   });
@@ -135,7 +161,7 @@ export async function refreshChecking(): Promise<void> {
   try {
     const now = currentTimeMs();
     for (const item of items.filter(i => i.phase === 'checking' && now - (i.since ?? now) > CHECK_LIMIT_MS)) moveTo(item.id, 'scan_failed', must(item.attachmentId));
-    const tickets = new Map(items.filter(i => i.phase === 'checking').map(i => [`${i.orgId}/${i.ticketId}`, i]));
+    const tickets = new Map(items.filter(i => i.phase === 'checking' || awaitsLate(i, now)).map(i => [`${i.orgId}/${i.ticketId}`, i]));
     for (const { orgId, ticketId } of tickets.values()) {
       const rows = await listAttachments(orgId, ticketId);
       if (rows.ok) applyRows(orgId, ticketId, rows.data);

@@ -85,7 +85,7 @@ export class AttachmentsService {
     }
     // Only a pending row moves on. A repeated confirm, or a scan result that came before it, leaves the status as it is.
     const moved = await this.db.transaction(async tx => {
-      const up = await tx.query("UPDATE attachments SET status = 'scanning' WHERE org_id = $1 AND id = $2 AND status = 'pending' RETURNING status", [orgId, id]);
+      const up = await tx.query("UPDATE attachments SET status = 'scanning', confirmed_at = now() WHERE org_id = $1 AND id = $2 AND status = 'pending' RETURNING status", [orgId, id]);
       if (up.rowCount === 0) return false;
       await this.audit.record({ actor, orgId, action: 'attachment.add', outcome: 'ok', sourceIp: ip, detail: { attachmentId: id, ticketId: Number(row.ticket_id), size: Number(row.size), type: row.content_type } }, tx);
       return true;

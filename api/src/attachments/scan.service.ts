@@ -6,11 +6,8 @@ import { MetricsService } from '../observability/metrics.service';
 import { ChangesService } from '../realtime/changes.service';
 import { STATUS_FOR_VERDICT, type ScanResult } from './schemas';
 
-/**
- * How long a file may stay "scanning". Counted from the upload address being issued, so it is the 10 minutes the person has to upload
- * plus the 15 minutes the scan has, and a file confirmed late is never cut short.
- */
-const SCAN_MINUTES = 25;
+/** How long a file may stay "scanning", counted from its confirm. A result that comes later still replaces "scan_failed". */
+const SCAN_SECONDS = 60;
 /** The most blocked files the Owner and Admin list shows. */
 const BLOCKED_LIST = 50;
 
@@ -34,6 +31,7 @@ export class ScanService {
   /**
    * Records one verdict. The row is found by its stored path, locked and changed in one statement. Only a file that is waiting
    * for its scan changes; a file that already has its answer is left alone, because the event service delivers a result more than once.
+   * The one exception is a late answer: "scan_failed" gives way to "clean" or "blocked", never to another "scan_failed".
    */
   async apply(input: ScanResult, ip: string): Promise<void> {
     const status = STATUS_FOR_VERDICT[input.verdict];
@@ -43,7 +41,7 @@ export class ScanService {
            SELECT a.id, a.org_id, a.ticket_id, a.status, t.space_id FROM attachments a JOIN tickets t ON t.id = a.ticket_id AND t.org_id = a.org_id
             WHERE a.blob_path = $1 FOR UPDATE OF a),
          moved AS (
-           UPDATE attachments a SET status = $2, scanned_at = now() FROM hit WHERE a.id = hit.id AND hit.status IN ('scanning', 'pending') RETURNING a.id)
+           UPDATE attachments a SET status = $2, scanned_at = now() FROM hit WHERE a.id = hit.id AND (hit.status IN ('scanning', 'pending') OR (hit.status = 'scan_failed' AND $2::text <> 'scan_failed')) RETURNING a.id)
          SELECT hit.id, hit.org_id, hit.ticket_id, hit.space_id, (moved.id IS NOT NULL) AS changed FROM hit LEFT JOIN moved ON moved.id = hit.id`,
         [input.blobPath, status]);
       const row = found.rows[0];
@@ -59,17 +57,17 @@ export class ScanService {
     await this.changes.publish(done.org_id, { kind: 'attachment', spaceId: Number(done.space_id) });
   }
 
-  /** Gives up on files that never got an answer: one statement for the change and its audit rows, one note per affected space. Returns how many. */
+  /** Gives up on files that got no answer within a minute of their confirm: one statement for the change and its audit rows, one note per affected space. Returns how many. */
   async expireStale(): Promise<number> {
     const gone = await this.db.query<{ org_id: string; space_id: string }>(
       `WITH stale AS (
          UPDATE attachments a SET status = 'scan_failed', scanned_at = now() FROM tickets t
-          WHERE t.id = a.ticket_id AND t.org_id = a.org_id AND a.status = 'scanning' AND a.created_at < now() - make_interval(mins => $1)
+          WHERE t.id = a.ticket_id AND t.org_id = a.org_id AND a.status = 'scanning' AND a.confirmed_at < now() - make_interval(secs => $1)
           RETURNING a.id, a.org_id, a.ticket_id, t.space_id),
        logged AS (
          INSERT INTO audit_log (org_id, action, outcome, detail)
          SELECT org_id, 'attachment.scan', 'ok', jsonb_build_object('attachmentId', id, 'ticketId', ticket_id, 'verdict', 'timeout') FROM stale)
-       SELECT org_id, space_id FROM stale`, [SCAN_MINUTES]);
+       SELECT org_id, space_id FROM stale`, [SCAN_SECONDS]);
     for (let i = 0; i < gone.rows.length; i++) this.metrics.inc('attachment_scans_total', { verdict: 'timeout' });
     const spaces = new Map(gone.rows.map(r => [`${r.org_id}/${r.space_id}`, r]));
     await this.changes.publishMany([...spaces.values()].map(r => ({ orgId: r.org_id, change: { kind: 'attachment' as const, spaceId: Number(r.space_id) } })));

@@ -25,10 +25,37 @@ describe('files waiting to go with a comment', () => {
     expect(api.uploadAttachment).toHaveBeenCalledTimes(1);
   });
 
-  it('names the file that was refused and stops there', async () => {
+  it('names the first refused file, and every file was tried because they go at the same time', async () => {
     api.uploadAttachment.mockResolvedValue({ ok: false, status: 0, message: 'Could not reach the file storage.' });
     const result = await uploadCommentFiles('o', 4, [draftFile(new File(['a'], 'a.txt')), draftFile(new File(['b'], 'b.txt'))]);
     expect(result).toMatchObject({ ok: false, message: 'a.txt: Could not reach the file storage.' });
+    expect(api.uploadAttachment).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the files at the same time, each with its own progress in the queue', async () => {
+    const reports: ((p: number) => void)[] = [];
+    const finish: ((r: unknown) => void)[] = [];
+    api.uploadAttachment.mockImplementation((_o, _t, _f, onProgress) => { reports.push(onProgress); return new Promise(r => { finish.push(r); }); });
+    const files = [draftFile(new File(['a'], 'a.txt')), draftFile(new File(['b'], 'b.txt'))];
+    const posting = uploadCommentFiles('o', 4, files);
+    expect(api.uploadAttachment).toHaveBeenCalledTimes(2); // both in flight before either answered
+    reports[0](30);
+    reports[1](70);
+    expect(snapshot().map(i => [i.name, i.percent])).toEqual([['a.txt', 30], ['b.txt', 70]]);
+    finish[1](stored('s2'));
+    finish[0](stored('s1'));
+    expect(await posting).toEqual({ ok: true, data: ['s1', 's2'] });
+  });
+
+  it('error: when one file fails nothing is posted, the person is told which and why, and the other file is not sent again on retry', async () => {
+    api.uploadAttachment.mockImplementation(async (_o, _t, f: File) => (f.name === 'bad.zip' ? { ok: false, status: 400, message: 'No.', fields: { size: 'This file is over 25 MB.' } } : stored('good-1')));
+    const good = draftFile(new File(['a'], 'good.txt'));
+    const bad = draftFile(new File(['b'], 'bad.zip'));
+    expect(await uploadCommentFiles('o', 4, [good, bad])).toMatchObject({ ok: false, message: 'bad.zip: This file is over 25 MB.' });
+    expect(snapshot().map(i => i.name)).toEqual(['good.txt']); // the failed one is off the queue; the one that arrived stays
+    api.uploadAttachment.mockClear();
+    api.uploadAttachment.mockResolvedValue(stored('bad-1'));
+    expect(await uploadCommentFiles('o', 4, [good, bad])).toEqual({ ok: true, data: ['good-1', 'bad-1'] });
     expect(api.uploadAttachment).toHaveBeenCalledTimes(1);
   });
 

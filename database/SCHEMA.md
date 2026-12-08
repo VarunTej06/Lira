@@ -251,6 +251,7 @@ Created in V5. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. R
 | created_by | uuid | no | -> users.id |
 | created_at | timestamptz | yes | default now() |
 | scanned_at | timestamptz | no |  |
+| confirmed_at | timestamptz | no |  |
 
 Constraints:
 - `attachments_status_check CHECK (status IN ('pending','scanning','clean','blocked','scan_failed'))`

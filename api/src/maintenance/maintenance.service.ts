@@ -7,14 +7,17 @@ import { logLine } from '../observability/log';
 import { MetricsService } from '../observability/metrics.service';
 
 const EVERY_MS = 60 * 60_000;
+/** A file gets one minute to be scanned, so the check for those that did not make it runs every minute. */
+const SCAN_EVERY_MS = 60_000;
 
 /** The tables cleared, one call each. How long each keeps its rows is in database/procedures/purge_expired.sql. */
 const CLEAN = ['sessions', 'login_attempts', 'email_tokens', 'reminders_sent', 'invitations'] as const;
 
-/** Once an hour, clears out what has expired. Failing here never affects a request. */
+/** Once an hour, clears out what has expired; once a minute, gives up on scans that took too long. Failing here never affects a request. */
 @Injectable()
 export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: NodeJS.Timeout | undefined;
+  private scanTimer: NodeJS.Timeout | undefined;
 
   private readonly db: DbService;
   private readonly metrics: MetricsService;
@@ -31,9 +34,14 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   onApplicationBootstrap(): void {
     this.timer = setInterval(() => { void this.runOnce().catch(() => undefined); }, EVERY_MS);
     this.timer.unref();
+    this.scanTimer = setInterval(() => { void this.expireScans(); }, SCAN_EVERY_MS);
+    this.scanTimer.unref();
   }
 
-  onModuleDestroy(): void { clearInterval(this.timer); }
+  onModuleDestroy(): void {
+    clearInterval(this.timer);
+    clearInterval(this.scanTimer);
+  }
 
   /** Deletes the expired rows of each table. Returns how many went from each. */
   runOnce(): Promise<Record<string, number>> {
@@ -43,14 +51,14 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   private async clean(): Promise<Record<string, number>> {
     // Each query runs in its own pooled transaction, so the tables can be cleared at the same time.
     const names = [...CLEAN, 'attachments'];
-    const [timedOut, ...removed] = await Promise.all([this.expireScans(), ...names.map(name => name === 'attachments' ? this.counted(name, () => this.files.removeAbandoned()) : this.purge(name))]);
-    return { ...Object.fromEntries(names.map((name, i) => [name, removed[i]])), scan_timeouts: timedOut };
+    const removed = await Promise.all(names.map(name => name === 'attachments' ? this.counted(name, () => this.files.removeAbandoned()) : this.purge(name)));
+    return Object.fromEntries(names.map((name, i) => [name, removed[i]]));
   }
 
-  /** Files that never got a scan answer become "could not be checked". Not a deletion, so it is counted by the scan metric, not the clean-up one. */
-  private async expireScans(): Promise<number> {
+  /** Files that got no scan answer within a minute become "could not be checked". Not a deletion, so it is counted by the scan metric, not the clean-up one. */
+  async expireScans(): Promise<number> {
     try {
-      return await this.scans.expireStale();
+      return await runInScope('all', () => this.scans.expireStale());
     } catch (error) {
       logLine('warn', 'could not expire stale scans', { reason: error instanceof Error ? error.name : 'unknown' });
       return 0;

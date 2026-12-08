@@ -30,3 +30,15 @@ export const requestUploadSchema = z.strictObject({
 }).refine(f => !RUNNABLE_EXTENSION.test(f.name), { path: ['name'], message: 'This kind of file is not allowed.' });
 
 export type RequestUpload = z.infer<typeof requestUploadSchema>;
+
+/** What the scan function reports about one file. The route takes nothing else, so a caller cannot choose the status itself. */
+export const scanResultSchema = z.strictObject({
+  blobPath: z.string().min(1).max(1024),
+  verdict: z.enum(['clean', 'malicious', 'failed']),
+  eventId: z.string().min(1).max(200),
+});
+
+export type ScanResult = z.infer<typeof scanResultSchema>;
+
+/** Where a file goes for each verdict. "failed" means the scan itself could not run, which is not the same as finding nothing. */
+export const STATUS_FOR_VERDICT = { clean: 'clean', malicious: 'blocked', failed: 'scan_failed' } as const satisfies Record<ScanResult['verdict'], string>;

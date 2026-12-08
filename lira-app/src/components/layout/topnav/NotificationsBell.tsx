@@ -4,6 +4,7 @@ import { Bell } from 'lucide-react';
 import type { Issue } from '../../../types/issue';
 import { useClickOutside } from './shared';
 import { buildNotifications } from '../../../utils/notifications';
+import { useBlockedFiles } from '../../../hooks/useBlockedFiles';
 import { NotificationsPanel, type NotificationTab } from './NotificationsPanel';
 
 export const NotificationsBell: React.FC<{
@@ -24,7 +25,8 @@ export const NotificationsBell: React.FC<{
     return () => document.removeEventListener('keydown', handler);
   }, [open]);
 
-  const notifications = useMemo(() => buildNotifications(issues), [issues]);
+  const blocked = useBlockedFiles();
+  const notifications = useMemo(() => buildNotifications(issues, blocked), [issues, blocked]);
 
   const filteredNotifications = useMemo(() => {
     return notifications.filter(n => {

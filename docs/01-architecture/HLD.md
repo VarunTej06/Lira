@@ -32,7 +32,7 @@ Why the Container Instance: the sandbox refuses every certificate resource, so C
 | Front Door, WAF, private networking | Not in the rehearsal |
 | Audit log, metrics, health | Done: append-only `audit_log` table, `/metrics` counters, structured logs, `/health` and `/ready` on both services |
 
-Tests: 4183 in the app and 567 in the API (8 Dec 2026). Data model and routes as built: section 0 of [`LLD.md`](LLD.md) and [`api/README.md`](../../api/README.md).
+Tests: 4236 in the app, 601 in the API and 41 in the Function (8 Dec 2026). Data model and routes as built: section 0 of [`LLD.md`](LLD.md) and [`api/README.md`](../../api/README.md).
 
 ## 1. Goals and non-goals
 

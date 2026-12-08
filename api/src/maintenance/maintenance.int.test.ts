@@ -37,7 +37,7 @@ describe.skipIf(!ADMIN_URL)('clearing out what has expired, on a real database',
     const space = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces`, { key: 'ABN', name: 'A', icon: 'x', color: '#336699' }, p.session)).body as { id: number }).id;
     const ticket = { title: 'Files', type: 'task', status: 'todo', priority: 'medium', rank: 1, description: '', reporter: 'T', reporterInitials: 'T', labels: [], subtasks: [], comments: [], activity: [], linkedIssues: [], watchers: [] };
     const t = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces/${space}/tickets`, ticket, p.session)).body as { id: number }).id;
-    await db.admin.query("INSERT INTO attachments (org_id, ticket_id, name, size, content_type, blob_path, status, created_at) VALUES ($1, $2, 'old.png', 5, 'image/png', 'p/old', 'pending', now() - interval '2 days'), ($1, $2, 'new.png', 5, 'image/png', 'p/new', 'pending', now()), ($1, $2, 'done.png', 5, 'image/png', 'p/done', 'ready', now() - interval '2 days')", [p.orgId, t]);
+    await db.admin.query("INSERT INTO attachments (org_id, ticket_id, name, size, content_type, blob_path, status, created_at) VALUES ($1, $2, 'old.png', 5, 'image/png', 'p/old', 'pending', now() - interval '2 days'), ($1, $2, 'new.png', 5, 'image/png', 'p/new', 'pending', now()), ($1, $2, 'done.png', 5, 'image/png', 'p/done', 'clean', now() - interval '2 days')", [p.orgId, t]);
     for (const path of ['p/old', 'p/new', 'p/done']) db.blobs.put(path, 5);
     const done = await db.app.get(MaintenanceService).runOnce();
     expect(done.attachments).toBe(1);

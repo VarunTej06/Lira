@@ -8,6 +8,7 @@ import { pressable } from '../../../utils/pressable';
 const BADGE = {
   closed: { color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', label: '✓ Closed' },
   edited: { color: 'bg-amber-500/20 text-amber-300 border-amber-500/30', label: 'Edited' },
+  blocked: { color: 'bg-red-500/20 text-red-300 border-red-500/30', label: 'Blocked' },
   created: { color: 'bg-lira-nav-accent/15 text-lira-nav-accent border-lira-nav-accent/30', label: '+ Created' },
 };
 const TABS = [{ id: 'all' as const, label: 'All' }, { id: 'created' as const, label: 'Created' }, { id: 'edited' as const, label: 'Edited' }, { id: 'closed' as const, label: 'Closed' }];

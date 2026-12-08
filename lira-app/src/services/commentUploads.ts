@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Attachment } from '../types/issue';
-import { uploadAttachment } from './attachmentsApi';
+import { dismissUpload, enqueueUpload } from './uploadQueue';
 import type { AuthResult } from './authApi';
 
 /**
@@ -25,8 +25,14 @@ export async function uploadCommentFiles(orgId: string, ticketId: number, files:
     const file = picked.get(attachment.id);
     let serverId = file ? uploaded.get(attachment.id) : attachment.id;
     if (file && !serverId) {
-      const result = await uploadAttachment(orgId, ticketId, file);
-      if (!result.ok) return { ...result, message: `${attachment.name}: ${result.fields?.type ?? result.fields?.size ?? result.fields?.name ?? result.message}` };
+      // Through the shared queue, so the file shows its progress and its malware check on the ticket and on the comment's chip. The comment
+      // can be posted while the check runs: the server accepts a file that is still being checked.
+      const { id, done } = enqueueUpload(orgId, ticketId, file, attachment.id);
+      const result = await done;
+      if (!result.ok) {
+        dismissUpload(id); // this flow tells the person itself; the panel need not offer a second Retry
+        return { ...result, message: `${attachment.name}: ${result.fields?.type ?? result.fields?.size ?? result.fields?.name ?? result.message}` };
+      }
       serverId = result.data.id;
       uploaded.set(attachment.id, serverId);
     }

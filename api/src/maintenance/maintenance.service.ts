@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { AttachmentsService } from '../attachments/attachments.service';
+import { ScanService } from '../attachments/scan.service';
 import { DbService } from '../db/db.service';
 import { runInScope } from '../db/scope';
 import { logLine } from '../observability/log';
@@ -18,8 +19,10 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   private readonly db: DbService;
   private readonly metrics: MetricsService;
   private readonly files: AttachmentsService;
+  private readonly scans: ScanService;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService, @Inject(AttachmentsService) files: AttachmentsService) {
+  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService, @Inject(AttachmentsService) files: AttachmentsService, @Inject(ScanService) scans: ScanService) {
+    this.scans = scans;
     this.db = db;
     this.metrics = metrics;
     this.files = files;
@@ -40,8 +43,18 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   private async clean(): Promise<Record<string, number>> {
     // Each query runs in its own pooled transaction, so the tables can be cleared at the same time.
     const names = [...CLEAN, 'attachments'];
-    const removed = await Promise.all(names.map(name => name === 'attachments' ? this.counted(name, () => this.files.removeAbandoned()) : this.purge(name)));
-    return Object.fromEntries(names.map((name, i) => [name, removed[i]]));
+    const [timedOut, ...removed] = await Promise.all([this.expireScans(), ...names.map(name => name === 'attachments' ? this.counted(name, () => this.files.removeAbandoned()) : this.purge(name))]);
+    return { ...Object.fromEntries(names.map((name, i) => [name, removed[i]])), scan_timeouts: timedOut };
+  }
+
+  /** Files that never got a scan answer become "could not be checked". Not a deletion, so it is counted by the scan metric, not the clean-up one. */
+  private async expireScans(): Promise<number> {
+    try {
+      return await this.scans.expireStale();
+    } catch (error) {
+      logLine('warn', 'could not expire stale scans', { reason: error instanceof Error ? error.name : 'unknown' });
+      return 0;
+    }
   }
 
   private purge(name: string): Promise<number> {

@@ -1,14 +1,16 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseIntPipe, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ForbiddenException, Controller, Delete, Get, HttpCode, Inject, Param, ParseIntPipe, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import type { ZodType } from 'zod';
 import { AccessService, type Level } from '../access/access.service';
+import { roleIn } from '../access/org-access';
 import { ClientGuard } from '../auth/client.guard';
 import { fieldErrors } from '../auth/schemas';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
 import { TicketsService } from '../tickets/tickets.service';
 import { AttachmentsService } from './attachments.service';
 import { requestUploadSchema } from './schemas';
+import { ScanService } from './scan.service';
 
-function parse<T>(schema: ZodType<T>, body: unknown): T {
+export function parse<T>(schema: ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body);
   if (!result.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(result.error) });
   return result.data;
@@ -20,8 +22,10 @@ export class AttachmentsController {
   private readonly attachments: AttachmentsService;
   private readonly tickets: TicketsService;
   private readonly access: AccessService;
+  private readonly scans: ScanService;
 
-  constructor(@Inject(AttachmentsService) attachments: AttachmentsService, @Inject(TicketsService) tickets: TicketsService, @Inject(AccessService) access: AccessService) {
+  constructor(@Inject(AttachmentsService) attachments: AttachmentsService, @Inject(TicketsService) tickets: TicketsService, @Inject(AccessService) access: AccessService, @Inject(ScanService) scans: ScanService) {
+    this.scans = scans;
     this.attachments = attachments;
     this.tickets = tickets;
     this.access = access;
@@ -31,6 +35,13 @@ export class AttachmentsController {
   private async need(req: AuthedRequest, orgId: string, ticketId: number, level: Level): Promise<string> {
     await this.access.require(req.me, orgId, 'space', await this.tickets.spaceIdOf(orgId, ticketId), level);
     return req.me.user.id;
+  }
+
+  /** Files the malware scan blocked, for the people who run the organisation. */
+  @Get('attachments/blocked')
+  blocked(@Param('orgId') orgId: string, @Req() req: AuthedRequest) {
+    if (!['owner', 'admin'].includes(roleIn(req.me, orgId))) throw new ForbiddenException('You do not have access to this.');
+    return this.scans.blocked(orgId);
   }
 
   @Get('tickets/:id/attachments')

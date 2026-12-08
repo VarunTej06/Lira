@@ -4,8 +4,8 @@ import { refreshFromServer } from './hostedRefresh';
 /** How long to wait for more notes before asking the server, so a burst of changes is one refresh. */
 const DELAY_MS = 250;
 
-/** The same list as the server's (api/src/realtime/changes.service.ts). Tickets and spaces name a space; the rest are about the whole organisation. */
-const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation'] as const;
+/** The same list as the server's (api/src/realtime/changes.service.ts). Tickets and spaces name a space; the rest are about the whole organisation (an attachment note names a space too, but the screens that care read their own lists). */
+const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation', 'attachment'] as const;
 export type NoteKind = typeof KINDS[number];
 type OrgKind = Exclude<NoteKind, 'ticket' | 'space'>;
 export interface Note { kind: NoteKind; spaceId: number | null }
@@ -16,7 +16,7 @@ const announce = (kind: OrgKind) => async () => { window.dispatchEvent(new Custo
 
 /** What to read again for each kind that is about the whole organisation. */
 const REFRESH: Record<OrgKind, () => Promise<void>> = {
-  object: refreshCollections, settings: refreshSharedKv, standup: announce('standup'), invitation: announce('invitation'),
+  object: refreshCollections, settings: refreshSharedKv, standup: announce('standup'), invitation: announce('invitation'), attachment: announce('attachment'),
 };
 const ORG_KINDS = Object.keys(REFRESH) as OrgKind[];
 

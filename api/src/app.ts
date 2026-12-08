@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { runInScope, scopeForPath } from './db/scope';
 import { NestFactory } from '@nestjs/core';
+import { RequestMethod } from '@nestjs/common';
 import { json, type NextFunction, type Request, type Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { appModule } from './app.module';
@@ -24,7 +25,7 @@ export async function createApp(config: Config, overrides: AppOverrides = {}): P
   const largeBody = json({ limit: LARGE_BODY_LIMIT });
   app.use((req: Request, res: Response, next: NextFunction) => (LARGE_BODY_ROUTES.test(req.path) ? largeBody(req, res, next) : next()));
   app.useBodyParser('json', { limit: BODY_LIMIT });
-  app.setGlobalPrefix('api', { exclude: ['health', 'ready', 'metrics'] });
+  app.setGlobalPrefix('api', { exclude: ['health', 'ready', 'metrics', { path: 'internal/*path', method: RequestMethod.ALL }] });
   app.useGlobalFilters(new ErrorsFilter());
   app.use(requestLogger(app.get(MetricsService)));
   app.use((_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => {

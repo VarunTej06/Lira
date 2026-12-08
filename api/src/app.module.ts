@@ -8,6 +8,9 @@ import { GOOGLE_HTTP, GoogleService, type Http } from './google/google.service';
 import { GoogleController } from './google/google.controller';
 import { AttachmentsController } from './attachments/attachments.controller';
 import { AttachmentsService } from './attachments/attachments.service';
+import { ScanAuth, SCAN_HTTP, type ScanHttp } from './attachments/scan-auth';
+import { ScanResultController } from './attachments/scan-result.controller';
+import { ScanService } from './attachments/scan.service';
 import { AzureBlobStore, BLOB_STORE, type BlobStore } from './attachments/blob-store';
 import { AuditService } from './audit/audit.service';
 import { AuthController } from './auth/auth.controller';
@@ -48,7 +51,7 @@ import { SpacesController } from './spaces/spaces.controller';
 import { SpacesService } from './spaces/spaces.service';
 
 /** Things a test replaces: file storage, email, and the way Google is reached. The real server uses none of these. */
-export interface AppOverrides { blobStore?: BlobStore; emailSender?: EmailSender; systemMailer?: SystemMailer; googleHttp?: Http; breachHttp?: BreachHttp; aiHttp?: AiHttp }
+export interface AppOverrides { blobStore?: BlobStore; emailSender?: EmailSender; systemMailer?: SystemMailer; googleHttp?: Http; breachHttp?: BreachHttp; aiHttp?: AiHttp; scanHttp?: ScanHttp }
 
 @Module({})
 export class AppModule {}
@@ -58,8 +61,9 @@ export function appModule(config: Config, overrides: AppOverrides = {}): Dynamic
   const blobStore = overrides.blobStore ?? (config.storage ? new AzureBlobStore(config.storage.account, config.storage.key, config.storage.container) : null);
   return {
     module: AppModule,
-    controllers: [AiController, VotesController, AuthController, RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, GoogleController, HealthController],
-    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, AiService,
+    controllers: [AiController, VotesController, AuthController, RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, ScanResultController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, GoogleController, HealthController],
+    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, AiService,
+      { provide: SCAN_HTTP, useValue: overrides.scanHttp ?? fetch },
       { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
       { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },
       { provide: BREACH_HTTP, useValue: overrides.breachHttp ?? fetch },

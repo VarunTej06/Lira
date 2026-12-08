@@ -4,6 +4,7 @@ import { createApp } from '../app';
 import type { SystemMailer } from '../mail/mailer';
 import type { BreachHttp } from '../auth/breach.service';
 import type { AiHttp } from '../ai/providers';
+import type { ScanHttp } from '../attachments/scan-auth';
 import type { EmailMessage, EmailSender } from '../invitations/email';
 import type { FakeGoogle } from './fake-google';
 import { MemoryBlobStore } from './memory-blob-store';
@@ -49,7 +50,7 @@ export interface RealDb {
  * Starts the real API on a database of its own (dropped by stop) and connects as the application role, so its true permissions
  * are the ones tested. Shared by every test that needs the database.
  */
-export async function startRealDb(options: { google?: FakeGoogle; systemMailer?: SystemMailer; breachHttp?: BreachHttp; aiHttp?: AiHttp; env?: Record<string, string> } = {}): Promise<RealDb> {
+export async function startRealDb(options: { google?: FakeGoogle; systemMailer?: SystemMailer; breachHttp?: BreachHttp; aiHttp?: AiHttp; scanHttp?: ScanHttp; env?: Record<string, string> } = {}): Promise<RealDb> {
   const db = await createTestDatabase(must(ADMIN_URL));
   const admin = db.admin;
 
@@ -62,7 +63,7 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
   // With a fake Google the real Google sender is used (it talks to the fake); without one, emails are captured.
   const app: NestExpressApplication = await createApp(loadConfig({
     DATABASE_URL: db.appUrl, ALLOWED_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: '0', DATABASE_SSL: testSsl() ? 'require' : 'disable', ...googleEnv, ...options.env,
-  }), { blobStore: blobs, ...(options.breachHttp ? { breachHttp: options.breachHttp } : {}), ...(options.aiHttp ? { aiHttp: options.aiHttp } : {}), ...(options.systemMailer ? { systemMailer: options.systemMailer } : {}), ...(options.google ? { googleHttp: options.google.fetch } : { emailSender: emails }) });
+  }), { blobStore: blobs, ...(options.scanHttp ? { scanHttp: options.scanHttp } : {}), ...(options.breachHttp ? { breachHttp: options.breachHttp } : {}), ...(options.aiHttp ? { aiHttp: options.aiHttp } : {}), ...(options.systemMailer ? { systemMailer: options.systemMailer } : {}), ...(options.google ? { googleHttp: options.google.fetch } : { emailSender: emails }) });
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
 

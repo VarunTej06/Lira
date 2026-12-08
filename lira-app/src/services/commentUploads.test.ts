@@ -1,11 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetUploadQueue, snapshot } from './uploadQueue';
+import { clearToasts } from '../components/common/toastStore';
 import { draftFile, forgetCommentFiles, uploadCommentFiles } from './commentUploads';
 
-const api = vi.hoisted(() => ({ uploadAttachment: vi.fn() }));
+const api = vi.hoisted(() => ({ uploadAttachment: vi.fn(), listAttachments: vi.fn() }));
 vi.mock('./attachmentsApi', () => api);
 
 const stored = (id: string) => ({ ok: true as const, data: { id, ticketId: 4, name: 'x', size: 1, type: '', createdAt: '2026-12-01T10:00:00Z' } });
-beforeEach(() => api.uploadAttachment.mockReset());
+beforeEach(() => { api.uploadAttachment.mockReset(); api.listAttachments.mockReset(); });
+afterEach(() => { resetUploadQueue(); clearToasts(); });
 
 describe('files waiting to go with a comment', () => {
   it('describes a picked file without reading it', () => {
@@ -35,5 +38,18 @@ describe('files waiting to go with a comment', () => {
     await uploadCommentFiles('o', 4, [f]);
     forgetCommentFiles([f]);
     expect(await uploadCommentFiles('o', 4, [f])).toEqual({ ok: true, data: [f.id] });
+  });
+
+  it('sends files through the shared queue, so a comment can be posted while its file is still being checked', async () => {
+    api.uploadAttachment.mockResolvedValue({ ...stored('s5'), data: { ...stored('s5').data, status: 'scanning' } });
+    const f = draftFile(new File(['a'], 'a.txt'));
+    expect(await uploadCommentFiles('o', 4, [f])).toEqual({ ok: true, data: ['s5'] });
+    expect(snapshot()).toMatchObject([{ clientId: f.id, attachmentId: 's5', phase: 'checking' }]);
+  });
+
+  it('takes a refused file off the queue, since the comment flow reports it itself', async () => {
+    api.uploadAttachment.mockResolvedValue({ ok: false, status: 400, message: 'No.' });
+    await uploadCommentFiles('o', 4, [draftFile(new File(['a'], 'a.txt'))]);
+    expect(snapshot()).toHaveLength(0);
   });
 });

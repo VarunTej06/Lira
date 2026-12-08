@@ -66,6 +66,12 @@ describe('the tables after every migration', () => {
     const after = parseMigrations([...sample, { version: 3, sql: 'ALTER TABLE notes DROP COLUMN body; ALTER TABLE notes DROP COLUMN missing;' }]);
     expect(must(after.find(t => t.name === 'notes')).columns.map(c => c.name)).toEqual(['id', 'user_id', 'pinned']);
   });
+  it('replaces a column check that a later migration drops and adds again, and ignores dropping one that is not there', () => {
+    const after = parseMigrations([...sample, { version: 3, sql: "ALTER TABLE notes DROP CONSTRAINT notes_body_check; ALTER TABLE users DROP CONSTRAINT users_email_check, ADD CONSTRAINT users_email_check CHECK (length(email) > 5); ALTER TABLE users DROP CONSTRAINT nothing_here;" }]);
+    const users = must(after.find(t => t.name === 'users'));
+    expect(must(users.columns.find(c => c.name === 'email')).check).toBeNull();
+    expect(users.constraints).toEqual(['UNIQUE (email)', 'users_email_check CHECK (length(email) > 5)']);
+  });
   it('draws one relationship line per foreign key', () => {
     expect(erDiagram(tables)).toBe('erDiagram\n  users ||--o{ notes : "user_id"');
   });

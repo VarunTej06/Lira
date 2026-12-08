@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { activeOrg, chooseOrg, isInvitedMember, organisations, setActiveOrg, setOrganisations, sprintsHidden, workspaceLabel } from './hostedOrg';
+import { activeOrg, chooseOrg, isInvitedMember, isOrgAdmin, organisations, setActiveOrg, setOrganisations, sprintsHidden, workspaceLabel } from './hostedOrg';
 
 afterEach(() => { setActiveOrg(null); setOrganisations([]); });
 
@@ -59,5 +59,13 @@ describe('active organisation', () => {
     setActiveOrg('org-1');
     setActiveOrg(null);
     expect(activeOrg()).toBeNull();
+  });
+});
+
+describe('who is told about blocked files', () => {
+  it('is the Owner and Admins only, never a member, a viewer or someone with no organisation', () => {
+    const answers = ['owner', 'admin', 'member', 'viewer', null].map(role => { setActiveOrg('o', role); return isOrgAdmin(); });
+    setActiveOrg(null);
+    expect(answers).toEqual([true, true, false, false, false]);
   });
 });

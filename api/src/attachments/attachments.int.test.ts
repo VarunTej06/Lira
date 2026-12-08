@@ -49,8 +49,8 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
     db.blobs.put(path.path, 2048, START['image/png']);
     const done = await confirm(p, body.attachment.id);
     expect(done.status).toBe(200);
-    expect(done.body).toMatchObject({ name: 'plan.png', size: 2048, type: 'image/png', ticketId: t });
-    expect((await list()).body).toHaveLength(1);
+    expect(done.body).toMatchObject({ name: 'plan.png', size: 2048, type: 'image/png', ticketId: t, status: 'scanning' });
+    expect((await list()).body).toMatchObject([{ status: 'scanning' }]);
   });
 
   it('removes a file whose size is not the one declared, and its row', async () => {
@@ -84,6 +84,7 @@ describe.skipIf(!ADMIN_URL)('attachments on a real database', () => {
     const img = await upload(p, t);
     const pdf = await upload(p, t, { name: 'report.pdf', size: 10, type: 'application/pdf' });
     await confirm(p, img.id); await confirm(p, pdf.id);
+    await db.admin.query("UPDATE attachments SET status = 'clean' WHERE org_id = $1", [p.orgId]); // the scan's answer, tested in scan.int.test.ts
     const get = (id: string) => db.call('GET', `/api/orgs/${p.orgId}/attachments/${id}/download`, undefined, p.session);
     expect((await get(img.id)).status).toBe(200);
     expect(db.blobs.issued.at(-1)).toMatchObject({ kind: 'download', ttlSeconds: 300, filename: 'plan.png', contentType: 'image/png' });

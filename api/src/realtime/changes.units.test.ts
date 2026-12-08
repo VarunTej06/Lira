@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Config } from '../config';
 import { MetricsService } from '../observability/metrics.service';
 import { ChangesService, type Change } from './changes.service';
@@ -52,6 +52,26 @@ describe('passing a change on', () => {
     expect(heard).toEqual([]);
     s.dispatch(note({ o: 'org-a', k: 'space', s: null }));
     expect(heard).toEqual([{ kind: 'space', spaceId: null }]);
+  });
+});
+
+describe('the scan result of a file', () => {
+  it('is passed on with the space of its ticket, and several notes go out in one statement', async () => {
+    const s = service();
+    const heard: Change[] = [];
+    s.subscribe('org-a', 'u1', c => heard.push(c));
+    s.dispatch(note({ o: 'org-a', k: 'attachment', s: 3 }));
+    expect(heard).toEqual([{ kind: 'attachment', spaceId: 3 }]);
+    const query = vi.fn(async () => ({ rows: [] }));
+    await new ChangesService({ query } as never, {} as Config, new MetricsService()).publishMany([{ orgId: 'o', change: { kind: 'attachment', spaceId: 1 } }, { orgId: 'o', change: { kind: 'attachment', spaceId: 2 } }]);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect((query.mock.calls[0] as unknown as [string, [string, string[]]])[1][1]).toHaveLength(2);
+  });
+
+  it('edge case: publishing nothing sends nothing', async () => {
+    const query = vi.fn();
+    await new ChangesService({ query } as never, {} as Config, new MetricsService()).publishMany([]);
+    expect(query).not.toHaveBeenCalled();
   });
 });
 

@@ -71,6 +71,13 @@ function addAction(table: Table, action: string): void {
   if (add) { table.columns.push(parseColumn(add[1])); return; }
   const constraint = /^ADD CONSTRAINT (.+)$/i.exec(flat);
   if (constraint) { table.constraints.push(constraint[1]); return; }
+  const undone = /^DROP CONSTRAINT (\w+)$/i.exec(flat);
+  if (undone) {
+    // A column's own CHECK is named table_column_check by PostgreSQL; a named constraint was listed as "name definition".
+    for (const c of table.columns) if (undone[1] === `${table.name}_${c.name}_check`) c.check = null;
+    table.constraints = table.constraints.filter(c => !c.startsWith(`${undone[1]} `));
+    return;
+  }
   const moved = /^SET SCHEMA (\w+)$/i.exec(flat);
   if (moved) { table.schema = moved[1]; return; }
   const dropped = /^DROP COLUMN (\w+)$/i.exec(flat);

@@ -37,7 +37,7 @@ describe('reading a note', () => {
     expect(noteOf(note('ticket', 4))).toEqual({ kind: 'ticket', spaceId: 4 });
     expect(noteOf(note('space', null))).toEqual({ kind: 'space', spaceId: null });
     expect(noteOf(note('object', null))).toEqual({ kind: 'object', spaceId: null });
-    for (const kind of ['standup', 'settings', 'invitation']) expect(noteOf(note(kind, null))).toEqual({ kind, spaceId: null });
+    for (const kind of ['standup', 'settings', 'invitation', 'attachment']) expect(noteOf(note(kind, null))).toEqual({ kind, spaceId: null });
   });
 
   it('ignores anything that is not a note', () => {
@@ -161,7 +161,17 @@ describe('the live stream', () => {
     expect(refresh).toHaveBeenCalledWith(null);
     expect(collections).toHaveBeenCalledTimes(1);
     expect(sharedKv).toHaveBeenCalledTimes(1);
-    expect(told.kinds.sort()).toEqual(['invitation', 'standup']);
+    expect(told.kinds.sort()).toEqual(['attachment', 'invitation', 'standup']);
+  });
+
+  it('tells the screens once that the malware check of a file ended, and does not read the tickets again for it', async () => {
+    startHostedLive('o');
+    const told = announced();
+    FakeSource.all[0].say(note('attachment', 4)); FakeSource.all[0].say(note('attachment', 4));
+    await vi.advanceTimersByTimeAsync(300);
+    told.stop();
+    expect(told.kinds).toEqual(['attachment']);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('keeps listening when reading the shared settings again fails', async () => {

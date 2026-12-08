@@ -1,0 +1,28 @@
+digraph G {
+  rankdir=TB; nodesep=0.5; ranksep=0.4; pad=0.3; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=15, fontcolor="#1D2939", color="#6B6F76", fillcolor="#FFFFFF", margin="0.2,0.12"];
+  edge [fontname="Arial", fontsize=14, fontcolor="#1D2939", color="#1D2939"];
+  fn [label="Azure Function\nmanaged identity,\nno password", fillcolor="#E6FCFF", color="#00B8D9"];
+  entra [label="Entra ID\nchecks the resource exists,\nsigns a token", fillcolor="#DEEBFF", color="#0052CC"];
+  tok [shape=note, fillcolor="#FFF7D6", color="#E2740B", label="The token says\naud  who it is FOR\niss  who MADE it\noid  who HOLDS it\nexp  when it stops (1 h)"];
+  {rank=same; fn; entra; tok}
+  fn -> entra [label="  1  \"token for  
+  api://<client id>\"  "];
+  entra -> tok [label="  2  returns  "];
+  api [label="3  Function sends the token to the Lira API\nPOST /internal/attachments/scan-result\n(header Authorization: Bearer)", fillcolor="#DEEBFF", color="#0052CC"];
+  tok -> api;
+  node [shape=diamond, style="filled", fontsize=14, margin="0.05,0.05"];
+  c1 [label="Signature\nvalid?"]; c2 [label="iss =\nour tenant?"]; c3 [label="aud =\nour API?"]; c4 [label="Not\nexpired?"]; c5 [label="oid = our\nFunction?"];
+  node [shape=box, style="rounded,filled", fontsize=15, penwidth=2.5];
+  ok [label="Accept: save clean / blocked", fillcolor="#E3FCEF", color="#36B37E"];
+  no [label="401, no detail", fillcolor="#FFEBE6", color="#DE350B"];
+  api -> c1 [label="  4  checks, in order  "];
+  c1 -> c2 [label="  yes  "]; c2 -> c3 [label="  yes  "]; c3 -> c4 [label="  yes  "]; c4 -> c5 [label="  yes  "];
+  c5 -> ok [label="  yes  ", color="#36B37E", fontcolor="#1D2939", penwidth=2.5];
+  {rank=same; c3; no}
+  c1 -> no [label="  no  ", color="#DE350B", fontcolor="#DE350B"];
+  c2 -> no [label="  no  ", color="#DE350B", fontcolor="#DE350B"];
+  c3 -> no [label="  no  ", color="#DE350B", fontcolor="#DE350B"];
+  c4 -> no [label="  no  ", color="#DE350B", fontcolor="#DE350B"];
+  c5 -> no [label="  no  ", color="#DE350B", fontcolor="#DE350B"];
+}

@@ -1,0 +1,169 @@
+digraph G {
+ rankdir=TB; nodesep=0.35; ranksep=0.35; pad=0.3; newrank=true;
+ node [shape=box, style="rounded,filled", fontname="Arial", fontsize=21, fontcolor="#1D2939", margin="0.15,0.1", width=3.4, height=1.0];
+ edge [fontname="Arial", fontsize=19, color="#1D2939"];
+ h0 [label="Browser", fillcolor="#1D2939", fontcolor=white, color="#1D2939", fontsize=22, height=0.65];
+ h1 [label="Lira API + database", fillcolor="#1D2939", fontcolor=white, color="#1D2939", fontsize=22, height=0.65];
+ h2 [label="Blob Storage + Defender", fillcolor="#1D2939", fontcolor=white, color="#1D2939", fontsize=22, height=0.65];
+ h3 [label="Event Grid + queue", fillcolor="#1D2939", fontcolor=white, color="#1D2939", fontsize=22, height=0.65];
+ h4 [label="Azure Function", fillcolor="#1D2939", fontcolor=white, color="#1D2939", fontsize=22, height=0.65];
+ {rank=same; h0; h1; h2; h3; h4}
+ h0->h1->h2->h3->h4 [style=invis];
+ s1 [label="1  Pick a file,
+ask to upload", fillcolor="#DEEBFF", color="#0052CC"];
+ p0_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p0_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p0_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p0_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; s1; p0_1; p0_2; p0_3; p0_4}
+ s1->p0_1->p0_2->p0_3->p0_4 [style=invis];
+ s2 [label="Check person, size, type.
+Row = pending.
+Send 10-minute upload link", fillcolor="#FFFFFF", color="#6B6F76"];
+ p1_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p1_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p1_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p1_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p1_0; s2; p1_2; p1_3; p1_4}
+ p1_0->s2->p1_2->p1_3->p1_4 [style=invis];
+ s3 [label="2  Send the bytes,
+progress bar", fillcolor="#DEEBFF", color="#0052CC"];
+ p2_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p2_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p2_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p2_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; s3; p2_1; p2_2; p2_3; p2_4}
+ s3->p2_1->p2_2->p2_3->p2_4 [style=invis];
+ s4 [label="File saved in
+container attachments", fillcolor="#FFFFFF", color="#6B6F76"];
+ p3_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p3_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p3_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p3_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p3_0; p3_1; s4; p3_3; p3_4}
+ p3_0->p3_1->s4->p3_3->p3_4 [style=invis];
+ s5 [label="3  Confirm:
+\"upload finished\"", fillcolor="#DEEBFF", color="#0052CC"];
+ p4_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p4_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p4_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p4_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; s5; p4_1; p4_2; p4_3; p4_4}
+ s5->p4_1->p4_2->p4_3->p4_4 [style=invis];
+ s6 [label="Check size + first bytes.
+Row = scanning.
+Downloads refused", fillcolor="#FFFFFF", color="#6B6F76"];
+ p5_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p5_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p5_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p5_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p5_0; s6; p5_2; p5_3; p5_4}
+ p5_0->s6->p5_2->p5_3->p5_4 [style=invis];
+ s7 [label="4  Defender scans
+and tags the file", fillcolor="#FFF7D6", color="#E2740B"];
+ p6_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p6_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p6_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p6_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p6_0; p6_1; s7; p6_3; p6_4}
+ p6_0->p6_1->s7->p6_3->p6_4 [style=invis];
+ s8 [label="5, 6  Event Grid writes
+the result to the queue", fillcolor="#FFF7D6", color="#E2740B"];
+ p7_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p7_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p7_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p7_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p7_0; p7_1; p7_2; s8; p7_4}
+ p7_0->p7_1->p7_2->s8->p7_4 [style=invis];
+ s9 [label="7  Function reads it
+(8  quarantines if malicious)", fillcolor="#FFF7D6", color="#E2740B"];
+ p8_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p8_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p8_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p8_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p8_0; p8_1; p8_2; p8_3; s9}
+ p8_0->p8_1->p8_2->p8_3->s9 [style=invis];
+ s10 [label="9  Verdict saved:
+clean or blocked.
+Audit + metric", fillcolor="#E3FCEF", color="#36B37E"];
+ p9_0 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p9_2 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p9_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p9_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; p9_0; s10; p9_2; p9_3; p9_4}
+ p9_0->s10->p9_2->p9_3->p9_4 [style=invis];
+ s11 [label="10  Popup:
+\"uploaded\" or
+\"Malware detected\"", fillcolor="#E3FCEF", color="#36B37E"];
+ p10_1 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p10_2 [label="Scan part, steps 3 to 10:\nabout 5 to 20 seconds.\nNo answer in 60 s:\n\"could not be checked\"", shape=note, fillcolor="#FFF7D6", color="#E2740B", width=3.4, height=1.0];
+ p10_3 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ p10_4 [label="", style=invis, width=3.4, height=1.0, shape=box];
+ {rank=same; s11; p10_1; p10_2; p10_3; p10_4}
+ s11->p10_1->p10_2->p10_3->p10_4 [style=invis];
+ h0->s1 [style=invis];
+ s1->p1_0 [style=invis];
+ p1_0->s3 [style=invis];
+ s3->p3_0 [style=invis];
+ p3_0->s5 [style=invis];
+ s5->p5_0 [style=invis];
+ p5_0->p6_0 [style=invis];
+ p6_0->p7_0 [style=invis];
+ p7_0->p8_0 [style=invis];
+ p8_0->p9_0 [style=invis];
+ p9_0->s11 [style=invis];
+ h1->p0_1 [style=invis];
+ p0_1->s2 [style=invis];
+ s2->p2_1 [style=invis];
+ p2_1->p3_1 [style=invis];
+ p3_1->p4_1 [style=invis];
+ p4_1->s6 [style=invis];
+ s6->p6_1 [style=invis];
+ p6_1->p7_1 [style=invis];
+ p7_1->p8_1 [style=invis];
+ p8_1->s10 [style=invis];
+ s10->p10_1 [style=invis];
+ h2->p0_2 [style=invis];
+ p0_2->p1_2 [style=invis];
+ p1_2->p2_2 [style=invis];
+ p2_2->s4 [style=invis];
+ s4->p4_2 [style=invis];
+ p4_2->p5_2 [style=invis];
+ p5_2->s7 [style=invis];
+ s7->p7_2 [style=invis];
+ p7_2->p8_2 [style=invis];
+ p8_2->p9_2 [style=invis];
+ p9_2->p10_2 [style=invis];
+ h3->p0_3 [style=invis];
+ p0_3->p1_3 [style=invis];
+ p1_3->p2_3 [style=invis];
+ p2_3->p3_3 [style=invis];
+ p3_3->p4_3 [style=invis];
+ p4_3->p5_3 [style=invis];
+ p5_3->p6_3 [style=invis];
+ p6_3->s8 [style=invis];
+ s8->p8_3 [style=invis];
+ p8_3->p9_3 [style=invis];
+ p9_3->p10_3 [style=invis];
+ h4->p0_4 [style=invis];
+ p0_4->p1_4 [style=invis];
+ p1_4->p2_4 [style=invis];
+ p2_4->p3_4 [style=invis];
+ p3_4->p4_4 [style=invis];
+ p4_4->p5_4 [style=invis];
+ p5_4->p6_4 [style=invis];
+ p6_4->p7_4 [style=invis];
+ p7_4->s9 [style=invis];
+ s9->p9_4 [style=invis];
+ p9_4->p10_4 [style=invis];
+ s1->s2 [label="  request  ", color="#0052CC", penwidth=2, constraint=false];
+ s2->s3 [label="  link  ", color="#0052CC", penwidth=2, constraint=false];
+ s3->s4 [label="  PUT  ", color="#0052CC", penwidth=2, constraint=false];
+ s4->s5 [color="#0052CC", penwidth=2, constraint=false];
+ s5->s6 [label="  confirm  ", color="#0052CC", penwidth=2, constraint=false];
+ s6->s7 [label="  file waits  ", color="#1D2939", penwidth=2, constraint=false];
+ s7->s8 [label="  event  ", color="#1D2939", penwidth=2, constraint=false];
+ s8->s9 [label="  message  ", color="#1D2939", penwidth=2, constraint=false];
+ s9->s10 [label="  POST + Entra token  ", color="#36B37E", penwidth=2, constraint=false];
+ s10->s11 [label="  realtime note  ", color="#36B37E", penwidth=2, constraint=false];
+}

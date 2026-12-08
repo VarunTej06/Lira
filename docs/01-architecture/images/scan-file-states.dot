@@ -1,0 +1,22 @@
+digraph G {
+  rankdir=TB; nodesep=0.7; ranksep=1.1; pad=0.3;
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=15, fontcolor="#1D2939", color="#6B6F76", fillcolor="#FFFFFF", margin="0.25,0.15"];
+  edge [fontname="Arial", fontsize=13, fontcolor="#1D2939", color="#1D2939"];
+  start [shape=circle, label="", width=0.2, style=filled, fillcolor="#1D2939"];
+  pending [label="pending\nrow made, upload link sent\nDownload: no", fillcolor="#F4F5F7"];
+  scanning [label="scanning\nuploaded, being checked\nDownload: no", fillcolor="#FFF7D6", color="#E2740B"];
+  clean [label="clean\nno threats found\nDownload: YES", fillcolor="#E3FCEF", color="#36B37E", penwidth=2.5];
+  blocked [label="blocked\nmalware found, moved to quarantine\nDownload: no", fillcolor="#FFEBE6", color="#DE350B"];
+  failed [label="scan_failed\ncould not be checked\nDownload: no", fillcolor="#FFF7D6", color="#E2740B"];
+  start -> pending [label="  1  ask to upload  "];
+  pending -> scanning [label="  3  confirm\n(size and type checked)  "];
+  scanning -> clean [label="  verdict: clean  ", color="#36B37E", penwidth=2];
+  scanning -> blocked [label="  verdict: malicious  ", color="#DE350B", penwidth=2];
+  scanning -> failed [label="  no answer in 60 s,  
+  or Defender says  
+  \"Not Scanned\" / error  ", color="#E2740B"];
+  failed -> clean [label="  late result: clean  ", style=dashed, color="#36B37E"];
+  failed -> blocked [label="  late result: malicious  ", style=dashed, color="#DE350B"];
+  legend [shape=note, fontsize=13, fillcolor="#DEEBFF", color="#0052CC", label="Only a clean file can be downloaded.\nThe API signs a download link only for clean."];
+  failed -> legend [style=invis];
+}

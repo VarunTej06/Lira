@@ -1,0 +1,17 @@
+digraph G {
+  rankdir=LR; nodesep=0.5; ranksep=0.6; pad=0.3; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=14, fontcolor="#1D2939", color="#6B6F76", fillcolor="#FFFFFF", margin="0.2,0.12"];
+  edge [fontname="Arial", fontsize=13, fontcolor="#1D2939", color="#1D2939"];
+
+  subgraph cluster_why { label="Why a queue sits in the middle"; labeljust=l; fontname="Arial"; fontsize=16; style="rounded"; color="#E0DFDA";
+    eg1 [label="Event Grid", fillcolor="#FFF7D6", color="#E2740B"];
+    fnp [label="Function\n(private, VNet,\nno public address)", fillcolor="#E6FCFF", color="#00B8D9"];
+    eg2 [label="Event Grid", fillcolor="#FFF7D6", color="#E2740B"];
+    q1 [label="Queue\nscan-results", fillcolor="#E3FCEF", color="#36B37E"];
+    fn2 [label="Function\n(inside the network)", fillcolor="#E6FCFF", color="#00B8D9"];
+    eg1 -> fnp [label="  push over internet:\nCANNOT REACH  ", color="#DE350B", fontcolor="#DE350B", style=dashed, penwidth=2, arrowhead=tee];
+    eg2 -> q1 [label="  writes message\n(managed identity)  ", color="#36B37E", penwidth=2];
+    q1 -> fn2 [label="  Function reads  ", color="#36B37E", penwidth=2];
+  }
+
+}

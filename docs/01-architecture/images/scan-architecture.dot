@@ -1,0 +1,42 @@
+digraph G {
+  rankdir=TB; compound=true; newrank=true; nodesep=1.5; ranksep=0.75; pad=0.3;
+  graph [fontname="Arial", fontsize=22, fontcolor="#1D2939", bgcolor=white, style="rounded", color="#E0DFDA"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=20, fontcolor="#1D2939", color="#6B6F76", fillcolor="#FFFFFF", margin="0.25,0.14"];
+  edge [fontname="Arial", fontsize=19, fontcolor="#1D2939", color="#1D2939", arrowsize=1];
+
+  subgraph cluster_browser { label="Browser"; labeljust=l; style="rounded,filled"; fillcolor="#DEEBFF"; color="#0052CC";
+    app [label="Lira app\nprogress bar, popup\n\"uploaded\" / \"Malware detected\""];
+  }
+  subgraph cluster_storage { label="Azure Blob Storage (private)"; labeljust=l; style="rounded,filled"; fillcolor="#E3FCEF"; color="#36B37E";
+    att [label="container attachments\nthe file bytes"];
+    qc [label="container quarantine\nmalicious files", fillcolor="#FFEBE6", color="#DE350B"];
+  }
+  subgraph cluster_def { label="Defender + Event Grid"; labeljust=l; style="rounded,filled"; fillcolor="#FFF7D6"; color="#E2740B";
+    def [label="Defender for Storage\nscans, tags the file"];
+    eg [label="Event Grid topic\ndelivers the result"];
+  }
+  subgraph cluster_vnet { label="Private network (VNet): no public address"; labelloc=b; labeljust=l; style="rounded,filled,dashed"; fillcolor="#E6FCFF"; color="#00B8D9";
+    q [label="Storage queue scan-results\n(failures: scan-results-poison)"];
+    fn [label="Azure Function scanResult\nmanaged identity, no password"];
+  }
+  subgraph cluster_lira { label="Lira API (Azure Container Apps) and PostgreSQL"; labelloc=b; labeljust=l; style="rounded,filled"; fillcolor="#F4F5F7"; color="#6B6F76";
+    api [label="Lira API\nlets people upload,\nrefuses download until clean", fillcolor="#DEEBFF", color="#0052CC"];
+    db [label="PostgreSQL\nstate of each file", shape=cylinder, style="filled", fillcolor="#FFFFFF"];
+  }
+
+  {rank=same; app; att; def; eg}
+  {rank=same; qc; q}
+  {rank=same; api; fn}
+  app -> att [label="2  file bytes\n(upload link)", color="#0052CC", fontcolor="#0052CC", penwidth=2.5];
+  att -> def [label="4  new file\nwritten"];
+  def -> eg [label="5  scan\nfinished"];
+  att -> qc [style=invis]; qc -> q [style=invis];
+  eg -> q [label="6  message"];
+  q -> fn [label="7  Function reads it"];
+  app -> api [label="1  asks to upload\n3  confirms upload", color="#0052CC", fontcolor="#0052CC", minlen=2, tailport=s, headport=n];
+  api -> fn [style=invis];
+  api -> db [label="pending,\nthen scanning"];
+  fn -> qc [label="8  malicious only:\ncopy, delete original", color="#DE350B", fontcolor="#DE350B", constraint=false];
+  fn -> api [label="9  tells the API, with a token\nfrom Entra ID", color="#36B37E", penwidth=2.5, constraint=false];
+  api -> app [label="10  realtime note:\n\"attachment changed\"", color="#36B37E", penwidth=2.5, constraint=false];
+}

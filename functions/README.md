@@ -42,4 +42,4 @@ A missing or invalid setting is logged and the invocation throws, so the message
 - `npm run build` compiles to `dist/`.
 - `npm test` type-checks and runs the unit tests (no Azure needed; blob, token and fetch are injected).
 
-Not deployed yet. The deploy pipeline is planned with the owner (from 11 Dec 2026); the infrastructure (Function App, Event Grid topic and subscription with a storage queue destination, the `scan-results` and `scan-results-poison` queues, `quarantine` container, role assignments) is set up outside this folder.
+How this Function fits into the whole scan flow: [docs/01-architecture/malware-scanning.md](../docs/01-architecture/malware-scanning.md). Not deployed yet. The deploy pipeline is planned with the owner (from 11 Dec 2026); the infrastructure (Function App, Event Grid topic and subscription with a storage queue destination, the `scan-results` and `scan-results-poison` queues, `quarantine` container, role assignments) is set up outside this folder.

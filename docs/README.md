@@ -18,7 +18,7 @@ Other documents (older, still maintained): root [`README.md`](../README.md), [`S
 
 1. Root `README.md` and `SETUP.md` (what Lira is, run it).
 2. `01-architecture/current-state.md` (how it works today).
-3. `01-architecture/HLD.md`, then `LLD.md` (where it is going).
+3. `01-architecture/HLD.md`, then `LLD.md` (where it is going). How attachments are checked for malware, step by step: `01-architecture/malware-scanning.md`.
 4. `02-security/secure-coding-standard.md`.
 5. `04-quality/definition-of-done.md`.
 

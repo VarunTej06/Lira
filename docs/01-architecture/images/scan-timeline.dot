@@ -1,0 +1,15 @@
+digraph G {
+  rankdir=TB; nodesep=0.5; ranksep=0.55; pad=0.3;
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=14, fontcolor="#1D2939", color="#6B6F76", fillcolor="#FFFFFF", margin="0.2,0.12"];
+  edge [fontname="Arial", fontsize=13, fontcolor="#1D2939", color="#1D2939", penwidth=2];
+  t0 [label="t = 0\nUpload confirmed\nstatus: scanning\n\"Checking for malware\"", fillcolor="#DEEBFF", color="#0052CC"];
+  t1 [label="a few seconds\nDefender scans,\ntags the file", fillcolor="#FFF7D6", color="#E2740B"];
+  t2 [label="5 to 20 s (typical)\nverdict reaches the API\nclean: \"uploaded\"\nmalicious: \"Malware detected\"", fillcolor="#E3FCEF", color="#36B37E", penwidth=3];
+  t3 [label="60 s\nno answer yet\nstatus: scan_failed\n\"Could not be checked\"\n(no download)", fillcolor="#FFEBE6", color="#DE350B"];
+  t4 [label="after 60 s\nlate result still applies\nclean: downloadable\nmalicious: blocked", fillcolor="#E3FCEF", color="#36B37E", style="rounded,filled,dashed"];
+  t0 -> t1 -> t2;
+  t2 -> t3 [label="  if no answer  ", style=dashed, color="#6B6F76"];
+  t3 -> t4 [label="  slow scan finishes  ", style=dashed, color="#36B37E"];
+  note [shape=note, fillcolor="#F4F5F7", color="#6B6F76", fontsize=13, label="Checked every minute by the API.\nThe app also shows \"could not be checked\" after 60 s.\nThe first scan after a quiet period can add a few seconds (Function cold start)."];
+  t3 -> note [style=invis];
+}

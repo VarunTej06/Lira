@@ -1,0 +1,23 @@
+digraph G {
+  rankdir=TB; nodesep=0.5; ranksep=0.6; pad=0.3; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=14, fontcolor="#1D2939", color="#6B6F76", fillcolor="#FFFFFF", margin="0.2,0.12"];
+  edge [fontname="Arial", fontsize=13, fontcolor="#1D2939", color="#1D2939"];
+
+  subgraph cluster_retry { label="What happens to one message"; labeljust=l; fontname="Arial"; fontsize=16; style="rounded"; color="#E0DFDA";
+    m [label="Message\nin scan-results", fillcolor="#E3FCEF", color="#36B37E"];
+    run [label="Function handles it", fillcolor="#E6FCFF", color="#00B8D9"];
+    ok [label="Done: message removed", fillcolor="#E3FCEF", color="#36B37E"];
+    wait [label="Message reappears\nafter 5 seconds", fillcolor="#FFF7D6", color="#E2740B"];
+    poison [label="After 5 failed attempts:\nscan-results-poison\n(operator inspects)", fillcolor="#FFEBE6", color="#DE350B"];
+    m -> run;
+    run -> ok [label="  success, or an error\nthat retrying cannot fix  ", color="#36B37E"];
+    run -> wait [label="  error that may pass  ", color="#E2740B", fontcolor="#E2740B"];
+    wait -> run [label="  try again  ", style=dashed];
+    wait -> poison [label="  5th failure  ", color="#DE350B", fontcolor="#DE350B"];
+  }
+
+  retried [shape=note, fillcolor="#FFF7D6", color="#E2740B", label="RETRIED (Function fails on purpose)\n- API answers 5xx\n- network error or 10 s timeout\n- quarantine copy failed"];
+  dropped [shape=note, fillcolor="#F4F5F7", color="#6B6F76", label="DROPPED (logged, no retry)\n- event about another account or container\n- API answers 400, 401, 403 or 404\n  (404 = file deleted meanwhile)"];
+  {rank=same; retried; dropped}
+  poison -> retried [style=invis]; ok -> dropped [style=invis]; retried -> dropped [style=invis];
+}

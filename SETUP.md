@@ -56,6 +56,11 @@ Lira/                      <- repo root
 │   ├── src/
 │   ├── package.json
 │   └── vite.config.ts     <- also contains the disk-sync API
+├── api/                   <- hosted edition only: the NestJS API (own package.json; see api/README.md)
+├── database/              <- hosted edition only: migrations V1 to V24 and the schema description
+├── functions/             <- hosted edition only: the Azure Function for malware scan results (own package.json)
+├── infra/azure-playground/<- hosted edition only: the script that rebuilds the Azure rehearsal
+├── docs/                  <- decisions, architecture, security, SOPs, quality (start at docs/README.md)
 ├── Prompts and Architectures/
 ├── (App Screen Previews/ is git-ignored: third-party screenshots, kept locally only)
 ├── README.md              <- product overview and features
@@ -76,6 +81,8 @@ npm install
 ```
 
 This creates `lira-app/node_modules/` (git-ignored). It takes about a minute.
+
+The local edition needs nothing else. For hosted-edition work, `api/` and `functions/` each have their own `package.json`: run `npm install` in that folder too (commands and tests in `CLAUDE.md`, `api/README.md` and `functions/README.md`).
 
 ---
 

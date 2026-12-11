@@ -1,7 +1,8 @@
 # ADR-0015: Sprints recorded by the server (close, carry-over, goal, capacity, retro)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date proposed:** 2026-12-07
+- **Date decided:** 11 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API maintainers; security review (who may close a sprint, audit)
 
@@ -16,7 +17,16 @@ In the hosted edition the server now records who did what on a ticket: status hi
 
 ADR-0014 already notes that sprints are not rows on the server, which keeps Viva's `plan_sprint` out of its first version.
 
-## Decisions to make
+## Decisions
+
+The owner took the recommendation for all four on 11 Dec 2026; the alternatives are kept for the record.
+
+- **Decided (1):** a `sprints` table (Option A), with the existing `lira_sprint_meta` values copied into rows by a migration.
+- **Decided (2):** one server route closes a sprint in one transaction; closing needs Manage on every space in the scope (Owner and Admin always).
+- **Decided (3):** `sprintHistory` is server-owned like `statusLog`: refused in ticket updates, appended by the server when a ticket moves to a later sprint; an import may still bring it on create.
+- **Decided (4):** planned, deleted and custom sprints move into the same table.
+
+## Options that were considered
 
 ### 1. Where sprint details live
 

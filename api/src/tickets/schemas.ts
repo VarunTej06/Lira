@@ -65,10 +65,10 @@ export const createTicketSchema = z.strictObject(fields);
  * may be left empty is cleared by sending null. The status log is not among them: the server writes it when the status changes,
  * so its times are the server's and a request cannot rewrite it (an import brings its history only when it creates the ticket). The same
  * goes for everything that says who did what and when: `resolvedAt` (stamped when the status reaches done), `activity`, `comments` (they have
- * their own routes), `reporter`, `reporterInitials`, `blockedAt` and `watchers`. The server writes them (serverOwned.ts); a create keeps what an import brings.
+ * their own routes), `reporter`, `reporterInitials`, `blockedAt`, `watchers` and `sprintHistory` (the earlier sprints of a ticket moved to a later one; a sprint's close route and a ticket update add to it). The server writes them (serverOwned.ts); a create keeps what an import brings.
  */
-const SERVER_OWNED = new Set(['statusLog', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers']);
-const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint', 'sprintHistory']);
+const SERVER_OWNED = new Set(['statusLog', 'sprintHistory', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers']);
+const CLEARABLE = new Set(['parentId', 'epicId', 'assigneeId', 'assigneeInitials', 'blocked', 'blockedByIds', 'blockedAt', 'dueDate', 'startDate', 'inheritedLabels', 'timeEstimate', 'timeLogged', 'category', 'team', 'epicLink', 'storyPoints', 'sprint']);
 export const updateTicketSchema = z.strictObject({
   version: z.number().int().min(1),
   ...Object.fromEntries(Object.entries(fields).filter(([k]) => !SERVER_OWNED.has(k)).map(([k, v]) => [k, (CLEARABLE.has(k) ? z.unknown().pipe(z.null().or(v)) : v).optional()])),

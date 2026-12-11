@@ -43,10 +43,10 @@ const COLUMN_OF = { parentId: 'parent_id', epicId: 'epic_id', title: 'title', ty
 const isColumnField = (name: string): name is (typeof COLUMN_FIELDS)[number] => name in COLUMN_OF;
 
 interface CurrentRow {
-  space_id: string; assignee_id: string | null; status: string; title: string; type: string; priority: string; parent_id: string | null; epic_id: string | null; doc: Record<string, unknown>;
+  space_id: string; assignee_id: string | null; status: string; title: string; type: string; priority: string; parent_id: string | null; epic_id: string | null; doc: Record<string, unknown>; created_at: Date;
 }
 /** The ticket as a request sees it (names of the app's fields), to tell what a request really changes. */
-const storedOf = (r: CurrentRow): Stored => ({ ...r.doc, status: r.status, title: r.title, type: r.type, priority: r.priority, assigneeId: r.assignee_id, parentId: num(r.parent_id), epicId: num(r.epic_id) });
+const storedOf = (r: CurrentRow): Stored => ({ ...r.doc, status: r.status, title: r.title, type: r.type, priority: r.priority, assigneeId: r.assignee_id, parentId: num(r.parent_id), epicId: num(r.epic_id), createdAt: r.created_at.toISOString() });
 
 const num = (v: string | null) => (v === null ? undefined : Number(v));
 /** The document first, the columns after it, so nothing in the document can pose as an id, a key or a version. */
@@ -119,7 +119,7 @@ export class TicketsService {
     const { version, ...changes } = cleanTicketText(body);
     const row = await this.db.transaction(async tx => {
       const current = await tx.query<CurrentRow>(
-        'SELECT space_id, assignee_id, status, title, type, priority, parent_id, epic_id, doc FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id]);
+        'SELECT space_id, assignee_id, status, title, type, priority, parent_id, epic_id, doc, created_at FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id]);
       if (!current.rows[0]) throw new NotFoundException('Not found.');
       if (typeof changes.status === 'string') requireStatusMove(level, current.rows[0].status, changes.status);
       const spaceId = Number(current.rows[0].space_id);

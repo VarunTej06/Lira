@@ -7,9 +7,9 @@ import { MetricsService } from '../observability/metrics.service';
 
 /**
  * What can change. Tickets and spaces name their space; the rest (projects and the other objects, stand-up calls, the organisation's
- * shared settings, invitations) are about the whole organisation, so their spaceId is null. A file's scan result names the space of its ticket.
+ * shared settings, invitations, sprints) are about the whole organisation, so their spaceId is null. A file's scan result names the space of its ticket.
  */
-export const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation', 'attachment'] as const;
+export const KINDS = ['ticket', 'space', 'object', 'standup', 'settings', 'invitation', 'attachment', 'sprint'] as const;
 export type ChangeKind = typeof KINDS[number];
 const isKind = (value: unknown): value is ChangeKind => KINDS.some(k => k === value);
 

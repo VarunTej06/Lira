@@ -1,10 +1,19 @@
 # ADR-0015: Sprints recorded by the server (close, carry-over, goal, capacity, retro)
 
-- **Status:** Accepted
+- **Status:** Accepted; built 11 Dec 2026
 - **Date proposed:** 2026-12-07
 - **Date decided:** 11 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API maintainers; security review (who may close a sprint, audit)
+
+## Built (11 Dec 2026)
+
+- **Table:** `work.sprints`, migration [V25](../../database/migrations/V25__sprints.sql). It copies the old shared settings `lira_sprint_meta`, `lira_planned_sprints`, `lira_deleted_sprints` and `lira_sprint_defs` into rows and leaves the `kv_entries` rows where they are.
+- **Routes** ([`api/src/sprints/`](../../api/src/sprints/)): `GET /api/orgs/:orgId/sprints`; `PATCH .../sprints/:scope/:key` and `DELETE .../sprints/:key` (Owner and Admin only); `POST .../sprints/:scope/:key/close` (Owner and Admin, or Manage on every space in the scope; one transaction; `409 already_closed` when it was closed before).
+- **Carry-over:** `sprintHistory` is server-owned (`api/src/tickets/serverOwned.ts`): an update that carries it is refused, and the server appends to it when a ticket moves to a later sprint.
+- **Around it:** live note of kind `sprint`, audit records `sprint.update`, `sprint.delete` and `sprint.close`, metric `sprint_writes_total`.
+- **App:** in the hosted edition `lira-app/src/services/hostedSprints.ts`, `utils/sprintStore.ts` and `utils/sprintUtils.ts` use these routes; the local edition is unchanged.
+- **Still open (not decided):** wider sprint permissions (goal and capacity stay Owner and Admin, as before), and the sprint rows of a deleted space linger.
 
 ## Context
 

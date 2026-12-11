@@ -1,12 +1,23 @@
 # ADR-0013: Written (asynchronous) stand-ups
 
-- **Status:** Accepted
+- **Status:** Accepted; built 11 Dec 2026
 - **Date proposed:** 2026-12-05
 - **Date decided:** 5 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API and app maintainers; security review (personal data, new table)
 
-Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Nothing here is built yet.
+Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Built on 11 Dec 2026; see "Built" below for what differs.
+
+## Built (11 Dec 2026)
+
+- **Table:** `calls.standup_entries`, migration [V26](../../database/migrations/V26__standup_entries.sql).
+- **Routes** ([`api/src/standups/`](../../api/src/standups/), the `standup-entries.*` and `entry-*` files): `GET /api/orgs/:orgId/standup-entries`, `GET .../history`, `GET .../changes`, `PUT` and `DELETE .../mine`, and `DELETE .../:id` for moderation by Owner and Admin.
+- **Edit window:** the server's UTC date, one day before or after, on save and on delete.
+- **Who:** a Viewer may write; a Guest may only read.
+- **Retention:** entries older than 180 days are purged (`database/procedures/purge_expired.sql` and the CLEAN list of the maintenance job).
+- **Around it:** audit records `standup.entry.save`, `standup.entry.delete` and `standup.entry.moderate` (never the text), metrics `standup_entry_writes_total` and `standup_entry_reads_total`, live note of kind `standup`.
+- **App:** `components/standups/StandupNotes.tsx`, `StandupEntryForm.tsx`, `useStandupEntries.ts` and `utils/standupEntries.ts` in `lira-app/src`, a Notes tab in `components/standup/HostedCallsModal.tsx` and a "Stand-up notes" section on the Calls page. The "Not written yet" line shows only to Owner and Admin (it uses the existing audience list).
+- **Not built:** "Download my data". No export exists in `api/` yet.
 
 ## Context
 

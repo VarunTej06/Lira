@@ -25,7 +25,7 @@
 | **Sprints** | Every sprint can be **monthly, weekly, bi-weekly or a set number of days**. Choose which spaces work in each sprint. Sprint page has four views: **Sprint** (with a status and space filter), **Planning** (backlog on the left, sprint on the right, drag across, points against capacity with an over-commit warning), **Reports** (burnup, cumulative flow, scope changes, lead and cycle time, export to Markdown or PDF) and **Epics** (timeline across sprints). Closing a sprint carries unfinished tickets over and records a **retrospective**. |
 | **Roadmaps** | One JSON file per roadmap, timeline / Now-Next-Later / table / planner views. Every roadmap item is a real epic with a checklist task. |
 | **Viva AI** | **Confirm before changing anything, with Undo.** Sprint-aware prompts ("Plan next sprint from my backlog", "Summarise this sprint"), "Write my standup", a risk radar, suggestions while creating a ticket (duplicates, labels, priority, epic), and a choice of model: built-in engine, Gemini, or any OpenAI-compatible server such as Ollama. |
-| **Standup and sprint calls** | Calendar, Teams and email invites with `.ics` download, per space, project or sprint. |
+| **Standup and sprint calls** | Calendar, Teams and email invites with `.ics` download, per space, project or sprint. In the hosted edition people also write short stand-up notes (done, doing, blockers) that are kept 180 days. |
 | **Pages have real URLs** | `/sprints/2026-11`, `/space/LIRA/board`, `/roadmaps/rm-lira`, `?issue=LIRA-12`. Refresh, Back and shared links work. Errors in one page no longer blank the app. |
 | **Everything is in files** | Projects, sprints, teams, standups, roadmaps and settings are saved as JSON under `data/`, so clearing the browser loses nothing. |
 | **Tablet and phone** | `npm run dev:lan` opens Lira to your own Wi-Fi behind a private link and QR code (**Settings, Other devices**). Phone and upright-tablet layouts use a menu drawer. |
@@ -150,7 +150,7 @@ Lira/
 │   └── private/                        # Git-ignored: API key, tablet link secret, audit log
 ├── Prompts and Architectures/          # Design, architecture and user guides (01 to 09)
 ├── api/                                # Hosted edition server: NestJS and PostgreSQL (see api/README.md)
-├── database/                           # Migrations V1 to V24, views, procedures, policies (see database/README.md)
+├── database/                           # Migrations V1 to V26, views, procedures, policies (see database/README.md)
 ├── functions/                          # Azure Function that reports malware scan results to the API (not deployed yet)
 ├── infra/azure-playground/             # Script that rebuilds the Azure rehearsal
 ├── docs/                               # Decisions, architecture, security, SOPs, quality (start at docs/README.md)

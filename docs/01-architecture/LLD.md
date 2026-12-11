@@ -17,6 +17,8 @@
 | `attachments/` | Upload and download addresses for Blob Storage, confirm and delete; the malware scan result (`scan.service.ts`, `scan-result.controller.ts`, `scan-auth.ts`, `entra-token.ts`) |
 | `invitations/` | Invitations by email (a hashed, single-use, seven-day link) |
 | `standups/` | Calls: once or repeating, scoped to the organisation, a space, a project or a sprint, with who is invited |
+| `sprints/` | Sprint details, planned, deleted and custom sprints as rows (`work.sprints`); closing a sprint in one transaction; carry-over written by the server (ADR-0015) |
+| `standups/` (entries) | Written stand-up notes: one entry per person, day and scope (`standup-entries.*`, `entry-*` files), edit window, history, "changed since" (ADR-0013) |
 | `google/` | The organisation's Google connection (encrypted refresh token), Meet links, sending email |
 | `audit/`, `observability/`, `health/` | Append-only audit records, metrics, structured logs, error filter, `/health` and `/ready` |
 
@@ -32,6 +34,8 @@ Every request is authenticated, scoped to an organisation and authorised per obj
 | V23 | drops `tickets.assignee`: each leftover typed name is first written to the ticket's `activity` ("Assignee cleared: no single member has this name") |
 | V5 | `attachments` (the bytes are in Blob Storage) |
 | V24 | `attachments.status` is `pending`, `scanning`, `clean`, `blocked` or `scan_failed` (`ready` became `clean`), `scanned_at` and `confirmed_at` (the time of the confirm, set when `pending` becomes `scanning`) |
+| V25 | `work.sprints`: one row per organisation, scope and sprint key (goal, capacity, retro, closed time and who, spaces, planned, deleted, custom definition); copies the old shared settings `lira_sprint_meta`, `lira_planned_sprints`, `lira_deleted_sprints` and `lira_sprint_defs` and leaves their `kv_entries` rows (ADR-0015) |
+| V26 | `calls.standup_entries`: a person's done, doing and blockers for a day and a scope; purged after 180 days (ADR-0013) |
 | V6 | `kv_entries` (shared and personal settings) |
 | V7 | `teams`, `team_members`, `grants`, `memberships.manage_access` |
 | V8 | `objects` (projects, roadmaps, dashboards) |
@@ -174,6 +178,8 @@ authorize(user, action, resource) -> allow | deny
   | `space` | `SpacesService` create, update, delete; `PeopleService` grant changes | the space, or null | the space's viewers, or everyone when null | `refreshFromServer` (null = all) |
   | `object` | `ObjectsService`, `VotesService` (projects, roadmaps, dashboards, storyboards, story boxes) | null | everyone in the organisation (each list is filtered when read) | `refreshCollections()` |
   | `standup` | `StandupsService` create, update, delete | null | everyone in the organisation (the call list shows each person only the calls they are invited to) | screens using `useLiveCount('standup')` load the calls again |
+  | `standup` (also) | `StandupEntriesService` save, delete, moderate | null | everyone in the organisation (the entries are read through the API, which checks who may see each) | the notes screens load again |
+  | `sprint` | `SprintsService` update, delete, close | null | everyone in the organisation | the sprint pages load the sprints again |
   | `settings` | `KvService.write` when the shared side has entries | null | Owner and Admin only (`mayReadShared`, the rule of `GET /kv`) | `refreshSharedKv()` |
   | `invitation` | `InvitationsService` create, revoke, accept | null | those who may manage access (`canManageAccess`, the rule of `GET /invitations`) | `useTeamsData` loads people, teams and invitations again |
 

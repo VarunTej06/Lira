@@ -32,6 +32,17 @@ describe.skipIf(!ADMIN_URL)('clearing out what has expired, on a real database',
     expect((await db.rows<{ email: string }>('SELECT email FROM invitations WHERE org_id = $1', [owner.orgId])).map(r => r.email)).toEqual(['new@x.co']);
     expect((await db.rows("SELECT token_hash FROM email_tokens WHERE token_hash = 'h2'")).length).toBe(1);
   });
+  it('removes stand-up notes older than 180 days and keeps newer ones, of every organisation', async () => {
+    const a = await db.signUp('notes-a-m@example.com');
+    const b = await db.signUp('notes-b-m@example.com');
+    for (const p of [a, b]) {
+      await db.admin.query("INSERT INTO standup_entries (org_id, user_id, day, scope_type, done) VALUES ($1, $2, (now() AT TIME ZONE 'UTC')::date - 181, 'org', 'old'), ($1, $2, (now() AT TIME ZONE 'UTC')::date - 100, 'org', 'recent'), ($1, $2, (now() AT TIME ZONE 'UTC')::date, 'org', 'today')", [p.orgId, p.userId]);
+    }
+    const done = await db.app.get(MaintenanceService).runOnce();
+    expect(done.standup_entries).toBeGreaterThanOrEqual(2);
+    for (const p of [a, b]) expect((await db.rows<{ done: string }>('SELECT done FROM standup_entries WHERE org_id = $1 ORDER BY done', [p.orgId])).map(r => r.done)).toEqual(['recent', 'today']);
+  });
+
   it('removes an upload nobody confirmed for a day, and its file, but not a fresh pending one or a ready one', async () => {
     const p = await db.signUp('abandoned@example.com');
     const space = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces`, { key: 'ABN', name: 'A', icon: 'x', color: '#336699' }, p.session)).body as { id: number }).id;

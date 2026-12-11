@@ -74,3 +74,11 @@ CREATE POLICY tenant ON identity.team_members USING (EXISTS (SELECT 1 FROM ident
 ALTER TABLE calls.standup_invitees ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant ON calls.standup_invitees;
 CREATE POLICY tenant ON calls.standup_invitees USING (EXISTS (SELECT 1 FROM calls.standup_calls c WHERE c.id = call_id)) WITH CHECK (EXISTS (SELECT 1 FROM calls.standup_calls c WHERE c.id = call_id));
+
+ALTER TABLE work.sprints ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON work.sprints;
+CREATE POLICY tenant ON work.sprints USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));
+
+ALTER TABLE calls.standup_entries ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON calls.standup_entries;
+CREATE POLICY tenant ON calls.standup_entries USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));

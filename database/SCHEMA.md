@@ -2,7 +2,7 @@
 
 <!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
 
-27 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
+29 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
 
 ## Relationships
 
@@ -57,6 +57,11 @@ erDiagram
   tickets ||--o{ story_rounds : "ticket_id"
   users ||--o{ story_rounds : "started_by"
   users ||--o{ story_rounds : "confirmed_by"
+  organisations ||--o{ sprints : "org_id"
+  users ||--o{ sprints : "completed_by"
+  users ||--o{ sprints : "updated_by"
+  organisations ||--o{ standup_entries : "org_id"
+  users ||--o{ standup_entries : "user_id"
 ```
 
 ## Views, functions and procedures
@@ -594,4 +599,64 @@ Constraints:
 
 Indexes:
 - `story_rounds_box (org_id, box_id)`
+
+### work.sprints
+
+Sprints on the server (ADR-0015). One row per organisation, scope (one space, or "all" for every space) and sprint key: "YYYY-MM" for a month, "YYYY-MM-DD" (the start day) for a custom sprint. The server stamps completed_at and completed_by when a sprint is closed; a request cannot. A row exists for a sprint that was given a goal, a capacity, a retro, planned, defined (custom) or closed; deleted_at marks a deleted one. space_ids (only for scope "all") names the spaces the sprint covers; empty means every space. ends_on, kind and name describe a custom sprint.
+
+Created in V25. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| org_id | uuid | yes | -> organisations.id |
+| scope | text | yes | check (scope ~ '^(all\|[1-9][0-9]{0,9})$') |
+| key | text | yes | check (key ~ '^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$') |
+| goal | text | no | check (length(goal) <= 500) |
+| capacity | integer | no | check (capacity BETWEEN 0 AND 100000) |
+| space_ids | integer[] | no | check (cardinality(space_ids) <= 200) |
+| retro | jsonb | no | check (pg_column_size(retro) <= 65536) |
+| planned | boolean | yes | default false |
+| ends_on | date | no |  |
+| kind | text | no | check (kind IN ('weekly','biweekly','days')) |
+| name | text | no | check (length(name) <= 80) |
+| completed_at | timestamptz | no |  |
+| completed_by | uuid | no | -> users.id |
+| deleted_at | timestamptz | no |  |
+| version | integer | yes | default 1 |
+| updated_by | uuid | no | -> users.id |
+| created_at | timestamptz | yes | default now() |
+| updated_at | timestamptz | yes | default now() |
+
+Constraints:
+- `PRIMARY KEY (org_id, scope, key)`
+- `CHECK (space_ids IS NULL OR scope = 'all')`
+
+### calls.standup_entries
+
+Written (asynchronous) stand-up notes (ADR-0013): one row per person, scope and day, holding what they did, will do and what blocks them. scope_type and scope_id are the ones a call uses (V12), so a note and a call for the same thing share one key; the name is read from the scope itself. Plain text only. version gives optimistic concurrency (two windows of one person). user_id always comes from the session.
+
+Created in V26. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| id | uuid | yes | primary key; default gen_random_uuid() |
+| org_id | uuid | yes | -> organisations.id |
+| scope_type | text | yes | check (scope_type IN ('org','space','project','sprint')) |
+| scope_id | text | yes | default ''; check (length(scope_id) <= 80) |
+| user_id | uuid | yes | -> users.id |
+| day | date | yes |  |
+| done | text | yes | default ''; check (length(done) <= 2000) |
+| doing | text | yes | default ''; check (length(doing) <= 2000) |
+| blockers | text | yes | default ''; check (length(blockers) <= 2000) |
+| version | integer | yes | default 1 |
+| created_at | timestamptz | yes | default now() |
+| updated_at | timestamptz | yes | default now() |
+
+Constraints:
+- `CONSTRAINT standup_entry_scope_needs_id CHECK ((scope_type = 'org') = (scope_id = ''))`
+- `CONSTRAINT standup_entry_not_empty CHECK (length(done) + length(doing) + length(blockers) > 0)`
+- `UNIQUE (org_id, scope_type, scope_id, user_id, day)`
+
+Indexes:
+- `standup_entries_scope_day (org_id, scope_type, scope_id, day)`
 

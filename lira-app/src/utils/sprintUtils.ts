@@ -3,8 +3,15 @@ import { triggerDiskSync } from '../services/localDiskSync';
 import type { Issue } from '../types/issue';
 import { v4 as uuidv4 } from 'uuid';
 import { currentUser } from './currentUser';
-import { appStorage } from './appStorage';
 import { isHosted } from './edition';
+import type { CustomKind } from '../types/sprint';
+import { closeHostedSprint } from '../services/hostedSprints';
+import {
+  getDeletedSprints, getPlannedSprints, getSprintDefs, getSprintMeta, isCustomSprint, removeSprint, saveCustomSprint, savePlannedSprint, setSprintMeta, SPRINTS_EVENT,
+} from './sprintStore';
+
+export { getDeletedSprints, getPlannedSprints, getSprintDefs, getSprintMeta, setSprintMeta, SPRINTS_EVENT };
+export type { Retro, SprintMeta } from './sprintStore';
 
 /**
  * Sprints are calendar months. A sprint is identified by a "YYYY-MM" key.
@@ -12,24 +19,6 @@ import { isHosted } from './edition';
  * in a sprint (sprint membership lives on the ticket: Issue.sprint).
  */
 type SprintPhase = 'past' | 'active' | 'upcoming';
-
-/** What the team learned when the sprint closed. */
-export interface Retro {
-  wentWell: string[];
-  didnt: string[];
-  actions: { text: string; done: boolean }[];
-  savedAt?: string; // ISO
-}
-
-export interface SprintMeta {
-  goal?: string;
-  completedAt?: string; // ISO, set when the sprint was formally closed
-  /** Story points the team can take on in this sprint. Planning warns when the sprint goes over it. */
-  capacity?: number;
-  retro?: Retro;
-  /** Spaces working in this sprint. Missing = every space. Stored under the "all" scope. */
-  spaceIds?: number[];
-}
 
 export const isDone = (i: Issue) => i.status?.toLowerCase() === 'done';
 /** Epics are long-running containers and live outside sprints (they are containers for the work inside them). */
@@ -55,13 +44,8 @@ export const prevSprint = (key: string) => shiftSprint(key, -1);
 // A key "YYYY-MM" is a calendar-month sprint. A key "YYYY-MM-DD" is a sprint that starts on that day and lasts
 // weekly (7 days), bi-weekly (14 days) or a number of days; its end date is kept in lira_sprint_defs.
 
-export type SprintKind = 'monthly' | 'weekly' | 'biweekly' | 'days';
-interface SprintDef { start: string; end: string; kind: Exclude<SprintKind, 'monthly'>; name?: string }
+export type SprintKind = 'monthly' | CustomKind;
 
-const CUSTOM_SPRINT_KEY = /^\d{4}-\d{2}-\d{2}$/;
-const isCustomSprint = (key: string) => CUSTOM_SPRINT_KEY.test(key);
-
-const DEFS_KEY = 'lira_sprint_defs';
 export const MAX_SPRINT_DAYS = 90;
 
 export const toDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -73,24 +57,6 @@ const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear
 /** Whole days from a to b (b later = positive), ignoring time of day and daylight-saving shifts. */
 const diffDays = (a: Date, b: Date) =>
   Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
-
-export function getSprintDefs(): Record<string, SprintDef> {
-  try {
-    const parsed = JSON.parse(appStorage.get(DEFS_KEY) || '{}');
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const out: Record<string, SprintDef> = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, SprintDef>)) {
-      if (isCustomSprint(k) && v && CUSTOM_SPRINT_KEY.test(v.end)) out[k] = v;
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function setSprintDefs(defs: Record<string, SprintDef>) {
-  try { appStorage.set(DEFS_KEY, JSON.stringify(defs)); } catch { /* storage unavailable */ }
-}
 
 /** How many days a kind lasts. `days` is only used by the "days" kind. */
 export function kindLength(kind: SprintKind, days = 14): number {
@@ -107,14 +73,12 @@ export function findOverlap(startDay: string, length: number): string | undefine
 }
 
 /** Creates a weekly / bi-weekly / N-day sprint. Returns its key, or null when it would overlap another custom sprint. */
-export function addCustomSprint(opts: { start: string; kind: Exclude<SprintKind, 'monthly'>; days?: number; name?: string }): string | null {
+export function addCustomSprint(opts: { start: string; kind: CustomKind; days?: number; name?: string }): string | null {
   const length = kindLength(opts.kind, opts.days);
   if (findOverlap(opts.start, length)) return null;
   const s = parseDay(opts.start);
   const end = toDay(new Date(s.getFullYear(), s.getMonth(), s.getDate() + length - 1));
-  setSprintDefs({ ...getSprintDefs(), [opts.start]: { start: opts.start, end, kind: opts.kind, ...(opts.name?.trim() ? { name: opts.name.trim() } : {}) } });
-  setDeletedSprints(getDeletedSprints().filter(k => k !== opts.start));
-  window.dispatchEvent(new Event(SPRINTS_EVENT));
+  saveCustomSprint({ start: opts.start, end, kind: opts.kind, ...(opts.name?.trim() ? { name: opts.name.trim() } : {}) });
   return opts.start;
 }
 
@@ -215,45 +179,8 @@ export function issuesInSprint(issues: Issue[], key: string): Issue[] {
   return issues.filter(i => isSprintWork(i) && getIssueSprint(i) === key);
 }
 
-const PLANNED_KEY = 'lira_planned_sprints';
-export const SPRINTS_EVENT = 'lira-sprints-changed';
-
-/** Sprints the user created ahead of time (months that may not have tickets yet). */
-export function getPlannedSprints(): string[] {
-  try {
-    const parsed = JSON.parse(appStorage.get(PLANNED_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((k): k is string => /^\d{4}-\d{2}$/.test(k)) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function addPlannedSprint(key: string) {
-  const next = Array.from(new Set([...getPlannedSprints(), key])).sort();
-  try {
-    appStorage.set(PLANNED_KEY, JSON.stringify(next));
-  } catch { /* storage unavailable */ }
-  setDeletedSprints(getDeletedSprints().filter(k => k !== key)); // creating a sprint again brings it back
-  window.dispatchEvent(new Event(SPRINTS_EVENT));
-}
-
-const DELETED_KEY = 'lira_deleted_sprints';
-
-/** Sprints the user deleted. Months are listed contiguously, so a deleted month in the middle must be remembered to stay hidden. */
-export function getDeletedSprints(): string[] {
-  try {
-    const parsed = JSON.parse(appStorage.get(DELETED_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((k): k is string => /^\d{4}-\d{2}$/.test(k)) : [];
-  } catch {
-    return [];
-  }
-}
-
-function setDeletedSprints(list: string[]) {
-  try {
-    appStorage.set(DELETED_KEY, JSON.stringify(Array.from(new Set(list)).sort()));
-  } catch { /* storage unavailable */ }
-}
+/** Plans a month ahead of time. */
+export const addPlannedSprint = savePlannedSprint;
 
 /** All sprint keys that exist: every month with tickets, planned months, plus current and next — contiguous. */
 export function allSprintKeys(issues: Issue[], planned: string[] = getPlannedSprints()): string[] {
@@ -339,30 +266,7 @@ export function burndown(list: Issue[], key: string) {
   return points;
 }
 
-// ─── Sprint metadata (goal / closed state) ───────────────────────────────────
-
-const META_KEY = 'lira_sprint_meta';
-type MetaStore = Record<string, SprintMeta>; // key: `${spaceId|all}:${YYYY-MM}`
-
-function readMeta(): MetaStore {
-  try {
-    return JSON.parse(appStorage.get(META_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-
-export function getSprintMeta(spaceId: number | 'all', key: string): SprintMeta {
-  return readMeta()[`${spaceId}:${key}`] || {};
-}
-
-export function setSprintMeta(spaceId: number | 'all', key: string, patch: SprintMeta) {
-  const store = readMeta();
-  store[`${spaceId}:${key}`] = { ...store[`${spaceId}:${key}`], ...patch };
-  try {
-    appStorage.set(META_KEY, JSON.stringify(store));
-  } catch { /* storage unavailable */ }
-}
+// ─── Sprint metadata (goal / closed state): see sprintStore ──────────────────
 
 /** The spaces taking part in a sprint, or null when every space does. */
 export function getSprintSpaces(key: string): number[] | null {
@@ -421,13 +325,21 @@ export async function moveIssuesToSprint(issues: Issue[], target: string): Promi
   return moved;
 }
 
-/** Close a sprint: Done tickets stay, everything else (backlog / to do / in progress) rolls into `target`. */
+/**
+ * Close a sprint: Done tickets stay, everything else (backlog / to do / in progress) rolls into `target`. In the hosted edition the
+ * server does the move and stamps the time in one step; it throws (after telling the person why) when the server refused.
+ */
 export async function completeSprint(
   scope: Issue[],
   key: string,
   spaceId: number | 'all',
   target: string = nextSprint(key),
 ): Promise<number> {
+  if (isHosted()) {
+    const moved = await closeHostedSprint(spaceId, key, target);
+    if (moved === null) throw new Error('The sprint was not closed.');
+    return moved;
+  }
   const moved = await moveIssuesToSprint(scope.filter(i => !isDone(i)), target);
   setSprintMeta(spaceId, key, { completedAt: new Date().toISOString() });
   return moved;
@@ -449,21 +361,10 @@ export const sprintDeleteTarget = (key: string) => (key === currentSprintKey() ?
  */
 export async function deleteSprint(key: string, issues: Issue[]): Promise<number> {
   if (!canDeleteSprint(key)) return 0;
+  const hosted = isHosted();
+  if (hosted && !(await removeSprint(key))) return 0; // the server says who may delete; nothing moves when it refuses
   const moved = await moveIssuesToSprint(issuesInSprint(issues, key), sprintDeleteTarget(key));
-  setDeletedSprints([...getDeletedSprints(), key]);
-  if (isCustomSprint(key)) {
-    const defs = getSprintDefs();
-    delete defs[key];
-    setSprintDefs(defs);
-  }
-  try {
-    const planned = getPlannedSprints().filter(k => k !== key);
-    appStorage.set(PLANNED_KEY, JSON.stringify(planned));
-    const meta = readMeta();
-    for (const k of Object.keys(meta)) if (k.endsWith(`:${key}`)) delete meta[k];
-    appStorage.set(META_KEY, JSON.stringify(meta));
-  } catch { /* storage unavailable */ }
-  window.dispatchEvent(new Event(SPRINTS_EVENT));
+  if (!hosted) await removeSprint(key);
   return moved;
 }
 

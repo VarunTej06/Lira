@@ -43,8 +43,8 @@ export function ticketToServer(issue: Partial<Issue>, clearing = false): Record<
   return body;
 }
 
-/** Facts the server records itself (who did what, and when) and refuses in an update; only a create (an import) may carry them. Comments have their own calls. */
-const SERVER_OWNED = ['statusLog', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers'];
+/** Facts the server records itself (who did what, when, and the sprints a ticket moved on from) and refuses in an update; only a create (an import) may carry them. Comments have their own calls. */
+const SERVER_OWNED = ['statusLog', 'resolvedAt', 'activity', 'comments', 'reporter', 'reporterInitials', 'blockedAt', 'watchers', 'sprintHistory'];
 const withoutServerOwned = (body: Record<string, unknown>) => Object.fromEntries(Object.entries(body).filter(([name]) => !SERVER_OWNED.includes(name)));
 
 export const spaceToServer = (space: Pick<Space, 'key' | 'name' | 'icon' | 'color' | 'description'>) =>

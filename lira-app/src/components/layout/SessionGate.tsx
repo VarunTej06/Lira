@@ -3,6 +3,7 @@ import { AppSkeleton } from '../common/Skeleton';
 import { VerifyEmailNotice } from './VerifyEmailNotice';
 import { fetchMe } from '../../services/authApi';
 import { startHostedKv } from '../../services/kvMirror';
+import { loadHostedSprints } from '../../services/hostedSprints';
 import { appStorage } from '../../utils/appStorage';
 import { WORKSPACE_KEY, chooseOrg } from '../../utils/hostedOrg';
 import { applyServerProfile } from '../../utils/hostedProfile';
@@ -31,6 +32,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
         if (result.ok) {
           const orgId = chooseOrg(result.data.organisations, appStorage.get(WORKSPACE_KEY))?.orgId;
           if (orgId && !(await startHostedKv(orgId))) { if (current) setPhase('error'); return; }
+          if (orgId) await loadHostedSprints(orgId); // the sprint pages read it at once; a failure leaves it empty until the next change from the server
           if (!current) return;
           applyServerProfile(result.data);
           setUnconfirmed(result.data.user.emailVerified === false ? result.data.user.email : undefined);

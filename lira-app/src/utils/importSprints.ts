@@ -42,7 +42,7 @@ const parsed = (raw: string | null | undefined, fallback: unknown): unknown => {
 const record = (raw: string | null | undefined): Record<string, unknown> => { const v = parsed(raw, {}); return typeof v === 'object' && v !== null && !Array.isArray(v) ? { ...v } : {}; };
 
 /** A goal names its space by number, so it follows the space to its new number; one for a space that was not imported is dropped. */
-function movedMeta(s: ImportSprints, spaceIds: Map<number, number>): [string, Record<string, unknown>][] {
+export function movedMeta(s: ImportSprints, spaceIds: Map<number, number>): [string, Record<string, unknown>][] {
   return Object.entries(s.meta).flatMap(([key, value]): [string, Record<string, unknown>][] => {
     const [scope, sprint] = key.split(/:(.*)/s);
     const id = scope === 'all' ? 'all' : spaceIds.get(Number(scope));

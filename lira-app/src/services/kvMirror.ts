@@ -28,7 +28,10 @@ type FileMap = Record<string, FileEntries>
 
 // ─── Pure helpers (unit tested) ──────────────────────────────────────────────
 
-export const isMirroredKey = (key: string) => key.startsWith(MIRROR_PREFIX) && !key.startsWith(INTERNAL_PREFIX)
+/** In the hosted edition the sprint values are rows on the server (ADR-0015, services/hostedSprints.ts): the old shared value is neither read nor written. */
+const isSprintValue = (key: string) => isHosted() && fileForKey(key) === 'sprints'
+
+export const isMirroredKey = (key: string) => key.startsWith(MIRROR_PREFIX) && !key.startsWith(INTERNAL_PREFIX) && !isSprintValue(key)
 
 /** The keys that belong in each file, by exact name or by prefix. The first matching rule wins; anything else is a setting. */
 const FILE_RULES: { file: StoreFileName; exact?: string[]; prefix?: string[] }[] = [
@@ -270,7 +273,7 @@ export async function startHostedKv(orgId: string): Promise<boolean> {
   must(rawRemove).call(localStorage, DIRTY_KEY)
   mayShare = r.data.shared !== null
   // projects, roadmaps and dashboards come from their own rows below, never from this shared data
-  serverHas = Object.fromEntries(Object.entries({ ...(r.data.shared ?? {}), ...r.data.mine }).filter(([k]) => !isCollectionKey(k)))
+  serverHas = Object.fromEntries(Object.entries({ ...(r.data.shared ?? {}), ...r.data.mine }).filter(([k]) => !isCollectionKey(k) && !isSprintValue(k)))
   for (const [k, v] of Object.entries(serverHas)) must(rawSet).call(localStorage, k, v)
   for (const key of Object.keys(COLLECTIONS)) {
     const loaded = await loadCollection(orgId, key)
@@ -346,7 +349,7 @@ export async function refreshSharedKv(): Promise<void> {
   const r = await readKv(hostedOrg)
   // the person may have typed something while the server answered
   if (!r.ok || r.data.shared === null || unsent()) return
-  const fresh = Object.fromEntries(Object.entries(r.data.shared).filter(([k]) => !isCollectionKey(k)))
+  const fresh = Object.fromEntries(Object.entries(r.data.shared).filter(([k]) => !isCollectionKey(k) && !isSprintValue(k)))
   const changed = Object.keys(serverHas).filter(k => isShared(k) && !(k in fresh))
   changed.forEach(k => { delete serverHas[k]; must(rawRemove).call(localStorage, k) })
   for (const [k, v] of Object.entries(fresh)) if (serverHas[k] !== v) { serverHas[k] = v; must(rawSet).call(localStorage, k, v); changed.push(k) }

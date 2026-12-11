@@ -3,11 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/db';
 import type { Issue } from '../../types/issue';
 import { byText, choose, cleanup, click, mount, q, settle, typeInto } from '../../test/render';
-import { getSprintMeta, setSprintMeta } from '../../utils/sprintUtils';
+import { completeSprint, getSprintMeta, setSprintMeta } from '../../utils/sprintUtils';
 import { must } from '../../utils/must';
 
 const celebrate = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/celebrate', () => ({ celebrate }));
+
+vi.mock('../../utils/sprintUtils', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../utils/sprintUtils')>();
+  return { ...actual, completeSprint: vi.fn(actual.completeSprint) };
+});
 
 import { CloseSprintModal } from './CloseSprintModal';
 
@@ -36,6 +41,18 @@ async function show(list: Issue[], over: Partial<Parameters<typeof CloseSprintMo
 const field = (id: string) => must(q<HTMLTextAreaElement>(`#${id}`));
 
 describe('CloseSprintModal', () => {
+  it('stays open and says nothing about closing when the close was refused (error: the server told the person why)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(completeSprint).mockRejectedValueOnce(new Error('The sprint was not closed.'));
+    const cb = await show([t('done'), t('todo')]);
+    await click(byText('button', 'Close sprint'));
+    await settle();
+    expect(cb.onSaved).not.toHaveBeenCalled();
+    expect(cb.onClose).not.toHaveBeenCalled();
+    expect(celebrate).not.toHaveBeenCalled();
+    expect(must(byText('button', 'Close sprint')).hasAttribute('disabled')).toBe(false);
+  });
+
   it('summarises done and unfinished tickets and closes the sprint, carrying the open ones to the next', async () => {
     const open = t('todo');
     const cb = await show([t('done'), open]);

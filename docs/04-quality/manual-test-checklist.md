@@ -1032,3 +1032,34 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Sign in as the Owner or an Admin and open the bell after a file was blocked. Expect: an entry "Blocked" naming the file and the ticket, which opens the ticket; a member sees no such entry.
 - [ ] Post a comment with a file chosen through "Attach files" and post it at once. Expect: the comment is posted while the file is still being checked; its chip says "Checking for malware" and has no Download until it is clean, then shows Download.
 - [ ] With the operating system set to reduce motion, upload a file. Expect: the popups appear and disappear with no sliding, and the checking bar does not pulse.
+
+### A85. Written stand-up notes (hosted, ADR-0013, 11 Dec 2026)
+
+- [ ] As a Member open **Settings**, **Calls**. Expect: a "Stand-up notes: Whole organisation" section with a day switcher (previous day, the date, next day, Today), a form "My entry" with Done, Doing and Blockers, and the line "No notes for this day yet." while nobody has written. While it loads, grey rows appear, never a spinner.
+- [ ] Write only Doing and press **Save**. Expect: the button reads "Saving", then "Saved at" with the time; reload the page and the text is still there. Press **Save** with all three fields empty or only spaces: the button stays off. Paste more than 2000 characters in one field: a message says at most 2000 and Save stays off.
+- [ ] Sign in as a second person and open the same section. Expect: the first person's entry as a card with what they wrote, and beside it (under it on a phone) "Changed since" the previous working day with "(as recorded on the tickets)": the tickets that moved with their old and new status, or "No status changes".
+- [ ] Open the same note in two windows, change and save it in one, then change and save it in the other. Expect: "This note was changed in another window." and **Load the newer one**, which shows the newer text.
+- [ ] Press **Delete** on your note. Expect: a question first; after you confirm the note and the Delete button are gone for you and for the other person, without a reload.
+- [ ] Have the second person save a note while you watch the page. Expect: it appears within a second or two without a reload.
+- [ ] As an Owner or Admin: the line "Not written yet:" lists the invited people who have no note for the day, by name; it is not shown to a Member.
+- [ ] Use the previous-day button. Expect: yesterday's notes and the form still open; two days back the notes show without a form and the line "Notes can be changed until the end of the next day." Next day is off on today. Today returns.
+- [ ] On a Monday, the "Changed since" heading says Fri; on a Tuesday it says Mon.
+- [ ] Sign in as a Guest. Expect: the notes can be read, there is no form, and the line "You can read these notes but not write them." A Viewer sees the form.
+- [ ] Stop the API and reload. Expect: "Stand-up notes could not be loaded." with **Retry**; text typed in the form stays; after the API is back, Retry shows the notes.
+- [ ] Write `<b>bold</b> <img src=x onerror=alert(1)>` in a field and save. Expect: it shows as that exact text for everyone, nothing runs.
+- [ ] Open a space, project or sprint's call button. Expect: tabs **Calls** and **Notes** in the popup; Notes shows that thing's notes, separate from the organisation's.
+- [ ] Keyboard only: reach the day buttons, the three fields, Delete and Save with Tab; every control has a visible name when read by a screen reader (the arrows are "Previous day" and "Next day").
+
+### A86. Sprints kept by the server (hosted, ADR-0015, 11 Dec 2026)
+
+- [ ] As the Owner, open a past sprint with unfinished tickets and press **Close sprint**, with a retrospective. Expect: the sprint reads closed, the unfinished tickets are in the next sprint (their old sprint listed as carried over), and the closed date is today's. Closing it again is not offered.
+- [ ] As a Member with Manage on the space, close a sprint of that space. Expect: it closes and the tickets move. Saving the retrospective in the same step may say that only Owners and Admins can change sprint details.
+- [ ] As a Member with only Edit on the space, press **Close sprint**. Expect: a popup says closing needs Manage access, the dialog stays open, and nothing moved.
+- [ ] As the Owner set a goal, a capacity and the spaces of a sprint, and tick a retrospective action. Open the same sprint in a second window (another sign-in). Expect: the second window shows each change within a second or two without a reload.
+- [ ] As a Member change a sprint's goal. Expect: a popup "Only Owners and Admins can change sprint details." and the goal goes back to what it was.
+- [ ] Change the same goal in two windows from the same old text. Expect: the second save says someone changed the sprint, and shows the newer goal.
+- [ ] As the Owner plan a month ahead, create a weekly sprint with a goal and spaces, then delete a planned sprint. Expect: each shows in the sidebar at once and in a second window; the deleted one is gone from both and its tickets sit in the current sprint. As a Member the same actions are refused with a popup and nothing is left behind.
+- [ ] Create a sprint with a goal in a new hosted account, reload. Expect: the sprint, its goal and its spaces are still there; sign out, sign in on another browser, and they are there too.
+- [ ] Move tickets to a later sprint with "Move to sprint". Expect: the ticket's earlier sprint is listed as carried over, even after a reload.
+- [ ] Import a local workspace that has sprints (Settings, Import). Expect: its goals, planned months and custom sprints appear as sprints of the organisation; importing the same file again adds none.
+- [ ] Local edition: set a goal, close a sprint and delete a planned sprint. Expect: all as before; the values are saved in `data/` files and nothing is sent to a server.

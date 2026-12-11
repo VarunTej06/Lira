@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createStandup, deleteStandup, isMeetingLink, listStandups, standupAudience, updateStandup } from './standupsApi';
+import { createStandup, deleteMyEntry, deleteStandup, entryChanges, entryHistory, listEntries, saveMyEntry, isMeetingLink, listStandups, standupAudience, updateStandup } from './standupsApi';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 afterEach(() => vi.unstubAllGlobals());
@@ -43,5 +43,39 @@ describe('Google connection calls', () => {
     expect((f.mock.calls as unknown as [string, RequestInit][]).map(c => [c[1].method, c[0]])).toEqual([
       ['GET', '/api/orgs/o%201/google'], ['POST', '/api/orgs/o%201/google/connect'], ['DELETE', '/api/orgs/o%201/google'],
     ]);
+  });
+});
+
+describe('stand-up note calls', () => {
+  it('use the entries routes with the scope in the query or body, and leave the scope id out for the organisation', async () => {
+    const f = vi.fn(async (_url: string, _init?: RequestInit) => json(200, {}));
+    vi.stubGlobal('fetch', f);
+    const space = { scopeType: 'space' as const, scopeId: 'space:6' };
+    const org = { scopeType: 'org' as const, scopeId: '' };
+    const text = { done: 'a', doing: 'b', blockers: '' };
+    await listEntries('o 1', space, '2026-12-04');
+    await listEntries('o 1', org, '2026-12-04');
+    await entryHistory('o1', space, { from: '2026-12-01', to: '2026-12-04', userId: 'u1', limit: 20 });
+    await saveMyEntry('o1', space, '2026-12-04', text);
+    await saveMyEntry('o1', org, '2026-12-04', text, 3);
+    await deleteMyEntry('o1', space, '2026-12-04', 3);
+    await entryChanges('o1', space, '2026-12-04');
+    const calls = (f.mock.calls as unknown as [string, RequestInit][]).map(c => [c[1].method, c[0], c[1].body ? JSON.parse(c[1].body as string) : undefined]);
+    expect(calls).toEqual([
+      ['GET', '/api/orgs/o%201/standup-entries?scopeType=space&scopeId=space%3A6&day=2026-12-04', undefined],
+      ['GET', '/api/orgs/o%201/standup-entries?scopeType=org&day=2026-12-04', undefined],
+      ['GET', '/api/orgs/o1/standup-entries/history?scopeType=space&scopeId=space%3A6&from=2026-12-01&to=2026-12-04&userId=u1&limit=20', undefined],
+      ['PUT', '/api/orgs/o1/standup-entries/mine', { scopeType: 'space', scopeId: 'space:6', day: '2026-12-04', ...text }],
+      ['PUT', '/api/orgs/o1/standup-entries/mine', { scopeType: 'org', day: '2026-12-04', ...text, version: 3 }],
+      ['DELETE', '/api/orgs/o1/standup-entries/mine', { scopeType: 'space', scopeId: 'space:6', day: '2026-12-04', version: 3 }],
+      ['GET', '/api/orgs/o1/standup-entries/changes?scopeType=space&scopeId=space%3A6&day=2026-12-04', undefined],
+    ]);
+  });
+
+  it('give back a 409 for a stale version and an unreachable server as a failed result', async () => {
+    vi.stubGlobal('fetch', async () => json(409, { error: { message: 'Changed elsewhere.' } }));
+    expect(await saveMyEntry('o', { scopeType: 'org', scopeId: '' }, '2026-12-04', { done: 'x', doing: '', blockers: '' }, 1)).toMatchObject({ ok: false, status: 409 });
+    vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
+    expect(await listEntries('o', { scopeType: 'org', scopeId: '' }, '2026-12-04')).toMatchObject({ ok: false, status: 0 });
   });
 });

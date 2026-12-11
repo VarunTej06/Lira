@@ -8,11 +8,8 @@ const asked = new Map<string, Promise<string | null>>();
 
 export function forgetCallAccess(): void { asked.clear(); }
 
-/**
- * Whether the person is an Owner or Admin, who schedule and manage calls (everyone else only sees the calls they are invited to).
- * It is false until the server has answered; the server checks it again on every call, so this only decides what to show.
- */
-export function useCanManageCalls(): boolean {
+/** The person's role, or null until the server has answered (or when it cannot say). The server checks it again on every call, so this only decides what to show. */
+export function useMyRole(): string | null {
   const org = activeOrg();
   const [role, setRole] = useState<string | null>(null);
   useEffect(() => {
@@ -23,5 +20,11 @@ export function useCanManageCalls(): boolean {
     void pending.then(r => { if (current) setRole(r); }).catch(reportError('read the stand-up access'));
     return () => { current = false; };
   }, [org]);
+  return role;
+}
+
+/** Whether the person is an Owner or Admin, who schedule and manage calls (everyone else only sees the calls they are invited to). False until the server has answered. */
+export function useCanManageCalls(): boolean {
+  const role = useMyRole();
   return role === 'owner' || role === 'admin';
 }

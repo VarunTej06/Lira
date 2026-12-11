@@ -5,16 +5,19 @@ import { currentTimeMs } from '../../utils/clock';
 import { formatDayDateTime } from '../../utils/dateUtils';
 import { activeOrg } from '../../utils/hostedOrg';
 import { nextOccurrence, repeatSummary } from '../../utils/standupSchedule';
-import { CALL_KINDS, CALL_KIND_PLURAL, scopeLabel, type CallScopeType } from '../../utils/callScopes';
+import { CALL_KINDS, CALL_KIND_PLURAL, scopeLabel, type CallScope, type CallScopeType } from '../../utils/callScopes';
 import { confirmDialog } from '../common/dialogStore';
 import { Skeleton } from '../common/Skeleton';
 import { BUTTON } from '../teams/teamsUi';
 import { GooglePanel } from './GooglePanel';
 import { ReminderSettings } from './ReminderSettings';
 import { StandupForm } from './StandupForm';
+import { StandupNotes } from './StandupNotes';
 import { useCallScopeChoices } from './useCallScopeChoices';
 import { useStandupsLoad } from './useStandupsLoad';
 import { must } from '../../utils/must';
+
+const ORG_SCOPE: CallScope = { type: 'org', id: '', name: 'Whole organisation' };
 
 const GOOGLE_RESULT: Record<string, string> = {
   connected: 'Google is connected.', refused: 'Google was not connected: the sign-in was cancelled or did not give permission.', failed: 'Google could not be connected. Try again.',
@@ -75,6 +78,8 @@ export function StandupsPage() {
       {load.state === 'ready' && form && load.audience && (
         <StandupForm org={must(org)} audience={load.audience} editing={form.editing} scopeChoices={choices} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
       )}
+
+      {org && <StandupNotes scope={ORG_SCOPE} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
 
       {load.state === 'ready' && <KindFilter kind={kind} onChange={setKind} />}
 

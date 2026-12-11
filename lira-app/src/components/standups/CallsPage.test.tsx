@@ -8,7 +8,7 @@ import { must } from '../../utils/must';
 
 const access = vi.hoisted(() => ({ myAccess: vi.fn() }));
 vi.mock('../../services/accessApi', () => access);
-const api = vi.hoisted(() => ({ listStandups: vi.fn(), standupAudience: vi.fn(), createStandup: vi.fn(), googleStatus: vi.fn() }));
+const api = vi.hoisted(() => ({ listStandups: vi.fn(), standupAudience: vi.fn(), createStandup: vi.fn(), googleStatus: vi.fn(), listEntries: vi.fn(), entryChanges: vi.fn() }));
 vi.mock('../../services/standupsApi', async importOriginal => ({ ...(await importOriginal<typeof import('../../services/standupsApi')>()), ...api }));
 vi.mock('../common/DatePicker', () => ({
   DatePicker: ({ value, onChange, 'aria-label': label }: { value: string; onChange: (v: string) => void; 'aria-label'?: string }) => <input aria-label={label} value={value} onChange={e => onChange(e.target.value)} />,
@@ -35,6 +35,8 @@ beforeEach(() => {
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok(calls));
+  api.listEntries.mockResolvedValue({ ok: true, data: { entries: [] } });
+  api.entryChanges.mockResolvedValue({ ok: true, data: { people: [], since: '2026-11-20' } });
   api.standupAudience.mockResolvedValue(ok({ people: [{ id: 'u1', name: 'Asha', email: 'a@x.co' }], teams: [], canMakeMeetLink: true }));
   api.googleStatus.mockResolvedValue(ok({ configured: true, connected: true, email: 'o@gmail.com' }));
 });

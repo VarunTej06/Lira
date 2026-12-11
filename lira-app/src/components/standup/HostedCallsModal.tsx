@@ -11,8 +11,12 @@ import { confirmDialog } from '../common/dialogStore';
 import { Modal } from '../common/Modal';
 import { Skeleton } from '../common/Skeleton';
 import { StandupForm } from '../standups/StandupForm';
+import { StandupNotes } from '../standups/StandupNotes';
 import { BUTTON } from '../teams/teamsUi';
 import { must } from '../../utils/must';
+
+type Tab = 'calls' | 'notes';
+const TABS: { id: Tab; label: string }[] = [{ id: 'calls', label: 'Calls' }, { id: 'notes', label: 'Notes' }];
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; calls: Standup[]; audience: Audience | null };
 
@@ -52,6 +56,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   const [form, setForm] = useState<{ editing: Standup | null } | null>(null);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
+  const [tab, setTab] = useState<Tab>('calls');
   const [now] = useState(currentTimeMs);
   const { type: scopeType, id: scopeId } = scope;
   const live = useLiveCount('standup');
@@ -81,6 +86,16 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   return (
     <Modal isOpen onClose={onClose} title={`${label}: ${scope.name}`} size="lg">
       <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div role="tablist" aria-label="Calls or notes" className="flex gap-1 border-b border-lira-border">
+          {TABS.map(t => (
+            <button key={t.id} type="button" role="tab" id={`calls-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="calls-panel" onClick={() => setTab(t.id)}
+              className={`px-3 py-2 text-ui font-bold border-b-2 -mb-px ${tab === t.id ? 'text-lira-blue border-lira-blue' : 'text-lira-muted border-transparent hover:text-lira-text'}`}>{t.label}</button>
+          ))}
+        </div>
+        <div role="tabpanel" id="calls-panel" aria-labelledby={`calls-tab-${tab}`} className="space-y-4">
+        {tab === 'notes' && <StandupNotes scope={scope} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
+        {tab === 'calls' && (
+          <>
         {!org && <p role="alert" className="text-ui text-red-600">You are not signed in to an organisation.</p>}
         {org && load.state === 'loading' && <div role="status" aria-label="Loading calls" className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
         {load.state === 'error' && <p role="alert" className="text-ui text-red-600">{load.message} <button type="button" onClick={() => { setLoad({ state: 'loading' }); reload(); }} className="underline">Try again</button></p>}
@@ -105,6 +120,9 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
             )}
           </>
         )}
+          </>
+        )}
+        </div>
       </div>
     </Modal>
   );

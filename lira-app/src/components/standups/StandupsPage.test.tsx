@@ -11,7 +11,7 @@ const access = vi.hoisted(() => ({ myAccess: vi.fn() }));
 vi.mock('../../services/accessApi', () => access);
 const api = vi.hoisted(() => ({
   listStandups: vi.fn(), standupAudience: vi.fn(), createStandup: vi.fn(), updateStandup: vi.fn(), deleteStandup: vi.fn(),
-  googleStatus: vi.fn(), startGoogleConnect: vi.fn(), disconnectGoogle: vi.fn(),
+  googleStatus: vi.fn(), listEntries: vi.fn(), entryChanges: vi.fn(), startGoogleConnect: vi.fn(), disconnectGoogle: vi.fn(),
 }));
 vi.mock('../../services/standupsApi', async importOriginal => ({ ...(await importOriginal<typeof import('../../services/standupsApi')>()), ...api }));
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
@@ -34,6 +34,8 @@ beforeEach(() => {
   setActiveOrg('org-1');
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([earlier, future]));
+  api.listEntries.mockResolvedValue({ ok: true, data: { entries: [] } });
+  api.entryChanges.mockResolvedValue({ ok: true, data: { people: [], since: '2026-11-20' } });
   api.standupAudience.mockResolvedValue(ok(audience));
   api.deleteStandup.mockResolvedValue(ok(undefined));
   api.googleStatus.mockResolvedValue(ok({ configured: true, connected: false, email: null }));

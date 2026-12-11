@@ -39,6 +39,7 @@ We do not sell personal data.
 ## 5. How long we keep it
 - While your account or organisation is active.
 - After you delete an account or an organisation, it is hidden at once and can be restored for **[GRACE DAYS] days**. Then it is erased from live systems, and from backups within [BACKUP DAYS] days.
+- Stand-up notes (what you write as done, doing and blockers) are kept for **180 days** and then erased automatically. An administrator of your organisation can delete a note sooner.
 - Some records (for example billing records or security logs) may be kept longer where the law requires: [RETENTION TABLE, to be set by the lawyer].
 
 ## 6. Your rights

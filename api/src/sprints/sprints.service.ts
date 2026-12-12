@@ -6,7 +6,7 @@ import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
 import { ChangesService, type Change } from '../realtime/changes.service';
 import { sprintMoveRecords } from '../tickets/serverOwned';
-import type { PatchSprint } from './schemas';
+import type { CloseSprint, PatchSprint } from './schemas';
 
 /** Who is writing, and from where (for the audit). */
 export interface Writer { me: Me; ip: string }
@@ -122,8 +122,9 @@ export class SprintsService {
     await this.counted('delete', () => this.db.transaction(async tx => {
       const marked = await tx.query(
         `UPDATE sprints SET deleted_at = now(), goal = NULL, capacity = NULL, retro = NULL, planned = false, ends_on = NULL, kind = NULL, name = NULL, space_ids = NULL,
-           updated_by = $3, version = version + 1, updated_at = now() WHERE org_id = $1 AND key = $2`, [orgId, key, w.me.user.id]);
-      if (marked.rowCount === 0) await tx.query('INSERT INTO sprints (org_id, scope, key, deleted_at, updated_by) VALUES ($1, $2, $3, now(), $4)', [orgId, 'all', key, w.me.user.id]);
+           completed_at = NULL, completed_by = NULL, updated_by = $3, version = version + 1, updated_at = now() WHERE org_id = $1 AND key = $2`, [orgId, key, w.me.user.id]);
+      // The app treats a month as deleted only through its all-spaces row, so that row is there whatever other rows existed.
+      await tx.query('INSERT INTO sprints (org_id, scope, key, deleted_at, updated_by) VALUES ($1, $2, $3, now(), $4) ON CONFLICT (org_id, scope, key) DO NOTHING', [orgId, 'all', key, w.me.user.id]);
       await this.audit.record({ actor: w.me.user.id, orgId, action: 'sprint.delete', outcome: 'ok', sourceIp: w.ip, detail: { sprint: key, rows: marked.rowCount ?? 0 } }, tx);
     }));
     await this.changes.publish(orgId, { kind: 'sprint', spaceId: null });
@@ -131,9 +132,9 @@ export class SprintsService {
 
   /**
    * Closes a sprint for a scope in one transaction: every unfinished ticket of it moves to `target`, the sprint is stamped closed by the
-   * server's clock, and one audit row records the count. If anything fails, nothing is changed.
+   * server's clock (and keeps the retro the request carries, so a Member with Manage need not be an admin to save it), and one audit row records the count. If anything fails, nothing is changed.
    */
-  async close(w: Writer, orgId: string, scope: string, key: string, target: string): Promise<{ moved: number; completedAt: string }> {
+  async close(w: Writer, orgId: string, scope: string, key: string, { target, retro }: CloseSprint): Promise<{ moved: number; completedAt: string }> {
     this.access.role(w.me, orgId);
     if (target === key) throw invalid('target', 'Choose a different sprint to move the open tickets to.');
     const done = await this.counted('close', () => this.db.transaction(async tx => {
@@ -144,8 +145,8 @@ export class SprintsService {
       const spaces = await this.requireManage(tx, w.me, orgId, scope, row.space_ids);
       const moved = await this.moveTickets(tx, orgId, spaces, key, target, { id: w.me.user.id, name: w.me.user.name });
       const stamped = must1(await tx.query<{ completed_at: Date }>(
-        `UPDATE sprints SET completed_at = now(), completed_by = $4, updated_by = $4, version = version + 1, updated_at = now()
-          WHERE org_id = $1 AND scope = $2 AND key = $3 RETURNING completed_at`, [orgId, scope, key, w.me.user.id]));
+        `UPDATE sprints SET completed_at = now(), completed_by = $4, updated_by = $4, retro = COALESCE($5::jsonb, retro), version = version + 1, updated_at = now()
+          WHERE org_id = $1 AND scope = $2 AND key = $3 RETURNING completed_at`, [orgId, scope, key, w.me.user.id, retro ? JSON.stringify(retro) : null]));
       await this.audit.record({ actor: w.me.user.id, orgId, action: 'sprint.close', outcome: 'ok', sourceIp: w.ip,
         detail: { scope, sprint: key, target, moved: moved.length, spaces: [...new Set(moved)].length } }, tx);
       return { moved, completedAt: stamped.completed_at.toISOString() };
@@ -190,7 +191,7 @@ export class SprintsService {
   private async moveTickets(tx: Queryable, orgId: string, spaces: number[], key: string, target: string, who: { id: string; name: string }): Promise<number[]> {
     const found = await tx.query<{ id: string; space_id: string; doc: Record<string, unknown> }>(
       `SELECT id, space_id, doc FROM tickets WHERE org_id = $1 AND space_id = ANY($2::bigint[]) AND type <> 'epic' AND lower(status) <> 'done'
-         AND COALESCE(NULLIF(doc->>'sprint', ''), to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM')) = $3 ORDER BY id FOR UPDATE`, [orgId, spaces, key]);
+         AND COALESCE(NULLIF(doc->>'sprint', ''), to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM')) = $3 /* an old ticket names no sprint: its UTC creation month */ ORDER BY id FOR UPDATE`, [orgId, spaces, key]);
     if (found.rows.length === 0) return [];
     const at = new Date();
     const patches = found.rows.map(t => ({ id: Number(t.id), patch: sprintMoveRecords(t.doc, key, target, who, at) }));

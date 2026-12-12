@@ -22,6 +22,13 @@ describe('createRecords', () => {
     expect(typeof r.activity[0].id).toBe('string');
   });
 
+  it('stamps the UTC month of the creation time as the sprint when none is named, and keeps a named one (edge case: late on the last day of a month)', () => {
+    expect(createRecords(input, who, at)).toMatchObject({ sprint: '2026-12' });
+    expect(createRecords(input, who, new Date('2026-11-30T23:59:59.000Z'))).toMatchObject({ sprint: '2026-11' });
+    expect(createRecords({ ...input, sprint: '2027-01' }, who, at)).not.toHaveProperty('sprint');
+    expect(createRecords({ ...input, sprint: '' }, who, at)).toMatchObject({ sprint: '2026-12' });
+  });
+
   it('writes nothing for an import, and no blockedAt for an unblocked ticket', () => {
     expect(createRecords({ ...input, importedKey: 'CERT-1' }, who, at)).toEqual({});
     expect(createRecords({ subtasks: [] }, who, at)).not.toHaveProperty('blockedAt');

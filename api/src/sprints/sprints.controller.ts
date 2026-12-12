@@ -45,6 +45,6 @@ export class SprintsController {
 
   @Post(':scope/:key/close')
   close(@Param('orgId') orgId: string, @Param('scope') scope: string, @Param('key') key: string, @Body() body: unknown, @Req() req: AuthedRequest) {
-    return this.sprints.close(writer(req), orgId, parse(scopeSchema, scope, 'scope'), parse(keySchema, key, 'key'), parse(closeSprintSchema, body).target);
+    return this.sprints.close(writer(req), orgId, parse(scopeSchema, scope, 'scope'), parse(keySchema, key, 'key'), parse(closeSprintSchema, body));
   }
 }

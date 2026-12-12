@@ -76,11 +76,13 @@ export function stampSubtasks(sent: unknown, stored: unknown, at: Date): unknown
   return (Array.isArray(sent) ? sent : []).map((s: { id: string }) => ({ ...s, createdAt: known.get(s.id) ?? at.toISOString() }));
 }
 
-/** What the server writes into a new ticket's document. An import (it has an `importedKey`) brings its own history and keeps it. */
-export function createRecords(input: { importedKey?: string; blocked?: boolean; subtasks: unknown[] }, who: Person, at: Date): Record<string, unknown> {
+/** What the server writes into a new ticket's document (its sprint, when none is named). An import (it has an `importedKey`) brings its own history and keeps it. */
+export function createRecords(input: { importedKey?: string; blocked?: boolean; sprint?: string; subtasks: unknown[] }, who: Person, at: Date): Record<string, unknown> {
   if (input.importedKey) return {};
   const initials = initialsOf(who.name);
   const records: Record<string, unknown> = {
+    // A ticket always carries its sprint, so no reader has to guess a month from a time zone: the UTC month of its creation unless the request names one.
+    ...(input.sprint ? {} : { sprint: at.toISOString().slice(0, 7) }),
     reporter: who.name, reporterInitials: initials, watchers: [initials], activity: [entry(who, at, { type: 'created', description: 'created this issue' })],
     subtasks: stampSubtasks(input.subtasks, [], at),
   };
@@ -91,7 +93,7 @@ export function createRecords(input: { importedKey?: string; blocked?: boolean; 
 /** The most sprints kept in a ticket's carry-over list (the same cap as the schema). */
 export const SPRINT_HISTORY_MAX = 100;
 
-/** The sprint a ticket is in: the one it names, or (an older ticket that names none) the month it was created, in UTC, as the app counts it. */
+/** The sprint a ticket is in: the one it names, or (an older ticket, from before new ones were stamped, that names none) the month it was created, in UTC. The app uses the same UTC rule in the hosted edition. */
 export function effectiveSprint(sprint: unknown, createdAt: string): string {
   return typeof sprint === 'string' && sprint !== '' ? sprint : createdAt.slice(0, 7);
 }

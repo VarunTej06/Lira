@@ -45,7 +45,8 @@ export const patchSprintSchema = z.strictObject({
   def: defSchema.nullable().optional(),
 }).refine(v => Object.keys(v).some(k => k !== 'version'), { message: 'Nothing to change.' });
 
-export const closeSprintSchema = z.strictObject({ target: keySchema });
+/** The sprint to move open tickets to, and optionally the retro to store with the close (a Member with Manage may close but not PATCH). */
+export const closeSprintSchema = z.strictObject({ target: keySchema, retro: retroSchema.optional() });
 
 export type PatchSprint = z.infer<typeof patchSprintSchema>;
 export type CloseSprint = z.infer<typeof closeSprintSchema>;

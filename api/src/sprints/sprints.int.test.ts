@@ -20,7 +20,7 @@ describe.skipIf(!ADMIN_URL)('sprints on a real database', () => {
   const base = (p: Person) => `/api/orgs/${p.orgId}/sprints`;
   const list = async (p: Person) => ((await db.call('GET', base(p), undefined, p.session)).body as { sprints: Sprint[] }).sprints;
   const patch = (p: Person, scope: string, key: string, body: object) => db.call('PATCH', `${base(p)}/${scope}/${key}`, body, p.session);
-  const close = (p: Person, scope: string, key: string, target: string) => db.call('POST', `${base(p)}/${scope}/${key}/close`, { target }, p.session);
+  const close = (p: Person, scope: string, key: string, target: string, retro?: object) => db.call('POST', `${base(p)}/${scope}/${key}/close`, { target, ...(retro ? { retro } : {}) }, p.session);
   const makeSpace = async (p: Person, key: string) =>
     ((await db.call('POST', `/api/orgs/${p.orgId}/spaces`, { key, name: key, icon: 'rocket', color: '#336699' }, p.session)).body as { id: number }).id;
   const makeTicket = async (p: Person, spaceId: number, extra: object = {}) =>
@@ -121,7 +121,8 @@ describe.skipIf(!ADMIN_URL)('sprints on a real database', () => {
     const owner = await db.signUp('sp-close@example.com');
     const space = await makeSpace(owner, 'CLS'); const other = await makeSpace(owner, 'OTH');
     const open = await makeTicket(owner, space, { sprint: '2026-11' });
-    const legacy = await makeTicket(owner, space); // names no sprint: it is in the month it was created
+    const legacy = await makeTicket(owner, space); // a ticket from before the server stamped a sprint names none: it is in the month it was created
+    await db.admin.query("UPDATE tickets SET doc = doc - 'sprint' WHERE id = $1", [legacy]);
     const done = await makeTicket(owner, space, { sprint: '2026-11', status: 'done' });
     const epic = await makeTicket(owner, space, { sprint: '2026-11', type: 'epic' });
     const later = await makeTicket(owner, space, { sprint: '2027-03' });
@@ -230,5 +231,43 @@ describe.skipIf(!ADMIN_URL)('sprints on a real database', () => {
     expect(moved.body).toMatchObject({ sprint: '2026-12', sprintHistory: ['2026-11'] });
     const imported = await makeTicket(owner, space, { sprint: '2026-12', sprintHistory: ['2026-10'], importedKey: 'OLD-1' });
     expect((await docOf(imported)).doc.sprintHistory).toEqual(['2026-10']);
+  });
+
+  it('deleting a closed sprint clears its closed state, so it can be planned and closed again', async () => {
+    const owner = await db.signUp('sp-delclosed@example.com');
+    const space = await makeSpace(owner, 'DCL');
+    expect((await close(owner, String(space), '2026-11', '2026-12')).status).toBe(201);
+    expect((await db.call('DELETE', `${base(owner)}/2026-11`, undefined, owner.session)).status).toBe(204);
+    expect((await patch(owner, String(space), '2026-11', { planned: true })).body).toMatchObject({ completedAt: null, completedBy: null, deletedAt: null });
+    expect((await close(owner, String(space), '2026-11', '2026-12')).status).toBe(201);
+  });
+
+  it('deleting always marks the all-spaces row deleted, even when only a space row of the key existed', async () => {
+    const owner = await db.signUp('sp-delall@example.com');
+    const space = await makeSpace(owner, 'DAL');
+    await patch(owner, String(space), '2026-12', { goal: 'space only' });
+    expect((await db.call('DELETE', `${base(owner)}/2026-12`, undefined, owner.session)).status).toBe(204);
+    expect((await list(owner)).filter(s => s.deletedAt !== null).map(s => s.scope).sort()).toEqual(['all', String(space)].sort());
+  });
+
+  it('a new ticket without a sprint is stamped with the UTC month of its creation; one that names a sprint keeps it', async () => {
+    const owner = await db.signUp('sp-stamp@example.com');
+    const space = await makeSpace(owner, 'STP');
+    const plain = await makeTicket(owner, space);
+    const named = await makeTicket(owner, space, { sprint: '2027-02' });
+    expect((await docOf(plain)).doc.sprint).toBe(THIS_MONTH);
+    expect((await docOf(named)).doc.sprint).toBe('2027-02');
+  });
+
+  it('a Member with Manage closes with a retro and it is stored with the close; an invalid retro is 400 and nothing closes', async () => {
+    const owner = await db.signUp('sp-retro@example.com');
+    const member = await db.addMember(owner, 'sp-retro-m@example.com', 'member');
+    const space = await makeSpace(owner, 'RET');
+    await grant(owner, member, space, 'manage');
+    const retro = { wentWell: ['tests'], didnt: [], actions: [{ text: 'fix it', done: false }] };
+    expect((await close(member, String(space), '2026-11', '2026-12', { wentWell: Array(51).fill('a'), didnt: [], actions: [] })).status).toBe(400);
+    expect(await list(owner)).toEqual([]);
+    expect((await close(member, String(space), '2026-11', '2026-12', retro)).status).toBe(201);
+    expect((await list(owner)).find(s => s.key === '2026-11')).toMatchObject({ retro, completedBy: 'Test Person' });
   });
 });

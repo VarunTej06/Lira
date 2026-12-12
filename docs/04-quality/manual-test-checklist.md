@@ -1045,11 +1045,12 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Sign out of the organisation (no active organisation) and open a call popup's Notes tab. Expect: "You are not signed in to an organisation.", never grey rows that stay.
 - [ ] Use the previous-day button. Expect: yesterday's notes with your card (and Edit); two days back the notes show without Edit, Write or a form and the line "Notes can be changed until the end of the next day." Next day is off on today. Today returns.
 - [ ] On a Monday, the "Changed since" heading says Fri; on a Tuesday it says Mon.
-- [ ] Sign in as a Guest. Expect: the notes can be read, there is no form, and the line "You can read these notes but not write them." A Viewer sees the form.
+- [ ] Sign in as a Guest given View on a space and open that space's call button, Notes tab. Expect: the notes can be read, there is no form, and the line "You can read these notes but not write them." A Viewer sees the form.
 - [ ] Stop the API and reload. Expect: "Stand-up notes could not be loaded." with **Retry**; text typed in the form stays; after the API is back, Retry shows the notes.
 - [ ] Write `<b>bold</b> <img src=x onerror=alert(1)>` in a field and save. Expect: it shows as that exact text for everyone, nothing runs.
 - [ ] Open a space, project or sprint's call button. Expect: tabs **Calls** and **Notes** in the popup; Notes shows that thing's notes, separate from the organisation's.
 - [ ] Keyboard only: reach the tabs, the day buttons, Edit, Delete, the three fields, Cancel and Save with Tab (arrows between tabs are not needed); every control has a visible name when read by a screen reader (the arrows are "Previous day" and "Next day").
+- [ ] Sign in as a Guest given View on one space. Expect: the Calls page has no tabs, only the calls; the sprint call popup of a sprint for all spaces has no Notes tab; the space's own call popup still has Notes, read only.
 
 ### A86. Sprints kept by the server (hosted, ADR-0015, 11 Dec 2026)
 
@@ -1063,5 +1064,6 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Create a sprint with a goal in a new hosted account, reload. Expect: the sprint, its goal and its spaces are still there; sign out, sign in on another browser, and they are there too.
 - [ ] Hosted, in a time zone ahead of UTC (for example India): create a ticket at 00:30 on the 1st that has no sprint set (an old import). Expect: it sits in the previous month's sprint, the same on every device, as the server counts the month in UTC.
 - [ ] Move tickets to a later sprint with "Move to sprint". Expect: the ticket's earlier sprint is listed as carried over, even after a reload.
+- [ ] Sign in as a Guest given View on one space, with a goal set on a sprint for all spaces and on that space's sprint. Expect: the Guest sees the space sprint's goal, never the all-spaces goal or retro.
 - [ ] Import a local workspace that has sprints (Settings, Import). Expect: its goals, planned months and custom sprints appear as sprints of the organisation; importing the same file again adds none.
 - [ ] Local edition: set a goal, close a sprint and delete a planned sprint. Expect: all as before; the values are saved in `data/` files and nothing is sent to a server.

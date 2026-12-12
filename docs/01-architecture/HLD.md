@@ -30,11 +30,11 @@ Why the Container Instance: the sandbox refuses every certificate resource, so C
 | Importer from `data/` `[ADR-0008]` | No CLI importer. In the hosted app, Settings, Import brings in a local workspace (files, a folder or a zip) through the API, and importing again skips what is already there |
 | Viva on the server | First step built (24 Nov 2026): `POST /ai/ask` answers questions from the tickets the caller may see, with OpenAI, Anthropic or Gemini, on an administrator's allow-list; it reads and explains only. In the hosted edition the app's Viva chat uses it by default (no key in the browser); changes still go through the app's own preview, confirm and undo. A server-side preview and undo, and a per-organisation settings screen, are not built |
 | Sprints as data (ADR-0015) | Built 11 Dec 2026: sprint details, planned, deleted and custom sprints are rows in `work.sprints` (V25); one route closes a sprint in one transaction; the server writes a ticket's `sprintHistory`. The local edition is unchanged |
-| Written stand-ups (ADR-0013) | Built 11 Dec 2026: `calls.standup_entries` (V26) with routes under `/standup-entries`, a Notes tab and a Stand-up notes section in the app, purged after 180 days. "Download my data" is not built |
+| Written stand-ups (ADR-0013) | Built 11 Dec 2026: `calls.standup_entries` (V26) with routes under `/standup-entries`, a Notes tab in the call popups and a Stand-up notes tab on the Calls page, purged after 180 days. "Download my data" is not built |
 | Front Door, WAF, private networking | Not in the rehearsal |
 | Audit log, metrics, health | Done: append-only `audit_log` table, `/metrics` counters, structured logs, `/health` and `/ready` on both services |
 
-Tests: 4311 in the app, 666 in the API and 47 in the Function (11 Dec 2026). Data model and routes as built: section 0 of [`LLD.md`](LLD.md) and [`api/README.md`](../../api/README.md).
+Tests: 4325 in the app, 666 in the API and 47 in the Function (11 Dec 2026). Data model and routes as built: section 0 of [`LLD.md`](LLD.md) and [`api/README.md`](../../api/README.md).
 
 ## 1. Goals and non-goals
 

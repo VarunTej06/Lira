@@ -16,7 +16,7 @@ Every choice the owner settled is marked **Decided:**; the owner took the recomm
 - **Who:** a Viewer may write; a Guest may only read.
 - **Retention:** entries older than 180 days are purged (`database/procedures/purge_expired.sql` and the CLEAN list of the maintenance job).
 - **Around it:** audit records `standup.entry.save`, `standup.entry.delete` and `standup.entry.moderate` (never the text), metrics `standup_entry_writes_total` and `standup_entry_reads_total`, live note of kind `standup`.
-- **App:** `components/standups/StandupNotes.tsx`, `StandupEntryForm.tsx`, `useStandupEntries.ts` and `utils/standupEntries.ts` in `lira-app/src`, a Notes tab in `components/standup/HostedCallsModal.tsx` and a "Stand-up notes" section on the Calls page. The "Not written yet" line shows only to Owner and Admin (it uses the existing audience list).
+- **App:** `components/standups/StandupNotes.tsx`, `StandupEntryForm.tsx`, `useStandupEntries.ts` and `utils/standupEntries.ts` in `lira-app/src`, a Notes tab in `components/standup/HostedCallsModal.tsx` and a "Stand-up notes" tab on the Calls page (Calls stays the first and the default tab; both places share `components/common/TabBar.tsx`). The "Not written yet" line shows only to Owner and Admin (it uses the existing audience list).
 - **Not built:** "Download my data". No export exists in `api/` yet.
 
 ## Context
@@ -164,7 +164,7 @@ Each write records `standup.entry.save` or `standup.entry.delete` (and `standup.
 
 ### UI
 
-Lives in `lira-app/src/components/standups/`: `StandupNotes.tsx` (the day view), `StandupEntryForm.tsx` (my entry), `useStandupEntries.ts` (load, save, live refresh), the API calls in `services/standupsApi.ts`, and the pure logic (day window, previous working day, "changed since" from `statusLog`) in `lira-app/src/utils/standupEntries.ts`. It uses the existing `Skeleton`, `confirmDialog`, `useResetWhen` for restarting the draft when the day or scope changes, `clock` for today, and colours only from `theme/palette.ts` and the Tailwind tokens.
+Lives in `lira-app/src/components/standups/`: `StandupNotes.tsx` (the day view), `StandupNoteCard.tsx` (a person's note with their round initials, the Blockers marker and the status moves as chips), `StandupMyNote.tsx` (my compact note with Edit and Delete, and the "Write your note" prompt), `StandupEntryForm.tsx` (my entry while editing), `useStandupEntries.ts` (load, save, live refresh), the API calls in `services/standupsApi.ts`, and the pure logic (day window, previous working day, "changed since" from `statusLog`) in `lira-app/src/utils/standupEntries.ts`. It uses the existing `Skeleton`, `confirmDialog`, `useResetWhen` for restarting the draft when the day or scope changes, `clock` for today, and colours only from `theme/palette.ts` and the Tailwind tokens.
 
 **Decided (as recommended):** where it is opened: a "Notes" tab on each call (stand-up, space, project or sprint popup) and a "Stand-up notes" section on the Calls page for the organisation scope. Alternatives: a page of its own in the sidebar; inside the sprint page only.
 
@@ -213,7 +213,7 @@ Wireframe (desktop; on a phone the right column moves under each entry):
 +----------------------------------------------------------------------+
 ```
 
-The wireframe is checked against the 30 design tells in `docs/04-quality/vibe-check.md` before coding (no cards in a row of three, no checkmark bullets, no shadows or gradients, real names only in demo data).
+Layout as built (12 Dec 2026, after the first look at the screens): my own note is a compact card like everyone else's (round initials, "You", Edit and Delete); Edit turns it into the form shown above, with Cancel and Save, and Save returns to the card. With no note yet, one line "Write your note for <day>" with a Write button, or the open form when nobody has written. "Changed since ... (as recorded on the tickets)" is said once under the day switcher, not on every card; each card's right column lists the moves as `KEY title` and the two statuses as chips with an arrow between. Blockers use the warning colour and a small triangle, only when there is text. The wireframe is checked against the 30 design tells in `docs/04-quality/vibe-check.md` before coding (no cards in a row of three, no checkmark bullets, no shadows or gradients, real names only in demo data).
 
 ## Tests to write
 

@@ -11,3 +11,12 @@ export const askSchema = z.strictObject({
 });
 
 export type AskInput = z.infer<typeof askSchema>;
+
+/** One message to Viva, which may answer with proposed changes. Same limits as a question; the model never takes part in naming the fields. */
+export const messageSchema = z.strictObject({
+  message: z.string().trim().min(1, 'Write a message.').max(MAX_QUESTION, `Use at most ${MAX_QUESTION} characters.`),
+  spaceId: z.number().int().positive().optional(),
+  provider: z.enum(AI_PROVIDER_IDS).optional(),
+});
+
+export type MessageInput = z.infer<typeof messageSchema>;

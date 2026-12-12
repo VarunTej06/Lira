@@ -140,7 +140,7 @@ Base `/api/v1`, JSON, session cookie, CSRF token header on state-changing method
 | Issue parts | `GET/POST /issues/{key}/comments`, `PATCH/DELETE /comments/{id}`, `POST /issues/{key}/attachments` (returns upload URL), `GET /attachments/{id}` (short-lived download URL), `POST/DELETE /issues/{key}/links` |
 | Planning | `/projects`, `/sprints`, `/roadmaps`, `/teams`, `/standups`, `/dashboards` (CRUD each) |
 | Search | `GET /search?q&filters` (permission-filtered) |
-| AI | `POST /ai/message` → reply or preview; `POST /ai/confirm`; `POST /ai/undo` |
+| AI | `POST /ai/message` → reply or preview (built as far as a checked, unstored `proposal`: ADR-0014 slice 2; the stored preview is slice 3); `POST /ai/confirm`; `POST /ai/undo` |
 | Realtime | `GET /orgs/{orgId}/events` (Server-Sent Events, per organisation, each note filtered for the listener; section 6) |
 | Admin | `GET /audit?filters`, `GET/PUT /ai/settings` (admin), `GET /health`, `GET /ready` |
 

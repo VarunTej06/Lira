@@ -179,6 +179,15 @@ Settings and the cost guard are built; nothing else in this ADR is yet.
 - Cost guard: `ai_usage` gets one `INSERT ... ON CONFLICT DO UPDATE` per provider call (UTC month); at or over the budget, `ask` is 429 `ai_budget_reached` and audited as `ai.budget`. A null budget means `AI_DEFAULT_MONTHLY_TOKEN_BUDGET` (default 2,000,000). Only an Owner may set a budget above that default.
 - Metrics: `MetricsService` gained histograms; `ai_request_duration_seconds{provider,outcome}` and `ai_tokens_total{provider,direction}` are recorded, and `ai_requests_total` carries `kind="ask"`.
 
+## Built so far: slice 2 (12 Dec 2026)
+
+`POST /api/orgs/:orgId/ai/message` is built; no preview is stored and nothing can be confirmed yet. Slice 3 turns the response's `proposal` into the stored preview.
+
+- `api/src/ai/actions.ts` holds the strict schemas exactly as above, a pure check that drops changes naming keys outside the context, and the parser of the model's text. `api/src/ai/ai-message.service.ts` is the endpoint; what it shares with `ask` (off switch, provider choice, context, limit, budget, the provider call and its audit) moved to `ai-support.service.ts`.
+- The response is `{ reply }`, or `{ reply, proposal: { changes, dropped } }` with no id. `dropped` is `{ index, reason }` with `unknown_ticket`, `unknown_space`, `read_only` or `parent_other_space` (a new ticket whose parent is in another space).
+- Where the ADR was silent: text that is not JSON at all is a plain reply with no changes (the model is told to answer in JSON; a model that does not is not punished); text that starts with `{`, `[` or a code fence but does not parse is `not_json`; JSON that does not fit is `schema`; only one whole JSON object, bare or in one markdown fence, is read, never JSON found inside prose. With writes off or no Edit anywhere in scope the read-only prompt of `ask` is used and the text is the reply. The context sent to the model lists the space keys it may propose in and those that are read-only; no ids or versions are sent. The hourly limit now counts `ai.ask` and `ai.message` together. The model's output limit is the same 1024 tokens as `ask`, so a very long proposal is cut and refused as `not_json`.
+- Audit `ai.message` (counts only) and `ai.preview.reject` (the reason only); metrics `ai_requests_total{kind="message"}` and `ai_output_rejected_total{reason}`.
+
 ## Tests to write
 
 - **Units (`actions.units.test.ts`):** the schema refuses an unknown kind, an extra field, more than 20 changes, an empty title, a 201-character title, a ticket key of the wrong shape; a valid proposal for each kind passes; keys outside the context are dropped; hostile ticket titles never change the system prompt or the data block's fencing.

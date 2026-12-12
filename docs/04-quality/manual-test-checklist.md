@@ -1079,5 +1079,6 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Type the right current password and a valid new one. Expect: a popup "Password changed. Your other devices were signed out."; the fields are empty; other browsers are signed out; you stay signed in.
 - [ ] Sign in, wait more than 20 minutes, then delete a space (or change someone's role, remove a member, or turn off two-step sign-in). Expect: a "Check that it is you" dialog asks for your password (a code when two-step is on); the right answer completes the action once.
 - [ ] In that dialog type a wrong answer three times, then try once more with Cancel. Expect: each wrong answer shows the server's reason and asks again; after the third, or on Cancel, the action does not happen and the original message shows.
-- [ ] Signed in with Google only, repeat the sensitive action after 20 minutes. Expect: a "Sign in again" notice, then the log-in page; sign in with Google and the action works.
+- [ ] Signed in with Google only, repeat the sensitive action after 20 minutes. Expect: a "Sign in again" notice at once (no password box), then the log-in page; sign in with Google and the action works.
+- [ ] Signed in with Google only, open Settings, Security. Expect: no Change password form; Where you're signed in is still there.
 - [ ] Leave a signed-in tab idle past the server's idle limit (or end its session from another browser), then click anything that loads data. Expect: the log-in page opens with "You were signed out after being away for a while. Sign in again."

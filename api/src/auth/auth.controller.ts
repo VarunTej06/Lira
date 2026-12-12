@@ -93,7 +93,7 @@ export class AuthController {
 
   @Get('me/two-step')
   async twoStepStatus(@Req() req: Request) {
-    return this.twoStep.status(await this.userId(req));
+    return this.twoStep.overview(await this.userId(req));
   }
 
   @Post('me/two-step/begin')

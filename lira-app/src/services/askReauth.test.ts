@@ -8,18 +8,20 @@ vi.mock('../utils/navigate', () => ({ goTo: go }));
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let twoStep = false;
+let hasPassword = true;
 let proofs: Response[] = [];
 let fetchMock: ReturnType<typeof vi.fn>;
 const sent = (path: string) => fetchMock.mock.calls.filter(c => c[0] === path).map(c => JSON.parse((c[1] as RequestInit).body as string) as unknown);
 
 beforeEach(() => {
   twoStep = false;
+  hasPassword = true;
   proofs = [];
   dialogs.promptDialog.mockReset();
   dialogs.alertDialog.mockReset().mockResolvedValue(undefined);
   go.mockReset();
   fetchMock = vi.fn(async (url: string) => {
-    if (url === '/api/me/two-step') return json(200, { available: true, enabled: twoStep });
+    if (url === '/api/me/two-step') return json(200, { available: true, enabled: twoStep, hasPassword });
     if (url === '/api/me/reauth') return proofs.shift() ?? new Response(null, { status: 204 });
     return new Response(null, { status: 204 });
   });
@@ -41,6 +43,15 @@ describe('askReauth', () => {
     expect(await askReauth()).toBe(true);
     expect(dialogs.promptDialog).toHaveBeenCalledWith(expect.objectContaining({ label: 'Code', secret: false }));
     expect(sent('/api/me/reauth')).toEqual([{ code: '123456' }]);
+  });
+
+  it('goes straight to sign in again, with no password box, for an account that has only Google', async () => {
+    hasPassword = false;
+    expect(await askReauth()).toBe(false);
+    expect(dialogs.promptDialog).not.toHaveBeenCalled();
+    expect(dialogs.alertDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sign in again' }));
+    expect(sent('/api/me/reauth')).toEqual([]);
+    expect(go).toHaveBeenCalledWith('/login');
   });
 
   it('is false at once when the person cancels, and sends nothing', async () => {

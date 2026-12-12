@@ -29,7 +29,7 @@ beforeEach(() => {
   for (const k of Object.keys(handlers)) delete handlers[k];
   listAnswer = () => json(200, SESSIONS);
   fetchMock = vi.fn(async (url: string, init: RequestInit) => {
-    if (url === '/api/me/two-step') return json(200, { available: false, enabled: false });
+    if (url === '/api/me/two-step') return json(200, { available: false, enabled: false, hasPassword: true });
     if (url === '/api/me/sessions' && init.method === 'GET') return listAnswer();
     return handlers[`${init.method} ${url}`]?.() ?? json(500, {});
   });

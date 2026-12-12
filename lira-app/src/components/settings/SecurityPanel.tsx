@@ -66,12 +66,12 @@ export function SecurityPanel() {
   });
   const confirmCode = () => run(async () => {
     const r = await confirmTwoStep(code.trim());
-    if (r.ok) { setStep({ kind: 'codes', codes: r.data.recoveryCodes }); setStatus({ available: true, enabled: true }); setCode(''); }
+    if (r.ok) { setStep({ kind: 'codes', codes: r.data.recoveryCodes }); setStatus(s => (s ? { ...s, enabled: true } : s)); setCode(''); }
     return r;
   });
   const turnOff = () => run(async () => {
     const r = await disableTwoStep(code.trim());
-    if (r.ok) { setStep({ kind: 'idle' }); setStatus({ available: true, enabled: false }); setCode(''); }
+    if (r.ok) { setStep({ kind: 'idle' }); setStatus(s => (s ? { ...s, enabled: false } : s)); setCode(''); }
     return r;
   });
 
@@ -101,7 +101,7 @@ export function SecurityPanel() {
         )}
         {step.kind === 'turning-off' && <TurnOffStep code={code} setCode={setCode} busy={busy} onSubmit={() => { void turnOff(); }} onCancel={cancel} />}
         {problem && <p role="alert" className="text-red-600">{problem}</p>}
-        <ChangePasswordSection onChanged={sessions.refresh} />
+        {status?.hasPassword && <ChangePasswordSection onChanged={sessions.refresh} />}
         <SessionsSection sessions={sessions} />
     </div>
   );

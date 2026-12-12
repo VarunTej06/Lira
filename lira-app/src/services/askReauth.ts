@@ -13,6 +13,7 @@ const TRIES = 3;
  */
 export async function askReauth(): Promise<boolean> {
   const status = await twoStepStatus();
+  if (status.ok && !status.data.hasPassword && !status.data.enabled) { await signInAgain(); return false; }
   const byCode = status.ok && status.data.enabled;
   let note = '';
   for (let attempt = 0; attempt < TRIES; attempt += 1) {

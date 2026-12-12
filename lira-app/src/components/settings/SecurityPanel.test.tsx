@@ -5,12 +5,12 @@ import { must } from '../../utils/must';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 let fetchMock: ReturnType<typeof vi.fn>;
-let state = { available: true, enabled: false };
+let state = { available: true, enabled: false, hasPassword: true };
 const answers: Record<string, () => Response> = {};
 const callsTo = (path: string) => fetchMock.mock.calls.filter(c => c[0] === path);
 
 beforeEach(() => {
-  state = { available: true, enabled: false };
+  state = { available: true, enabled: false, hasPassword: true };
   for (const k of Object.keys(answers)) delete answers[k];
   fetchMock = vi.fn(async (url: string) => (url === '/api/me/two-step' ? json(200, state) : answers[url]?.() ?? json(500, {})));
   vi.stubGlobal('fetch', fetchMock);
@@ -21,8 +21,15 @@ const open = async () => { mount(<SecurityPanel />); await settle(40); };
 const body = (path: string) => JSON.parse((callsTo(path)[0][1] as RequestInit).body as string);
 
 describe('the security dialog', () => {
+  it('shows no change-password form to an account that has only Google', async () => {
+    state = { available: true, enabled: false, hasPassword: false };
+    await open();
+    expect(q('section[aria-label="Change password"]')).toBeNull();
+    expect(q('section[aria-label^="Where you"]')).not.toBeNull();
+  });
+
   it('says so when the server does not offer two-step sign-in, and offers nothing to turn on', async () => {
-    state = { available: false, enabled: false };
+    state = { available: false, enabled: false, hasPassword: true };
     await open();
     expect(document.body.textContent).toContain('not set up on this server');
     expect(byText('button', 'Turn on')).toBeUndefined();
@@ -60,7 +67,7 @@ describe('the security dialog', () => {
   });
 
   it('turns it off only with a code, and says it is off', async () => {
-    state = { available: true, enabled: true };
+    state = { available: true, enabled: true, hasPassword: true };
     answers['/api/me/two-step/disable'] = () => new Response(null, { status: 204 });
     await open();
     expect(document.body.textContent).toContain('On. After your password');

@@ -9,7 +9,7 @@ export function ChangePasswordSection({ onChanged }: { onChanged: () => void }) 
   return (
     <section aria-label="Change password" className="space-y-2">
       <h3 className="font-bold">Change password</h3>
-      <p className="text-lira-muted">Signs you out everywhere else. Accounts that sign in only with Google have no password to change.</p>
+      <p className="text-lira-muted">Signs you out everywhere else.</p>
       <form onSubmit={e => { void f.submit(e); }} noValidate className="flex flex-col gap-3 max-w-sm">
         {f.errors.form && <FormError message={f.errors.form} />}
         <Field id="current-password" label="Current password" type="password" autoComplete="current-password" placeholder="Your current password" value={f.currentPassword} error={f.errors.currentPassword} onChange={f.setCurrent} />

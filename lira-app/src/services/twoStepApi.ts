@@ -1,6 +1,6 @@
 import { send } from './authApi';
 
-export interface TwoStepStatus { available: boolean; enabled: boolean }
+export interface TwoStepStatus { available: boolean; enabled: boolean; hasPassword: boolean }
 export interface TwoStepSetup { secret: string; uri: string }
 
 export const twoStepStatus = () => send<TwoStepStatus>('GET', '/api/me/two-step');

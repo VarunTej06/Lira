@@ -47,6 +47,12 @@ export class TwoStepService {
     return { available: this.config.google !== undefined, enabled: (r.rowCount ?? 0) > 0 };
   }
 
+  /** The status plus whether the account has a password, so the app can tell a Google-only person from the rest without guessing. */
+  async overview(userId: string): Promise<TwoStepStatus & { hasPassword: boolean }> {
+    const account = await this.db.query<{ has: boolean }>('SELECT password_hash IS NOT NULL AS has FROM users WHERE id = $1', [userId]);
+    return { ...(await this.status(userId)), hasPassword: account.rows[0]?.has ?? false };
+  }
+
   /** Starts the set-up: a new secret to type into the app. Nothing is switched on until a first code is confirmed. */
   async begin(userId: string, email: string): Promise<{ secret: string; uri: string }> {
     const key = this.key;

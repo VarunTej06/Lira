@@ -14,7 +14,7 @@ vi.mock('../../services/accessApi', async importOriginal => ({ ...(await importO
 const work = vi.hoisted(() => ({ listSpaces: vi.fn(), listObjects: vi.fn() }));
 vi.mock('../../services/workspaceApi', () => work);
 vi.mock('../standups/StandupsPage', () => ({ StandupsPage: () => <p>Calls page</p> }));
-vi.mock('../../services/twoStepApi', () => ({ twoStepStatus: vi.fn(async () => ({ ok: true, data: { available: false, enabled: false } })), beginTwoStep: vi.fn(), confirmTwoStep: vi.fn(), disableTwoStep: vi.fn() }));
+vi.mock('../../services/twoStepApi', () => ({ twoStepStatus: vi.fn(async () => ({ ok: true, data: { available: false, enabled: false, hasPassword: true } })), beginTwoStep: vi.fn(), confirmTwoStep: vi.fn(), disableTwoStep: vi.fn() }));
 
 const ok = <T,>(data: T) => ({ ok: true as const, data });
 const owner = { userId: 'u0', name: 'Olive Owner', email: 'o@x.co', role: 'owner', manageAccess: true, teamIds: [] as string[] };

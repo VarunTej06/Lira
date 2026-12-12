@@ -30,12 +30,19 @@ describe.skipIf(!ADMIN_URL)('two-step sign-in, on a real database', () => {
   /** The code for a later step, so one test can give more than one valid code (each works once). */
   const codeAt = (secret: string, ahead: number) => codeFor(secret, stepAt(Date.now()) + ahead);
 
+  it('says an account that signs in only with Google has no password', async () => {
+    const p = await person();
+    await db.admin.query('UPDATE users SET password_hash = NULL, google_sub = $2 WHERE id = $1', [p.userId, `sub-${p.userId}`]);
+    expect((await db.call('GET', '/api/me/two-step', undefined, p.session)).body).toEqual({ available: true, enabled: false, hasPassword: false });
+    expect((await db.call('GET', '/api/me/two-step')).status).toBe(401);
+  });
+
   it('is off for everyone to begin with, and is not offered on a server without the key', async () => {
     const p = await person();
-    expect((await db.call('GET', '/api/me/two-step', undefined, p.session)).body).toEqual({ available: true, enabled: false });
+    expect((await db.call('GET', '/api/me/two-step', undefined, p.session)).body).toEqual({ available: true, enabled: false, hasPassword: true });
     expect((await logIn(p)).cookie).toBeDefined(); // an ordinary log-in, no second step
     const q = await plain.signUp('plain-two@example.com');
-    expect((await plain.call('GET', '/api/me/two-step', undefined, q.session)).body).toEqual({ available: false, enabled: false });
+    expect((await plain.call('GET', '/api/me/two-step', undefined, q.session)).body).toEqual({ available: false, enabled: false, hasPassword: true });
     expect((await plain.call('POST', '/api/me/two-step/begin', undefined, q.session)).status).toBe(503);
   });
 

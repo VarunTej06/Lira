@@ -50,6 +50,14 @@ describe('confirm', () => {
 });
 
 describe('prompt', () => {
+  it('hides what is typed when the answer is a secret, and shows it otherwise', async () => {
+    await act(async () => { void promptDialog({ title: 'Password', label: 'Password', secret: true }); await wait(0); });
+    expect(document.body.querySelector('#dialog-input')?.getAttribute('type')).toBe('password');
+    await click('Cancel');
+    await act(async () => { void promptDialog({ title: 'Name', label: 'Name' }); await wait(0); });
+    expect(document.body.querySelector('#dialog-input')?.getAttribute('type')).toBe('text');
+    await click('Cancel');
+  });
   it('returns what was typed, trimmed, and null when cancelled', async () => {
     let value: string | null | undefined;
     await act(async () => { void promptDialog({ title: 'Rename', label: 'Name', defaultValue: 'Old', confirmLabel: 'Rename' }).then(v => { value = v; }); await wait(0); });

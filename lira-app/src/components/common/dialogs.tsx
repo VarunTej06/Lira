@@ -22,6 +22,8 @@ function PromptField({ req, text, onChange, inputRef }: { req: Extract<Request, 
         {req.label && <label htmlFor="dialog-input" className="block text-xs font-semibold text-lira-muted mb-1.5 uppercase tracking-wide">{req.label}</label>}
         <input
           id="dialog-input"
+          type={req.secret ? 'password' : 'text'}
+          autoComplete={req.secret ? 'current-password' : 'off'}
           ref={inputRef}
           value={text}
           onChange={e => onChange(e.target.value)}

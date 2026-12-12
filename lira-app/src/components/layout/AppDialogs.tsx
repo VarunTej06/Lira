@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import { lazyNamed } from '../../utils/lazyNamed';
 import { DialogHost } from '../common/dialogs';
@@ -13,6 +13,8 @@ import { CreateProjectModal } from '../projects/CreateProjectModal';
 import { IssueCrashFallback } from '../../AppParts';
 import { AppShortcuts } from '../shortcuts/AppShortcuts';
 import { db } from '../../db/db';
+import { askReauth } from '../../services/askReauth';
+import { setReauthPrompter } from '../../services/sessionGuard';
 import { spacePath } from '../../routes';
 import { spaceForCreate } from '../../utils/createIssueSpace';
 import type { useCreateIssueDialog } from '../../hooks/useCreateIssueDialog';
@@ -61,6 +63,7 @@ interface AppDialogsProps {
 /** Everything that opens over the page: dialogs, toasts, link menu, the dashboard scheduler, keyboard shortcuts, command palette, ticket popup, create dialogs and the Viva chat. */
 export function AppDialogs({ dialogs: d, navigate, createIssue, popup, spaceList, activeSpace, selectedProject, projects, allIssues, everyIssue, globalSprintKeys, openIssue, expandSidebar }: AppDialogsProps) {
   const createTicket = () => createIssue.open('todo', { chooseSpace: true });
+  useEffect(() => { setReauthPrompter(askReauth); return () => { setReauthPrompter(null); }; }, []); // the dialog for a sensitive action the server wants re-checked
   return (
     <>
       <DialogHost />

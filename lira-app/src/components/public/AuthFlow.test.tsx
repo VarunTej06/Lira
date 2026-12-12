@@ -230,3 +230,14 @@ describe('log in and sign up with bad input or a failing server', () => {
     expect(go).toHaveBeenCalledWith('/app');
   });
 });
+
+describe('after the session ended', () => {
+  it('says plainly that the person was signed out for being away, and only then', async () => {
+    answerAs(() => json(200, {}));
+    await visit('/login?ended=1');
+    expect(alerts()).toContain('You were signed out after being away for a while. Sign in again.');
+    cleanup();
+    await visit('/login');
+    expect(alerts().join('')).not.toContain('signed out');
+  }, SLOW);
+});

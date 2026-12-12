@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchMe, login, logout, readResponse, signup } from './authApi';
+import { fetchMe, login, logout, readResponse, send, signup } from './authApi';
+import { setReauthPrompter } from './sessionGuard';
+
+vi.mock('../utils/navigate', () => ({ goTo: vi.fn() }));
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const stubFetch = (reply: () => Response | Promise<Response>) => { const f = vi.fn(async () => reply()); vi.stubGlobal('fetch', f); return f; };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); setReauthPrompter(null); });
 
 describe('readResponse', () => {
   it('returns the data on success, and nothing for a 204', async () => {
@@ -68,5 +71,31 @@ describe('calls', () => {
     await login({ email: 'a@b.co', password: 'secret-password-123' });
     expect((f.mock.calls[0] as unknown as [string])[0]).not.toContain('secret');
     expect(JSON.stringify((f.mock.calls[0] as unknown as [string, RequestInit])[1].headers)).not.toMatch(/cookie|authorization/i);
+  });
+});
+
+describe('a sensitive call the server wants re-checked', () => {
+  const needs = () => json(403, { error: { code: 'reauth_required', message: 'Check that it is you.' } });
+
+  it('marks the failure, but only for a 403 with that code', async () => {
+    expect(await readResponse(needs())).toMatchObject({ ok: false, status: 403, reauthRequired: true });
+    expect(await readResponse(json(403, { error: { code: 'forbidden', message: 'No.' } }))).not.toHaveProperty('reauthRequired');
+    expect(await readResponse(json(401, { error: { code: 'reauth_required', message: 'x' } }))).not.toHaveProperty('reauthRequired');
+  });
+
+  it('asks, then sends the same request again once and returns its answer', async () => {
+    const answers = [needs(), new Response(null, { status: 204 })];
+    const f = stubFetch(() => answers.shift() as Response);
+    setReauthPrompter(async () => true);
+    expect(await send('DELETE', '/api/orgs/o1/spaces/3', { version: 1 })).toEqual({ ok: true, data: undefined });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((f.mock.calls[1] as unknown as [string, RequestInit])[1].body).toBe('{"version":1}');
+  });
+
+  it('shows the server\'s message when the person cancels the check', async () => {
+    const f = stubFetch(needs);
+    setReauthPrompter(async () => false);
+    expect(await send('DELETE', '/api/orgs/o1/spaces/3')).toMatchObject({ ok: false, status: 403, message: 'Check that it is you.' });
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

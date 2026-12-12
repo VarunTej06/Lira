@@ -5,7 +5,7 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 | Address | What it does |
 |---|---|
 | `POST /api/auth/signup` | Creates the account, an organisation of one (the person is its owner) and a session. At most 20 sign-ups per network address in 15 minutes; more get 429 before any password is checked, and each refusal is audited (`auth.signup`, reason `rate_limited`) |
-| `POST /api/auth/login` | Checks the password and starts a session (`remember` makes it last 30 days) |
+| `POST /api/auth/login` | Checks the password and starts a session (`remember` makes it last 7 days, `REMEMBER_DAYS`; a normal session lasts 12 hours). The cookie is `__Host-lira_session` (`lira_session` when `COOKIE_SECURE=false`); the session also keeps the device name and a shortened address (ADR-0017) |
 | `POST /api/auth/logout` | Ends the session |
 | `GET /api/orgs/:orgId/ai/providers`, `POST /api/orgs/:orgId/ai/ask` | Viva on the server (a read-and-answer first step). `providers` lists the allowed model providers (name and model, never a key). `ask` takes `{ question, spaceId?, provider? }`, builds the context from only the tickets the caller may view (title, type, status, priority, assignee; at most 75, newest changes first, text flattened and marked as data), asks one provider and returns `{ answer, provider, model }`. A model never changes a record. A space the caller may not view is 404; no provider allowed is 503; a provider failure is 502 with no provider text; more than `AI_PER_USER_PER_HOUR` questions an hour is 429. The audit log keeps provider, model, token counts, ticket count and question length, never the question, the answer or ticket text |
 | `GET/PUT /api/me/reminders` | The signed-in person's own switches for reminder emails (`calls`, `due`; `available` says whether the server can send email). A clock inside the API (every minute, only when `MAIL_CONNECTION_STRING` is set and `REMINDERS` is not `false`) emails the people invited to a call 15 minutes before it starts, and the assignee of a ticket the day before it is due (from 07:00 UTC). A reminder is claimed in `reminders_sent` before it is sent, so two copies of the API never send it twice. A ticket's assignee is a name, so the email goes only when exactly one member of the organisation has that name and may see the space |
@@ -21,6 +21,16 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 | `POST /api/auth/forgot-password` | `{ email }`: always answers 204 whether or not the address has an account, and emails a reset link when it does; for an account that signs in with Google (which never has a password) it emails an explanation and no link (503 when email is not set up) |
 | `POST /api/auth/reset-password` | `{ token, password }`: sets the new password with a link that works once, for one hour, ends every session of the account and confirms the address |
 | `GET /api/me` | Who is signed in, and their organisations (401 when nobody is) |
+| `GET /api/me/sessions` | The signed-in person's own live sessions, most recently used first: `{ id, current, device, ipHint, createdAt, lastSeenAt, remember }` (`device` is like "Chrome on Windows", `ipHint` has its last part removed) |
+| `DELETE /api/me/sessions/:id` | Ends one of the person's own sessions (another person's id, or none, is 404); audit `session.revoke` |
+| `POST /api/me/sessions/revoke-others` | Ends every session but this one, answers `{ ended }`; audit `session.revoke_others` |
+| `POST /api/me/password` | `{ currentPassword, newPassword }`: changes the password (the breach list applies) and ends every other session; audit `auth.password_change`, metric `auth_password_change_total` |
+| `POST /api/me/reauth` | `{ password }` or `{ code }` (a two-step code): records a recent re-check on the session for `REAUTH_MINUTES` (10); audit `auth.reauth`, metric `auth_reauth_total`. Deleting a space, changing a role and removing a member answer 403 `reauth_required` without one |
+
+Session rules (ADR-0017): a session unused for `SESSION_IDLE_MINUTES` is ended (audit `session.idle_expired`, metric `auth_session_idle_expired_total`); the token is replaced every `SESSION_ROTATE_MINUTES` of use and the old one still works for 30 seconds (metric `auth_session_rotations_total`), without extending the session; past `MAX_SESSIONS_PER_USER` the least recently used are ended at sign-in; turning two-step on or off, a password change and a reset end the other sessions; removing a member who belongs to no other organisation ends theirs. Every answer carries the API security headers (`src/common/securityHeaders.ts`).
+
+| Address | What it does |
+|---|---|
 | `GET /api/orgs/:orgId/spaces`, `POST` | List, create spaces of an organisation. Each listed space carries `myLevel` (view, edit or manage): what the caller may do there, so the app can hide what the server would refuse; the server still checks every change. Creating is for the owner and admin; everyone else gets 403, a stranger 404 |
 | `GET /api/orgs/:orgId/spaces/:id/assignable` | Who a ticket of the space may be given to: the Owner and Admins, and everyone given the space directly or through a team, except Viewers. Names and ids only. Any member who may view the space may ask; a person with no access gets 404 |
 | `PATCH`, `DELETE /api/orgs/:orgId/spaces/:id` | Change or delete a space. The body carries the `version` the caller saw; an older one gets 409. Deleting also removes its sprint rows, grants, stand-up calls and notes, and takes it out of sprint space lists and saved hidden and archived lists |
@@ -61,7 +71,11 @@ Calls that change something must come from an allowed origin and carry `X-Reques
 | `ALLOWED_ORIGINS` | Comma-separated, each exactly `https://host` | required |
 | `COOKIE_SECURE` | `true` or `false` (`false` only on plain http for local work) | `true` |
 | `TRUST_PROXY_HOPS` | Proxies in front of the API, for reading the client address | `1` |
-| `SESSION_HOURS`, `REMEMBER_DAYS` | Session lengths | `12`, `30` |
+| `SESSION_HOURS`, `REMEMBER_DAYS` | Absolute session lengths: hours (1 to 168) and "Remember me" days (1 to 30) | `12`, `7` |
+| `SESSION_IDLE_MINUTES`, `REMEMBER_IDLE_DAYS` | Unused for this long ends the session: minutes (5 to 720) and, for "Remember me", days (1 to 30) | `30`, `3` |
+| `SESSION_ROTATE_MINUTES` | The session token is replaced this often while used (1 to 120); the old one works for 30 more seconds | `15` |
+| `MAX_SESSIONS_PER_USER` | Sessions a person may hold at once (1 to 50); the least recently used are ended past it | `10` |
+| `REAUTH_MINUTES` | How long a password or code re-check counts for deleting a space, changing a role or removing a member | `10` |
 | `PORT` | | `8080` |
 | `STORAGE_ACCOUNT`, `STORAGE_KEY` | Blob Storage account and key for attachments, set together. Without them the attachment routes answer 503 | none |
 | `METRICS_TOKEN` | At least 32 characters; a scraper sends it to read `/metrics`. Keep it in Key Vault. Unset: `/metrics` is off | none |

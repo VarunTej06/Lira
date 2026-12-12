@@ -19,6 +19,9 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | Action | Owner | Admin | Space Admin | Member | Viewer | Guest |
 |---|---|---|---|---|---|---|
 | Sign in, view own profile, edit own preferences | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| See and end my own sessions (devices list, sign out one or all others; never another person's) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Change my password (ends my other sessions; needs the current password) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Re-check my password or two-step code before delete space, change role, remove member (`reauth_required` without it, valid 10 minutes) | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | View organisation settings | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Change organisation settings, SSO, AI providers | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Delete organisation | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ |

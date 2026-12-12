@@ -1068,3 +1068,16 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Sign in as a Guest given View on one space, with a goal set on a sprint for all spaces and on that space's sprint. Expect: the Guest sees the space sprint's goal, never the all-spaces goal or retro.
 - [ ] Import a local workspace that has sprints (Settings, Import). Expect: its goals, planned months and custom sprints appear as sprints of the organisation; importing the same file again adds none.
 - [ ] Local edition: set a goal, close a sprint and delete a planned sprint. Expect: all as before; the values are saved in `data/` files and nothing is sent to a server.
+
+### A87. Where you're signed in, change password, and re-checking (hosted, 12 Dec 2026)
+- [ ] Sign in on two browsers, then open Settings, Security in the first. Expect: "Where you're signed in" lists both, newest used first, each with its device, a network hint and "Active ... ago"; this one has a "This device" badge and no Sign out button; a session made with Remember me shows "Stays signed in".
+- [ ] While the list loads (throttle the network), look at that section. Expect: grey rows with no spinner only, then the list; with the server stopped, a message and a "Try again" button.
+- [ ] Press "Sign out" on the other browser's row. Expect: a popup says you signed out of it; the row goes from the list; the other browser lands on the log-in page at its next click.
+- [ ] Sign in on a second browser again and press "Sign out of all other devices", then Cancel. Expect: nothing is ended. Press it again and confirm. Expect: a popup says how many devices were signed out; only this device is left in the list.
+- [ ] In Change password, press the button with both fields empty, then with a new password shorter than 10 characters. Expect: the messages "Enter your current password." and "Use at least 10 characters." appear and nothing is sent.
+- [ ] Type a wrong current password with a valid new one. Expect: the message under the field says it is not correct; what you typed stays.
+- [ ] Type the right current password and a valid new one. Expect: a popup "Password changed. Your other devices were signed out."; the fields are empty; other browsers are signed out; you stay signed in.
+- [ ] Sign in, wait more than 10 minutes, then delete a space (or change someone's role, remove a member, or turn off two-step sign-in). Expect: a "Check that it is you" dialog asks for your password (a code when two-step is on); the right answer completes the action once.
+- [ ] In that dialog type a wrong answer three times, then try once more with Cancel. Expect: each wrong answer shows the server's reason and asks again; after the third, or on Cancel, the action does not happen and the original message shows.
+- [ ] Signed in with Google only, repeat the sensitive action after 10 minutes. Expect: a "Sign in again" notice, then the log-in page; sign in with Google and the action works.
+- [ ] Leave a signed-in tab idle past the server's idle limit (or end its session from another browser), then click anything that loads data. Expect: the log-in page opens with "You were signed out after being away for a while. Sign in again."

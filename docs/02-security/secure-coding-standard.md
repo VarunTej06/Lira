@@ -5,7 +5,7 @@
 ## 1. Authentication and sessions (ASVS V2, V3)
 - **S-1** Sign-in only through the organisation's identity provider using OIDC Authorization Code + PKCE. No passwords stored by Lira.
 - **S-2** Validate the ID token: signature (provider JWKS), `iss`, `aud`, `exp`, `nonce`; check `state`.
-- **S-3** Session cookie: `HttpOnly; Secure; SameSite=Lax; Path=/`, random 256-bit id, server-side store, absolute lifetime and idle timeout, rotated at sign-in, revoked at sign-out and when a user is disabled.
+- **S-3** Session cookie: `HttpOnly; Secure; SameSite=Lax; Path=/`, named `__Host-lira_session` over HTTPS, random 256-bit id, server-side store (hash only), absolute lifetime and idle timeout, replaced every 15 minutes of use (30 seconds of grace for the old one), revoked at sign-out, when other credentials change and when a user is removed (ADR-0017).
 - **S-4** Never place tokens, session ids or secrets in `localStorage`, `sessionStorage`, URLs, logs or error messages. Non-secret browser settings are read and written through `appStorage` only, so they can be prefixed per user and cleared on sign-out.
 - **S-5** CSRF: state-changing requests require a CSRF token header plus an Origin check.
 - **S-6** Throttle sign-in callbacks and API calls per user and per IP; return generic errors.

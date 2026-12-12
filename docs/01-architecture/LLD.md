@@ -10,7 +10,7 @@
 
 | Folder | What it does |
 |---|---|
-| `auth/` | Sign-up, log-in, log-out, sessions, login attempt limits; Google sign-up and log-in (`google-login.service.ts`, `google-id-token.ts`) |
+| `auth/` | Sign-up, log-in, log-out, sessions, login attempt limits; Google sign-up and log-in (`google-login.service.ts`, `google-id-token.ts`); session cookie, idle timeout and rotation (`session.ts`, `session.guard.ts`, `AuthService.authenticate`); a person's own sessions (`sessions.service.ts`, `deviceLabel.ts`, `ipHint.ts`), change of password and re-check (ADR-0017). `common/securityHeaders.ts` puts the API security headers on every answer |
 | `access/` | `AccessService`: the one place that decides what a person may do (role of the organisation, then View, Edit or Manage on the object) |
 | `people/` | Members, teams, grants |
 | `spaces/`, `tickets/`, `objects/`, `kv/` | Spaces and tickets as rows with versions; projects, roadmaps and dashboards as rows; the settings-style data |
@@ -36,6 +36,8 @@ Every request is authenticated, scoped to an organisation and authorised per obj
 | V24 | `attachments.status` is `pending`, `scanning`, `clean`, `blocked` or `scan_failed` (`ready` became `clean`), `scanned_at` and `confirmed_at` (the time of the confirm, set when `pending` becomes `scanning`) |
 | V25 | `work.sprints`: one row per organisation, scope and sprint key (goal, capacity, retro, closed time and who, spaces, planned, deleted, custom definition); copies the old shared settings `lira_sprint_meta`, `lira_planned_sprints`, `lira_deleted_sprints` and `lira_sprint_defs` and leaves their `kv_entries` rows (ADR-0015) |
 | V26 | `calls.standup_entries`: a person's done, doing and blockers for a day and a scope; purged after 180 days (ADR-0013) |
+| V27 | Session hardening (ADR-0017): `sessions.previous_token_hash` and `rotated_at` (token rotation with a 30 second grace), `user_agent` and `ip_hint` (the devices list; the address is only a hint), and the indexes `sessions_user_seen` and `sessions_previous_token` |
+| V28 | `sessions.reauth_at`: when the person last re-checked their password or two-step code (ADR-0017); built with the re-check routes |
 | V6 | `kv_entries` (shared and personal settings) |
 | V7 | `teams`, `team_members`, `grants`, `memberships.manage_access` |
 | V8 | `objects` (projects, roadmaps, dashboards) |
@@ -209,7 +211,7 @@ authorize(user, action, resource) -> allow | deny
 | `LIRA_MODE` | `local` (default) or `hosted`. In `hosted`, "no login" is impossible |
 | `DATABASE_URL` | From Key Vault reference, not a file |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI` | Identity provider; the client secret from Key Vault |
-| `SESSION_TTL_MINUTES`, `SESSION_IDLE_MINUTES` | Session limits |
+| `SESSION_HOURS`, `REMEMBER_DAYS`, `SESSION_IDLE_MINUTES`, `REMEMBER_IDLE_DAYS`, `SESSION_ROTATE_MINUTES`, `MAX_SESSIONS_PER_USER`, `REAUTH_MINUTES` | Session limits (ADR-0017; defaults 12 h, 7 d, 30 min, 3 d, 15 min, 10, 10 min) |
 | `ALLOWED_ORIGINS` | CORS and CSRF origin check |
 | `BLOB_ACCOUNT`, `BLOB_CONTAINER` | Attachments |
 | `AI_ALLOWED_HOSTS` | Allow-list for model providers |

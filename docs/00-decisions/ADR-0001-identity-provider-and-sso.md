@@ -17,6 +17,10 @@ Today there is no login: the UI assumes a fixed user ("VY"), and the only access
 
 Protocol in all cases: **OpenID Connect, Authorization Code flow with PKCE**. SAML only if a customer requires it.
 
+## Update, 12 Dec 2026
+
+Microsoft Entra ID sign-in, per-organisation single sign-on, SCIM and SAML are **not planned now**: they depend on future customers (owner's decision, see [ADR-0017](ADR-0017-session-cookies-and-hardening.md)). Google is the only single sign-on, and browser users keep opaque session cookies, not JWTs.
+
 ## Recommendation
 Option A (Entra ID) if the organisation uses Microsoft 365, otherwise B behind an interface so the provider can change. Use a **backend-for-frontend** pattern: the API service performs the code exchange and issues an `HttpOnly; Secure; SameSite=Lax` session cookie. The browser never holds access or refresh tokens. Roles come from Lira's own database (ADR 0004), not from token claims alone; groups can map to roles.
 

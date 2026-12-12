@@ -13,7 +13,10 @@
 - **Carry-over:** `sprintHistory` is server-owned (`api/src/tickets/serverOwned.ts`): an update that carries it is refused, and the server appends to it when a ticket moves to a later sprint.
 - **Around it:** live note of kind `sprint`, audit records `sprint.update`, `sprint.delete` and `sprint.close`, metric `sprint_writes_total`.
 - **App:** in the hosted edition `lira-app/src/services/hostedSprints.ts`, `utils/sprintStore.ts` and `utils/sprintUtils.ts` use these routes; the local edition is unchanged.
-- **Still open (not decided):** wider sprint permissions (goal and capacity stay Owner and Admin, as before), and the sprint rows of a deleted space linger.
+- **Deleted space (12 Dec 2026):** deleting a space removes that space's own sprint rows (scope = the space id) in the same transaction (`spaces.service.ts` `remove`), because `scope` is text and no foreign key cascades. The all-spaces rows stay, but the space id is taken out of their `space_ids` list in the same transaction; a sprint that named only that space is deleted (an empty list would read as every space). The same transaction (`api/src/spaces/forgetSpace.ts`) removes the space's grants, its stand-up calls and written notes (and those of a sprint pinned to it), and takes it out of every person's `lira_hidden_spaces` and `lira_archived_spaces` and their remembered `lira_active_space_id`. Starred spaces are only kept in the open page, so nothing is stored for them. Projects, roadmaps, dashboards, story boxes and mind maps tied to a space are not handled here.
+- **Sprint details (12 Dec 2026, owner's decision):** `PATCH` needs Owner or Admin, or Manage on every space the sprint covers (and on every space it is being given), the same rule as closing. Deleting a sprint stays Owner and Admin, since it ends the sprint for every space.
+- **Future change (owner, 12 Dec 2026):** each space is to get its own sprints, so a sprint belongs to its space. Then a space's sprints go with the space, and a sprint of other spaces is never deleted by deleting one. Today the shared all-spaces sprint is deliberately kept when a space is deleted.
+- **Still open:** nothing.
 
 ## Context
 
@@ -64,4 +67,4 @@ The owner took the recommendation for all four on 11 Dec 2026; the alternatives 
 
 ## Not decided here
 
-Sprint permissions beyond closing (who may set a goal or capacity: today anyone who may write shared settings).
+Nothing. Sprint details follow the Manage rule (12 Dec 2026); see "Built".

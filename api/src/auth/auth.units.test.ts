@@ -4,7 +4,7 @@ import { hashPassword, spendCheckTime, verifyPassword } from './password';
 import { ADDRESS_LIMIT, EMAIL_LIMIT, attemptKey, isLocked } from './rate-limit';
 import { forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema, verifyEmailSchema, fieldErrors } from './schemas';
 import { CLIENT_HEADER, CLIENT_VALUE, checkRequest } from './csrf';
-import { COOKIE_NAME, clearedCookie, cookieHeader, hashToken, newToken, sessionCookie, sessionSeconds, tokenFromCookieHeader } from './session';
+import { clearedCookie, cookieHeader, cookieName, hashToken, newToken, sessionCookie, sessionSeconds, tokenFromCookieHeader } from './session';
 
 const ORIGIN = 'https://test.liraspaces.com';
 
@@ -13,7 +13,7 @@ describe('configuration', () => {
 
   it('reads the settings, with safe defaults', () => {
     const c = loadConfig(base);
-    expect(c).toMatchObject({ port: 8080, cookieSecure: true, databaseSsl: true, trustProxyHops: 1, sessionHours: 12, rememberDays: 30 });
+    expect(c).toMatchObject({ port: 8080, cookieSecure: true, databaseSsl: true, trustProxyHops: 1, sessionHours: 12, rememberDays: 7, sessionIdleMinutes: 30, rememberIdleDays: 3, sessionRotateMinutes: 15, maxSessionsPerUser: 10 });
     expect(c.allowedOrigins).toEqual([ORIGIN, 'https://other.example']);
   });
 
@@ -22,6 +22,14 @@ describe('configuration', () => {
     expect(() => loadConfig({ DATABASE_URL: 'x' })).toThrow(/ALLOWED_ORIGINS/);
     expect(() => loadConfig({ ...base, PORT: '99999' })).toThrow(/PORT/);
     expect(() => loadConfig({ ...base, COOKIE_SECURE: 'maybe' })).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('error: refuses session settings outside their ranges, naming the setting', () => {
+    for (const [name, value] of [['SESSION_IDLE_MINUTES', '4'], ['SESSION_IDLE_MINUTES', '721'], ['REMEMBER_IDLE_DAYS', '0'], ['REMEMBER_IDLE_DAYS', '31'], ['REMEMBER_DAYS', '31'], ['SESSION_ROTATE_MINUTES', '0'], ['SESSION_ROTATE_MINUTES', '121'], ['MAX_SESSIONS_PER_USER', '0'], ['MAX_SESSIONS_PER_USER', '51'], ['REAUTH_MINUTES', '0'], ['REAUTH_MINUTES', '61']] as const) {
+      expect(() => loadConfig({ ...base, [name]: value }), `${name}=${value}`).toThrow(new RegExp(name));
+    }
+    expect(loadConfig({ ...base, SESSION_IDLE_MINUTES: '5', REMEMBER_IDLE_DAYS: '30', REMEMBER_DAYS: '30', SESSION_ROTATE_MINUTES: '120', MAX_SESSIONS_PER_USER: '50', REAUTH_MINUTES: '60' })).toMatchObject({ sessionIdleMinutes: 5, rememberIdleDays: 30, rememberDays: 30, sessionRotateMinutes: 120, maxSessionsPerUser: 50, reauthMinutes: 60 });
+    expect(loadConfig(base).reauthMinutes).toBe(10);
   });
 
   it('accepts only exact origins, so a path or a wildcard cannot widen who may call', () => {
@@ -103,8 +111,9 @@ describe('sessions', () => {
   it('builds a cookie that scripts cannot read, and that is sent only over HTTPS when asked', () => {
     const token = newToken();
     const secure = sessionCookie(token, 3600, true);
-    expect(secure).toBe(`${COOKIE_NAME}=${token}; Max-Age=3600; Path=/; HttpOnly; SameSite=Lax; Secure`);
+    expect(secure).toBe(`__Host-lira_session=${token}; Max-Age=3600; Path=/; HttpOnly; SameSite=Lax; Secure`);
     expect(sessionCookie(token, 3600, false)).not.toContain('Secure');
+    expect(sessionCookie(token, 3600, false)).toMatch(/^lira_session=/);
     expect(clearedCookie(true)).toContain('Max-Age=0');
     expect(clearedCookie(true)).toContain('HttpOnly');
   });
@@ -119,18 +128,30 @@ describe('sessions', () => {
   });
 
   it('edge case: a cleared cookie has no value and expires at once, with or without Secure', () => {
-    expect(clearedCookie(true)).toBe(`${COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure`);
-    expect(clearedCookie(false)).toBe(`${COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`);
+    expect(clearedCookie(true)).toBe(`__Host-lira_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure`);
+    expect(clearedCookie(false)).toBe(`lira_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`);
+  });
+
+  it('names the cookie with the __Host- prefix when it is Secure, and plainly when it is not', () => {
+    expect(cookieName(true)).toBe('__Host-lira_session');
+    expect(cookieName(false)).toBe('lira_session');
   });
 
   it('reads our token from a Cookie header and ignores everything else', () => {
     const token = newToken();
-    expect(tokenFromCookieHeader(`a=1; ${COOKIE_NAME}=${token}; b=2`)).toBe(token);
-    expect(tokenFromCookieHeader(`${COOKIE_NAME}=short`)).toBeUndefined();
-    expect(tokenFromCookieHeader(`${COOKIE_NAME}=${token}x`)).toBeUndefined();
-    expect(tokenFromCookieHeader('other=1')).toBeUndefined();
-    expect(tokenFromCookieHeader(undefined)).toBeUndefined();
-    expect(tokenFromCookieHeader(`x${COOKIE_NAME}=${token}`)).toBeUndefined();
+    const name = cookieName(true);
+    expect(tokenFromCookieHeader(`a=1; ${name}=${token}; b=2`, name)).toBe(token);
+    expect(tokenFromCookieHeader(`${name}=short`, name)).toBeUndefined();
+    expect(tokenFromCookieHeader(`${name}=${token}x`, name)).toBeUndefined();
+    expect(tokenFromCookieHeader('other=1', name)).toBeUndefined();
+    expect(tokenFromCookieHeader(undefined, name)).toBeUndefined();
+    expect(tokenFromCookieHeader(`x${name}=${token}`, name)).toBeUndefined();
+  });
+
+  it('edge case: a cookie under the other name is not ours, so a plain-name cookie cannot stand in for the __Host- one', () => {
+    const token = newToken();
+    expect(tokenFromCookieHeader(`lira_session=${token}`, cookieName(true))).toBeUndefined();
+    expect(tokenFromCookieHeader(`__Host-lira_session=${token}`, cookieName(false))).toBeUndefined();
   });
 
   it('lasts the short time, or the long time when remembered', () => {

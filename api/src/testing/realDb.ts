@@ -89,7 +89,7 @@ export async function startRealDb(options: { google?: FakeGoogle; systemMailer?:
     // Every test person signs up from this one address; the per-address sign-up limit is tested in auth.int.test.ts, not here.
     await admin.query('DELETE FROM login_attempts WHERE key_hash = ANY($1)', [SIGNUP_KEYS]);
     const body = r.body as { user: { id: string }; organisations: { orgId: string }[] };
-    return { orgId: body.organisations[0].orgId, userId: body.user.id, session: { Cookie: `lira_session=${/lira_session=([^;]*)/.exec(r.cookie ?? '')?.[1] ?? ''}` } };
+    return { orgId: body.organisations[0].orgId, userId: body.user.id, session: { Cookie: (r.cookie ?? '').split(';')[0] } };
   };
   const addMember: RealDb['addMember'] = async (owner, email, role) => {
     const person = await signUp(email);

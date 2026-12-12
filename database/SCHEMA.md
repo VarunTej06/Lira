@@ -143,10 +143,17 @@ Created in V1. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE.
 | created_at | timestamptz | yes | default now() |
 | last_seen_at | timestamptz | yes | default now() |
 | expires_at | timestamptz | yes |  |
+| previous_token_hash | text | no |  |
+| rotated_at | timestamptz | yes | default now() |
+| user_agent | text | no | check (length(user_agent) <= 200) |
+| ip_hint | text | no | check (length(ip_hint) <= 45) |
+| reauth_at | timestamptz | no |  |
 
 Indexes:
 - `sessions_user (user_id)`
 - `sessions_expiry (expires_at)`
+- `sessions_user_seen (user_id, last_seen_at)`
+- `sessions_previous_token (previous_token_hash)`
 
 ### identity.login_attempts
 

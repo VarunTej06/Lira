@@ -15,6 +15,10 @@ import { AzureBlobStore, BLOB_STORE, type BlobStore } from './attachments/blob-s
 import { AuditService } from './audit/audit.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
+import { SessionsService } from './auth/sessions.service';
+import { AccountService } from './auth/account.service';
+import { MeSessionsController } from './auth/me-sessions.controller';
+import { ReauthGuard } from './auth/reauth.guard';
 import { RecoveryService } from './auth/recovery.service';
 import { TwoStepService } from './auth/two-step.service';
 import { BREACH_HTTP, BreachService, type BreachHttp } from './auth/breach.service';
@@ -67,8 +71,8 @@ export function appModule(config: Config, overrides: AppOverrides = {}): Dynamic
   const blobStore = overrides.blobStore ?? (config.storage ? new AzureBlobStore(config.storage.account, config.storage.key, config.storage.container) : null);
   return {
     module: AppModule,
-    controllers: [AiController, VotesController, AuthController, RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, ScanResultController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, StandupEntriesController, SprintsController, GoogleController, HealthController],
-    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, EntryScopeService, StandupEntriesService, EntryChangesService, SprintsService, AiService,
+    controllers: [AiController, VotesController, AuthController, MeSessionsController,RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, ScanResultController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, StandupEntriesController, SprintsController, GoogleController, HealthController],
+    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, SessionsService, AccountService, ReauthGuard,RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, EntryScopeService, StandupEntriesService, EntryChangesService, SprintsService, AiService,
       { provide: SCAN_HTTP, useValue: overrides.scanHttp ?? fetch },
       { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
       { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },

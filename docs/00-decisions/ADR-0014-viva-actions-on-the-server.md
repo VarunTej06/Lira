@@ -169,6 +169,16 @@ Build order after acceptance: settings and cost guard; `/ai/message` returning r
 
 **Decided (as recommended):** the local edition: unchanged (browser intents and in-memory undo, its own keys), since it has one person and no server. Alternative: give it the same proposal shape through the local dev-server plugin.
 
+## Built so far: slice 1 (12 Dec 2026)
+
+Settings and the cost guard are built; nothing else in this ADR is yet.
+
+- Migration V29: `work.ai_settings` and `work.ai_usage`, with the `tenant` policies and grants to `lira_app` (no DELETE on usage).
+- `GET/PUT /api/orgs/:orgId/ai/settings`, Owner and Admin only, audited as `ai.settings.update` (changed field names only). Last write wins: the table has no version column.
+- `ask` and `providers` answer 403 `ai_off` while the organisation has not turned Viva on (403, not 409: it is a policy refusal, not a conflict with the current state). The provider and model the organisation chose are used by `ask`; any other provider is 400.
+- Cost guard: `ai_usage` gets one `INSERT ... ON CONFLICT DO UPDATE` per provider call (UTC month); at or over the budget, `ask` is 429 `ai_budget_reached` and audited as `ai.budget`. A null budget means `AI_DEFAULT_MONTHLY_TOKEN_BUDGET` (default 2,000,000). Only an Owner may set a budget above that default.
+- Metrics: `MetricsService` gained histograms; `ai_request_duration_seconds{provider,outcome}` and `ai_tokens_total{provider,direction}` are recorded, and `ai_requests_total` carries `kind="ask"`.
+
 ## Tests to write
 
 - **Units (`actions.units.test.ts`):** the schema refuses an unknown kind, an extra field, more than 20 changes, an empty title, a 201-character title, a ticket key of the wrong shape; a valid proposal for each kind passes; keys outside the context are dropped; hostile ticket titles never change the system prompt or the data block's fencing.

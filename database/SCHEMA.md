@@ -2,7 +2,7 @@
 
 <!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
 
-29 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
+31 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
 
 ## Relationships
 
@@ -62,6 +62,9 @@ erDiagram
   users ||--o{ sprints : "updated_by"
   organisations ||--o{ standup_entries : "org_id"
   users ||--o{ standup_entries : "user_id"
+  organisations ||--o{ ai_settings : "org_id"
+  users ||--o{ ai_settings : "updated_by"
+  organisations ||--o{ ai_usage : "org_id"
 ```
 
 ## Views, functions and procedures
@@ -666,4 +669,40 @@ Constraints:
 
 Indexes:
 - `standup_entries_scope_day (org_id, scope_type, scope_id, day)`
+
+### work.ai_settings
+
+Viva on the server (ADR-0014). ai_settings is one row per organisation: Viva is off, and may not propose writes, until an Owner or Admin turns it on. provider and model narrow the server's allow-list (AI_PROVIDERS); no key or address is ever stored. A missing row means "off". monthly_token_budget null means the platform default (AI_DEFAULT_MONTHLY_TOKEN_BUDGET).
+
+Created in V29. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| org_id | uuid | yes | primary key; -> organisations.id |
+| enabled | boolean | yes | default false |
+| writes_enabled | boolean | yes | default false |
+| provider | text | no | check (provider IN ('openai','anthropic','gemini')) |
+| model | text | no | check (length(model) BETWEEN 1 AND 64) |
+| monthly_token_budget | integer | no | check (monthly_token_budget >= 0) |
+| updated_by | uuid | no | -> users.id |
+| updated_at | timestamptz | yes | default now() |
+
+Constraints:
+- `CONSTRAINT ai_settings_model_needs_provider CHECK (model IS NULL OR provider IS NOT NULL)`
+
+### work.ai_usage
+
+The tokens an organisation's Viva calls used in one month (month is its first day, in UTC): the cost guard adds to it after each call and refuses once the month's total passes the budget.
+
+Created in V29. Application role may: lira_app: SELECT, INSERT, UPDATE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| org_id | uuid | yes | -> organisations.id |
+| month | date | yes | check (month = date_trunc('month', month)::date) |
+| input_tokens | bigint | yes | default 0 |
+| output_tokens | bigint | yes | default 0 |
+
+Constraints:
+- `PRIMARY KEY (org_id, month)`
 

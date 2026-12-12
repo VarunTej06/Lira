@@ -24,6 +24,8 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | Re-check my password or two-step code before delete space, change role, remove member (`reauth_required` without it, valid 20 minutes) | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | View organisation settings | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Change organisation settings, SSO, AI providers | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
+| Viva settings of the organisation (`GET/PUT /ai/settings`: on or off, writes, provider, model, monthly token budget) | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
+| Raise Viva's monthly token budget above the platform default | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | Delete organisation | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | Invite, disable, remove users | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Change roles (cannot grant above own role) | ✔ | ✔ | ◐ space roles | ✖ | ✖ | ✖ |

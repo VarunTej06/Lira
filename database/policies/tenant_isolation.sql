@@ -82,3 +82,11 @@ CREATE POLICY tenant ON work.sprints USING (identity.can_see_org(org_id)) WITH C
 ALTER TABLE calls.standup_entries ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant ON calls.standup_entries;
 CREATE POLICY tenant ON calls.standup_entries USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));
+
+ALTER TABLE work.ai_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON work.ai_settings;
+CREATE POLICY tenant ON work.ai_settings USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));
+
+ALTER TABLE work.ai_usage ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON work.ai_usage;
+CREATE POLICY tenant ON work.ai_usage USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));

@@ -38,6 +38,7 @@ Every request is authenticated, scoped to an organisation and authorised per obj
 | V26 | `calls.standup_entries`: a person's done, doing and blockers for a day and a scope; purged after 180 days (ADR-0013) |
 | V27 | Session hardening (ADR-0017): `sessions.previous_token_hash` and `rotated_at` (token rotation with a 30 second grace), `user_agent` and `ip_hint` (the devices list; the address is only a hint), and the indexes `sessions_user_seen` and `sessions_previous_token` |
 | V28 | `sessions.reauth_at`: when the person last re-checked their password or two-step code (ADR-0017); built with the re-check routes |
+| V29 | `work.ai_settings` (per organisation: Viva on or off, writes, provider, model, monthly token budget) and `work.ai_usage` (tokens per organisation and month): ADR-0014 slice 1 |
 | V6 | `kv_entries` (shared and personal settings) |
 | V7 | `teams`, `team_members`, `grants`, `memberships.manage_access` |
 | V8 | `objects` (projects, roadmaps, dashboards) |

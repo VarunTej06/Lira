@@ -1,5 +1,4 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { AccessService } from '../access/access.service';
 import { ClientGuard } from '../auth/client.guard';
 import { fieldErrors } from '../auth/schemas';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
@@ -10,18 +9,15 @@ import { askSchema } from './schemas';
 @UseGuards(ClientGuard, SessionGuard)
 export class AiController {
   private readonly ai: AiService;
-  private readonly access: AccessService;
 
-  constructor(@Inject(AiService) ai: AiService, @Inject(AccessService) access: AccessService) {
+  constructor(@Inject(AiService) ai: AiService) {
     this.ai = ai;
-    this.access = access;
   }
 
-  /** Which model providers the administrator allowed. Any member may ask; a stranger to the organisation gets "not found". */
+  /** Which model providers the administrator allowed and the organisation kept. Any member may ask; a stranger to the organisation gets "not found"; Viva off is 403 ai_off. */
   @Get('providers')
   providers(@Param('orgId') orgId: string, @Req() req: AuthedRequest) {
-    this.access.role(req.me, orgId);
-    return this.ai.providers();
+    return this.ai.providers(req.me, orgId);
   }
 
   @Post('ask')

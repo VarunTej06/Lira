@@ -1,6 +1,8 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { AccessService } from './access/access.service';
 import { AiController } from './ai/ai.controller';
+import { AiSettingsController } from './ai/settings.controller';
+import { AiSettingsService } from './ai/settings.service';
 import { AiService } from './ai/ai.service';
 import { AI_HTTP, type AiHttp } from './ai/providers';
 import { GoogleLoginService } from './auth/google-login.service';
@@ -71,8 +73,8 @@ export function appModule(config: Config, overrides: AppOverrides = {}): Dynamic
   const blobStore = overrides.blobStore ?? (config.storage ? new AzureBlobStore(config.storage.account, config.storage.key, config.storage.container) : null);
   return {
     module: AppModule,
-    controllers: [AiController, VotesController, AuthController, MeSessionsController,RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, ScanResultController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, StandupEntriesController, SprintsController, GoogleController, HealthController],
-    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, SessionsService, AccountService, ReauthGuard,RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, EntryScopeService, StandupEntriesService, EntryChangesService, SprintsService, AiService,
+    controllers: [AiController, AiSettingsController, VotesController, AuthController, MeSessionsController,RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, ScanResultController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, StandupEntriesController, SprintsController, GoogleController, HealthController],
+    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, SessionsService, AccountService, ReauthGuard,RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, EntryScopeService, StandupEntriesService, EntryChangesService, SprintsService, AiService, AiSettingsService,
       { provide: SCAN_HTTP, useValue: overrides.scanHttp ?? fetch },
       { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
       { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },

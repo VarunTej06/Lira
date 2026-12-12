@@ -12,6 +12,7 @@ BEGIN
     WHEN 'email_tokens'   THEN DELETE FROM email_tokens   WHERE expires_at < now() - interval '2 days';
     WHEN 'reminders_sent' THEN DELETE FROM reminders_sent WHERE sent_at < now() - interval '3 days';     -- only needed to avoid sending twice
     WHEN 'invitations'    THEN DELETE FROM invitations    WHERE expires_at < now() - interval '30 days' AND accepted_at IS NULL;
+    WHEN 'standup_entries' THEN DELETE FROM standup_entries WHERE day < (now() AT TIME ZONE 'UTC')::date - 180;  -- written stand-up notes are kept 180 days (ADR-0013)
     ELSE RAISE EXCEPTION 'purge_expired: % is not a table it clears', what;
   END CASE;
   GET DIAGNOSTICS removed = ROW_COUNT;

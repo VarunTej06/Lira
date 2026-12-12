@@ -1,12 +1,24 @@
 # ADR-0013: Written (asynchronous) stand-ups
 
-- **Status:** Accepted
+- **Status:** Accepted; built 11 Dec 2026
 - **Date proposed:** 2026-12-05
 - **Date decided:** 5 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API and app maintainers; security review (personal data, new table)
 
-Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Nothing here is built yet.
+Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Built on 11 Dec 2026; see "Built" below for what differs.
+
+## Built (11 Dec 2026)
+
+- **Table:** `calls.standup_entries`, migration [V26](../../database/migrations/V26__standup_entries.sql).
+- **Routes** ([`api/src/standups/`](../../api/src/standups/), the `standup-entries.*` and `entry-*` files): `GET /api/orgs/:orgId/standup-entries`, `GET .../history`, `GET .../changes`, `PUT` and `DELETE .../mine`, and `DELETE .../:id` for moderation by Owner and Admin.
+- **Edit window:** from two days before to one day after the server's UTC date, on save and on delete (so a writer's own today and yesterday, anywhere from UTC-12 to UTC+14, are always inside; one west of UTC can still edit yesterday after the UTC date rolls over).
+- **Sprint scope:** `sprint:KEY:all` is readable by every member but a Guest; `sprint:KEY:N` (one space) needs View on space N, and is "not found" (404) when the space is missing or not viewable, for read, history, changes and write. "Changed since" for a past day lists only moves made up to the end of that day.
+- **Who:** a Viewer may write; a Guest may only read, and only the notes of a space, project or one-space sprint they may view. The organisation notes and `sprint:KEY:all` are "not found" (404) for a Guest, for read, history, changes and write (owner, 12 Dec 2026), and the app shows a Guest no Notes tab there.
+- **Retention:** entries older than 180 days are purged (`database/procedures/purge_expired.sql` and the CLEAN list of the maintenance job).
+- **Around it:** audit records `standup.entry.save`, `standup.entry.delete` and `standup.entry.moderate` (never the text), metrics `standup_entry_writes_total` and `standup_entry_reads_total`, live note of kind `standup`.
+- **App:** `components/standups/StandupNotes.tsx`, `StandupEntryForm.tsx`, `useStandupEntries.ts` and `utils/standupEntries.ts` in `lira-app/src`, a Notes tab in `components/standup/HostedCallsModal.tsx` and a "Stand-up notes" tab on the Calls page (Calls stays the first and the default tab; both places share `components/common/TabBar.tsx`). The "Not written yet" line shows only to Owner and Admin (it uses the existing audience list).
+- **Not built:** "Download my data". No export exists in `api/` yet.
 
 ## Context
 
@@ -79,6 +91,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON calls.standup_entries TO lira_app;
 - **Reads:** see the decision below. A scope the caller cannot see is 404, never 403 (the LLD rule: do not reveal that it exists).
 
 **Decided (as recommended):** who may read a scope's entries: anyone who may view the scope, using `AccessService` as everywhere else: the organisation scope is every member; a space or project needs View on it; a sprint is not an object the server knows (its scope id looks like `sprint:2026-11:all` and spans spaces, see `useCallScopeChoices.ts`), so a sprint scope is readable by every member of the organisation, while its "changed since" list still shows only tickets the reader may view. Alternative: only the people invited to a call with that scope, plus Owner and Admin (the rule `StandupsService.list` uses), which hides notes from people who can see the work but are not in the call and needs a call to exist first.
+
+**Decided (owner, 12 Dec 2026, after the security review):** a Guest is invited to particular spaces, so the organisation scope and a sprint for all spaces are not theirs: both are 404 for a Guest.
 
 **Decided (as recommended):** whether a Viewer or Guest may write an entry: Viewer yes (writing about one's own day changes no work item), Guest no. Alternative: Member and above only, following "Edit" in the access-control matrix.
 
@@ -153,7 +167,7 @@ Each write records `standup.entry.save` or `standup.entry.delete` (and `standup.
 
 ### UI
 
-Lives in `lira-app/src/components/standups/`: `StandupNotes.tsx` (the day view), `StandupEntryForm.tsx` (my entry), `useStandupEntries.ts` (load, save, live refresh), the API calls in `services/standupsApi.ts`, and the pure logic (day window, previous working day, "changed since" from `statusLog`) in `lira-app/src/utils/standupEntries.ts`. It uses the existing `Skeleton`, `confirmDialog`, `useResetWhen` for restarting the draft when the day or scope changes, `clock` for today, and colours only from `theme/palette.ts` and the Tailwind tokens.
+Lives in `lira-app/src/components/standups/`: `StandupNotes.tsx` (the day view), `StandupNoteCard.tsx` (a person's note with their round initials, the Blockers marker and the status moves as chips), `StandupMyNote.tsx` (my compact note with Edit and Delete, and the "Write your note" prompt), `StandupEntryForm.tsx` (my entry while editing), `useStandupEntries.ts` (load, save, live refresh), the API calls in `services/standupsApi.ts`, and the pure logic (day window, previous working day, "changed since" from `statusLog`) in `lira-app/src/utils/standupEntries.ts`. It uses the existing `Skeleton`, `confirmDialog`, `useResetWhen` for restarting the draft when the day or scope changes, `clock` for today, and colours only from `theme/palette.ts` and the Tailwind tokens.
 
 **Decided (as recommended):** where it is opened: a "Notes" tab on each call (stand-up, space, project or sprint popup) and a "Stand-up notes" section on the Calls page for the organisation scope. Alternatives: a page of its own in the sidebar; inside the sprint page only.
 
@@ -202,13 +216,13 @@ Wireframe (desktop; on a phone the right column moves under each entry):
 +----------------------------------------------------------------------+
 ```
 
-The wireframe is checked against the 30 design tells in `docs/04-quality/vibe-check.md` before coding (no cards in a row of three, no checkmark bullets, no shadows or gradients, real names only in demo data).
+Layout as built (12 Dec 2026, after the first look at the screens): my own note is a compact card like everyone else's (round initials, "You", Edit and Delete); Edit turns it into the form shown above, with Cancel and Save, and Save returns to the card. With no note yet, one line "Write your note for <day>" with a Write button, or the open form when nobody has written. "Changed since ... (as recorded on the tickets)" is said once under the day switcher, not on every card; each card's right column lists the moves as `KEY title` and the two statuses as chips with an arrow between. Blockers use the warning colour and a small triangle, only when there is text. The wireframe is checked against the 30 design tells in `docs/04-quality/vibe-check.md` before coding (no cards in a row of three, no checkmark bullets, no shadows or gradients, real names only in demo data).
 
 ## Tests to write
 
 - **Database (`api/src/db/database.units.test.ts`, PGlite):** the new table has its `tenant` policy; with `lira.scope = 'org'` for organisation A, rows of B are invisible and cannot be inserted; the unique key refuses a second entry for the same person, scope and day; the empty-entry and scope checks refuse bad rows.
 - **Schemas (`entry-schemas.units.test.ts`):** unknown field refused; a `userId` in the save body refused; each field over 2000 characters refused; all three empty refused; a day outside the window refused; a history range over 31 days refused; a scope id with forbidden characters refused; an organisation scope with an id refused.
-- **API (`standup-entries.int.test.ts`, real PostgreSQL):** a member saves and changes their own entry; a stale `version` gets 409; nobody can change or delete another person's entry (the route has no way to name one, and a forged body is refused); a person of organisation A cannot read or write organisation B (404); a space the caller cannot view is 404 for read and write; Viewer and Guest follow the accepted rule; history paginates and respects the range; the audit row exists in the same transaction and contains no entry text; a change note is published with no text; the purge removes rows past retention and keeps newer ones.
+- **API (`standup-entries.int.test.ts`, real PostgreSQL):** a member saves and changes their own entry; a stale `version` gets 409; nobody can change or delete another person's entry (the route has no way to name one, and a forged body is refused); a person of organisation A cannot read or write organisation B (404); a space the caller cannot view is 404 for read and write; Viewer and Guest follow the accepted rule (a Guest gets 404 for the organisation and `sprint:KEY:all`); history paginates and respects the range; the audit row exists in the same transaction and contains no entry text; a change note is published with no text; the purge removes rows past retention and keeps newer ones.
 - **App:** `utils/standupEntries.test.ts` (previous working day across a weekend, the day window, "changed since" from `statusLog` including an empty log, a log with times out of order and tickets assigned to someone else); `useStandupEntries.test.tsx` (load, save, 409, live refresh, error then retry); `StandupNotes.test.tsx` (loading, empty, error, read-only and conflict states as a user sees them); the e2e accessibility scan covers the new view.
 
 ## Consequences

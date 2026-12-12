@@ -76,16 +76,41 @@ export function stampSubtasks(sent: unknown, stored: unknown, at: Date): unknown
   return (Array.isArray(sent) ? sent : []).map((s: { id: string }) => ({ ...s, createdAt: known.get(s.id) ?? at.toISOString() }));
 }
 
-/** What the server writes into a new ticket's document. An import (it has an `importedKey`) brings its own history and keeps it. */
-export function createRecords(input: { importedKey?: string; blocked?: boolean; subtasks: unknown[] }, who: Person, at: Date): Record<string, unknown> {
+/** What the server writes into a new ticket's document (its sprint, when none is named). An import (it has an `importedKey`) brings its own history and keeps it. */
+export function createRecords(input: { importedKey?: string; blocked?: boolean; sprint?: string; subtasks: unknown[] }, who: Person, at: Date): Record<string, unknown> {
   if (input.importedKey) return {};
   const initials = initialsOf(who.name);
   const records: Record<string, unknown> = {
+    // A ticket always carries its sprint, so no reader has to guess a month from a time zone: the UTC month of its creation unless the request names one.
+    ...(input.sprint ? {} : { sprint: at.toISOString().slice(0, 7) }),
     reporter: who.name, reporterInitials: initials, watchers: [initials], activity: [entry(who, at, { type: 'created', description: 'created this issue' })],
     subtasks: stampSubtasks(input.subtasks, [], at),
   };
   if (input.blocked === true) records.blockedAt = at.toISOString();
   return records;
+}
+
+/** The most sprints kept in a ticket's carry-over list (the same cap as the schema). */
+export const SPRINT_HISTORY_MAX = 100;
+
+/** The sprint a ticket is in: the one it names, or (an older ticket, from before new ones were stamped, that names none) the month it was created, in UTC. The app uses the same UTC rule in the hosted edition. */
+export function effectiveSprint(sprint: unknown, createdAt: string): string {
+  return typeof sprint === 'string' && sprint !== '' ? sprint : createdAt.slice(0, 7);
+}
+
+/** The carry-over list with `from` added once, when the ticket moves from it to a later sprint; unchanged when it moves to an earlier or the same one. */
+export function carryOver(history: unknown, from: string, to: string): string[] {
+  const kept = Array.isArray(history) ? history.filter((h): h is string => typeof h === 'string') : [];
+  return from < to && !kept.includes(from) ? [...kept, from].slice(-SPRINT_HISTORY_MAX) : kept;
+}
+
+/**
+ * What the server writes into a ticket's document when closing a sprint moves it: the new sprint, the carry-over list and one history
+ * entry. The entry names the sprints by their keys ("2026-11"), not by the names the app shows.
+ */
+export function sprintMoveRecords(doc: Record<string, unknown>, from: string, to: string, who: Person, at: Date): Record<string, unknown> {
+  const moved = entry(who, at, { type: 'field_change', description: `moved from ${from} to ${to}`, oldValue: from, newValue: to });
+  return { sprint: to, sprintHistory: carryOver(doc.sprintHistory, from, to), activity: appendActivity(doc.activity, [moved]) };
 }
 
 /** What the ticket is now, for comparing with a request: the stored document with the columns that are not in it. */
@@ -106,6 +131,10 @@ export function updateRecords(stored: Stored, changes: Record<string, unknown>, 
   if (added.length > 0) records.activity = appendActivity(stored.activity, added);
   const blocked = 'blocked' in changes ? blockedChange(stored.blocked, changes.blocked, at) : undefined;
   if (blocked !== undefined) records.blockedAt = blocked;
+  if (typeof changes.sprint === 'string' && typeof stored.createdAt === 'string') {
+    const history = carryOver(stored.sprintHistory, effectiveSprint(stored.sprint, stored.createdAt), changes.sprint);
+    if (history.length !== (Array.isArray(stored.sprintHistory) ? stored.sprintHistory.length : 0)) records.sprintHistory = history;
+  }
   if (changes.subtasks !== undefined) records.subtasks = stampSubtasks(changes.subtasks, stored.subtasks, at);
   return records;
 }

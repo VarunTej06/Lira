@@ -5,6 +5,8 @@ const refresh = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('./hostedRefresh', () => ({ refreshFromServer: refresh }));
 const collections = vi.hoisted(() => vi.fn(async () => undefined));
 const sharedKv = vi.hoisted(() => vi.fn(async () => undefined));
+const sprints = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('./hostedSprints', () => ({ refreshHostedSprints: sprints }));
 vi.mock('./kvMirror', () => ({ refreshCollections: collections, refreshSharedKv: sharedKv }));
 
 /** The kinds the screens were told about through the window event, in order. */
@@ -27,7 +29,7 @@ class FakeSource {
   say(data: unknown) { this.onmessage?.({ data }); }
 }
 
-beforeEach(() => { vi.useFakeTimers(); refresh.mockClear(); collections.mockClear(); sharedKv.mockClear(); FakeSource.all = []; vi.stubGlobal('EventSource', FakeSource); });
+beforeEach(() => { vi.useFakeTimers(); refresh.mockClear(); collections.mockClear(); sharedKv.mockClear(); sprints.mockClear(); FakeSource.all = []; vi.stubGlobal('EventSource', FakeSource); });
 afterEach(() => { stopHostedLive(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const note = (kind: string, spaceId: number | null) => JSON.stringify({ kind, spaceId });
@@ -37,7 +39,7 @@ describe('reading a note', () => {
     expect(noteOf(note('ticket', 4))).toEqual({ kind: 'ticket', spaceId: 4 });
     expect(noteOf(note('space', null))).toEqual({ kind: 'space', spaceId: null });
     expect(noteOf(note('object', null))).toEqual({ kind: 'object', spaceId: null });
-    for (const kind of ['standup', 'settings', 'invitation', 'attachment']) expect(noteOf(note(kind, null))).toEqual({ kind, spaceId: null });
+    for (const kind of ['standup', 'settings', 'invitation', 'attachment', 'sprint']) expect(noteOf(note(kind, null))).toEqual({ kind, spaceId: null });
   });
 
   it('ignores anything that is not a note', () => {
@@ -48,6 +50,24 @@ describe('reading a note', () => {
 });
 
 describe('the live stream', () => {
+  it('reads the sprints again, once, after a burst of sprint notes, and not the tickets', async () => {
+    startHostedLive('o');
+    const s = FakeSource.all[0];
+    s.say(note('sprint', null)); s.say(note('sprint', null));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(sprints).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the sprints too after a break (edge case)', async () => {
+    startHostedLive('o');
+    const s = FakeSource.all[0];
+    s.onerror?.();
+    s.onopen?.();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(sprints).toHaveBeenCalledTimes(1);
+  });
+
   it('opens one stream for the organisation, however often it is asked', () => {
     startHostedLive('org 1');
     startHostedLive('org 1');

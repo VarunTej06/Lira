@@ -28,6 +28,8 @@ Actors: a legitimate user, a user of another organisation, an external guest, a 
 | T18 | Insecure defaults reach production (dev server, debug, no-login mode) | Elevation | Config | Medium | Severe | `LIRA_MODE=hosted` guards, startup checks (S-31) | Design |
 | T19 | Cross-tenant leak through search, dashboards, exports or AI context | Information disclosure | Aggregations | High if forgotten | Severe | All aggregate queries share the same permission filter; tests on each (S-9, S-39) | Design |
 | T20 | Clickjacking / UI redress | Tampering | SPA | Low | Medium | `frame-ancestors 'none'` (exists today as a meta/headers policy) | Exists |
+| T21 | A member closes, changes or rewrites a sprint they do not manage, or forges carry-over history | Tampering, Elevation | Sprints | Medium | Medium | Server-side role and Manage checks, one-transaction close, `sprintHistory` server-owned, audit | Built |
+| T22 | Personal text in stand-up notes is read by the wrong person, kept too long or edited for another day | Information disclosure, Tampering | Stand-up notes | Medium | Medium | Scope checks per read, own entry only, server-date edit window, 180-day purge, no text in logs or audit | Built |
 
 ## Trust boundaries
 1. Internet ↔ Front Door/WAF. 2. Browser ↔ API (untrusted client). 3. API ↔ database/storage (private network, managed identity). 4. API ↔ identity provider. 5. API ↔ AI providers (data leaves the platform). 6. Importer ↔ production database (privileged, temporary).
@@ -59,6 +61,8 @@ Checked against the code, not a pen test. "Built" means the control exists and h
 | T7 Prompt injection | Built for Viva on the server: ticket text is flattened, marked as data and kept apart from the question; the model has no way to write; the context holds only what the caller may view; negative tests cover a hidden space and another organisation |
 | T15 History | Built (7 Dec 2026): a ticket's reporter, activity, comment authors, status log and done and blocked times are written by the server from the session and its clock; an update that carries them is refused, so a client cannot forge who did what or when. Only the author may edit a comment |
 | T10 | Not built: no sign-out of leavers beyond removing the membership |
+| T21 Sprint close abuse | Built (11 Dec 2026): a sprint's details change only through `PATCH` for Owner and Admin; closing needs Owner, Admin or Manage on every space in scope, runs in one transaction and answers `409` a second time; `sprintHistory` and the closed time come from the server; every change is audited (`sprint.update`, `sprint.delete`, `sprint.close`) |
+| T22 Personal text in stand-up notes | Built (11 Dec 2026): `calls.standup_entries` holds what people write (done, doing, blockers). Row-level security by organisation, reads checked per scope, a person edits only their own entry within a one-day window, moderation by Owner and Admin, purge after 180 days, and the audit log and metrics never carry the text. No "Download my data" yet |
 
 Reminder emails go only to a person the system can identify without guessing: a call's invitees, or the assignee of a ticket (`assignee_id`, a member of the ticket's organisation) while that person may still see its space and has not switched reminders off (a ticket with no assignee gets no email). Emails carry a ticket key and title, never its description or comments.
 

@@ -52,6 +52,7 @@ describe('ticket to sprint membership', () => {
   it('prefers the explicit stamp, falls back to creation month', () => {
     expect(getIssueSprint(makeIssue({ sprint: '2026-09' }))).toBe('2026-09')
     expect(getIssueSprint(makeIssue({ sprint: undefined, createdAt: new Date('2026-03-20T10:00:00') }))).toBe('2026-03')
+    expect(getIssueSprint(makeIssue({ sprint: undefined, createdAt: new Date(2026, 11, 1, 0, 30) }))).toBe('2026-12') // the local month, whatever the zone
   })
 
   it('keeps epics out of sprints', () => {

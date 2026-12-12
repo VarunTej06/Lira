@@ -6,13 +6,20 @@ import { formatDayDateTime } from '../../utils/dateUtils';
 import { activeOrg } from '../../utils/hostedOrg';
 import { useLiveCount } from '../../hooks/useLiveCount';
 import { CALL_KIND_LABEL, isForScope, type CallScope } from '../../utils/callScopes';
+import { notesOpenTo } from '../../utils/standupEntries';
+import { useMyRole } from './useCallAccess';
 import { nextOccurrence, repeatSummary } from '../../utils/standupSchedule';
 import { confirmDialog } from '../common/dialogStore';
 import { Modal } from '../common/Modal';
+import { TabBar } from '../common/TabBar';
 import { Skeleton } from '../common/Skeleton';
 import { StandupForm } from '../standups/StandupForm';
+import { StandupNotes } from '../standups/StandupNotes';
 import { BUTTON } from '../teams/teamsUi';
 import { must } from '../../utils/must';
+
+type Tab = 'calls' | 'notes';
+const TABS: { id: Tab; label: string }[] = [{ id: 'calls', label: 'Calls' }, { id: 'notes', label: 'Notes' }];
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; calls: Standup[]; audience: Audience | null };
 
@@ -52,6 +59,9 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   const [form, setForm] = useState<{ editing: Standup | null } | null>(null);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
+  const [chosenTab, setTab] = useState<Tab>('calls');
+  const notesOpen = notesOpenTo(useMyRole(), scope);
+  const tab: Tab = notesOpen ? chosenTab : 'calls';
   const [now] = useState(currentTimeMs);
   const { type: scopeType, id: scopeId } = scope;
   const live = useLiveCount('standup');
@@ -81,7 +91,12 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   return (
     <Modal isOpen onClose={onClose} title={`${label}: ${scope.name}`} size="lg">
       <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        {notesOpen && <TabBar tabs={TABS} value={tab} onChange={setTab} label="Calls or notes" idPrefix="calls" />}
+        <div {...(notesOpen ? { role: 'tabpanel', id: 'calls-panel', 'aria-labelledby': `calls-tab-${tab}` } : {})} className="space-y-4">
+        {tab === 'notes' && org && <StandupNotes scope={scope} expected={scopeType === 'org' && load.state === 'ready' ? load.audience?.people : undefined} />}
         {!org && <p role="alert" className="text-ui text-red-600">You are not signed in to an organisation.</p>}
+        {tab === 'calls' && (
+          <>
         {org && load.state === 'loading' && <div role="status" aria-label="Loading calls" className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
         {load.state === 'error' && <p role="alert" className="text-ui text-red-600">{load.message} <button type="button" onClick={() => { setLoad({ state: 'loading' }); reload(); }} className="underline">Try again</button></p>}
         {notice && <p role="status" className="text-ui">{notice}</p>}
@@ -105,6 +120,9 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
             )}
           </>
         )}
+          </>
+        )}
+        </div>
       </div>
     </Modal>
   );

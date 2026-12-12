@@ -8,9 +8,9 @@
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-38bdf8.svg)](https://tailwindcss.com/)
 [![Dexie.js](https://img.shields.io/badge/Dexie.js-IndexedDB-orange.svg)](https://dexie.org/)
 [![Storage](https://img.shields.io/badge/Storage-JSON_files_in_data/-emerald.svg)](./data/)
-[![Tests](https://img.shields.io/badge/tests-4243_passing-brightgreen.svg)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-4337_passing-brightgreen.svg)](#-tests)
 
-**Version 4.0.0 (21 Nov 2026): two editions.** The **local edition** (everything below: one person, files in `data/`, works offline) is unchanged. The **hosted edition, Liraspaces**, is new: anyone signs up with email or Google and gets their own organisation, invites people by email, shares spaces, projects, roadmaps and dashboards as View, Edit or Manage with people and teams, schedules calls with Google Meet links, and keeps everything on the server (PostgreSQL and Blob Storage); the browser holds only a cache. It runs in a rehearsal on a temporary Azure sandbox. Design, decisions, security standard, SOPs and the rebuild script are in [docs/](docs/README.md), [api/README.md](api/README.md) and [infra/azure-playground/README.md](infra/azure-playground/README.md); rules for contributors and AI assistants are in [CLAUDE.md](CLAUDE.md). Attachments are checked for malware before anyone can download them (Defender for Storage, an Azure Function in [functions/](functions/README.md), ADR-0016); the Function is built but not deployed yet, and its deploy pipeline is still to be planned. Where the text below says "everything is in files" or "single user", it means the local edition.
+**Version 4.0.0 (21 Nov 2026): two editions.** The **local edition** (everything below: one person, files in `data/`, works offline) is unchanged. The **hosted edition, Liraspaces**, is new: anyone signs up with email or Google and gets their own organisation, invites people by email, shares spaces, projects, roadmaps and dashboards as View, Edit or Manage with people and teams, schedules calls with Google Meet links, and keeps everything on the server (PostgreSQL and Blob Storage); the browser holds only a cache. It runs in a rehearsal on a temporary Azure sandbox. Design, decisions, security standard, SOPs and the rebuild script are in [docs/](docs/README.md), [api/README.md](api/README.md) and [infra/azure-playground/README.md](infra/azure-playground/README.md); rules for contributors and AI assistants are in [CLAUDE.md](CLAUDE.md). Attachments are checked for malware before anyone can download them (Defender for Storage, an Azure Function in [functions/](functions/README.md), ADR-0016; how it works, step by step with diagrams: [docs/01-architecture/malware-scanning.md](docs/01-architecture/malware-scanning.md)); the Function is built but not deployed yet, and its deploy pipeline is still to be planned. Where the text below says "everything is in files" or "single user", it means the local edition.
 
 **Documents:** [SETUP.md](SETUP.md) (install, run, data, URLs, tablet and phone) · [ROADMAP.md](ROADMAP.md) (what is done and what is next) · [SECURITY_REPORT.md](SECURITY_REPORT.md) (20-point security check) · [PUBLIC_EDITION_PLAN.md](PUBLIC_EDITION_PLAN.md) (plan for a hosted, multi-user edition on Azure) · [LiraSpaces-Infra](https://github.com/VarunTej06/LiraSpaces-Infra) (Terraform for the hosted edition; [section below](#infrastructure-liraspaces-infra)) · [Prompts and Architectures/](Prompts%20and%20Architectures/) (design documents)
 
@@ -25,7 +25,7 @@
 | **Sprints** | Every sprint can be **monthly, weekly, bi-weekly or a set number of days**. Choose which spaces work in each sprint. Sprint page has four views: **Sprint** (with a status and space filter), **Planning** (backlog on the left, sprint on the right, drag across, points against capacity with an over-commit warning), **Reports** (burnup, cumulative flow, scope changes, lead and cycle time, export to Markdown or PDF) and **Epics** (timeline across sprints). Closing a sprint carries unfinished tickets over and records a **retrospective**. |
 | **Roadmaps** | One JSON file per roadmap, timeline / Now-Next-Later / table / planner views. Every roadmap item is a real epic with a checklist task. |
 | **Viva AI** | **Confirm before changing anything, with Undo.** Sprint-aware prompts ("Plan next sprint from my backlog", "Summarise this sprint"), "Write my standup", a risk radar, suggestions while creating a ticket (duplicates, labels, priority, epic), and a choice of model: built-in engine, Gemini, or any OpenAI-compatible server such as Ollama. |
-| **Standup and sprint calls** | Calendar, Teams and email invites with `.ics` download, per space, project or sprint. |
+| **Standup and sprint calls** | Calendar, Teams and email invites with `.ics` download, per space, project or sprint. In the hosted edition people also write short stand-up notes (done, doing, blockers) that are kept 180 days. |
 | **Pages have real URLs** | `/sprints/2026-11`, `/space/LIRA/board`, `/roadmaps/rm-lira`, `?issue=LIRA-12`. Refresh, Back and shared links work. Errors in one page no longer blank the app. |
 | **Everything is in files** | Projects, sprints, teams, standups, roadmaps and settings are saved as JSON under `data/`, so clearing the browser loses nothing. |
 | **Tablet and phone** | `npm run dev:lan` opens Lira to your own Wi-Fi behind a private link and QR code (**Settings, Other devices**). Phone and upright-tablet layouts use a menu drawer. |
@@ -42,7 +42,7 @@
 | **Attachments** | **Add attachment** opens a window to choose the source: this computer (drag and drop or browse), a Google Drive, OneDrive or Dropbox share link, or any web link. In the hosted edition several files upload at once in the background with a progress bar, each is checked for malware before it can be downloaded (a popup says when it is ready or blocked, and Owners and Admins are told of blocked files). |
 | **Dates** | A themed date picker everywhere a date is chosen. Click the month and year to jump to any month of any year. The month calendar has the same chooser and "+N more" days. |
 | **Security** | The 20-point check is in [SECURITY_REPORT.md](SECURITY_REPORT.md): the local API only answers Lira itself, safe file names, safe links, security headers, audit log, 0 known vulnerable packages. |
-| **Code health** | Large files split into small parts (no component over about 350 lines), 4243 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
+| **Code health** | Large files split into small parts (no component over about 350 lines), 4337 automated tests, zero lint warnings, no `any` types, no import cycles, and a data health check. Rules in [CLAUDE.md](CLAUDE.md). |
 
 ## Key Highlights
 
@@ -115,7 +115,7 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Same, and also opens Lira to your own Wi-Fi for a tablet or phone (private link and QR code in **Settings, Other devices**) |
-| `npm test` | 4243 automated tests (Vitest) |
+| `npm test` | 4337 automated tests (Vitest) |
 | `npm run test:coverage` | The same tests with a coverage report in `coverage/` (git-ignored) |
 | `npm run test:health` | Read-only check of your `data/` folder (15 checks) |
 | `npm run test:all` | Type check, lint, all tests, data health |
@@ -150,7 +150,7 @@ Lira/
 │   └── private/                        # Git-ignored: API key, tablet link secret, audit log
 ├── Prompts and Architectures/          # Design, architecture and user guides (01 to 09)
 ├── api/                                # Hosted edition server: NestJS and PostgreSQL (see api/README.md)
-├── database/                           # Migrations V1 to V24, views, procedures, policies (see database/README.md)
+├── database/                           # Migrations V1 to V26, views, procedures, policies (see database/README.md)
 ├── functions/                          # Azure Function that reports malware scan results to the API (not deployed yet)
 ├── infra/azure-playground/             # Script that rebuilds the Azure rehearsal
 ├── docs/                               # Decisions, architecture, security, SOPs, quality (start at docs/README.md)

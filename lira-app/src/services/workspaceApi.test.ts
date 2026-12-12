@@ -112,6 +112,14 @@ describe('calls', () => {
       ['activity', 'blockedAt', 'comments', 'reporter', 'reporterInitials', 'resolvedAt', 'statusLog', 'title', 'watchers']);
   });
 
+  it('an update never sends the sprints a ticket moved on from (the server appends them), and a create still does', async () => {
+    const f = stubFetch(() => json(200, { id: 4, version: 4, createdAt: at }));
+    await updateTicketOnServer('o', 4, 3, { title: 'x', sprint: '2026-12', sprintHistory: ['2026-11'] });
+    await createTicketOnServer('o', 1, { title: 'x', sprintHistory: ['2026-11'] });
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string)).toEqual({ version: 3, title: 'x', sprint: '2026-12' });
+    expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string)).toHaveProperty('sprintHistory', ['2026-11']);
+  });
+
   it('adds and edits a comment through its own routes and gives back the ticket with real dates', async () => {
     const f = stubFetch(() => json(200, { id: 4, version: 5, createdAt: at, comments: [{ id: 'c1', createdAt: at }] }));
     const added = await addCommentOnServer('o', 4, '<p>hi</p>');

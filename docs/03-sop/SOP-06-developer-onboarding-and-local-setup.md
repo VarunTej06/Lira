@@ -1,6 +1,6 @@
 # SOP-06: Developer onboarding and local setup
 
-**Purpose:** a new engineer (or AI assistant session) can run, test and change Lira safely on day one. **Scope:** local development. **Roles:** Tech lead (mentor), new developer. **Status:** Current for the local edition; hosted-edition steps are added when the API exists.
+**Purpose:** a new engineer (or AI assistant session) can run, test and change Lira safely on day one. **Scope:** local development. **Roles:** Tech lead (mentor), new developer. **Status:** Current for the local edition and the hosted edition's code (API and Function); running the full hosted edition on one computer is not set up yet.
 
 ## Prerequisites
 - Node.js 20.19+ or 22.12+, npm 10+, Git. Windows, macOS or Linux.
@@ -16,6 +16,11 @@
 7. Make the smallest change that meets the request; add or update tests first for behaviour changes.
 8. Re-run `npm run test:all`. Review your own diff using `docs/04-quality/ai-code-review-checklist.md`.
 9. Open a pull request: what changed and why, what could break, how it was tested, which security rules apply.
+
+## Hosted edition (when your change touches `api/`, `database/` or `functions/`)
+1. `cd api && npm install && npm run build && npm test`. Without `TEST_DATABASE_URL` the database tests are skipped; before an API change is done, run them against a throwaway PostgreSQL as `CLAUDE.md` describes (never a real database).
+2. `cd functions && npm install && npm test` (no Azure needed). How the Function fits in: `docs/01-architecture/malware-scanning.md`.
+3. Never put a key, token or password in a `.env`, `local.settings.json` or test fixture that is committed; both are git-ignored, and test values must not look like real keys.
 
 ## Working with an AI assistant
 - Point it at `CLAUDE.md` (Claude Code reads it automatically).

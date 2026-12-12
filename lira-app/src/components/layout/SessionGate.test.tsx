@@ -35,6 +35,14 @@ describe('SessionGate', () => {
     expect(must(q('[role="status"]')).textContent).toContain('Checking your session');
   });
 
+  it('reads the sprints of the organisation before the app is shown, and shows the app even when they cannot be read', async () => {
+    serve(() => json(200, ME));
+    gate();
+    await settle(20);
+    expect(fetchMock.mock.calls.map(c => c[0])).toContain('/api/orgs/org-1/sprints');
+    expect(q('#secret')).not.toBeNull();
+  });
+
   it('shows the app to someone who is signed in, asking the server with the session cookie', async () => {
     serve(() => json(200, ME));
     gate();

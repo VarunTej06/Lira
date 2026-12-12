@@ -7,6 +7,8 @@ import { resolveAssignee, type Assignable } from '../utils/assigneeIds';
 import { reportError } from '../utils/reportError';
 import { mergeSprints, SPRINT_KEYS, type ImportSprints } from '../utils/importSprints';
 import { appStorage } from '../utils/appStorage';
+import { importHostedSprints } from './hostedSprints';
+import { isHosted } from '../utils/edition';
 import { SPRINTS_EVENT } from '../utils/sprintUtils';
 
 export interface Skipped { tickets: number; objects: number }
@@ -129,8 +131,9 @@ async function importSpace(run: Run, { space, issues }: ImportSpace) {
   }
 }
 
-/** Sprints go through the browser's sprint settings, which the app shares with the organisation (kvMirror), as when a sprint is planned by hand. */
-function importSprints(sprints: ImportSprints, spaceIds: Map<number, number>): number {
+/** Sprints go through the same calls as when a sprint is planned by hand: rows on the server in the hosted edition, the browser's sprint settings otherwise. */
+async function importSprints(sprints: ImportSprints, spaceIds: Map<number, number>): Promise<number> {
+  if (isHosted()) return importHostedSprints(sprints, spaceIds);
   const { values, added } = mergeSprints(Object.fromEntries(SPRINT_KEYS.map(k => [k, appStorage.get(k)])), sprints, spaceIds);
   for (const [key, value] of Object.entries(values)) appStorage.set(key, value);
   window.dispatchEvent(new Event(SPRINTS_EVENT));
@@ -161,6 +164,6 @@ export async function importWorkspace(org: string, bundle: ImportBundle, progres
       if (r.ok) report.made[group] += 1; else report.problems.push(`The ${kind} "${typeof doc.name === 'string' ? doc.name : doc.id}" was not imported: ${r.message}`);
     }
   }
-  if (bundle.sprints) report.made.sprints = importSprints(bundle.sprints, run.spaceIds);
+  if (bundle.sprints) report.made.sprints = await importSprints(bundle.sprints, run.spaceIds);
   return { ...report, unassigned: { tickets: run.unassigned.tickets, names: [...run.unassigned.names] } };
 }

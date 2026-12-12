@@ -1,9 +1,19 @@
 # ADR-0015: Sprints recorded by the server (close, carry-over, goal, capacity, retro)
 
-- **Status:** Proposed
+- **Status:** Accepted; built 11 Dec 2026
 - **Date proposed:** 2026-12-07
+- **Date decided:** 11 Dec 2026 (the owner accepted every recommendation)
 - **Decision owner:** product owner
 - **Reviewers:** API maintainers; security review (who may close a sprint, audit)
+
+## Built (11 Dec 2026)
+
+- **Table:** `work.sprints`, migration [V25](../../database/migrations/V25__sprints.sql). It copies the old shared settings `lira_sprint_meta`, `lira_planned_sprints`, `lira_deleted_sprints` and `lira_sprint_defs` into rows and leaves the `kv_entries` rows where they are.
+- **Routes** ([`api/src/sprints/`](../../api/src/sprints/)): `GET /api/orgs/:orgId/sprints` (a space sprint only for those who may view the space; a sprint for all spaces, with its goal, capacity and retro, for every member but a Guest: owner, 12 Dec 2026); `PATCH .../sprints/:scope/:key` and `DELETE .../sprints/:key` (Owner and Admin only); `POST .../sprints/:scope/:key/close` (Owner and Admin, or Manage on every space in the scope; one transaction; `409 already_closed` when it was closed before). The close body is `{ target, retro? }`: the retro is stored with the close, so a Member with Manage keeps it (`PATCH` stays Owner and Admin only). Deleting a sprint clears its closed state and always marks the all-spaces row deleted, so it can be planned and closed again. A new ticket that names no sprint is stamped with the UTC month of its creation; an older one with none is read as its UTC creation month (the app uses the same UTC rule in the hosted edition).
+- **Carry-over:** `sprintHistory` is server-owned (`api/src/tickets/serverOwned.ts`): an update that carries it is refused, and the server appends to it when a ticket moves to a later sprint.
+- **Around it:** live note of kind `sprint`, audit records `sprint.update`, `sprint.delete` and `sprint.close`, metric `sprint_writes_total`.
+- **App:** in the hosted edition `lira-app/src/services/hostedSprints.ts`, `utils/sprintStore.ts` and `utils/sprintUtils.ts` use these routes; the local edition is unchanged.
+- **Still open (not decided):** wider sprint permissions (goal and capacity stay Owner and Admin, as before), and the sprint rows of a deleted space linger.
 
 ## Context
 
@@ -16,7 +26,16 @@ In the hosted edition the server now records who did what on a ticket: status hi
 
 ADR-0014 already notes that sprints are not rows on the server, which keeps Viva's `plan_sprint` out of its first version.
 
-## Decisions to make
+## Decisions
+
+The owner took the recommendation for all four on 11 Dec 2026; the alternatives are kept for the record.
+
+- **Decided (1):** a `sprints` table (Option A), with the existing `lira_sprint_meta` values copied into rows by a migration.
+- **Decided (2):** one server route closes a sprint in one transaction; closing needs Manage on every space in the scope (Owner and Admin always).
+- **Decided (3):** `sprintHistory` is server-owned like `statusLog`: refused in ticket updates, appended by the server when a ticket moves to a later sprint; an import may still bring it on create.
+- **Decided (4):** planned, deleted and custom sprints move into the same table.
+
+## Options that were considered
 
 ### 1. Where sprint details live
 

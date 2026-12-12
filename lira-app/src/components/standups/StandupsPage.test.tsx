@@ -6,12 +6,13 @@ import { setActiveOrg } from '../../utils/hostedOrg';
 import { scheduledNote, splitLocal } from './standupTime';
 import { StandupsPage } from './StandupsPage';
 import { must } from '../../utils/must';
+import { forgetCallAccess } from '../standup/useCallAccess';
 
 const access = vi.hoisted(() => ({ myAccess: vi.fn() }));
 vi.mock('../../services/accessApi', () => access);
 const api = vi.hoisted(() => ({
   listStandups: vi.fn(), standupAudience: vi.fn(), createStandup: vi.fn(), updateStandup: vi.fn(), deleteStandup: vi.fn(),
-  googleStatus: vi.fn(), startGoogleConnect: vi.fn(), disconnectGoogle: vi.fn(),
+  googleStatus: vi.fn(), listEntries: vi.fn(), entryChanges: vi.fn(), startGoogleConnect: vi.fn(), disconnectGoogle: vi.fn(),
 }));
 vi.mock('../../services/standupsApi', async importOriginal => ({ ...(await importOriginal<typeof import('../../services/standupsApi')>()), ...api }));
 const dialog = vi.hoisted(() => ({ confirmDialog: vi.fn(async () => true) }));
@@ -32,8 +33,11 @@ const audience = { people: [{ id: 'u1', name: 'Asha', email: 'a@x.co' }], teams:
 beforeEach(() => {
   Object.values({ ...access, ...api, ...dialog }).forEach(f => { f.mockClear(); });
   setActiveOrg('org-1');
+  forgetCallAccess();
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([earlier, future]));
+  api.listEntries.mockResolvedValue({ ok: true, data: { entries: [] } });
+  api.entryChanges.mockResolvedValue({ ok: true, data: { people: [], since: '2026-11-20' } });
   api.standupAudience.mockResolvedValue(ok(audience));
   api.deleteStandup.mockResolvedValue(ok(undefined));
   api.googleStatus.mockResolvedValue(ok({ configured: true, connected: false, email: null }));
@@ -70,6 +74,35 @@ describe('stand-up calls page', () => {
     expect(join.getAttribute('href')).toBe(future.link);
     expect(join.getAttribute('target')).toBe('_blank');
     expect(join.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('keeps Calls first: the tabs open on Calls, and the organisation notes are in the second tab', async () => {
+    await open();
+    const tabs = qa('[role="tablist"][aria-label="Calls or stand-up notes"] [role="tab"]');
+    expect(tabs.map(t => t.textContent)).toEqual(['Calls', 'Stand-up notes']);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
+    expect(q('section[aria-label="Stand-up notes"]')).toBeNull();
+    expect(api.listEntries).not.toHaveBeenCalled();
+    await click(tabs[1]);
+    await settle(40);
+    expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(q('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe(tabs[1]?.id);
+    expect(q('section[aria-label="Stand-up notes"]')?.textContent).toContain('Stand-up notes: Whole organisation');
+    expect(q('section[aria-label="Upcoming"]')).toBeNull();
+    expect(byText('button', 'Schedule a call')).toBeUndefined();
+    await click(tabs[0]);
+    expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
+    expect(byText('button', 'Schedule a call')).toBeDefined();
+  });
+
+  it('edge case: a Guest gets no Stand-up notes tab, only the calls, and the organisation notes are never asked for', async () => {
+    access.myAccess.mockResolvedValue(ok({ role: 'guest', canManageAccess: false }));
+    await open();
+    expect(q('[role="tablist"]')).toBeNull();
+    expect(q('[role="tabpanel"]')).toBeNull();
+    expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
+    expect(api.listEntries).not.toHaveBeenCalled();
   });
 
   it('shows a member only the calls and a join link: no guest list, no schedule button, no change or delete', async () => {

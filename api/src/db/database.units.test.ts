@@ -78,7 +78,7 @@ describe('upgrading a database made before the schemas (V21)', () => {
       await old.exec("INSERT INTO users (email, name, password_hash) VALUES ('kept@x.co', 'Kept', 'h')");
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS v")).rows[0]).toEqual({ v: 'member_organisations' });
 
-      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21, 22, 23, 24]);
+      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21, 22, 23, 24, 25, 26]);
       expect(await applyRepeatables(sql, await readRepeatables())).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
       expect((await old.query("SELECT email FROM identity.users")).rows).toEqual([{ email: 'kept@x.co' }]);
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS gone, to_regclass('identity.member_organisations') AS here")).rows[0]).toEqual({ gone: null, here: 'member_organisations' });
@@ -185,6 +185,44 @@ describe('row-level security: one organisation never sees another', () => {
     expect(await counts({ org: orgs.Beta })).toEqual([1, 1]);
     expect(await counts({ org: orgs.Alpha })).toEqual([0, 0]);
     await expect(asApp(() => pg.query('INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)', [team.id, person.id]), { org: orgs.Alpha })).rejects.toThrow(/row-level security/);
+  });
+
+  it('hides the sprints of one organisation from another, and refuses a sprint written into another organisation', async () => {
+    await pg.query("INSERT INTO sprints (org_id, scope, key, goal) VALUES ($1, 'all', '2026-12', 'Beta goal')", [orgs.Beta]);
+    const goals = (scope: TestScope) => asApp(async () => (await pg.query<{ goal: string }>('SELECT goal FROM sprints')).rows.map(r => r.goal), scope);
+    expect(await goals({ org: orgs.Beta })).toEqual(['Beta goal']);
+    expect(await goals({ org: orgs.Alpha })).toEqual([]);
+    await expect(asApp(() => pg.query("INSERT INTO sprints (org_id, scope, key) VALUES ($1, 'all', '2026-11')", [orgs.Beta]), { org: orgs.Alpha })).rejects.toThrow(/row-level security/);
+  });
+
+  it('hides the stand-up notes of one organisation from another, refuses one written into another organisation, and keeps the rules of the table', async () => {
+    const person = await one("INSERT INTO users (email, name, password_hash) VALUES ('notes@x.co', 'N', 'h') RETURNING id");
+    const note = (org: unknown, extra = "'org', '', 'done it', ''") => pg.query(`INSERT INTO standup_entries (org_id, user_id, day, scope_type, scope_id, done, doing) VALUES ($1, $2, '2026-12-10', ${extra})`, [org, person.id]);
+    await note(orgs.Beta);
+    const count = (scope: TestScope) => asApp(async () => Number((await one('SELECT count(*) AS n FROM standup_entries')).n), scope);
+    expect(await count({ org: orgs.Beta })).toBe(1);
+    expect(await count({ org: orgs.Alpha })).toBe(0);
+    expect(await count(null)).toBe(0);
+    await expect(asApp(() => note(orgs.Beta), { org: orgs.Alpha })).rejects.toThrow(/row-level security/);
+    expect((await asApp(() => pg.query("UPDATE standup_entries SET done = 'changed'"), { org: orgs.Alpha })).affectedRows).toBe(0);
+    // error cases: the same person, scope and day twice; nothing written; a space note without an id; an organisation note with one; too long
+    await expect(note(orgs.Beta)).rejects.toThrow(/duplicate key/);
+    await expect(note(orgs.Beta, "'org', '', '', ''")).rejects.toThrow(/standup_entry_not_empty/);
+    await expect(note(orgs.Beta, "'space', '', 'x', ''")).rejects.toThrow(/standup_entry_scope_needs_id/);
+    await expect(note(orgs.Beta, "'org', 'space:1', 'x', ''")).rejects.toThrow(/standup_entry_scope_needs_id/);
+    await expect(note(orgs.Beta, "'team', '', 'x', ''")).rejects.toThrow(/check/);
+    await expect(pg.query("INSERT INTO standup_entries (org_id, user_id, day, scope_type, done) VALUES ($1, $2, '2026-12-11', 'org', repeat('x', 2001))", [orgs.Beta, person.id])).rejects.toThrow(/check/);
+    await note(orgs.Beta, "'space', 'space:1', 'x', ''"); // another scope on the same day is its own note
+    expect(await count({ org: orgs.Beta })).toBe(2);
+  });
+
+  it('purge_expired clears stand-up notes older than 180 days and keeps newer ones, and refuses a table it does not know', async () => {
+    const person = await one("INSERT INTO users (email, name, password_hash) VALUES ('purge-notes@x.co', 'P', 'h') RETURNING id");
+    await pg.query("INSERT INTO standup_entries (org_id, user_id, day, scope_type, done) VALUES ($1, $2, (now() AT TIME ZONE 'UTC')::date - 181, 'org', 'old'), ($1, $2, (now() AT TIME ZONE 'UTC')::date - 179, 'org', 'recent')", [orgs.Alpha, person.id]);
+    const removed = await asApp(async () => Number((await one("CALL purge_expired('standup_entries', NULL)")).removed));
+    expect(removed).toBe(1);
+    expect((await pg.query<{ done: string }>('SELECT done FROM standup_entries WHERE user_id = $1', [person.id])).rows).toEqual([{ done: 'recent' }]);
+    await expect(asApp(() => pg.query("CALL purge_expired('spaces', NULL)"))).rejects.toThrow(/not a table it clears/);
   });
 
   it('cannot be switched off by the application role, which does not own the tables', async () => {

@@ -126,6 +126,19 @@ describe('the popup of a call button', () => {
     expect(api.standupAudience).not.toHaveBeenCalled();
   });
 
+  it('edge case: a Guest keeps the Notes tab of a project, and gets no tabs at all for a sprint of all spaces', async () => {
+    access.myAccess.mockResolvedValue(ok({ role: 'guest', canManageAccess: false }));
+    await open();
+    expect(q('[role="tablist"]')).not.toBeNull();
+    cleanup();
+    mount(<MemoryRouter initialEntries={['/projects']}><StandupButton scope={{ type: 'sprint', id: 'sprint:2026-11:all', name: 'November 2026' }} /></MemoryRouter>);
+    await settle(40);
+    await click(byText('button', 'Sprint call'));
+    await settle(40);
+    expect(q('[role="tablist"]')).toBeNull();
+    expect(byText('button', 'Notes')).toBeUndefined();
+  });
+
   it('shows an error with a way to try again when the calls cannot be loaded', async () => {
     api.listStandups.mockResolvedValueOnce({ ok: false, status: 0, message: 'Could not reach the server.' }).mockResolvedValue(ok([projectCall]));
     await open();

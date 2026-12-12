@@ -12,7 +12,8 @@ Every choice the owner settled is marked **Decided:**; the owner took the recomm
 
 - **Table:** `calls.standup_entries`, migration [V26](../../database/migrations/V26__standup_entries.sql).
 - **Routes** ([`api/src/standups/`](../../api/src/standups/), the `standup-entries.*` and `entry-*` files): `GET /api/orgs/:orgId/standup-entries`, `GET .../history`, `GET .../changes`, `PUT` and `DELETE .../mine`, and `DELETE .../:id` for moderation by Owner and Admin.
-- **Edit window:** the server's UTC date, one day before or after, on save and on delete.
+- **Edit window:** from two days before to one day after the server's UTC date, on save and on delete (so a writer's own today and yesterday, anywhere from UTC-12 to UTC+14, are always inside; one west of UTC can still edit yesterday after the UTC date rolls over).
+- **Sprint scope:** `sprint:KEY:all` is readable by every member; `sprint:KEY:N` (one space) needs View on space N, and is "not found" (404) when the space is missing or not viewable, for read, history, changes and write. "Changed since" for a past day lists only moves made up to the end of that day.
 - **Who:** a Viewer may write; a Guest may only read.
 - **Retention:** entries older than 180 days are purged (`database/procedures/purge_expired.sql` and the CLEAN list of the maintenance job).
 - **Around it:** audit records `standup.entry.save`, `standup.entry.delete` and `standup.entry.moderate` (never the text), metrics `standup_entry_writes_total` and `standup_entry_reads_total`, live note of kind `standup`.

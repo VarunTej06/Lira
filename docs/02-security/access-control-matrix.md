@@ -11,7 +11,7 @@
 - **Google:** only the Owner connects or disconnects the Google account that makes Meet links and sends invitation emails; Admins may see its status. The app keeps only an encrypted refresh token and never fetches an address from a request (only the fixed Google addresses).
 - **Stand-up calls:** Owner and Admin schedule, change and delete them and choose who is invited (a team and/or people). Everyone else sees only the calls they are invited to and can open the link; they do not see the guest list. The link must be an https address on Google Meet or Microsoft Teams.
 - **Sprints (ADR-0015, built 11 Dec 2026):** in the hosted edition the server decides. Owner and Admin change or delete a sprint's details; closing needs Owner or Admin, or Manage on every space in the sprint's scope. A closed sprint cannot be closed again (`409`). A ticket's `sprintHistory` is written only by the server.
-- **Written stand-up notes (ADR-0013, built 11 Dec 2026):** a person writes and deletes only their own entry, within the server's date plus or minus one day; a Viewer may write, a Guest may only read. Owner and Admin may delete anyone's entry (moderation) and see who has not written yet. Entries are kept 180 days.
+- **Written stand-up notes (ADR-0013, built 11 Dec 2026):** a person writes and deletes only their own entry, within the server's date from two days back to one day ahead; a Viewer may write, a Guest may only read. Owner and Admin may delete anyone's entry (moderation) and see who has not written yet. Entries are kept 180 days.
 - The tests are in `api/src/access/access.int.test.ts`, `objects.int.test.ts` and `invitations.int.test.ts`.
 
 Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one space), **Member**, **Viewer**, **Guest** (external, only spaces they are added to). People can also be put in **groups** (for example "Managers"), and a group is given one of these roles for the whole organisation or for one space; there is no separate Manager role. Effective role in a space = the highest of the person's organisation role, their space role, and the roles of their groups. ✔ allowed · ✖ denied · ◐ allowed only for own items or as described.
@@ -39,8 +39,8 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | Manage sprints, plan, close | ✔ | ✔ | ✔ | ◐ if enabled | ✖ | ✖ |
 | Change or delete a sprint's details (goal, capacity, retro, spaces; hosted edition, built 11 Dec 2026) | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Close a sprint (hosted edition: Owner and Admin, or Manage on every space the sprint covers) | ✔ | ✔ | ◐ if Manage on every space of the sprint | ◐ if given Manage on every space of the sprint | ✖ | ✖ |
-| Write own stand-up note (hosted edition, ADR-0013; the day must be the server's date, one day either way) | ✔ | ✔ | ✔ | ✔ | ✔ | ✖ |
-| Read stand-up notes (the scope's spaces or projects must be visible to the reader) | ✔ | ✔ | ✔ | ✔ | ✔ | ◐ read only |
+| Write own stand-up note (hosted edition, ADR-0013; the day must be from two days before to one day after the server's date) | ✔ | ✔ | ✔ | ✔ | ✔ | ✖ |
+| Read stand-up notes (the scope's spaces or projects must be visible to the reader; a sprint pinned to one space, `sprint:KEY:N`, needs View on it, while `sprint:KEY:all` is for every member) | ✔ | ✔ | ✔ | ✔ | ✔ | ◐ read only |
 | Moderate (delete) another person's stand-up note | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Create/edit roadmaps and dashboards | ✔ | ✔ | ✔ | ✔ own | ✖ | ✖ |
 | View roadmaps and dashboards | ✔ | ✔ | ✔ | ✔ (permitted spaces only) | ✔ | ◐ |

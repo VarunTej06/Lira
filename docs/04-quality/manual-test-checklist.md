@@ -1041,7 +1041,8 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Open the same note in two windows, change and save it in one, then change and save it in the other. Expect: "This note was changed in another window." and **Load the newer one**, which shows the newer text.
 - [ ] Press **Delete** on your note's card. Expect: a question first; after you confirm the card is gone for you and for the other person, without a reload, and the "Write your note" prompt (or the open form, when nobody else wrote) takes its place.
 - [ ] Have the second person save a note while you watch the page. Expect: it appears within a second or two without a reload.
-- [ ] As an Owner or Admin: the line "Not written yet:" lists the invited people who have no note for the day, by name; it is not shown to a Member.
+- [ ] As an Owner or Admin: on the Calls page's **Stand-up notes** tab (the whole organisation) the line "Not written yet:" lists the invited people who have no note for the day, by name; it is not shown to a Member. Open the Notes tab of a space, project or sprint's call popup: the line is not there, whatever the organisation holds.
+- [ ] Sign out of the organisation (no active organisation) and open a call popup's Notes tab. Expect: "You are not signed in to an organisation.", never grey rows that stay.
 - [ ] Use the previous-day button. Expect: yesterday's notes with your card (and Edit); two days back the notes show without Edit, Write or a form and the line "Notes can be changed until the end of the next day." Next day is off on today. Today returns.
 - [ ] On a Monday, the "Changed since" heading says Fri; on a Tuesday it says Mon.
 - [ ] Sign in as a Guest. Expect: the notes can be read, there is no form, and the line "You can read these notes but not write them." A Viewer sees the form.
@@ -1053,13 +1054,14 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 ### A86. Sprints kept by the server (hosted, ADR-0015, 11 Dec 2026)
 
 - [ ] As the Owner, open a past sprint with unfinished tickets and press **Close sprint**, with a retrospective. Expect: the sprint reads closed, the unfinished tickets are in the next sprint (their old sprint listed as carried over), and the closed date is today's. Closing it again is not offered.
-- [ ] As a Member with Manage on the space, close a sprint of that space. Expect: it closes and the tickets move. Saving the retrospective in the same step may say that only Owners and Admins can change sprint details.
+- [ ] As a Member with Manage on the space, close a sprint of that space. Write a retrospective in the same step. Expect: it closes, the tickets move, and the retrospective is kept (reopen it from the closed sprint to see it); no "only Owners and Admins" popup appears.
 - [ ] As a Member with only Edit on the space, press **Close sprint**. Expect: a popup says closing needs Manage access, the dialog stays open, and nothing moved.
 - [ ] As the Owner set a goal, a capacity and the spaces of a sprint, and tick a retrospective action. Open the same sprint in a second window (another sign-in). Expect: the second window shows each change within a second or two without a reload.
 - [ ] As a Member change a sprint's goal. Expect: a popup "Only Owners and Admins can change sprint details." and the goal goes back to what it was.
 - [ ] Change the same goal in two windows from the same old text. Expect: the second save says someone changed the sprint, and shows the newer goal.
 - [ ] As the Owner plan a month ahead, create a weekly sprint with a goal and spaces, then delete a planned sprint. Expect: each shows in the sidebar at once and in a second window; the deleted one is gone from both and its tickets sit in the current sprint. As a Member the same actions are refused with a popup and nothing is left behind.
 - [ ] Create a sprint with a goal in a new hosted account, reload. Expect: the sprint, its goal and its spaces are still there; sign out, sign in on another browser, and they are there too.
+- [ ] Hosted, in a time zone ahead of UTC (for example India): create a ticket at 00:30 on the 1st that has no sprint set (an old import). Expect: it sits in the previous month's sprint, the same on every device, as the server counts the month in UTC.
 - [ ] Move tickets to a later sprint with "Move to sprint". Expect: the ticket's earlier sprint is listed as carried over, even after a reload.
 - [ ] Import a local workspace that has sprints (Settings, Import). Expect: its goals, planned months and custom sprints appear as sprints of the organisation; importing the same file again adds none.
 - [ ] Local edition: set a goal, close a sprint and delete a planned sprint. Expect: all as before; the values are saved in `data/` files and nothing is sent to a server.

@@ -25,7 +25,7 @@ ADR-0001 and ADR-0009 chose an opaque session token in an `HttpOnly` cookie, bac
    | `REMEMBER_DAYS` | 7 (was 30) | 1 to 30 | "Remember me" absolute limit |
    | `SESSION_ROTATE_MINUTES` | 15 | 1 to 120 | The token is replaced this often while the session is used |
    | `MAX_SESSIONS_PER_USER` | 10 | 1 to 50 | The oldest least recently used sessions past the limit are ended at sign-in |
-   | `REAUTH_MINUTES` | 10 | 1 to 60 | How long a re-check counts (built with V28) |
+   | `REAUTH_MINUTES` | 20 | 1 to 60 | How long a re-check counts (built with V28) |
 
 4. **Rotation.** When a request arrives with a token older than `SESSION_ROTATE_MINUTES`, the server stores a new token hash, keeps the previous hash and the time (`previous_token_hash`, `rotated_at`), and sends the new cookie. The previous token still works for **30 seconds** so requests already in flight, and an event stream reconnecting, are not refused. Rotation never moves `expires_at`: it cannot extend a session. One `UPDATE` that only the first of several parallel requests wins makes the token change once.
 5. **Idle expiry** is judged from `last_seen_at` (written at most once a minute). An idle session is deleted when it is next used, with the audit row `session.idle_expired`; the hourly clean-up deletes the rest.
@@ -35,7 +35,7 @@ ADR-0001 and ADR-0009 chose an opaque session token in an `HttpOnly` cookie, bac
    - `DELETE /api/me/sessions/:id`: end one;
    - `POST /api/me/sessions/revoke-others`: end every other session, answers `{ ended }`;
    - `POST /api/me/password` `{ currentPassword, newPassword }`: change the password (the breach list applies) and end every other session;
-   - `POST /api/me/reauth` `{ password? | code? }`: a fresh check of the password or a two-step code, recorded on the session as `reauth_at`, good for `REAUTH_MINUTES` (10).
+   - `POST /api/me/reauth` `{ password? | code? }`: a fresh check of the password or a two-step code, recorded on the session as `reauth_at`, good for `REAUTH_MINUTES` (20).
 8. **Re-check before risky actions.** Deleting a space, changing a role and removing a member answer `403` with the code `reauth_required` when the session has no recent re-check; the app opens one shared dialog (`services/sessionGuard.ts`, `askReauth.ts`) and repeats the action.
 9. **Other sessions end when the credentials change:** a password change, turning two-step on or off, a password reset and a Google takeover. Removing a member who belongs to no other organisation ends their sessions too.
 10. **API security headers on every answer** (`api/src/common/securityHeaders.ts`): `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `Permissions-Policy` that turns off camera, microphone, geolocation and payment, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-site`, and `Strict-Transport-Security` only when the request came over HTTPS. The web app's own headers (an enforcing CSP and HSTS) come from `lira-app/nginx.conf` and were already in place.

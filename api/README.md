@@ -25,7 +25,7 @@ The hosted edition's server: sign-up, log-in, log-out and "who am I", on Postgre
 | `DELETE /api/me/sessions/:id` | Ends one of the person's own sessions (another person's id, or none, is 404); audit `session.revoke` |
 | `POST /api/me/sessions/revoke-others` | Ends every session but this one, answers `{ ended }`; audit `session.revoke_others` |
 | `POST /api/me/password` | `{ currentPassword, newPassword }`: changes the password (the breach list applies) and ends every other session; audit `auth.password_change`, metric `auth_password_change_total` |
-| `POST /api/me/reauth` | `{ password }` or `{ code }` (a two-step code): records a recent re-check on the session for `REAUTH_MINUTES` (10); audit `auth.reauth`, metric `auth_reauth_total`. Deleting a space, changing a role and removing a member answer 403 `reauth_required` without one |
+| `POST /api/me/reauth` | `{ password }` or `{ code }` (a two-step code): records a recent re-check on the session for `REAUTH_MINUTES` (20); audit `auth.reauth`, metric `auth_reauth_total`. Deleting a space, changing a role and removing a member answer 403 `reauth_required` without one |
 
 Session rules (ADR-0017): a session unused for `SESSION_IDLE_MINUTES` is ended (audit `session.idle_expired`, metric `auth_session_idle_expired_total`); the token is replaced every `SESSION_ROTATE_MINUTES` of use and the old one still works for 30 seconds (metric `auth_session_rotations_total`), without extending the session; past `MAX_SESSIONS_PER_USER` the least recently used are ended at sign-in; turning two-step on or off, a password change and a reset end the other sessions; removing a member who belongs to no other organisation ends theirs. Every answer carries the API security headers (`src/common/securityHeaders.ts`).
 
@@ -75,7 +75,7 @@ Calls that change something must come from an allowed origin and carry `X-Reques
 | `SESSION_IDLE_MINUTES`, `REMEMBER_IDLE_DAYS` | Unused for this long ends the session: minutes (5 to 720) and, for "Remember me", days (1 to 30) | `30`, `3` |
 | `SESSION_ROTATE_MINUTES` | The session token is replaced this often while used (1 to 120); the old one works for 30 more seconds | `15` |
 | `MAX_SESSIONS_PER_USER` | Sessions a person may hold at once (1 to 50); the least recently used are ended past it | `10` |
-| `REAUTH_MINUTES` | How long a password or code re-check counts for deleting a space, changing a role or removing a member | `10` |
+| `REAUTH_MINUTES` | How long a password or code re-check counts for deleting a space, changing a role or removing a member | `20` |
 | `PORT` | | `8080` |
 | `STORAGE_ACCOUNT`, `STORAGE_KEY` | Blob Storage account and key for attachments, set together. Without them the attachment routes answer 503 | none |
 | `METRICS_TOKEN` | At least 32 characters; a scraper sends it to read `/metrics`. Keep it in Key Vault. Unset: `/metrics` is off | none |

@@ -40,7 +40,7 @@ describe.skipIf(!ADMIN_URL)('sensitive actions ask for a recent check, and crede
       await age(db, p.session);
       await db.call('POST', '/api/me/reauth', { password: PASSWORD }, p.session);
       const id = await space(p, 'WIN');
-      await age(db, p.session, 'reauth_at'); // an hour ago, and the setting is ten minutes
+      await age(db, p.session, 'reauth_at'); // an hour ago, and the setting is twenty minutes
       expect((await db.call('DELETE', `/api/orgs/${p.orgId}/spaces/${id}`, { version: 1 }, p.session)).body).toMatchObject({ error: proof });
       expect(await spaceExists(p.orgId, id)).toBe(true);
     });

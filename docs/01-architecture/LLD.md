@@ -211,7 +211,7 @@ authorize(user, action, resource) -> allow | deny
 | `LIRA_MODE` | `local` (default) or `hosted`. In `hosted`, "no login" is impossible |
 | `DATABASE_URL` | From Key Vault reference, not a file |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI` | Identity provider; the client secret from Key Vault |
-| `SESSION_HOURS`, `REMEMBER_DAYS`, `SESSION_IDLE_MINUTES`, `REMEMBER_IDLE_DAYS`, `SESSION_ROTATE_MINUTES`, `MAX_SESSIONS_PER_USER`, `REAUTH_MINUTES` | Session limits (ADR-0017; defaults 12 h, 7 d, 30 min, 3 d, 15 min, 10, 10 min) |
+| `SESSION_HOURS`, `REMEMBER_DAYS`, `SESSION_IDLE_MINUTES`, `REMEMBER_IDLE_DAYS`, `SESSION_ROTATE_MINUTES`, `MAX_SESSIONS_PER_USER`, `REAUTH_MINUTES` | Session limits (ADR-0017; defaults 12 h, 7 d, 30 min, 3 d, 15 min, 10, 20 min) |
 | `ALLOWED_ORIGINS` | CORS and CSRF origin check |
 | `BLOB_ACCOUNT`, `BLOB_CONTAINER` | Attachments |
 | `AI_ALLOWED_HOSTS` | Allow-list for model providers |

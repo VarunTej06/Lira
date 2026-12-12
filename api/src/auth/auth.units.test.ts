@@ -29,7 +29,7 @@ describe('configuration', () => {
       expect(() => loadConfig({ ...base, [name]: value }), `${name}=${value}`).toThrow(new RegExp(name));
     }
     expect(loadConfig({ ...base, SESSION_IDLE_MINUTES: '5', REMEMBER_IDLE_DAYS: '30', REMEMBER_DAYS: '30', SESSION_ROTATE_MINUTES: '120', MAX_SESSIONS_PER_USER: '50', REAUTH_MINUTES: '60' })).toMatchObject({ sessionIdleMinutes: 5, rememberIdleDays: 30, rememberDays: 30, sessionRotateMinutes: 120, maxSessionsPerUser: 50, reauthMinutes: 60 });
-    expect(loadConfig(base).reauthMinutes).toBe(10);
+    expect(loadConfig(base).reauthMinutes).toBe(20);
   });
 
   it('accepts only exact origins, so a path or a wildcard cannot widen who may call', () => {

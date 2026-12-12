@@ -20,7 +20,7 @@ const schema = z.object({
   SESSION_ROTATE_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
   MAX_SESSIONS_PER_USER: z.coerce.number().int().min(1).max(50).default(10),
   // How long after the person last proved it is them (or signed in) the sensitive actions (delete a space, change a role, remove a member) go through without asking again.
-  REAUTH_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+  REAUTH_MINUTES: z.coerce.number().int().min(1).max(60).default(20),
   // Blob Storage for ticket attachments (ADR-0011). Both or neither: without them the attachment routes answer 503.
   STORAGE_ACCOUNT: z.string().regex(/^[a-z0-9]{3,24}$/, 'STORAGE_ACCOUNT must be 3 to 24 lower-case letters or digits').optional(),
   STORAGE_KEY: z.string().min(20).optional(),

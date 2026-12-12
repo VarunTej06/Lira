@@ -10,6 +10,7 @@ import type { Config } from './config';
 import { ErrorsFilter } from './observability/errors.filter';
 import { requestLogger } from './observability/log';
 import { MetricsService } from './observability/metrics.service';
+import { securityHeaders } from './common/securityHeaders';
 
 const BODY_LIMIT = '16kb';
 /** A ticket carries its description and comments, and a roadmap is one large value, so these routes (and only these) take a larger body. The schemas cap each field. */
@@ -28,6 +29,7 @@ export async function createApp(config: Config, overrides: AppOverrides = {}): P
   app.setGlobalPrefix('api', { exclude: ['health', 'ready', 'metrics', { path: 'internal/*path', method: RequestMethod.ALL }] });
   app.useGlobalFilters(new ErrorsFilter());
   app.use(requestLogger(app.get(MetricsService)));
+  app.use(securityHeaders);
   app.use((_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');

@@ -9,6 +9,7 @@ import { CALL_KIND_LABEL, isForScope, type CallScope } from '../../utils/callSco
 import { nextOccurrence, repeatSummary } from '../../utils/standupSchedule';
 import { confirmDialog } from '../common/dialogStore';
 import { Modal } from '../common/Modal';
+import { TabBar } from '../common/TabBar';
 import { Skeleton } from '../common/Skeleton';
 import { StandupForm } from '../standups/StandupForm';
 import { StandupNotes } from '../standups/StandupNotes';
@@ -86,12 +87,7 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
   return (
     <Modal isOpen onClose={onClose} title={`${label}: ${scope.name}`} size="lg">
       <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-        <div role="tablist" aria-label="Calls or notes" className="flex gap-1 border-b border-lira-border">
-          {TABS.map(t => (
-            <button key={t.id} type="button" role="tab" id={`calls-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="calls-panel" onClick={() => setTab(t.id)}
-              className={`px-3 py-2 text-ui font-bold border-b-2 -mb-px ${tab === t.id ? 'text-lira-blue border-lira-blue' : 'text-lira-muted border-transparent hover:text-lira-text'}`}>{t.label}</button>
-          ))}
-        </div>
+        <TabBar tabs={TABS} value={tab} onChange={setTab} label="Calls or notes" idPrefix="calls" />
         <div role="tabpanel" id="calls-panel" aria-labelledby={`calls-tab-${tab}`} className="space-y-4">
         {tab === 'notes' && <StandupNotes scope={scope} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
         {tab === 'calls' && (

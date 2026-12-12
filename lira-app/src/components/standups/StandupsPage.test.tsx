@@ -74,6 +74,26 @@ describe('stand-up calls page', () => {
     expect(join.getAttribute('rel')).toContain('noopener');
   });
 
+  it('keeps Calls first: the tabs open on Calls, and the organisation notes are in the second tab', async () => {
+    await open();
+    const tabs = qa('[role="tablist"][aria-label="Calls or stand-up notes"] [role="tab"]');
+    expect(tabs.map(t => t.textContent)).toEqual(['Calls', 'Stand-up notes']);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
+    expect(q('section[aria-label="Stand-up notes"]')).toBeNull();
+    expect(api.listEntries).not.toHaveBeenCalled();
+    await click(tabs[1]);
+    await settle(40);
+    expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(q('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe(tabs[1]?.id);
+    expect(q('section[aria-label="Stand-up notes"]')?.textContent).toContain('Stand-up notes: Whole organisation');
+    expect(q('section[aria-label="Upcoming"]')).toBeNull();
+    expect(byText('button', 'Schedule a call')).toBeUndefined();
+    await click(tabs[0]);
+    expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
+    expect(byText('button', 'Schedule a call')).toBeDefined();
+  });
+
   it('shows a member only the calls and a join link: no guest list, no schedule button, no change or delete', async () => {
     access.myAccess.mockResolvedValue(ok({ role: 'member', canManageAccess: false }));
     api.listStandups.mockResolvedValue(ok([{ ...future, invitees: null }]));

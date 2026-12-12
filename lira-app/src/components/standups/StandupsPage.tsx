@@ -8,6 +8,7 @@ import { nextOccurrence, repeatSummary } from '../../utils/standupSchedule';
 import { CALL_KINDS, CALL_KIND_PLURAL, scopeLabel, type CallScope, type CallScopeType } from '../../utils/callScopes';
 import { confirmDialog } from '../common/dialogStore';
 import { Skeleton } from '../common/Skeleton';
+import { TabBar } from '../common/TabBar';
 import { BUTTON } from '../teams/teamsUi';
 import { GooglePanel } from './GooglePanel';
 import { ReminderSettings } from './ReminderSettings';
@@ -16,6 +17,9 @@ import { StandupNotes } from './StandupNotes';
 import { useCallScopeChoices } from './useCallScopeChoices';
 import { useStandupsLoad } from './useStandupsLoad';
 import { must } from '../../utils/must';
+
+type Tab = 'calls' | 'notes';
+const TABS: { id: Tab; label: string }[] = [{ id: 'calls', label: 'Calls' }, { id: 'notes', label: 'Stand-up notes' }];
 
 const ORG_SCOPE: CallScope = { type: 'org', id: '', name: 'Whole organisation' };
 
@@ -36,6 +40,7 @@ export function StandupsPage() {
   const [notice, setNotice] = useState(GOOGLE_RESULT[params.get('google') ?? ''] ?? '');
   const [problem, setProblem] = useState('');
   const [now] = useState(currentTimeMs);
+  const [tab, setTab] = useState<Tab>('calls');
   const [kind, setKind] = useState<CallScopeType | 'all'>('all');
   const choices = useCallScopeChoices();
 
@@ -62,33 +67,39 @@ export function StandupsPage() {
           <h1 className="text-xl font-bold text-lira-text">Calls</h1>
           <p className="text-ui text-lira-muted">Stand-ups, project syncs, sprint and space calls you are invited to, once or repeating. Open the link at the start time to join. They are also in the calendar.</p>
         </div>
-        {load.state === 'ready' && load.admin && load.audience && !form && <button type="button" onClick={() => { setNotice(''); setForm({ editing: null }); }} className={BUTTON}>Schedule a call</button>}
+        {tab === 'calls' && load.state === 'ready' && load.admin && load.audience && !form && <button type="button" onClick={() => { setNotice(''); setForm({ editing: null }); }} className={BUTTON}>Schedule a call</button>}
       </header>
 
       <ReminderSettings />
 
-      {!org && <p role="alert" className="text-ui text-red-600">You are not signed in to an organisation.</p>}
-      {org && load.state === 'loading' && <div role="status" aria-label="Loading stand-ups" className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
-      {load.state === 'error' && <p role="alert" className="text-ui text-red-600">{load.message} <button type="button" onClick={() => { setLoad({ state: 'loading' }); reload(); }} className="underline">Try again</button></p>}
-      {notice && <p role="status" className="text-ui">{notice}</p>}
-      {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
+      <TabBar tabs={TABS} value={tab} onChange={setTab} label="Calls or stand-up notes" idPrefix="page" />
+      <div role="tabpanel" id="page-panel" aria-labelledby={`page-tab-${tab}`} className="space-y-5">
+        {tab === 'notes' && org && <StandupNotes scope={ORG_SCOPE} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
+        {tab === 'calls' && (
+          <>
+            {!org && <p role="alert" className="text-ui text-red-600">You are not signed in to an organisation.</p>}
+            {org && load.state === 'loading' && <div role="status" aria-label="Loading stand-ups" className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
+            {load.state === 'error' && <p role="alert" className="text-ui text-red-600">{load.message} <button type="button" onClick={() => { setLoad({ state: 'loading' }); reload(); }} className="underline">Try again</button></p>}
+            {notice && <p role="status" className="text-ui">{notice}</p>}
+            {problem && <p role="alert" className="text-ui text-red-600">{problem}</p>}
 
-      {load.state === 'ready' && load.owner && load.google && <GooglePanel org={must(org)} status={load.google} reload={reload} />}
+            {load.state === 'ready' && load.owner && load.google && <GooglePanel org={must(org)} status={load.google} reload={reload} />}
 
-      {load.state === 'ready' && form && load.audience && (
-        <StandupForm org={must(org)} audience={load.audience} editing={form.editing} scopeChoices={choices} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
-      )}
+            {load.state === 'ready' && form && load.audience && (
+              <StandupForm org={must(org)} audience={load.audience} editing={form.editing} scopeChoices={choices} onCancel={() => setForm(null)} onDone={message => { setForm(null); setNotice(message ?? ''); reload(); }} />
+            )}
 
-      {org && <StandupNotes scope={ORG_SCOPE} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
+            {load.state === 'ready' && <KindFilter kind={kind} onChange={setKind} />}
 
-      {load.state === 'ready' && <KindFilter kind={kind} onChange={setKind} />}
-
-      {load.state === 'ready' && (
-        <>
-          <CallList title="Upcoming" items={upcoming} empty="No calls are scheduled for you." admin={load.admin} audience={load.audience} onEdit={edit} onDelete={removeCall} />
-          {past.length > 0 && <CallList title="Earlier" items={past} empty="" admin={load.admin} audience={load.audience} muted onEdit={edit} onDelete={removeCall} />}
-        </>
-      )}
+            {load.state === 'ready' && (
+              <>
+                <CallList title="Upcoming" items={upcoming} empty="No calls are scheduled for you." admin={load.admin} audience={load.audience} onEdit={edit} onDelete={removeCall} />
+                {past.length > 0 && <CallList title="Earlier" items={past} empty="" admin={load.admin} audience={load.audience} muted onEdit={edit} onDelete={removeCall} />}
+          </>
+        )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

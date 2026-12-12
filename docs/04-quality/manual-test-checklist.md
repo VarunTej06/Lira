@@ -1082,3 +1082,32 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Signed in with Google only, repeat the sensitive action after 20 minutes. Expect: a "Sign in again" notice at once (no password box), then the log-in page; sign in with Google and the action works.
 - [ ] Signed in with Google only, open Settings, Security. Expect: no Change password form; Where you're signed in is still there.
 - [ ] Leave a signed-in tab idle past the server's idle limit (or end its session from another browser), then click anything that loads data. Expect: the log-in page opens with "You were signed out after being away for a while. Sign in again."
+
+### A88. Viva changes on the server (hosted, 12 Dec 2026)
+- [ ] Sign in as an Owner, open Viva, then Settings. Expect: a card "Viva for this workspace" with a grey skeleton while it loads, then the switches, the provider choice, a model name field and the monthly token budget.
+- [ ] Tick "Turn Viva on for everyone in this workspace". Expect: "Let Viva propose changes" becomes available; untick Viva. Expect: that switch is disabled again, with the note "Turn Viva on first; proposing changes needs it."
+- [ ] Pick a provider and type a model name, press "Save for this workspace", then reload and open the card again. Expect: "Saved for this workspace." appears and the provider, model and switches are as you left them.
+- [ ] Pick "Server default". Expect: the model field empties and is disabled.
+- [ ] Type a model name with a space or a symbol and save. Expect: the server's message appears under the model field and nothing is saved.
+- [ ] Type "abc" in the budget and save. Expect: a message under the field asks for a whole number of tokens and nothing is sent. Clear the field. Expect: the hint "Empty uses the platform default of ... tokens."
+- [ ] Sign in as an Admin and type a budget above the platform default. Expect: a message says only an Owner can set it higher and Save stays disabled; a lower budget saves.
+- [ ] Sign in as a Member, then as a Viewer, and open Viva's settings. Expect: no "Viva for this workspace" card. In the local edition the card is not there either.
+- [ ] As an Owner, stop the API and open the card. Expect: an error with a Retry button; start the API and press Retry. Expect: the card loads.
+- [ ] Run the server with no AI provider (empty `AI_PROVIDERS`) and open the card. Expect: the note "Viva is not set up on this server..." and the controls disabled.
+- [ ] Use the whole card with the keyboard only. Expect: every field and button can be reached with Tab, switches and radios work with Space, and messages are read out.
+- [ ] With Viva and writes on, ask Viva "move PROJ-1 to Done" (use a ticket one step from Done). Expect: the reply shows a "Viva proposes" card listing "Move PROJ-1 to Done", the time left to confirm, and Confirm and Cancel buttons.
+- [ ] Press Cancel. Expect: the card says "Cancelled, nothing changed." and the ticket is unchanged.
+- [ ] Ask again and press Confirm. Expect: "Applying" briefly, then the card says "Done" with "Updated PROJ-1", an Undo button and "Undo stays open for 24 hours"; the board shows the new status without a reload.
+- [ ] Press Undo. Expect: the card says "Put back" with "Put back PROJ-1" and the ticket has its old status again.
+- [ ] Ask Viva "create a task 'Review goals'", press Confirm, then Undo. Expect: the ticket appears after Confirm and is removed after Undo.
+- [ ] Ask for a change and wait more than 10 minutes before pressing Confirm. Expect: the card says "This preview ran out of time. Ask Viva again." and Confirm is disabled.
+- [ ] Ask for a change, edit that ticket in another tab, then press Confirm. Expect: "A ticket changed since Viva proposed this, so nothing was changed. Ask again." and the ticket keeps your edit.
+- [ ] Open the same chat in two tabs with the same proposal and press Confirm in both. Expect: the second says the proposal was already applied or dropped, and nothing is applied twice.
+- [ ] Confirm a change, edit the ticket, then press Undo. Expect: a message says a ticket changed after Viva edited it and nothing was changed; your edit is kept and Undo is closed.
+- [ ] Ask Viva for a change while Viva is off in Settings. Expect: "Viva is turned off for this workspace. An Owner or Admin can turn it on in Settings."
+- [ ] Ask for a change with Viva on and writes off. Expect: "Viva can answer but cannot make changes in this workspace." and nothing is proposed.
+- [ ] As a Member who can edit only some spaces, ask Viva for changes in several spaces. Expect: only the editable ones are listed, with a line such as "1 change was left out because Viva has no access to it."
+- [ ] Give a ticket the title `<img src=x onerror=alert(1)>`, then ask Viva to move it. Expect: the card shows the title as plain text and no alert opens.
+- [ ] Press Confirm and cut the network before the answer comes back. Expect: the card returns to waiting with a note that the server could not be reached, and Confirm works once the network is back (the proposal is applied only once).
+- [ ] Use only the keyboard in the chat: reach Confirm, Cancel and Undo with Tab and press them with Enter. Expect: each works, and the card's status line (Applying, Done, Undone) is read out by a screen reader.
+- [ ] In the local edition type "move AP-1 to done". Expect: it still previews with the old Confirm and Cancel buttons, and Undo still works until the page is reloaded.

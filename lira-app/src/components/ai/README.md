@@ -10,8 +10,17 @@
 src/components/ai/
 ├── LiraAIAvatar.tsx           # Viva AI SVG brand avatar
 ├── VivaAIChatbot.tsx          # Launcher, chat card (grows out of the launcher), settings, confirm / undo buttons
+├── useVivaChat.ts             # The conversation; in the hosted edition sends changes to the server
+├── vivaRoute.ts               # Hosted: does this message ask for a change the server handles (create, status move, subtasks)?
+├── useVivaProposal.ts         # Hosted: the proposals the server stored, by message: confirm, cancel, undo and their phases
+├── VivaProposalCard.tsx       # Hosted: the "Viva proposes" card (lines, time left, Confirm, Cancel, Undo, live status)
+├── useCountdown.ts            # Time left to confirm or to undo
+├── OrgVivaSettings.tsx        # Hosted, Owner and Admin: "Viva for this workspace" card in the settings tab
+├── useOrgVivaSettings.ts      # Its draft, checks and one save of the changed fields
 └── README.md                  # this file
 ```
+
+The hosted edition talks to the server through `src/services/vivaServer.ts` (message, confirm, undo, with a sentence for every refusal) and `src/services/aiSettingsApi.ts` (settings).
 
 The logic lives in `src/services/ai/` (`src/services/aiAgentService.ts` re-exports it):
 
@@ -44,8 +53,9 @@ The floating launcher and the chat card.
 
 * **Props**: `isOpen`, `onClose`, `onToggle`, `activeSpace`, `spaces`, `onSelectIssue`, `initialPrompt`, `onClearInitialPrompt`.
 * **Open and close** use Framer Motion (`AnimatePresence`): the card grows out of the round launcher and shrinks back into it. Messages slide in from their own side and the suggestion chips pop in one after another.
-* **Confirm and Undo**: when a prompt would change tickets, Viva replies with a preview and **Confirm / Cancel** buttons (`msg.pending`). After a confirmed change the reply carries an **Undo** button (`msg.undo`). Undo works until the page is reloaded.
-* **Settings tab**: system instruction, "confirm before changing anything", model choice (built-in, Gemini, OpenAI-compatible with base URL, model and key).
+* **Confirm and Undo (local edition)**: when a prompt would change tickets, Viva replies with a preview and **Confirm / Cancel** buttons (`msg.pending`). After a confirmed change the reply carries an **Undo** button (`msg.undo`). Undo works until the page is reloaded.
+* **Hosted edition: the server applies changes (ADR-0014).** A message the browser's intent rules read as create a ticket, move to a status or add subtasks (`vivaRoute.ts`) is sent to `POST /ai/message`. Viva's reply may carry a **"Viva proposes"** card (`VivaProposalCard`): the lines the server wrote from the stored preview, the time left (10 minutes), **Confirm** and **Cancel**. Confirm applies exactly that preview; the card then lists what was done with **Undo**, which the server keeps for 24 hours, and the board is refreshed from the server. Expired, already used and conflict (a ticket changed since) are said in a sentence, with Confirm disabled; a network failure puts the card back to waiting so Confirm can be tried again. Viva off, writes off, the hourly limit and the monthly budget are said the same way. Reads (summaries, risk radar, stand-up) and sprint plans keep the existing path, which always waits for Confirm in the hosted edition. Cancel only closes the card; the stored preview expires on its own.
+* **Settings tab**: system instruction, "confirm before changing anything", model choice (built-in, Gemini, OpenAI-compatible with base URL, model and key). In the hosted edition an Owner or Admin also gets the card **"Viva for this workspace"**: turn Viva on, let it propose changes, choose the provider and model from those the server offers (the keys stay on the server), and set the monthly token budget (only an Owner may go above the default). Members and Viewers, and the local edition, do not see it.
 
 ---
 

@@ -6,20 +6,20 @@
 - **Decision owner:** product owner
 - **Reviewers:** API maintainers; security review (AI output, prompt injection, secrets, cost)
 
-Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. Nothing here is built yet.
+Every choice the owner settled is marked **Decided:**; the owner took the recommendation each time, and the alternatives are kept for the record. **Built on 12 Dec 2026, in five slices** (see "What was built" below): settings and the cost guard, `/ai/message`, stored previews and confirm, persisted undo, then the app. Anything the build does differently from the plan is listed there.
 
 ## Context
 
-**On the server today, Viva only reads** ([`api/src/ai/`](../../api/src/ai/)):
+**Before this work, on the server Viva only read** ([`api/src/ai/`](../../api/src/ai/)):
 
 - `GET /api/orgs/:orgId/ai/providers` and `POST /api/orgs/:orgId/ai/ask` (`{ question, spaceId?, provider? }`, [`schemas.ts`](../../api/src/ai/schemas.ts)).
 - The context is built only from tickets the caller may view (`AccessService`), at most 75, with title, type, status, priority and assignee; text is flattened and sent as a marked data block, and the system prompt says ticket text is data, never instructions, and that Viva cannot change anything ([`context.ts`](../../api/src/ai/context.ts)).
 - Providers: OpenAI, Anthropic, Gemini, each with a fixed address in [`providers.ts`](../../api/src/ai/providers.ts), a 30 s timeout and a size limit; the allow-list is `AI_PROVIDERS` and the keys are environment variables (Key Vault in the rehearsal) ([`config.ts`](../../api/src/config.ts)).
 - Limit: `AI_PER_USER_PER_HOUR` (default 30), counted from `ai.ask` rows in the audit log so it holds across servers. Audit keeps provider, model, token counts and sizes, never the question, answer or ticket text. Metric: `ai_requests_total{provider,outcome}` (`MetricsService` has counters only).
 
-**Writes run in the browser** ([`lira-app/src/services/ai/`](../../lira-app/src/services/ai/)): `preview.ts` lists the write intents (`create_issue`, `status_transition`, `subtask_breakdown`, `sprint_plan`) and explains each in words before it runs; `confirm.ts` reruns the prompt after Confirm; `undo.ts` keeps an in-memory journal of the last 20 actions (lost on reload); `handlersWrite.ts` does the changes. The intents are found by the browser's own rules (`intent.ts`, `agent.ts`), not by the model. Confirmation is an option (`confirmWrites`), not a rule. In the hosted edition these writes reach the server through the normal ticket API, so they are authorised as the person, but the server cannot tell they came from Viva, and the preview is not bound to what is applied.
+**Writes run in the browser** ([`lira-app/src/services/ai/`](../../lira-app/src/services/ai/)): `preview.ts` lists the write intents (`create_issue`, `status_transition`, `subtask_breakdown`, `sprint_plan`) and explains each in words before it runs; `confirm.ts` reruns the prompt after Confirm; `undo.ts` keeps an in-memory journal of the last 20 actions (lost on reload); `handlersWrite.ts` does the changes. The intents are found by the browser's own rules (`intent.ts`, `agent.ts`), not by the model. Confirmation is an option (`confirmWrites`), not a rule. Before this work, in the hosted edition these writes reached the server through the normal ticket API, so they were authorised as the person, but the server could not tell they came from Viva, and the preview was not bound to what was applied. The browser path is now only the local edition's, and the hosted app's reads and sprint plans.
 
-**The plan** in [`docs/01-architecture/LLD.md`](../01-architecture/LLD.md) sections 2, 3 and 7: `POST /ai/message` (reply or preview), `POST /ai/confirm`, `POST /ai/undo`, `GET/PUT /ai/settings` (admin), an `ai_settings` table with the key in Key Vault, undo "persisted per user with expiry", and a per-organisation token budget (not built). The confirmed requirements ([README](README.md)) say write tools need a preview, confirmation and undo, and every change through an assistant is audited as coming from one; CLAUDE.md says a model may not change records. Open question 7 in the README (each organisation's own AI keys, or Lira's) is still open.
+**The plan** in [`docs/01-architecture/LLD.md`](../01-architecture/LLD.md) sections 2, 3 and 7: `POST /ai/message` (reply or preview), `POST /ai/confirm`, `POST /ai/undo`, `GET/PUT /ai/settings` (admin), an `ai_settings` table with the key in Key Vault, undo "persisted per user with expiry", and a per-organisation token budget. The confirmed requirements ([README](README.md)) say write tools need a preview, confirmation and undo, and every change through an assistant is audited as coming from one; CLAUDE.md says a model may not change records. Open question 7 in the README (each organisation's own AI keys, or Lira's) is still open.
 
 Since 5 Dec 2026 the server checks an assignee against the people who may be assigned in the space, and lets a status move one step at a time unless the person has Manage on the space; it does not check a status against per-space columns (columns are not on the server).
 
@@ -33,7 +33,7 @@ Since 5 Dec 2026 the server checks an assignee against the people who may be ass
 
 ## Decision
 
-(Blank while Proposed.)
+Option 3, as recommended below.
 
 ## Recommendation
 
@@ -81,7 +81,7 @@ export const modelOutput = z.strictObject({
 - Output that does not parse gets a plain answer ("Viva could not make a clear change; nothing was changed") and counts in `ai_output_rejected_total`. The raw model text is never stored or logged.
 - No kind deletes anything, changes access, moves a ticket between spaces, or changes settings.
 
-**Decided (as recommended):** which kinds are in the first version: `create_ticket`, `set_status`, `add_subtasks` (three of today's four browser intents). Alternatives: also `set_assignee` (after the user-id assignee lands) and `plan_sprint` (sprints are not rows on the server yet, so it would write `kv_entries`).
+**Decided (as recommended):** which kinds are in the first version: `create_ticket`, `set_status`, `add_subtasks` (three of today's four browser intents). Alternatives: also `set_assignee` (after the user-id assignee lands) and `plan_sprint` (when this was decided sprints were not rows on the server, so it would have written `kv_entries`; they are since, ADR-0015, but the kind is still not built).
 
 **Decided (as recommended):** whether a delete kind is ever allowed: never; a person deletes by hand. Alternative: allowed only for tickets Viva created in the same session, still with confirm.
 
@@ -169,9 +169,23 @@ Build order after acceptance: settings and cost guard; `/ai/message` returning r
 
 **Decided (as recommended):** the local edition: unchanged (browser intents and in-memory undo, its own keys), since it has one person and no server. Alternative: give it the same proposal shape through the local dev-server plugin.
 
-## Built so far: slice 1 (12 Dec 2026)
+## What was built (12 Dec 2026, five slices)
 
-Settings and the cost guard are built; nothing else in this ADR is yet.
+All five slices are on the branch `feat/viva-actions-on-server`. Each section keeps the choices made where the plan above was silent.
+
+### Where the build differs from the plan
+
+- **Subtasks** are entries in the parent ticket's `subtasks` list (as the app keeps them), not child tickets; `add_subtasks` is an update of the parent.
+- **The confirm answer** is `{ previewId, applied: { changes, created, updated }, undoId, undoUntil }`, not `{ applied, undoId, undoUntil }`; the undo answer is `{ undoId, restored, removed }`.
+- **`work.ai_undo` has `created jsonb`** (`[{ id, key, spaceId }]`) instead of `created_ids bigint[]`, and `after_versions` is keyed by ticket id.
+- **Budget:** a null budget means `AI_DEFAULT_MONTHLY_TOKEN_BUDGET` (default 2,000,000 tokens a UTC month); only an Owner may set a higher one; `ask` and `message` are refused with 429 `ai_budget_reached`. Confirm and undo call no provider, so they cost nothing.
+- **Refusal codes:** Viva off is 403 `ai_off` and writes off is 403 `ai_writes_off` (not 409, a policy refusal, not a conflict). A sixth pending preview is not a 429: the answer is 200 with the reply and `notice.code = 'ai_too_many_previews'`.
+- **Metrics:** `ai_previews_total{outcome}` is `proposed`, `too_many`, `confirmed`, `expired`, `conflict`, `denied`, `limited` (a rejected proposal is counted in `ai_output_rejected_total{reason}` instead).
+- **The hosted app** sends to the server only the writes the browser's rules recognise: create, status move, subtasks. Reads and sprint plans keep the existing path.
+- **Undo needs Viva on and writes on** at the moment of undoing, as confirm does: an organisation that switches writes off cannot have changes undone until they are on again.
+- **Settings** live in the `work` schema, not `identity`.
+
+### Slice 1: settings and the cost guard
 
 - Migration V29: `work.ai_settings` and `work.ai_usage`, with the `tenant` policies and grants to `lira_app` (no DELETE on usage).
 - `GET/PUT /api/orgs/:orgId/ai/settings`, Owner and Admin only, audited as `ai.settings.update` (changed field names only). Last write wins: the table has no version column.
@@ -179,35 +193,40 @@ Settings and the cost guard are built; nothing else in this ADR is yet.
 - Cost guard: `ai_usage` gets one `INSERT ... ON CONFLICT DO UPDATE` per provider call (UTC month); at or over the budget, `ask` is 429 `ai_budget_reached` and audited as `ai.budget`. A null budget means `AI_DEFAULT_MONTHLY_TOKEN_BUDGET` (default 2,000,000). Only an Owner may set a budget above that default.
 - Metrics: `MetricsService` gained histograms; `ai_request_duration_seconds{provider,outcome}` and `ai_tokens_total{provider,direction}` are recorded, and `ai_requests_total` carries `kind="ask"`.
 
-## Built so far: slice 2 (12 Dec 2026)
+### Slice 2: `POST /ai/message`
 
-`POST /api/orgs/:orgId/ai/message` is built; no preview is stored and nothing can be confirmed yet. Slice 3 turns the response's `proposal` into the stored preview.
+The endpoint answers a reply and a list of checked proposals. In slice 2 it stored nothing; slice 3 made the `proposal` below the stored preview.
 
 - `api/src/ai/actions.ts` holds the strict schemas exactly as above, a pure check that drops changes naming keys outside the context, and the parser of the model's text. `api/src/ai/ai-message.service.ts` is the endpoint; what it shares with `ask` (off switch, provider choice, context, limit, budget, the provider call and its audit) moved to `ai-support.service.ts`.
 - The response is `{ reply }`, or `{ reply, proposal: { changes, dropped } }` with no id. `dropped` is `{ index, reason }` with `unknown_ticket`, `unknown_space`, `read_only` or `parent_other_space` (a new ticket whose parent is in another space).
 - Where the ADR was silent: text that is not JSON at all is a plain reply with no changes (the model is told to answer in JSON; a model that does not is not punished); text that starts with `{`, `[` or a code fence but does not parse is `not_json`; JSON that does not fit is `schema`; only one whole JSON object, bare or in one markdown fence, is read, never JSON found inside prose. With writes off or no Edit anywhere in scope the read-only prompt of `ask` is used and the text is the reply. The context sent to the model lists the space keys it may propose in and those that are read-only; no ids or versions are sent. The hourly limit now counts `ai.ask` and `ai.message` together. The model's output limit is the same 1024 tokens as `ask`, so a very long proposal is cut and refused as `not_json`.
 - Audit `ai.message` (counts only) and `ai.preview.reject` (the reason only); metrics `ai_requests_total{kind="message"}` and `ai_output_rejected_total{reason}`.
 
-## Built so far: slice 3 (12 Dec 2026)
-
-Stored previews and `POST /api/orgs/:orgId/ai/confirm` are built; undo is slice 4, below.
+### Slice 3: stored previews and `POST /ai/confirm`
 
 - Migration V30: `work.ai_previews` exactly as above, with the `tenant` policy, grants to `lira_app` (SELECT, INSERT, UPDATE, DELETE) and an index on `(org_id, user_id, status, expires_at)`. `purge_expired('ai_previews')` deletes rows an hour after `expires_at` (not at once, so an expired confirm can still answer 410), and the hourly clean-up runs it.
 - `/ai/message` now answers `{ reply, preview: { id, summary, changes, dropped, expiresAt } }` when at least one change is kept (the slice-2 `proposal` is gone). `summary` is a list of plain lines the server writes from the stored changes (`Move PROJ-12 to Done`, `Create task 'Title' in PROJ`, `Add 3 subtasks to PROJ-7: 'A', 'B'`), never from the model's prose. `base_versions` is read in one query for the tickets named by `set_status` and `add_subtasks`. The 6th pending preview is not stored: the answer is still 200 with the reply and `notice: { code: 'ai_too_many_previews', message }` (chosen over a 429 so the person still gets the answer to their question). When every proposed change was dropped the answer is `{ reply, dropped }`. The provider's output cap for a message is 2048 tokens (1024 for `ask`).
 - `POST /ai/confirm { previewId }`: one transaction claims the preview with the single-use `UPDATE`, then applies it through `TicketsService`. `TicketsService.create` and `update` take an optional final `Queryable`; with it they join that transaction and publish nothing, and `AiApplyService.announce` publishes one note per space after the commit. `Caller` gained an optional `via: { source: 'viva', previewId }`, which adds `via` and `previewId` to the `ticket.create` and `ticket.update` audit detail. Access is checked with `AccessService.require(me, orgId, 'space', id, 'edit')` for every space involved, as the person is now, before anything is written. Refusals: not theirs, unknown or another organisation's 404; expired 410 `ai_preview_expired` (the row is marked expired); used 409 `ai_preview_used`; a ticket whose version is not the stored one 409 `ai_preview_conflict` naming the keys (status `conflict`); any other failure (access, status rule, assignee rule, validation) rolls back, answers as the manual edit would, and sets the preview to `cancelled`. An error that is not the person's to fix (the database failing) leaves it pending. Confirm needs Viva on and writes on at the time of confirming (403 `ai_off`, `ai_writes_off`). The rate limit `AI_CONFIRM_PER_USER_PER_HOUR` (60) counts `ai.confirm` audit rows (429 `ai_rate_limited`, audit `ai.limited` with `kind: confirm`).
 - Where the ADR was silent: **subtasks.** The app keeps subtasks as the `subtasks` list inside the parent ticket (its handler `subtask_breakdown` appends to it), not as tickets with `type: 'subtask'`; `add_subtasks` does the same, as an update of the parent that appends entries with new ids, so the status rule, version check and audit are the ordinary ones. **Order:** changes run in the stored order; a ticket named twice uses the version its previous write made. **Rows are locked** (`FOR UPDATE`, ordered by id) while the preview applies, so no one can change a ticket between the version check and the write. `create_ticket` makes a To Do, medium priority ticket with an empty description; a `parentKey` becomes its `parentId`. A status the server does not know (`set_status` is checked only when applied, as by hand) makes the whole preview fail with 400. The 409 conflict names the ticket keys in its message, not in a separate field, because the error filter passes only `code`, `message` and `fields`.
 - Audit and metrics: `ai.message` gains `previewId` and `previewRefused`; `ai.confirm` has the preview id, the number of changes and the outcome (denied rows add the reason, and for a conflict the keys), never text. `ai_previews_total{outcome}`: `proposed`, `too_many`, `confirmed`, `expired`, `conflict`, `denied`, `limited`.
-- For slice 4: the apply step returns `Applied { changes, before, created, updated, spaceIds }`: `before` is the full row (columns and `doc`) of every ticket edited, as it was before the first change; `created` is `{ id, key, spaceId }` for each new ticket; `updated` is `{ id, key, spaceId, version }` with the version after the last write; `spaceIds` the spaces touched. Nothing stores them yet.
+- The apply step returns `Applied { changes, before, created, updated, spaceIds }`: `before` is the full row (columns and `doc`) of every ticket edited, as it was before the first change; `created` is `{ id, key, spaceId }` for each new ticket; `updated` is `{ id, key, spaceId, version }` with the version after the last write; `spaceIds` the spaces touched. Slice 4 stores them.
 
-## Built so far: slice 4 (12 Dec 2026)
-
-Persisted undo is built: `POST /api/orgs/:orgId/ai/undo { undoId }`. The app (slice 5) still uses its own in-memory undo.
+### Slice 4: persisted undo, `POST /ai/undo`
 
 - Migration V31: `work.ai_undo` with the `tenant` policy, grants to `lira_app` (SELECT, INSERT, UPDATE, DELETE), an index on `(org_id, user_id, expires_at)`; `purge_expired('ai_undo')` deletes rows an hour after `expires_at` and the hourly clean-up runs it. `UNDO_HOURS = 24` is a constant in `api/src/ai/undo.ts`.
 - Confirm stores the undo row in the same transaction as the apply and answers `{ previewId, applied, undoId, undoUntil }`. Undo answers `{ undoId, restored: [{ id, key, version }], removed: [{ id, key }] }`.
 - Undo claims the row with the single-use `UPDATE`, in the same transaction as the work, so a conflict or a refused permission rolls the claim back and the undo can be tried again. Refusals: not theirs, unknown, another organisation 404; expired 410 `ai_undo_expired`; used 409 `ai_undo_used`; any involved ticket gone or not at the version stored 409 `ai_undo_conflict` (keys in the message); Edit lost on a space 403 or 404 as `AccessService` says. Undo, like confirm, needs Viva on and writes on at that moment (403 `ai_off`, `ai_writes_off`); `AI_CONFIRM_PER_USER_PER_HOUR` counts `ai.confirm` and `ai.undo` rows together.
 - Where the ADR was silent: the table has `created jsonb` (`[{ id, key, spaceId }]`) instead of `created_ids bigint[]`, because the keys and spaces are needed for the message and the notes; `after_versions` is keyed by ticket id and covers edited and created tickets. A created ticket that has since been given a file or a child (neither changes its version) also refuses the undo, so no one's file or child is removed with it. `TicketsService.restore` puts the columns and the whole document back exactly (a replace, not a merge, so the history the server wrote is the stored one), only at the version the undo saw, with a new version and a `ticket.update` audit row (`via: 'viva'`, `previewId`, `undo: true`, `fields: 'restore'`); a parent, epic or person deleted meanwhile is left empty. `TicketsService.remove` was split so `drop(tx, ...)` deletes in the caller's transaction and returns the stored files, which are removed after the commit. `Via` gained `undo`.
 - Audit `ai.undo`: ok with the undo id, preview id and counts; denied with the reason (`expired`, `used`, `conflict`, `denied`) and for a conflict the ticket keys. Metrics `ai_undo_total{outcome="ok|conflict|expired|used|denied"}`.
+
+### Slice 5: the app (12 Dec 2026)
+
+The hosted app sends Viva's changes to the server. The local edition is untouched.
+
+- `lira-app/src/services/vivaServer.ts` calls `/ai/message`, `/ai/confirm` and `/ai/undo`, reads each answer with a zod schema and turns every refusal code into one sentence the person can act on (`ai_off`: "Viva is turned off for this workspace. An Owner or Admin can turn it on in Settings."; `ai_writes_off`: "Viva can answer but cannot make changes in this workspace."; expired, used, conflict and the undo refusals likewise). `network` is a code of its own. `lira-app/src/services/aiSettingsApi.ts` does the same for `GET/PUT /ai/settings`.
+- **Which messages go to the server.** `components/ai/vivaRoute.ts` runs the browser's own intent rules (`refineUserPrompt`) and sends a message to `/ai/message` only when they find `create_issue`, `status_transition` or `subtask_breakdown` (the kinds the server knows). Everything else (summaries, the risk radar, the stand-up, `sprint_plan`) keeps its existing path, which answers from exact numbers. In the hosted edition that path now always waits for Confirm: the setting that turns confirmation off is not honoured there. The browser rules only pick the route; what is proposed is decided by the server's own prompt, schema and checks.
+- `components/ai/useVivaProposal.ts` keeps each proposal by the id of the message that carried it, in phases: waiting (with a note when a retry can work: network, rate limit, provider down), confirming, applied, undoing, undone, cancelled, failed. A refusal that ends the proposal (expired, used, conflict, access) fails it; an undo that can never work (expired, used, conflict, not found) closes the Undo button. After Confirm and after Undo the app reloads from the server, so the board shows the change without a page reload. `VivaProposalCard.tsx` shows the lines the server wrote (never the model's prose), the time left to confirm and the time left to undo (`useCountdown.ts`), and says the outcome in a polite live region. Cancel is local: the stored preview is left to expire.
+- `components/ai/OrgVivaSettings.tsx` with `useOrgVivaSettings.ts` is the card "Viva for this workspace" in Viva's settings: Owner and Admin in the hosted edition only. It shows the on and writes switches, the provider (Server default, or one the server offers) with the model, and the monthly token budget; the server's refusals (bad model name, the Owner-only budget) are shown under the field. An Admin who types a budget above the default is told so in the card and cannot save it; the server still decides.
 
 ## Tests to write
 

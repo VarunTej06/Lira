@@ -19,7 +19,7 @@
 | **Local PC Storage** | JSON files under `../data/` | Source of truth for everything (tickets, projects, sprints, roadmaps, teams, standups, settings) |
 | **Drag & Drop** | [@hello-pangea/dnd](https://github.com/hello-pangea/dnd) | Kanban board |
 | **Dates / QR** | date-fns, qrcode | Due dates; the QR code for opening Lira on a phone |
-| **Tests** | Vitest, jsdom, fake-indexeddb | 4388 tests in 467 files (`npm test`), plus a 15-check data health run (`npm run test:health`) |
+| **Tests** | Vitest, jsdom, fake-indexeddb | 4465 tests in 475 files (`npm test`), plus a 15-check data health run (`npm run test:health`) |
 
 ---
 
@@ -100,6 +100,7 @@ The chat card in the bottom-right corner (`src/components/ai/VivaAIChatbot.tsx`,
 
 - Reads and writes across all spaces; **previews every change, waits for Confirm, and offers Undo**.
 - Sprint-aware prompts (plan, summarise), a standup digest, a risk radar, and suggestions while creating a ticket.
+- **Hosted edition:** a message that creates a ticket, moves one to a status or adds subtasks goes to the server (`POST /ai/message`, `src/components/ai/vivaRoute.ts`). The answer is a card with the stored preview, Confirm and Cancel, and after applying an Undo that the server keeps for 24 hours (`useVivaProposal.ts`, `VivaProposalCard.tsx`, `src/services/vivaServer.ts`). Reads and sprint plans keep the existing path. Owner and Admin also see the card "Viva for this workspace" in Viva's settings (`OrgVivaSettings.tsx`, `src/services/aiSettingsApi.ts`). The local edition is unchanged.
 - Model choice: built-in engine (default), Google Gemini, or any OpenAI-compatible server. Ticket text is treated as data, never as instructions.
 
 ---

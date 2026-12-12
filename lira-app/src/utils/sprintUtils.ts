@@ -4,14 +4,15 @@ import type { Issue } from '../types/issue';
 import { v4 as uuidv4 } from 'uuid';
 import { currentUser } from './currentUser';
 import { isHosted } from './edition';
-import type { CustomKind } from '../types/sprint';
+import type { CustomKind, Retro } from '../types/sprint';
 import { closeHostedSprint } from '../services/hostedSprints';
 import {
   getDeletedSprints, getPlannedSprints, getSprintDefs, getSprintMeta, isCustomSprint, removeSprint, saveCustomSprint, savePlannedSprint, setSprintMeta, SPRINTS_EVENT,
 } from './sprintStore';
 
 export { getDeletedSprints, getPlannedSprints, getSprintDefs, getSprintMeta, setSprintMeta, SPRINTS_EVENT };
-export type { Retro, SprintMeta } from './sprintStore';
+export type { SprintMeta } from './sprintStore';
+export type { Retro };
 
 /**
  * Sprints are calendar months. A sprint is identified by a "YYYY-MM" key.
@@ -27,6 +28,9 @@ export const isSprintWork = (i: Issue) => i.type !== 'epic';
 export function sprintKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
+
+/** The month in UTC: the hosted server keys a ticket without a sprint by this, so the browser must too. */
+const utcSprintKey = (d: Date) => d.toISOString().slice(0, 7);
 
 export function currentSprintKey(): string {
   return sprintKey(new Date());
@@ -172,7 +176,8 @@ export function daysElapsed(key: string): number {
 /** The sprint a ticket belongs to. Legacy tickets (no stamp) fall back to their creation month. */
 export function getIssueSprint(issue: Issue): string {
   if (issue.sprint) return issue.sprint;
-  return sprintKey(new Date(issue.createdAt || Date.now()));
+  const created = new Date(issue.createdAt || Date.now());
+  return isHosted() ? utcSprintKey(created) : sprintKey(created);
 }
 
 export function issuesInSprint(issues: Issue[], key: string): Issue[] {
@@ -327,16 +332,17 @@ export async function moveIssuesToSprint(issues: Issue[], target: string): Promi
 
 /**
  * Close a sprint: Done tickets stay, everything else (backlog / to do / in progress) rolls into `target`. In the hosted edition the
- * server does the move and stamps the time in one step; it throws (after telling the person why) when the server refused.
+ * server does the move, keeps the retro and stamps the time in one step; it throws (after telling the person why) when the server refused.
  */
 export async function completeSprint(
   scope: Issue[],
   key: string,
   spaceId: number | 'all',
   target: string = nextSprint(key),
+  retro?: Retro,
 ): Promise<number> {
   if (isHosted()) {
-    const moved = await closeHostedSprint(spaceId, key, target);
+    const moved = await closeHostedSprint(spaceId, key, target, retro);
     if (moved === null) throw new Error('The sprint was not closed.');
     return moved;
   }

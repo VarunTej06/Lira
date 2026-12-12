@@ -120,11 +120,11 @@ export function deleteHostedSprint(key: string): Promise<boolean> {
 }
 
 /** Closes the sprint on the server, which moves the unfinished tickets in one step. Resolves the number moved, or null when it was refused. */
-export function closeHostedSprint(scope: number | 'all', key: string, target: string): Promise<number | null> {
+export function closeHostedSprint(scope: number | 'all', key: string, target: string, retro?: Retro): Promise<number | null> {
   return enqueue<number | null>(async () => {
     const org = activeOrg();
     if (!org) return null;
-    const r = await send<{ moved: number; completedAt: string }>('POST', `${base(org)}/${scope}/${encodeURIComponent(key)}/close`, { target });
+    const r = await send<{ moved: number; completedAt: string }>('POST', `${base(org)}/${scope}/${encodeURIComponent(key)}/close`, { target, ...(retro ? { retro } : {}) });
     if (!r.ok) { await refuse(r, 'Closing a sprint needs Manage access to every space in it, or an Owner or Admin.'); return null; }
     await loadHostedSprints(org);
     await refreshFromServer(scope === 'all' ? null : scope).catch(reportError('bring in the moved tickets'));

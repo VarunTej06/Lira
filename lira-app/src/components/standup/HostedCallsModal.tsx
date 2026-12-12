@@ -89,10 +89,10 @@ export function HostedCallsModal({ scope, canManage, onClose }: Props) {
       <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
         <TabBar tabs={TABS} value={tab} onChange={setTab} label="Calls or notes" idPrefix="calls" />
         <div role="tabpanel" id="calls-panel" aria-labelledby={`calls-tab-${tab}`} className="space-y-4">
-        {tab === 'notes' && <StandupNotes scope={scope} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
+        {tab === 'notes' && org && <StandupNotes scope={scope} expected={scopeType === 'org' && load.state === 'ready' ? load.audience?.people : undefined} />}
+        {!org && <p role="alert" className="text-ui text-red-600">You are not signed in to an organisation.</p>}
         {tab === 'calls' && (
           <>
-        {!org && <p role="alert" className="text-ui text-red-600">You are not signed in to an organisation.</p>}
         {org && load.state === 'loading' && <div role="status" aria-label="Loading calls" className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
         {load.state === 'error' && <p role="alert" className="text-ui text-red-600">{load.message} <button type="button" onClick={() => { setLoad({ state: 'loading' }); reload(); }} className="underline">Try again</button></p>}
         {notice && <p role="status" className="text-ui">{notice}</p>}

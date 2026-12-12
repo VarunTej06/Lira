@@ -154,6 +154,16 @@ describe('deleting and closing', () => {
     expect(api.refresh).toHaveBeenLastCalledWith(null);
   });
 
+  it('sends the retrospective in the close request, and only when there is one', async () => {
+    const retro = { wentWell: ['Pairing'], didnt: [], actions: [{ text: 'Freeze scope', done: false }] };
+    api.send.mockResolvedValue(ok({ moved: 0, completedAt: 'x' }));
+    await closeHostedSprint('all', '2026-11', '2026-12', retro);
+    expect(api.send).toHaveBeenNthCalledWith(1, 'POST', '/api/orgs/org-1/sprints/all/2026-11/close', { target: '2026-12', retro });
+    api.send.mockClear();
+    await closeHostedSprint('all', '2026-10', '2026-11');
+    expect(api.send).toHaveBeenNthCalledWith(1, 'POST', '/api/orgs/org-1/sprints/all/2026-10/close', { target: '2026-11' });
+  });
+
   it('a refused close (error: no Manage, or already closed) is null, says why, and moves nothing', async () => {
     api.send.mockResolvedValueOnce(refused(403, 'You do not have access to this.')).mockResolvedValueOnce(listing());
     expect(await closeHostedSprint('all', '2026-12', '2027-01')).toBeNull();

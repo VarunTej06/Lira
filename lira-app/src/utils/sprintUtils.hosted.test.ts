@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  addCustomSprint, addPlannedSprint, allSprintKeys, completeSprint, deleteSprint, getPlannedSprints, getSprintDefs, getSprintMeta, getSprintSpaces,
+  addCustomSprint, addPlannedSprint, allSprintKeys, completeSprint, deleteSprint, getIssueSprint, getPlannedSprints, getSprintDefs, getSprintMeta, getSprintSpaces,
   setSprintMeta, setSprintSpaces,
 } from './sprintUtils';
 import { makeIssue } from '../test/factories';
@@ -60,7 +60,7 @@ describe('sprints in the hosted edition', () => {
   it('closes through the server without moving any ticket from the browser', async () => {
     const moved = await completeSprint([makeIssue({ id: 1, status: 'todo' })], '2026-12', 'all', '2027-01');
     expect(moved).toBe(2);
-    expect(hosted.close).toHaveBeenCalledWith('all', '2026-12', '2027-01');
+    expect(hosted.close).toHaveBeenCalledWith('all', '2026-12', '2027-01', undefined);
     expect(hosted.patch).not.toHaveBeenCalled();
   });
 
@@ -73,5 +73,16 @@ describe('sprints in the hosted edition', () => {
     hosted.remove.mockResolvedValueOnce(false);
     expect(await deleteSprint('2026-10', [makeIssue({ id: 1, sprint: '2026-10' })])).toBe(0);
     expect(hosted.remove).toHaveBeenCalledWith('2026-10');
+  });
+
+  it('sends the retrospective with the close, so the server keeps it in the same step', async () => {
+    const retro = { wentWell: ['a'], didnt: [], actions: [{ text: 'b', done: false }] };
+    await completeSprint([], '2026-12', 'all', '2027-01', retro);
+    expect(hosted.close).toHaveBeenCalledWith('all', '2026-12', '2027-01', retro);
+  });
+
+  it('puts a ticket without a sprint in its UTC month, as the server does', () => {
+    const justAfterLocalMidnight = new Date('2026-12-01T00:30:00+05:30');
+    expect(getIssueSprint(makeIssue({ sprint: undefined, createdAt: justAfterLocalMidnight }))).toBe('2026-11');
   });
 });

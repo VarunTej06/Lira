@@ -8,6 +8,7 @@ import {
   completeSprint, followingSprint, getSprintMeta, isDone, setSprintMeta, sprintLabel, sprintName, sprintStart, type Retro,
 } from '../../utils/sprintUtils';
 import { reportError } from '../../utils/reportError';
+import { isHosted } from '../../utils/edition';
 import { useResetWhen } from '../../hooks/useResetWhen';
 
 interface CloseSprintModalProps {
@@ -108,10 +109,10 @@ export const CloseSprintModal: React.FC<CloseSprintModalProps> = ({ isOpen, onCl
     const hasRetro = retro.wentWell.length + retro.didnt.length + retro.actions.length > 0;
     let moved = 0;
     if (!closed) {
-      try { moved = await completeSprint(list, sprint, scope, target); } catch (error) { reportError('close the sprint')(error); setBusy(false); return; } // the person was told why
+      try { moved = await completeSprint(list, sprint, scope, target, hasRetro ? retro : undefined); } catch (error) { reportError('close the sprint')(error); setBusy(false); return; } // the person was told why
       celebrate('sprint');
     }
-    if (hasRetro) setSprintMeta(scope, sprint, { retro });
+    if (hasRetro && (closed || !isHosted())) setSprintMeta(scope, sprint, { retro });
     onSaved(
       closed
         ? 'Retrospective saved'

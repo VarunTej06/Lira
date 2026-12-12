@@ -54,7 +54,7 @@ describe.skipIf(!ADMIN_URL)('written stand-ups on a real database', () => {
     const p = await db.signUp('se-bad@example.com');
     const other = await db.signUp('se-bad-other@example.com');
     for (const extra of [{ userId: other.userId }, { user_id: other.userId }, { org_id: other.orgId }, { done: '', doing: '', blockers: '' }, { done: 'x'.repeat(2001) },
-      { scopeType: 'space' }, { scopeType: 'space', scopeId: 'space 1' }, { scopeId: 'space:1' }, { day: addDays(today, -2) }, { day: '2026-02-30' }, { version: 0 }]) {
+      { scopeType: 'space' }, { scopeType: 'space', scopeId: 'space 1' }, { scopeId: 'space:1' }, { day: addDays(today, -3) }, { day: '2026-02-30' }, { version: 0 }]) {
       expect((await put(p, { scopeType: 'org', day: today, ...text, ...extra })).status, JSON.stringify(extra).slice(0, 60)).toBe(400);
     }
     expect((await put(p, '{ not json')).status).toBe(400);
@@ -70,6 +70,7 @@ describe.skipIf(!ADMIN_URL)('written stand-ups on a real database', () => {
     expect((await day(p, ORG, old)).map(e => e.done)).toEqual(['old']);
     const yesterday = await put(p, { scopeType: 'org', day: addDays(today, -1), ...text });
     expect(yesterday.status).toBe(200); // the writer may be a day behind the server's date
+    expect((await put(p, { scopeType: 'org', day: addDays(today, -2), ...text })).status).toBe(200); // or, west of UTC after the date rolled over, their yesterday
   });
 
   it('keeps one person from touching another: each has their own row, and a note cannot be changed or deleted by naming its version', async () => {
@@ -270,5 +271,38 @@ describe.skipIf(!ADMIN_URL)('written stand-ups on a real database', () => {
     expect((await get(member, `${scopes[0]}&day=${today}`, '/changes')).status).toBe(200); // a sprint is for every member; its tickets are not
     expect(((await get(member, `${scopes[0]}&day=${today}`, '/changes')).body as Out).people.flatMap(p => p.changes)).toEqual([]);
     expect((await get(owner, `${ORG}&day=nope`, '/changes')).status).toBe(400);
+  });
+
+  it('sprint:KEY:N needs View on space N: 404 for read, history, changes and write without it, and it works with it; sprint:KEY:all stays for every member', async () => {
+    const owner = await db.signUp('se-sp@example.com');
+    const member = await db.addMember(owner, 'se-sp-m@example.com', 'member');
+    const space = await makeSpace(owner, 'SPV');
+    const scopeId = `sprint:2026-11:${space}`;
+    const q = `scopeType=sprint&scopeId=${scopeId}`;
+    await put(owner, { scopeType: 'sprint', scopeId, day: today, ...text });
+    expect((await get(member, `${q}&day=${today}`)).status).toBe(404);
+    expect((await get(member, `${q}&from=${today}&to=${today}`, '/history')).status).toBe(404);
+    expect((await put(member, { scopeType: 'sprint', scopeId, day: today, ...text })).status).toBe(404);
+    expect((await get(member, `${q}&day=${today}`, '/changes')).status).toBe(404);
+    expect((await get(owner, `scopeType=sprint&scopeId=sprint:2026-11:${space + 1000}&day=${today}`)).status).toBe(404);
+    expect((await get(member, `scopeType=sprint&scopeId=sprint:2026-11:all&day=${today}`)).status).toBe(200);
+    await grant(owner, member, space, 'view');
+    expect((await get(member, `${q}&day=${today}`)).status).toBe(200);
+    expect((await get(member, `${q}&from=${today}&to=${today}`, '/history')).status).toBe(200);
+    expect((await put(member, { scopeType: 'sprint', scopeId, day: today, ...text })).status).toBe(200);
+  });
+
+  it('for a past day the changes list holds no move made after that day (edge case: a move today, asked for yesterday)', async () => {
+    const owner = await db.signUp('se-past@example.com');
+    const space = await makeSpace(owner, 'PST');
+    const id = await makeTicket(owner, space, { title: 'Moved today', assigneeId: owner.userId });
+    await moveTo(owner, id, 1, 'inprogress');
+    const yesterday = addDays(today, -1);
+    await put(owner, { scopeType: 'org', day: yesterday, ...text });
+    await put(owner, { scopeType: 'org', day: today, ...text });
+    type Out = { people: { changes: { title: string }[] }[] };
+    const titles = async (d: string) => ((await get(owner, `${ORG}&day=${d}`, '/changes')).body as Out).people.flatMap(p => p.changes.map(c => c.title));
+    expect(await titles(yesterday)).toEqual([]);
+    expect(await titles(today)).toEqual(['Moved today']);
   });
 });

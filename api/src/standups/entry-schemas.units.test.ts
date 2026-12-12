@@ -30,7 +30,8 @@ describe('stand-up note schemas', () => {
   });
 
   it('refuse a day outside the window, a date that does not exist, and a version that is not a positive whole number', () => {
-    for (const day of [addDays(today, -2), addDays(today, 2), '2026-02-30', 'today', '']) expect(saveEntrySchema.safeParse({ ...good, day }).success, day).toBe(false);
+    for (const day of [addDays(today, -3), addDays(today, 2), '2026-02-30', 'today', '']) expect(saveEntrySchema.safeParse({ ...good, day }).success, day).toBe(false);
+    expect(saveEntrySchema.safeParse({ ...good, day: addDays(today, -2) }).success).toBe(true);
     for (const v of [0, -1, 1.5, '1']) expect(saveEntrySchema.safeParse({ ...good, version: v }).success, String(v)).toBe(false);
     expect(deleteEntrySchema.safeParse({ scopeType: 'org', day: addDays(today, -3), version: 1 }).success).toBe(false);
     expect(deleteEntrySchema.safeParse({ scopeType: 'org', day: today }).success).toBe(false);

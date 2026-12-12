@@ -3,7 +3,7 @@ import { AccessService } from '../access/access.service';
 import type { Me } from '../auth/auth.service';
 import { DbService } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
-import { previousWorkingDay } from './entry-days';
+import { addDays, previousWorkingDay } from './entry-days';
 import { EntryScopeService } from './entry-scope.service';
 import type { ListEntries } from './entry-schemas';
 import { StandupEntriesService } from './standup-entries.service';
@@ -52,7 +52,7 @@ export class EntryChangesService {
     if (written.length > 0 && (spaceIds === null || spaceIds.length > 0)) {
       for (const t of await this.tickets(orgId, written.map(e => e.userId), spaceIds, covers.sprint, since)) {
         const mine = moves.get(t.assignee_id) ?? [];
-        mine.push(...movesOf(t, since));
+        mine.push(...movesOf(t, since, addDays(q.day, 1)));
         moves.set(t.assignee_id, mine);
       }
     }
@@ -81,8 +81,8 @@ export class EntryChangesService {
   }
 }
 
-/** The moves in a ticket's status log on or after the day; a log that is not the list it should be, or an entry that is odd, is skipped. */
-function movesOf(t: TicketRow, since: string): StatusMove[] {
+/** The moves in a ticket's status log from `since` up to the end of the day asked for (`before` is the next day); a log that is not the list it should be, or an entry that is odd, is skipped. */
+function movesOf(t: TicketRow, since: string, before: string): StatusMove[] {
   if (!Array.isArray(t.log)) return [];
-  return t.log.filter(isMove).filter(m => m.at >= since).map(m => ({ key: t.key, title: t.title, from: m.from, to: m.to, at: m.at }));
+  return t.log.filter(isMove).filter(m => m.at >= since && m.at < before).map(m => ({ key: t.key, title: t.title, from: m.from, to: m.to, at: m.at }));
 }

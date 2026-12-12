@@ -16,8 +16,8 @@ const notFound = () => new NotFoundException('Not found.');
 
 /**
  * Who may see a stand-up scope (ADR-0013), and which tickets it covers. The organisation is for every member. A space or project needs View on it.
- * A sprint is not an object the server holds one row of for each scope, so every member may read it; what a reader sees of its tickets is
- * still limited to the spaces they may view. A scope the reader cannot see, or that names nothing real, is "not found", never "forbidden".
+ * A sprint for all spaces is not an object the server holds one row of for each scope, so every member may read it (what a reader sees of its
+ * tickets is still limited to the spaces they may view); a sprint pinned to one space needs View on that space, like the space itself. A scope the reader cannot see, or that names nothing real, is "not found", never "forbidden".
  */
 @Injectable()
 export class EntryScopeService {
@@ -37,15 +37,20 @@ export class EntryScopeService {
     if (scope.scopeType === 'org') return { spaceIds: null, sprint: null };
     if (scope.scopeType === 'space') return this.space(me, orgId, id);
     if (scope.scopeType === 'project') return this.project(me, orgId, id);
-    return this.sprint(orgId, id);
+    return this.sprint(me, orgId, id);
   }
 
   private async space(me: Me, orgId: string, id: string): Promise<ScopeTickets> {
     const m = SPACE.exec(id);
     if (!m) throw notFound();
-    const exists = await this.db.query('SELECT 1 FROM spaces WHERE org_id = $1 AND id = $2', [orgId, m[1]]);
-    if (exists.rowCount === 0 || (await this.access.levelOn(me, orgId, 'space', m[1])) === 'none') throw notFound();
+    await this.requireViewable(me, orgId, m[1]);
     return { spaceIds: [Number(m[1])], sprint: null };
+  }
+
+  /** The space must be in the organisation and the reader must have View on it; otherwise it is "not found". */
+  private async requireViewable(me: Me, orgId: string, spaceId: string): Promise<void> {
+    const exists = await this.db.query('SELECT 1 FROM spaces WHERE org_id = $1 AND id = $2', [orgId, spaceId]);
+    if (exists.rowCount === 0 || (await this.access.levelOn(me, orgId, 'space', spaceId)) === 'none') throw notFound();
   }
 
   /** A project's tickets are those of the space it is tied to. */
@@ -58,10 +63,13 @@ export class EntryScopeService {
   }
 
   /** `sprint:2026-11:all` covers every space (or the ones the sprint names); `sprint:2026-11:6` one space. */
-  private async sprint(orgId: string, id: string): Promise<ScopeTickets> {
+  private async sprint(me: Me, orgId: string, id: string): Promise<ScopeTickets> {
     const m = SPRINT.exec(id);
     if (!m) throw notFound();
-    if (m[2] !== 'all') return { spaceIds: [Number(m[2])], sprint: m[1] };
+    if (m[2] !== 'all') {
+      await this.requireViewable(me, orgId, m[2]);
+      return { spaceIds: [Number(m[2])], sprint: m[1] };
+    }
     const named = await this.db.query<{ space_ids: number[] | null }>("SELECT space_ids FROM sprints WHERE org_id = $1 AND scope = 'all' AND key = $2", [orgId, m[1]]);
     const ids = named.rows[0]?.space_ids;
     return { spaceIds: ids?.length ? ids : null, sprint: m[1] };

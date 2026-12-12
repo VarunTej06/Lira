@@ -62,3 +62,7 @@ export function readableStatus(id: string): string {
   const words = id.replace(/[-_]+/g, ' ').trim();
   return words ? words[0].toUpperCase() + words.slice(1) : id;
 }
+
+/** A Guest is invited to particular spaces, so the notes of the whole organisation and of a sprint for all spaces are not theirs to read (owner, 12 Dec 2026). */
+export const notesOpenTo = (role: string | null, scope: { type: string; id: string }): boolean =>
+  role !== 'guest' || (scope.type !== 'org' && !(scope.type === 'sprint' && scope.id.endsWith(':all')));

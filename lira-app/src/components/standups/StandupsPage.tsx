@@ -17,6 +17,8 @@ import { StandupNotes } from './StandupNotes';
 import { useCallScopeChoices } from './useCallScopeChoices';
 import { useStandupsLoad } from './useStandupsLoad';
 import { must } from '../../utils/must';
+import { notesOpenTo } from '../../utils/standupEntries';
+import { useMyRole } from '../standup/useCallAccess';
 
 type Tab = 'calls' | 'notes';
 const TABS: { id: Tab; label: string }[] = [{ id: 'calls', label: 'Calls' }, { id: 'notes', label: 'Stand-up notes' }];
@@ -40,7 +42,9 @@ export function StandupsPage() {
   const [notice, setNotice] = useState(GOOGLE_RESULT[params.get('google') ?? ''] ?? '');
   const [problem, setProblem] = useState('');
   const [now] = useState(currentTimeMs);
-  const [tab, setTab] = useState<Tab>('calls');
+  const [chosenTab, setTab] = useState<Tab>('calls');
+  const notesOpen = notesOpenTo(useMyRole(), ORG_SCOPE);
+  const tab: Tab = notesOpen ? chosenTab : 'calls';
   const [kind, setKind] = useState<CallScopeType | 'all'>('all');
   const choices = useCallScopeChoices();
 
@@ -72,8 +76,8 @@ export function StandupsPage() {
 
       <ReminderSettings />
 
-      <TabBar tabs={TABS} value={tab} onChange={setTab} label="Calls or stand-up notes" idPrefix="page" />
-      <div role="tabpanel" id="page-panel" aria-labelledby={`page-tab-${tab}`} className="space-y-5">
+      {notesOpen && <TabBar tabs={TABS} value={tab} onChange={setTab} label="Calls or stand-up notes" idPrefix="page" />}
+      <div {...(notesOpen ? { role: 'tabpanel', id: 'page-panel', 'aria-labelledby': `page-tab-${tab}` } : {})} className="space-y-5">
         {tab === 'notes' && org && <StandupNotes scope={ORG_SCOPE} expected={load.state === 'ready' ? load.audience?.people : undefined} />}
         {tab === 'calls' && (
           <>

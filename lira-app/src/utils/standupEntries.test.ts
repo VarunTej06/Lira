@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StandupEntry } from '../services/standupsApi';
-import { addDays, dayLabel, dayOf, draftOf, draftProblem, emptyDraft, isEditableDay, notWrittenYet, NOTE_MAX, othersByName, previousWorkingDay, readableStatus, sameDraft, trimDraft, weekdayLabel } from './standupEntries';
+import { addDays, dayLabel, dayOf, draftOf, draftProblem, emptyDraft, isEditableDay, notesOpenTo, notWrittenYet, NOTE_MAX, othersByName, previousWorkingDay, readableStatus, sameDraft, trimDraft, weekdayLabel } from './standupEntries';
 
 const entry = (over: Partial<StandupEntry>): StandupEntry => ({ id: 'e', userId: 'u', name: 'Asha', day: '2026-12-04', done: 'a', doing: '', blockers: '', version: 1, updatedAt: '', mine: false, ...over });
 
@@ -75,5 +75,20 @@ describe('a status as a person reads it', () => {
   it('copes with an empty id', () => {
     expect(readableStatus('')).toBe('');
     expect(readableStatus('--')).toBe('--');
+  });
+});
+
+describe('notesOpenTo', () => {
+  it('opens every scope to a member, and to a Guest only a space, a project or a sprint of one space', () => {
+    expect(notesOpenTo('member', { type: 'org', id: '' })).toBe(true);
+    expect(notesOpenTo(null, { type: 'org', id: '' })).toBe(true);
+    expect(notesOpenTo('guest', { type: 'space', id: 'space:6' })).toBe(true);
+    expect(notesOpenTo('guest', { type: 'project', id: 'project:p1' })).toBe(true);
+    expect(notesOpenTo('guest', { type: 'sprint', id: 'sprint:2026-11:6' })).toBe(true);
+  });
+
+  it('error: refuses a Guest the organisation notes and a sprint for all spaces', () => {
+    expect(notesOpenTo('guest', { type: 'org', id: '' })).toBe(false);
+    expect(notesOpenTo('guest', { type: 'sprint', id: 'sprint:2026-11:all' })).toBe(false);
   });
 });

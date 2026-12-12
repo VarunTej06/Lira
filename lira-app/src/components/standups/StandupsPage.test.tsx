@@ -6,6 +6,7 @@ import { setActiveOrg } from '../../utils/hostedOrg';
 import { scheduledNote, splitLocal } from './standupTime';
 import { StandupsPage } from './StandupsPage';
 import { must } from '../../utils/must';
+import { forgetCallAccess } from '../standup/useCallAccess';
 
 const access = vi.hoisted(() => ({ myAccess: vi.fn() }));
 vi.mock('../../services/accessApi', () => access);
@@ -32,6 +33,7 @@ const audience = { people: [{ id: 'u1', name: 'Asha', email: 'a@x.co' }], teams:
 beforeEach(() => {
   Object.values({ ...access, ...api, ...dialog }).forEach(f => { f.mockClear(); });
   setActiveOrg('org-1');
+  forgetCallAccess();
   access.myAccess.mockResolvedValue(ok({ role: 'owner', canManageAccess: true }));
   api.listStandups.mockResolvedValue(ok([earlier, future]));
   api.listEntries.mockResolvedValue({ ok: true, data: { entries: [] } });
@@ -92,6 +94,15 @@ describe('stand-up calls page', () => {
     await click(tabs[0]);
     expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
     expect(byText('button', 'Schedule a call')).toBeDefined();
+  });
+
+  it('edge case: a Guest gets no Stand-up notes tab, only the calls, and the organisation notes are never asked for', async () => {
+    access.myAccess.mockResolvedValue(ok({ role: 'guest', canManageAccess: false }));
+    await open();
+    expect(q('[role="tablist"]')).toBeNull();
+    expect(q('[role="tabpanel"]')).toBeNull();
+    expect(q('section[aria-label="Upcoming"]')).not.toBeNull();
+    expect(api.listEntries).not.toHaveBeenCalled();
   });
 
   it('shows a member only the calls and a join link: no guest list, no schedule button, no change or delete', async () => {

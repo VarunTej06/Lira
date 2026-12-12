@@ -20,16 +20,16 @@ describe('MaintenanceService', () => {
     });
     const m = metrics();
     const out = await make({ query } as unknown as DbService, m, files(), scans()).runOnce();
-    expect(out).toEqual({ sessions: 3, login_attempts: 0, email_tokens: 0, reminders_sent: 0, invitations: 0, standup_entries: 0, ai_previews: 0, idle_sessions: 0, attachments: 0 });
-    expect(query).toHaveBeenCalledTimes(8);
-    expect(m.inc).toHaveBeenCalledTimes(8); // not for the failed table
+    expect(out).toEqual({ sessions: 3, login_attempts: 0, email_tokens: 0, reminders_sent: 0, invitations: 0, standup_entries: 0, ai_previews: 0, ai_undo: 0, idle_sessions: 0, attachments: 0 });
+    expect(query).toHaveBeenCalledTimes(9);
+    expect(m.inc).toHaveBeenCalledTimes(9); // not for the failed table
   });
 
   it('error: every table failing still answers with zero for each and counts nothing', async () => {
     const query = vi.fn(async () => { throw new Error('down'); });
     const m = metrics();
     const out = await make({ query } as unknown as DbService, m, files(async () => { throw new Error('down'); }), scans()).runOnce();
-    expect(out).toEqual({ sessions: 0, login_attempts: 0, email_tokens: 0, reminders_sent: 0, invitations: 0, standup_entries: 0, ai_previews: 0, idle_sessions: 0, attachments: 0 });
+    expect(out).toEqual({ sessions: 0, login_attempts: 0, email_tokens: 0, reminders_sent: 0, invitations: 0, standup_entries: 0, ai_previews: 0, ai_undo: 0, idle_sessions: 0, attachments: 0 });
     expect(m.inc).not.toHaveBeenCalled();
   });
 
@@ -38,7 +38,7 @@ describe('MaintenanceService', () => {
     const m = metrics();
     const out = await make({ query } as unknown as DbService, m, files(), scans()).runOnce();
     expect(out.sessions).toBe(0);
-    expect(m.inc).toHaveBeenCalledTimes(9);
+    expect(m.inc).toHaveBeenCalledTimes(10);
   });
 
   it('counts the abandoned uploads that were removed', async () => {

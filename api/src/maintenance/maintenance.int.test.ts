@@ -55,6 +55,17 @@ describe.skipIf(!ADMIN_URL)('clearing out what has expired, on a real database',
     expect(left).not.toContain(oldApplied.rows[0].id);
   });
 
+  it('removes Viva undo snapshots an hour after they expired, and keeps the ones still open or just expired', async () => {
+    const p = await db.signUp('undo-m@example.com');
+    const insert = (expires: string) => db.admin.query(`INSERT INTO ai_undo (org_id, user_id, preview_id, before, created, after_versions, expires_at) VALUES ($1, $2, gen_random_uuid(), '[]', '[]', '{}', now() + interval '${expires}') RETURNING id`, [p.orgId, p.userId]);
+    const [old, justExpired, open] = await Promise.all([insert('-2 hours'), insert('-5 minutes'), insert('3 hours')]);
+    const done = await db.app.get(MaintenanceService).runOnce();
+    expect(done.ai_undo).toBeGreaterThanOrEqual(1);
+    const left = (await db.rows<{ id: string }>('SELECT id FROM ai_undo WHERE org_id = $1', [p.orgId])).map(r => r.id).sort();
+    expect(left).toEqual([justExpired.rows[0].id, open.rows[0].id].sort());
+    expect(left).not.toContain(old.rows[0].id);
+  });
+
   it('removes an upload nobody confirmed for a day, and its file, but not a fresh pending one or a ready one', async () => {
     const p = await db.signUp('abandoned@example.com');
     const space = ((await db.call('POST', `/api/orgs/${p.orgId}/spaces`, { key: 'ABN', name: 'A', icon: 'x', color: '#336699' }, p.session)).body as { id: number }).id;

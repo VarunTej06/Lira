@@ -94,3 +94,7 @@ CREATE POLICY tenant ON work.ai_usage USING (identity.can_see_org(org_id)) WITH 
 ALTER TABLE work.ai_previews ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant ON work.ai_previews;
 CREATE POLICY tenant ON work.ai_previews USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));
+
+ALTER TABLE work.ai_undo ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant ON work.ai_undo;
+CREATE POLICY tenant ON work.ai_undo USING (identity.can_see_org(org_id)) WITH CHECK (identity.can_see_org(org_id));

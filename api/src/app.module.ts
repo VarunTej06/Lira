@@ -8,6 +8,7 @@ import { AiConfirmService } from './ai/ai-confirm.service';
 import { AiMessageService } from './ai/ai-message.service';
 import { AiApplyService } from './ai/apply.service';
 import { AiPreviewsService } from './ai/previews.service';
+import { AiUndoService } from './ai/undo.service';
 import { AiSupportService } from './ai/ai-support.service';
 import { AI_HTTP, type AiHttp } from './ai/providers';
 import { GoogleLoginService } from './auth/google-login.service';
@@ -79,7 +80,7 @@ export function appModule(config: Config, overrides: AppOverrides = {}): Dynamic
   return {
     module: AppModule,
     controllers: [AiController, AiSettingsController, VotesController, AuthController, MeSessionsController,RemindersController, EventsController, SpacesController, TicketsController, AttachmentsController, ScanResultController, KvController, PeopleController, ObjectsController, InvitationsController, StandupsController, StandupEntriesController, SprintsController, GoogleController, HealthController],
-    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, SessionsService, AccountService, ReauthGuard,RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, EntryScopeService, StandupEntriesService, EntryChangesService, SprintsService, AiService, AiMessageService, AiConfirmService, AiApplyService, AiPreviewsService, AiSupportService, AiSettingsService,
+    providers: [{ provide: CONFIG, useValue: config }, DbService, AuditService, MetricsService, VotesService, AuthService, SessionsService, AccountService, ReauthGuard,RecoveryService, TwoStepService, BreachService, MaintenanceService, RemindersService, ChangesService, ClientGuard, MetricsGuard, SessionGuard, SpacesService, TicketsService, AttachmentsService, ScanService, ScanAuth, KvService, AccessService, PeopleService, ObjectsService, InvitationsService, StandupsService, EntryScopeService, StandupEntriesService, EntryChangesService, SprintsService, AiService, AiMessageService, AiConfirmService, AiApplyService, AiUndoService, AiPreviewsService, AiSupportService, AiSettingsService,
       { provide: SCAN_HTTP, useValue: overrides.scanHttp ?? fetch },
       { provide: AI_HTTP, useValue: overrides.aiHttp ?? fetch },
       { provide: BLOB_STORE, useValue: blobStore }, GoogleService, GoogleLoginService, { provide: GOOGLE_HTTP, useValue: overrides.googleHttp ?? fetch },

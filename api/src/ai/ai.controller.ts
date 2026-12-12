@@ -5,7 +5,9 @@ import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
 import { AiConfirmService } from './ai-confirm.service';
 import { AiMessageService } from './ai-message.service';
 import { AiService } from './ai.service';
+import { AiUndoService } from './undo.service';
 import { askSchema, confirmSchema, messageSchema } from './schemas';
+import { undoSchema } from './undo';
 
 @Controller('orgs/:orgId/ai')
 @UseGuards(ClientGuard, SessionGuard)
@@ -13,11 +15,13 @@ export class AiController {
   private readonly ai: AiService;
   private readonly messages: AiMessageService;
   private readonly confirms: AiConfirmService;
+  private readonly undos: AiUndoService;
 
-  constructor(@Inject(AiService) ai: AiService, @Inject(AiMessageService) messages: AiMessageService, @Inject(AiConfirmService) confirms: AiConfirmService) {
+  constructor(@Inject(AiService) ai: AiService, @Inject(AiMessageService) messages: AiMessageService, @Inject(AiConfirmService) confirms: AiConfirmService, @Inject(AiUndoService) undos: AiUndoService) {
     this.ai = ai;
     this.messages = messages;
     this.confirms = confirms;
+    this.undos = undos;
   }
 
   /** Which model providers the administrator allowed and the organisation kept. Any member may ask; a stranger to the organisation gets "not found"; Viva off is 403 ai_off. */
@@ -50,5 +54,14 @@ export class AiController {
     const parsed = confirmSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(parsed.error) });
     return this.confirms.confirm(req.me, orgId, parsed.data, req.ip ?? 'unknown');
+  }
+
+  /** Takes back what a confirmed preview did, for the person who confirmed it, within a day, all or nothing. 404 for one that is not theirs, 410 once expired, 409 when used or when a ticket changed since. */
+  @Post('undo')
+  @HttpCode(200)
+  undo(@Param('orgId') orgId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const parsed = undoSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(parsed.error) });
+    return this.undos.undo(req.me, orgId, parsed.data, req.ip ?? 'unknown');
   }
 }

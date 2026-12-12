@@ -12,10 +12,13 @@ import { COMMENTS_MAX, DONE, buildComment, canEditComment, createRecords, update
 import { statusRefusal } from './statusRules';
 
 /** A change made on someone's behalf by an assistant: the audit row of the ticket says so, and which confirmed preview it came from. */
-export interface Via { source: 'viva'; previewId: string }
+export interface Via { source: 'viva'; previewId: string; /** Set when the change is an undo, so the audit row says so. */ undo?: true }
 /** Who is writing: the person, their address for the audit, and their level on the ticket's space for the status rules. */
 export interface Caller { actor: string; name: string; ip: string; level: Level; via?: Via }
-const viaDetail = (via: Via | undefined): Record<string, string> => (via ? { via: via.source, previewId: via.previewId } : {});
+const viaDetail = (via: Via | undefined): Record<string, string | boolean> => (via ? { via: via.source, previewId: via.previewId, ...(via.undo ? { undo: true } : {}) } : {});
+
+/** A ticket as an undo puts it back: the columns and the whole document, exactly as they were. */
+export interface Restorable { id: number; parentId: number | null; epicId: number | null; type: string; status: string; priority: string; title: string; assigneeId: string | null; rank: number; doc: Record<string, unknown> }
 
 const REFUSALS = {
   unknown: { code: 'invalid_input', message: 'Some fields need attention.', fields: { status: 'Choose Backlog, To Do, In Progress or Done.' } },
@@ -210,21 +213,37 @@ export class TicketsService {
   }
 
   async remove(orgId: string, id: number, actor: string, version: number, ip: string): Promise<void> {
-    let spaceId: number | null = null;
-    const paths = await this.db.transaction(async tx => {
-      const stored = await this.files.pathsOf(tx, orgId, id);
-      spaceId = Number((await tx.query<{ space_id: string }>('SELECT space_id FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id])).rows[0]?.space_id ?? NaN) || null;
-      const gone = await tx.query('DELETE FROM tickets WHERE org_id = $1 AND id = $2 AND version = $3', [orgId, id, version]);
-      if (gone.rowCount === 0) {
-        if ((await tx.query('SELECT 1 FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id])).rowCount === 0) throw new NotFoundException('Not found.');
-        throw new ConflictException({ code: 'conflict', message: 'Someone changed this ticket since you opened it. Reload it and try again.' });
-      }
-      await this.audit.record({ actor, orgId, action: 'ticket.delete', outcome: 'ok', sourceIp: ip, detail: { ticketId: id } }, tx);
-      return stored;
-    });
+    const { paths, spaceId } = await this.db.transaction(tx => this.drop(tx, orgId, id, version, { actor, ip }));
     await this.files.removeFiles(paths);
     this.metrics.inc('ticket_writes_total', { action: 'delete' });
     await this.changes.publish(orgId, { kind: 'ticket', spaceId });
+  }
+
+  /** Deletes a ticket in the caller's transaction and says which stored files were its, for the caller to remove once it has committed. */
+  async drop(tx: Queryable, orgId: string, id: number, version: number, { actor, ip, via }: Pick<Caller, 'actor' | 'ip' | 'via'>): Promise<{ paths: string[]; spaceId: number | null }> {
+    const paths = await this.files.pathsOf(tx, orgId, id);
+    const spaceId = Number((await tx.query<{ space_id: string }>('SELECT space_id FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id])).rows[0]?.space_id ?? NaN) || null;
+    const gone = await tx.query('DELETE FROM tickets WHERE org_id = $1 AND id = $2 AND version = $3', [orgId, id, version]);
+    if (gone.rowCount === 0) {
+      if ((await tx.query('SELECT 1 FROM tickets WHERE org_id = $1 AND id = $2', [orgId, id])).rowCount === 0) throw new NotFoundException('Not found.');
+      throw new ConflictException({ code: 'conflict', message: 'Someone changed this ticket since you opened it. Reload it and try again.' });
+    }
+    await this.audit.record({ actor, orgId, action: 'ticket.delete', outcome: 'ok', sourceIp: ip, detail: { ticketId: id, ...viaDetail(via) } }, tx);
+    return { paths, spaceId };
+  }
+
+  /**
+   * Puts a ticket back as it was: columns and the whole document, replacing what is there, so the history the server wrote is not touched up.
+   * Only while it is still at `version` (the one the caller saw), and it gets a new version. A parent, epic or person that is gone since is left empty.
+   */
+  async restore(tx: Queryable, orgId: string, before: Restorable, version: number, { actor, ip, via }: Pick<Caller, 'actor' | 'ip' | 'via'>): Promise<void> {
+    const put = await tx.query(
+      `UPDATE tickets SET parent_id = (SELECT id FROM tickets WHERE org_id = $1 AND id = $4), epic_id = (SELECT id FROM tickets WHERE org_id = $1 AND id = $5),
+         type = $6, status = $7, priority = $8, title = $9, assignee_id = (SELECT id FROM users WHERE id = $10), rank = $11, doc = $12::jsonb, version = version + 1, updated_at = now()
+       WHERE org_id = $1 AND id = $2 AND version = $3`,
+      [orgId, before.id, version, before.parentId, before.epicId, before.type, before.status, before.priority, before.title, before.assigneeId, before.rank, JSON.stringify(before.doc)]);
+    if (put.rowCount === 0) throw new ConflictException({ code: 'conflict', message: 'Someone changed this ticket since you opened it. Reload it and try again.' });
+    await this.audit.record({ actor, orgId, action: 'ticket.update', outcome: 'ok', sourceIp: ip, detail: { ticketId: before.id, fields: 'restore', ...viaDetail(via) } }, tx);
   }
 
   private async read(at: Queryable, orgId: string, id: number): Promise<Row> {

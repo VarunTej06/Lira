@@ -82,13 +82,13 @@ export class AiSupportService {
     throw new HttpException({ code: 'ai_rate_limited', message: 'You have asked Viva a lot this hour. Try again later.' }, HttpStatus.TOO_MANY_REQUESTS);
   }
 
-  /** Confirmations a person may make in an hour, counted from the audit log like the questions. */
+  /** Confirmations and undos a person may make in an hour, counted together from the audit log like the questions. */
   async requireUnderConfirmLimit(me: Me, orgId: string, ip: string): Promise<void> {
-    const used = await this.db.query<{ n: string }>("SELECT count(*) AS n FROM audit_log WHERE actor = $1 AND action = 'ai.confirm' AND at > now() - interval '1 hour'", [me.user.id]);
+    const used = await this.db.query<{ n: string }>("SELECT count(*) AS n FROM audit_log WHERE actor = $1 AND action IN ('ai.confirm', 'ai.undo') AND at > now() - interval '1 hour'", [me.user.id]);
     if (Number(used.rows[0].n) < this.config.ai.confirmPerUserPerHour) return;
     await this.audit.record({ actor: me.user.id, orgId, action: 'ai.limited', outcome: 'denied', sourceIp: ip, detail: { kind: 'confirm' } });
     this.metrics.inc('ai_previews_total', { outcome: 'limited' });
-    throw new HttpException({ code: 'ai_rate_limited', message: 'You have confirmed a lot of Viva changes this hour. Try again later.' }, HttpStatus.TOO_MANY_REQUESTS);
+    throw new HttpException({ code: 'ai_rate_limited', message: 'You have confirmed or undone a lot of Viva changes this hour. Try again later.' }, HttpStatus.TOO_MANY_REQUESTS);
   }
 
   /** Tokens used this month (UTC) against the budget; once passed, Viva refuses until the month turns. */

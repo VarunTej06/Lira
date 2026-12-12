@@ -14,6 +14,7 @@ BEGIN
     WHEN 'invitations'    THEN DELETE FROM invitations    WHERE expires_at < now() - interval '30 days' AND accepted_at IS NULL;
     WHEN 'standup_entries' THEN DELETE FROM standup_entries WHERE day < (now() AT TIME ZONE 'UTC')::date - 180;  -- written stand-up notes are kept 180 days (ADR-0013)
     WHEN 'ai_previews'    THEN DELETE FROM ai_previews    WHERE expires_at < now() - interval '1 hour';       -- holds ticket text the model wrote; an hour past expiry is enough to answer "expired"
+    WHEN 'ai_undo'        THEN DELETE FROM ai_undo        WHERE expires_at < now() - interval '1 hour';       -- holds full ticket rows for the undo window; an hour past expiry is enough to answer "expired"
     ELSE RAISE EXCEPTION 'purge_expired: % is not a table it clears', what;
   END CASE;
   GET DIAGNOSTICS removed = ROW_COUNT;

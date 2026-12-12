@@ -107,7 +107,7 @@ describe('changing a sprint', () => {
     api.send.mockResolvedValueOnce(refused(403, 'You do not have access to this.'));
     api.send.mockResolvedValueOnce(listing(row({ goal: 'Old' })));
     expect(await patchSprint('all', '2026-12', { goal: 'New' })).toBe(false);
-    expect(snapshot().map(t => t.text)).toEqual(['Only Owners and Admins can change sprint details.']);
+    expect(snapshot().map(t => t.text)).toEqual(['Only Owners, Admins and people who manage the space can change sprint details.']);
     expect(hostedMeta('all', '2026-12').goal).toBe('Old');
   });
 

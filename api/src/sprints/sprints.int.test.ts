@@ -72,6 +72,19 @@ describe.skipIf(!ADMIN_URL)('sprints on a real database', () => {
     expect((await db.call('DELETE', `${base(admin)}/2026-12`, undefined, admin.session)).status).toBe(204);
   });
 
+  it('hides sprints for all spaces from a Guest, who sees only the space sprints of spaces they may view (edge case: a Guest)', async () => {
+    const owner = await db.signUp('sp-guest@example.com');
+    const guest = await db.addMember(owner, 'sp-guest-g@example.com', 'guest');
+    const seen = await makeSpace(owner, 'GSE');
+    const hidden = await makeSpace(owner, 'GHI');
+    await grant(owner, guest, seen, 'view');
+    await patch(owner, 'all', '2026-12', { goal: 'org goal', retro: { wentWell: ['x'], didnt: [], actions: [] } });
+    await patch(owner, String(seen), '2026-12', { goal: 'seen goal' });
+    await patch(owner, String(hidden), '2026-12', { goal: 'hidden goal' });
+    expect((await list(guest)).map(s => s.goal)).toEqual(['seen goal']);
+    expect((await list(owner)).map(s => s.goal).sort()).toEqual(['hidden goal', 'org goal', 'seen goal']);
+  });
+
   it('keeps organisations apart: org A cannot read, change, delete or close a sprint of org B', async () => {
     const a = await db.signUp('sp-a-org@example.com');
     const b = await db.signUp('sp-b-org@example.com');

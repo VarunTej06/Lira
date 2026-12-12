@@ -127,7 +127,7 @@ describe.skipIf(!ADMIN_URL)('written stand-ups on a real database', () => {
     expect((await get(stranger, `scopeType=project&scopeId=project:proj-x&day=${today}`)).status).toBe(404);
   });
 
-  it('lets a Viewer write a note and refuses a Guest (403), while a Guest may still read what they can see', async () => {
+  it('lets a Viewer write a note and refuses a Guest (403), while a Guest may still read a space they can see; organisation and all-spaces sprint notes are 404 for a Guest', async () => {
     const owner = await db.signUp('se-roles@example.com');
     const viewer = await db.addMember(owner, 'se-roles-v@example.com', 'viewer');
     const guest = await db.addMember(owner, 'se-roles-g@example.com', 'guest');
@@ -137,10 +137,15 @@ describe.skipIf(!ADMIN_URL)('written stand-ups on a real database', () => {
     expect((await put(viewer, space1)).status).toBe(200);
     expect((await put(viewer, { scopeType: 'org', day: today, ...text })).status).toBe(200);
     expect((await put(guest, space1)).status).toBe(403);
-    expect((await put(guest, { scopeType: 'org', day: today, ...text })).status).toBe(403);
-    expect((await del(guest, { scopeType: 'org', day: today, version: 1 })).status).toBe(403);
+    expect((await put(guest, { scopeType: 'org', day: today, ...text })).status).toBe(404);
+    expect((await del(guest, { scopeType: 'org', day: today, version: 1 })).status).toBe(404);
     expect((await day(guest, `scopeType=space&scopeId=space:${space}`)).map(e => e.userId)).toEqual([viewer.userId]);
-    expect((await day(guest, ORG)).length).toBe(1);
+    expect((await get(guest, `${ORG}&day=${today}`)).status).toBe(404);
+    expect((await get(guest, `${ORG}&from=${today}&to=${today}`, '/history')).status).toBe(404);
+    expect((await get(guest, `${ORG}&day=${today}`, '/changes')).status).toBe(404);
+    expect((await get(guest, `scopeType=sprint&scopeId=sprint:2026-11:all&day=${today}`)).status).toBe(404);
+    expect((await get(guest, `scopeType=sprint&scopeId=sprint:2026-11:${space}&day=${today}`)).status).toBe(200);
+    expect((await day(viewer, ORG)).length).toBe(1);
     expect((await db.rows('SELECT 1 FROM standup_entries WHERE user_id = $1', [guest.userId])).length).toBe(0);
   });
 
@@ -273,7 +278,7 @@ describe.skipIf(!ADMIN_URL)('written stand-ups on a real database', () => {
     expect((await get(owner, `${ORG}&day=nope`, '/changes')).status).toBe(400);
   });
 
-  it('sprint:KEY:N needs View on space N: 404 for read, history, changes and write without it, and it works with it; sprint:KEY:all stays for every member', async () => {
+  it('sprint:KEY:N needs View on space N: 404 for read, history, changes and write without it, and it works with it; sprint:KEY:all stays for every member but a Guest', async () => {
     const owner = await db.signUp('se-sp@example.com');
     const member = await db.addMember(owner, 'se-sp-m@example.com', 'member');
     const space = await makeSpace(owner, 'SPV');

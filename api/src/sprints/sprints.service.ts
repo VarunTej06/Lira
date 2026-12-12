@@ -74,12 +74,15 @@ export class SprintsService {
     this.changes = changes;
   }
 
-  /** Every sprint of the organisation, except those of a space the person cannot see (one for all spaces is shown to everyone). */
+  /**
+   * Every sprint of the organisation, except those of a space the person cannot see. One for all spaces is shown to every member but a Guest:
+   * its goal, capacity and retro speak for the whole organisation, which a Guest invited to one space should not read (owner, 12 Dec 2026).
+   */
   async list(me: Me, orgId: string): Promise<{ sprints: SprintOut[] }> {
-    this.access.role(me, orgId);
+    const guest = this.access.role(me, orgId) === 'guest';
     const seen = await this.access.visible(me, orgId, 'space');
     const rows = await this.db.query<Row>(`${SELECT} ORDER BY s.key, s.scope`, [orgId]);
-    return { sprints: rows.rows.filter(r => r.scope === 'all' || seen === 'all' || seen.has(r.scope)).map(out) };
+    return { sprints: rows.rows.filter(r => (r.scope === 'all' ? !guest : seen === 'all' || seen.has(r.scope))).map(out) };
   }
 
   /** Counts the outcome of a write, whatever it is: done, refused (a 4xx) or failed. */

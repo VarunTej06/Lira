@@ -15,9 +15,11 @@ const SPRINT = /^sprint:([0-9]{4}-[0-9]{2}(?:-[0-9]{2})?):(all|[1-9][0-9]{0,9})$
 const notFound = () => new NotFoundException('Not found.');
 
 /**
- * Who may see a stand-up scope (ADR-0013), and which tickets it covers. The organisation is for every member. A space or project needs View on it.
- * A sprint for all spaces is not an object the server holds one row of for each scope, so every member may read it (what a reader sees of its
- * tickets is still limited to the spaces they may view); a sprint pinned to one space needs View on that space, like the space itself. A scope the reader cannot see, or that names nothing real, is "not found", never "forbidden".
+ * Who may see a stand-up scope (ADR-0013), and which tickets it covers. The organisation is for every member but a Guest, who is invited to
+ * particular spaces and does not read the whole team's notes (owner, 12 Dec 2026). A space or project needs View on it. A sprint for all spaces
+ * is not an object the server holds one row of for each scope, so every member but a Guest may read it (what a reader sees of its tickets is
+ * still limited to the spaces they may view); a sprint pinned to one space needs View on that space, like the space itself. A scope the reader
+ * cannot see, or that names nothing real, is "not found", never "forbidden".
  */
 @Injectable()
 export class EntryScopeService {
@@ -32,12 +34,15 @@ export class EntryScopeService {
   }
 
   async resolve(me: Me, orgId: string, scope: EntryScope): Promise<ScopeTickets> {
-    this.access.role(me, orgId); // a stranger to the organisation gets "not found" before anything else is looked at
+    const guest = this.access.role(me, orgId) === 'guest'; // a stranger to the organisation gets "not found" before anything else is looked at
     const id = scope.scopeId ?? '';
-    if (scope.scopeType === 'org') return { spaceIds: null, sprint: null };
+    if (scope.scopeType === 'org') {
+      if (guest) throw notFound();
+      return { spaceIds: null, sprint: null };
+    }
     if (scope.scopeType === 'space') return this.space(me, orgId, id);
     if (scope.scopeType === 'project') return this.project(me, orgId, id);
-    return this.sprint(me, orgId, id);
+    return this.sprint(me, orgId, id, guest);
   }
 
   private async space(me: Me, orgId: string, id: string): Promise<ScopeTickets> {
@@ -63,13 +68,14 @@ export class EntryScopeService {
   }
 
   /** `sprint:2026-11:all` covers every space (or the ones the sprint names); `sprint:2026-11:6` one space. */
-  private async sprint(me: Me, orgId: string, id: string): Promise<ScopeTickets> {
+  private async sprint(me: Me, orgId: string, id: string, guest: boolean): Promise<ScopeTickets> {
     const m = SPRINT.exec(id);
     if (!m) throw notFound();
     if (m[2] !== 'all') {
       await this.requireViewable(me, orgId, m[2]);
       return { spaceIds: [Number(m[2])], sprint: m[1] };
     }
+    if (guest) throw notFound();
     const named = await this.db.query<{ space_ids: number[] | null }>("SELECT space_ids FROM sprints WHERE org_id = $1 AND scope = 'all' AND key = $2", [orgId, m[1]]);
     const ids = named.rows[0]?.space_ids;
     return { spaceIds: ids?.length ? ids : null, sprint: m[1] };

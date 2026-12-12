@@ -2,19 +2,22 @@ import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Po
 import { ClientGuard } from '../auth/client.guard';
 import { fieldErrors } from '../auth/schemas';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
+import { AiConfirmService } from './ai-confirm.service';
 import { AiMessageService } from './ai-message.service';
 import { AiService } from './ai.service';
-import { askSchema, messageSchema } from './schemas';
+import { askSchema, confirmSchema, messageSchema } from './schemas';
 
 @Controller('orgs/:orgId/ai')
 @UseGuards(ClientGuard, SessionGuard)
 export class AiController {
   private readonly ai: AiService;
   private readonly messages: AiMessageService;
+  private readonly confirms: AiConfirmService;
 
-  constructor(@Inject(AiService) ai: AiService, @Inject(AiMessageService) messages: AiMessageService) {
+  constructor(@Inject(AiService) ai: AiService, @Inject(AiMessageService) messages: AiMessageService, @Inject(AiConfirmService) confirms: AiConfirmService) {
     this.ai = ai;
     this.messages = messages;
+    this.confirms = confirms;
   }
 
   /** Which model providers the administrator allowed and the organisation kept. Any member may ask; a stranger to the organisation gets "not found"; Viva off is 403 ai_off. */
@@ -38,5 +41,14 @@ export class AiController {
     const parsed = messageSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(parsed.error) });
     return this.messages.message(req.me, orgId, parsed.data, req.ip ?? 'unknown');
+  }
+
+  /** Applies a stored preview as the person confirming, all or nothing. 404 for one that is not theirs, 410 once expired, 409 when used or when tickets changed since. */
+  @Post('confirm')
+  @HttpCode(200)
+  confirm(@Param('orgId') orgId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
+    const parsed = confirmSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(parsed.error) });
+    return this.confirms.confirm(req.me, orgId, parsed.data, req.ip ?? 'unknown');
   }
 }

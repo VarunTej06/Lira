@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadConfig, type AiProviderConfig } from '../config';
 import { buildUserMessage, flatten, MAX_TICKETS, SYSTEM_PROMPT, type TicketFacts } from './context';
-import { askProvider, MAX_ANSWER_CHARS, ProviderError, type AiHttp } from './providers';
+import { askProvider, MAX_ANSWER_CHARS, MAX_OUTPUT_TOKENS, MESSAGE_MAX_OUTPUT_TOKENS, ProviderError, type AiHttp } from './providers';
 import { askSchema } from './schemas';
 
 const base = { DATABASE_URL: 'postgres://x', ALLOWED_ORIGINS: 'https://test.liraspaces.com' };
@@ -17,6 +17,11 @@ describe('the list of allowed providers', () => {
     const ai = loadConfig({ ...base, AI_PROVIDERS: 'Gemini, openai', OPENAI_API_KEY: KEY, GEMINI_API_KEY: KEY, ANTHROPIC_API_KEY: KEY, GEMINI_MODEL: 'gemini-x' }).ai;
     expect(ai.providers.map(p => [p.id, p.model])).toEqual([['gemini', 'gemini-x'], ['openai', 'gpt-4o-mini']]);
     expect(ai.perUserPerHour).toBe(30);
+    expect(ai.confirmPerUserPerHour).toBe(60);
+  });
+  it('error: refuses a confirm limit that is not a whole number from 1 to 1000', () => {
+    expect(loadConfig({ ...base, AI_CONFIRM_PER_USER_PER_HOUR: '5' }).ai.confirmPerUserPerHour).toBe(5);
+    for (const bad of ['0', '1001', 'many', '2.5']) expect(() => loadConfig({ ...base, AI_CONFIRM_PER_USER_PER_HOUR: bad })).toThrow(/AI_CONFIRM_PER_USER_PER_HOUR/);
   });
   it('refuses to start when a named provider has no key, or is not one we know', () => {
     expect(() => loadConfig({ ...base, AI_PROVIDERS: 'openai' })).toThrow(/openai but its key is not set/);
@@ -92,6 +97,17 @@ describe('asking a provider', () => {
     expect(s.url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-x:generateContent');
     expect(s.headers['x-goog-api-key']).toBe(KEY);
     expect(s.url).not.toContain(KEY);
+  });
+  it('limits the answer to 1024 tokens by default and to the larger cap when asked, for every provider', async () => {
+    const limit = (body: Record<string, unknown>) => body.max_completion_tokens ?? body.max_tokens ?? (body.generationConfig as { maxOutputTokens: number }).maxOutputTokens;
+    const answers = { openai: { choices: [{ message: { content: 'a' } }] }, anthropic: { content: [{ type: 'text', text: 'a' }] }, gemini: { candidates: [{ content: { parts: [{ text: 'a' }] } }] } };
+    for (const id of ['openai', 'anthropic', 'gemini'] as const) {
+      const http = vi.fn(async () => reply(answers[id]));
+      await askProvider(http as AiHttp, cfg(id), 's', 'u');
+      await askProvider(http as AiHttp, cfg(id), 's', 'u', MESSAGE_MAX_OUTPUT_TOKENS);
+      const [first, second] = http.mock.calls.map(c => limit(JSON.parse((c as unknown as [string, RequestInit])[1].body as string) as Record<string, unknown>));
+      expect([id, first, second]).toEqual([id, MAX_OUTPUT_TOKENS, 2048]);
+    }
   });
   it('cuts a very long answer and reports missing token counts as unknown', async () => {
     const http = vi.fn(async () => reply({ choices: [{ message: { content: 'x'.repeat(MAX_ANSWER_CHARS + 50) } }] }));

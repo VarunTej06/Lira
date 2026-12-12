@@ -7,7 +7,7 @@ import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
 import { commentBodySchema, createTicketSchema, deleteTicketSchema, updateTicketSchema, type UpdateTicket } from './schemas';
 import { TicketsService } from './tickets.service';
 
-function parse<T>(schema: ZodType<T>, body: unknown): T {
+export function parse<T>(schema: ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body);
   if (!result.success) throw new BadRequestException({ code: 'invalid_input', message: 'Some fields need attention.', fields: fieldErrors(result.error) });
   return result.data;

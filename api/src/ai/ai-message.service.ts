@@ -1,36 +1,33 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AccessService } from '../access/access.service';
-import { AuditService } from '../audit/audit.service';
 import type { Me } from '../auth/auth.service';
-import { MetricsService } from '../observability/metrics.service';
 import { checkAgainstContext, parseModelText, type Dropped, type ProposedChange } from './actions';
 import { AiSupportService, type AiCall, type AiContext } from './ai-support.service';
 import { buildProposalMessage, buildUserMessage, PROPOSAL_SYSTEM_PROMPT, SYSTEM_PROMPT } from './context';
+import { answerFor, type MessageResult } from './preview';
+import { AiPreviewsService } from './previews.service';
 import type { MessageInput } from './schemas';
 import { AiSettingsService } from './settings.service';
 
-/** Slice 3 turns this into a stored preview with an id and an expiry; for now it only shows what the server would have kept. */
-export interface Proposal { changes: ProposedChange[]; dropped: Dropped[] }
-export interface MessageResult { reply: string; proposal?: Proposal }
-
 export const NOT_CLEAR = 'Viva could not make a clear change; nothing was changed.';
 
+interface Settled { reply: string; kept: ProposedChange[]; dropped: Dropped[]; proposed: number }
+const NOTHING: Omit<Settled, 'reply'> = { kept: [], dropped: [], proposed: 0 };
+
 /**
- * Viva proposing changes. The model only returns text; this checks it against what the caller was shown and may edit, and
- * hands back the result. Nothing is applied and nothing is stored here: the person's confirmation is a later step.
+ * Viva proposing changes. The model only returns text; this checks it against what the caller was shown and may edit, and keeps
+ * what survives as a pending preview. Nothing is applied here: the person's confirmation is a separate request.
  */
 @Injectable()
 export class AiMessageService {
   private readonly access: AccessService;
-  private readonly audit: AuditService;
-  private readonly metrics: MetricsService;
+  private readonly previews: AiPreviewsService;
   private readonly settings: AiSettingsService;
   private readonly support: AiSupportService;
 
-  constructor(@Inject(AccessService) access: AccessService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(AiSettingsService) settings: AiSettingsService, @Inject(AiSupportService) support: AiSupportService) {
+  constructor(@Inject(AccessService) access: AccessService, @Inject(AiPreviewsService) previews: AiPreviewsService, @Inject(AiSettingsService) settings: AiSettingsService, @Inject(AiSupportService) support: AiSupportService) {
     this.access = access;
-    this.audit = audit;
-    this.metrics = metrics;
+    this.previews = previews;
     this.settings = settings;
     this.support = support;
   }
@@ -51,9 +48,11 @@ export class AiMessageService {
       return { reply: done.reply.text };
     }
     const done = await this.support.call(call, PROPOSAL_SYSTEM_PROMPT, this.proposalMessage(input.message, context));
-    const result = await this.settle(call, done.reply.text, context);
-    await this.support.finish(call, done, result.counts);
-    return result.answer;
+    const settled = await this.settle(call, done.reply.text, context);
+    const stored = settled.kept.length > 0 ? await this.previews.propose(me, orgId, settled.kept) : null;
+    const previewId = stored === null || stored === 'too_many' ? null : stored.id;
+    await this.support.finish(call, done, { proposed: settled.proposed, kept: settled.kept.length, dropped: settled.dropped.length, previewId, previewRefused: stored === 'too_many' });
+    return answerFor(settled.reply, settled.kept, settled.dropped, stored);
   }
 
   private proposalMessage(message: string, context: AiContext): string {
@@ -62,20 +61,18 @@ export class AiMessageService {
   }
 
   /** The model's text becomes a reply and checked changes, or a plain refusal. The text itself is never kept: only the reason and counts. */
-  private async settle(call: AiCall, text: string, context: AiContext): Promise<{ answer: MessageResult; counts: { proposed: number; kept: number; dropped: number } }> {
+  private async settle(call: AiCall, text: string, context: AiContext): Promise<Settled> {
     const parsed = parseModelText(text);
-    if (parsed.kind === 'prose') return { answer: { reply: parsed.reply }, counts: { proposed: 0, kept: 0, dropped: 0 } };
+    if (parsed.kind === 'prose') return { reply: parsed.reply, ...NOTHING };
     if (parsed.kind === 'rejected') {
-      this.metrics.inc('ai_output_rejected_total', { reason: parsed.reason });
-      await this.audit.record({ actor: call.me.user.id, orgId: call.orgId, action: 'ai.preview.reject', outcome: 'denied', sourceIp: call.ip, detail: { reason: parsed.reason } });
-      return { answer: { reply: NOT_CLEAR }, counts: { proposed: 0, kept: 0, dropped: 0 } };
+      await this.support.rejected(call, parsed.reason);
+      return { reply: NOT_CLEAR, ...NOTHING };
     }
     const { reply, changes } = parsed.output;
     const { kept, dropped } = checkAgainstContext(changes, {
       tickets: new Map(context.tickets.map(t => [t.key, t.spaceKey])),
       spaces: new Map(context.spaces.map(s => [s.key, s.editable])),
     });
-    const counts = { proposed: changes.length, kept: kept.length, dropped: dropped.length };
-    return { answer: changes.length === 0 ? { reply } : { reply, proposal: { changes: kept, dropped } }, counts };
+    return { reply, kept, dropped, proposed: changes.length };
   }
 }

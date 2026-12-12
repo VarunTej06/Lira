@@ -12,7 +12,7 @@ const EVERY_MS = 60 * 60_000;
 const SCAN_EVERY_MS = 60_000;
 
 /** The tables cleared, one call each. How long each keeps its rows is in database/procedures/purge_expired.sql. */
-const CLEAN = ['sessions', 'login_attempts', 'email_tokens', 'reminders_sent', 'invitations', 'standup_entries'] as const;
+const CLEAN = ['sessions', 'login_attempts', 'email_tokens', 'reminders_sent', 'invitations', 'standup_entries', 'ai_previews'] as const;
 
 /** Once an hour, clears out what has expired; once a minute, gives up on scans that took too long. Failing here never affects a request. */
 @Injectable()

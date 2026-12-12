@@ -48,7 +48,10 @@ describe.skipIf(!ADMIN_URL)('Viva proposing changes on the server, on a real dat
   const grant = (owner: Person, who: Person, spaceId: number, level: string) =>
     db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: who.userId, kind: 'space', objectId: String(spaceId), level }, owner.session);
   const audit = (orgId: string, action: string) => db.rows<{ detail: Record<string, unknown>; outcome: string; actor: string }>('SELECT detail, outcome, actor FROM audit_log WHERE org_id = $1 AND action = $2 ORDER BY id', [orgId, action]);
-  const proposalOf = (r: { body: unknown }) => (r.body as { proposal?: { changes: unknown[]; dropped: { index: number; reason: string }[] } }).proposal;
+  const proposalOf = (r: { body: unknown }) => {
+    const preview = (r.body as { preview?: { changes: unknown[]; dropped: { index: number; reason: string }[] } }).preview;
+    return preview && { changes: preview.changes, dropped: preview.dropped };
+  };
 
   it('answers with words only, in the read-only mode, while writes are off for the organisation', async () => {
     const owner = await setup('msg-off@example.com', false);
@@ -78,7 +81,10 @@ describe.skipIf(!ADMIN_URL)('Viva proposing changes on the server, on a real dat
     model.say({ reply: REPLY, changes });
     const r = await message(owner, { message: QUESTION, spaceId: space });
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ reply: REPLY, proposal: { changes: changes.slice(0, 3), dropped: [{ index: 3, reason: 'unknown_ticket' }] } });
+    expect(r.body).toEqual({ reply: REPLY, preview: {
+      id: expect.any(String), changes: changes.slice(0, 3), dropped: [{ index: 3, reason: 'unknown_ticket' }], expiresAt: expect.any(String),
+      summary: ['Move EDIT-1 to in-progress', `Create bug '${NEW_TITLE}' in EDIT`, "Add 2 subtasks to EDIT-1: 'First', 'Second'"],
+    } });
     expect(model.system()).toMatch(/only PROPOSE/);
     const user = (JSON.parse(model.sent[0].body) as { messages: { content: string }[] }).messages[1].content;
     expect(user).toContain('Space keys you may propose changes in: ["EDIT"]');

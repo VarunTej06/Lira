@@ -38,6 +38,7 @@ Every request is authenticated, scoped to an organisation and authorised per obj
 | V26 | `calls.standup_entries`: a person's done, doing and blockers for a day and a scope; purged after 180 days (ADR-0013) |
 | V27 | Session hardening (ADR-0017): `sessions.previous_token_hash` and `rotated_at` (token rotation with a 30 second grace), `user_agent` and `ip_hint` (the devices list; the address is only a hint), and the indexes `sessions_user_seen` and `sessions_previous_token` |
 | V28 | `sessions.reauth_at`: when the person last re-checked their password or two-step code (ADR-0017); built with the re-check routes |
+| V30 | `work.ai_previews` (a person's pending Viva proposal: the checked changes, the version of each edited ticket, status pending, applied, expired, cancelled or conflict, expiry 10 minutes after it is made; purged an hour after it expires): ADR-0014 slice 3 |
 | V29 | `work.ai_settings` (per organisation: Viva on or off, writes, provider, model, monthly token budget) and `work.ai_usage` (tokens per organisation and month): ADR-0014 slice 1 |
 | V6 | `kv_entries` (shared and personal settings) |
 | V7 | `teams`, `team_members`, `grants`, `memberships.manage_access` |
@@ -140,7 +141,7 @@ Base `/api/v1`, JSON, session cookie, CSRF token header on state-changing method
 | Issue parts | `GET/POST /issues/{key}/comments`, `PATCH/DELETE /comments/{id}`, `POST /issues/{key}/attachments` (returns upload URL), `GET /attachments/{id}` (short-lived download URL), `POST/DELETE /issues/{key}/links` |
 | Planning | `/projects`, `/sprints`, `/roadmaps`, `/teams`, `/standups`, `/dashboards` (CRUD each) |
 | Search | `GET /search?q&filters` (permission-filtered) |
-| AI | `POST /ai/message` → reply or preview (built as far as a checked, unstored `proposal`: ADR-0014 slice 2; the stored preview is slice 3); `POST /ai/confirm`; `POST /ai/undo` |
+| AI | `POST /ai/message` → reply, or reply and a stored preview `{ id, summary, changes, dropped, expiresAt }` (ADR-0014 slices 2 and 3); `POST /ai/confirm` applies the preview in one transaction through `TicketsService` (which takes an optional `Queryable` and a `via` for the audit) after re-checking Edit on every space, 409 when a ticket changed since; `POST /ai/undo` (slice 4, not built) |
 | Realtime | `GET /orgs/{orgId}/events` (Server-Sent Events, per organisation, each note filtered for the listener; section 6) |
 | Admin | `GET /audit?filters`, `GET/PUT /ai/settings` (admin), `GET /health`, `GET /ready` |
 

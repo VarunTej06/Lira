@@ -2,7 +2,7 @@
 
 <!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
 
-31 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
+32 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
 
 ## Relationships
 
@@ -65,6 +65,8 @@ erDiagram
   organisations ||--o{ ai_settings : "org_id"
   users ||--o{ ai_settings : "updated_by"
   organisations ||--o{ ai_usage : "org_id"
+  organisations ||--o{ ai_previews : "org_id"
+  users ||--o{ ai_previews : "user_id"
 ```
 
 ## Views, functions and procedures
@@ -705,4 +707,24 @@ Created in V29. Application role may: lira_app: SELECT, INSERT, UPDATE. Row-leve
 
 Constraints:
 - `PRIMARY KEY (org_id, month)`
+
+### work.ai_previews
+
+What Viva proposed and the person has not yet confirmed (ADR-0014): the checked changes of one message, kept so that what is confirmed is exactly what runs. changes holds ticket titles the model wrote, so a row is short-lived (10 minutes to confirm, purged soon after) and is only ever read by the person it belongs to. base_versions is { ticketKey: version } as read when the preview was made; confirm refuses (status conflict) when a ticket has changed since. A status moves from pending to one of the others exactly once.
+
+Created in V30. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| id | uuid | yes | primary key; default gen_random_uuid() |
+| org_id | uuid | yes | -> organisations.id |
+| user_id | uuid | yes | -> users.id |
+| changes | jsonb | yes |  |
+| base_versions | jsonb | yes |  |
+| status | text | yes | default 'pending'; check (status IN ('pending','applied','expired','cancelled','conflict')) |
+| created_at | timestamptz | yes | default now() |
+| expires_at | timestamptz | yes |  |
+
+Indexes:
+- `ai_previews_owner (org_id, user_id, status, expires_at)`
 

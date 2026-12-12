@@ -7,7 +7,7 @@ import { DbService } from '../db/db.service';
 import { logLine } from '../observability/log';
 import { MetricsService } from '../observability/metrics.service';
 import { MAX_TICKETS, type TicketFacts } from './context';
-import { AI_HTTP, askProvider, ProviderError, type AiHttp, type ModelAnswer } from './providers';
+import { AI_HTTP, askProvider, MAX_OUTPUT_TOKENS, MESSAGE_MAX_OUTPUT_TOKENS, ProviderError, type AiHttp, type ModelAnswer } from './providers';
 import type { StoredSettings } from './settings';
 
 export type AiKind = 'ask' | 'message';
@@ -82,6 +82,15 @@ export class AiSupportService {
     throw new HttpException({ code: 'ai_rate_limited', message: 'You have asked Viva a lot this hour. Try again later.' }, HttpStatus.TOO_MANY_REQUESTS);
   }
 
+  /** Confirmations a person may make in an hour, counted from the audit log like the questions. */
+  async requireUnderConfirmLimit(me: Me, orgId: string, ip: string): Promise<void> {
+    const used = await this.db.query<{ n: string }>("SELECT count(*) AS n FROM audit_log WHERE actor = $1 AND action = 'ai.confirm' AND at > now() - interval '1 hour'", [me.user.id]);
+    if (Number(used.rows[0].n) < this.config.ai.confirmPerUserPerHour) return;
+    await this.audit.record({ actor: me.user.id, orgId, action: 'ai.limited', outcome: 'denied', sourceIp: ip, detail: { kind: 'confirm' } });
+    this.metrics.inc('ai_previews_total', { outcome: 'limited' });
+    throw new HttpException({ code: 'ai_rate_limited', message: 'You have confirmed a lot of Viva changes this hour. Try again later.' }, HttpStatus.TOO_MANY_REQUESTS);
+  }
+
   /** Tokens used this month (UTC) against the budget; once passed, Viva refuses until the month turns. */
   async requireUnderBudget(me: Me, orgId: string, ip: string, settings: StoredSettings, kind: AiKind): Promise<void> {
     const used = await this.db.query<{ n: string }>(
@@ -108,7 +117,7 @@ export class AiSupportService {
     const started = Date.now();
     const action = `ai.${c.kind}`;
     try {
-      const reply = await askProvider(this.http, c.provider, system, user);
+      const reply = await askProvider(this.http, c.provider, system, user, c.kind === 'message' ? MESSAGE_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS);
       this.metrics.observe('ai_request_duration_seconds', { provider: c.provider.id, outcome: 'ok' }, (Date.now() - started) / 1000);
       await this.recordUsage(c.orgId, c.provider.id, reply);
       return { reply, started };
@@ -120,6 +129,12 @@ export class AiSupportService {
       logLine('warn', `${action} failed`, { ...c.fact, orgId: c.orgId, ms: Date.now() - started, reason: e.message });
       throw new BadGatewayException({ code: 'ai_unavailable', message: 'Viva could not get an answer. Try again in a moment.' });
     }
+  }
+
+  /** The model's output was not a proposal we can read: the reason is audited and counted, the text is never kept. */
+  async rejected(c: AiCall, reason: string): Promise<void> {
+    this.metrics.inc('ai_output_rejected_total', { reason });
+    await this.audit.record({ actor: c.me.user.id, orgId: c.orgId, action: 'ai.preview.reject', outcome: 'denied', sourceIp: c.ip, detail: { reason } });
   }
 
   /** The audit row, the metric and the log line of a call that worked. `extra` adds counts, never text. */

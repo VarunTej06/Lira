@@ -20,3 +20,7 @@ export const messageSchema = z.strictObject({
 });
 
 export type MessageInput = z.infer<typeof messageSchema>;
+
+/** Confirming a stored preview names only its id; what runs is what was stored, never anything sent now. */
+export const confirmSchema = z.strictObject({ previewId: z.uuid() });
+export type ConfirmInput = z.infer<typeof confirmSchema>;

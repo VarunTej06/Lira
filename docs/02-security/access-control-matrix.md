@@ -53,6 +53,8 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | Manage projects and teams | ✔ | ✔ | ◐ own space | ✖ | ✖ | ✖ |
 | Use Viva (read) | ✔ | ✔ | ✔ | ✔ | ✔ | ◐ |
 | Viva write actions (after confirm) | ✔ | ✔ | ✔ | ✔ | ✖ | ✖ |
+| Receive a Viva preview (`POST /ai/message` proposes only for spaces the person may edit; a preview is stored for 10 minutes, at most 5 waiting) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ |
+| Confirm a Viva preview (`POST /ai/confirm`: only the person it was made for, and Edit on every space it touches is checked again at confirm; a Guest needs an Edit grant on the space) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ |
 | Export data | ✔ | ✔ | ◐ own space | ◐ own view | ✖ | ✖ |
 | Run import | ✔ | ✖ (separate break-glass role) | ✖ | ✖ | ✖ | ✖ |
 

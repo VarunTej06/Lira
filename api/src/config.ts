@@ -48,6 +48,8 @@ const schema = z.object({
   AI_PER_USER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
   // Tokens (in and out) one organisation may use in a month before Viva refuses (429); an organisation's own budget replaces it, and only an Owner may set one above it.
   AI_DEFAULT_MONTHLY_TOKEN_BUDGET: z.coerce.number().int().min(1).max(1_000_000_000).default(2_000_000),
+  // Confirmations of Viva's proposals one person may make in an hour, counted from the audit log; a confirm applies changes, so it has its own, higher-trust limit.
+  AI_CONFIRM_PER_USER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(60),
   OPENAI_API_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().min(10).optional(),
   GEMINI_API_KEY: z.string().min(10).optional(),
@@ -95,7 +97,7 @@ export interface Config {
   /** Whether a new password is checked against the list of leaked passwords. */
   breachCheck: boolean;
   /** The model providers the administrator allowed, each with its key; empty when Viva on the server is not set up. */
-  ai: { providers: readonly AiProviderConfig[]; perUserPerHour: number; defaultMonthlyTokenBudget: number };
+  ai: { providers: readonly AiProviderConfig[]; perUserPerHour: number; confirmPerUserPerHour: number; defaultMonthlyTokenBudget: number };
 }
 
 export const CONFIG = Symbol('CONFIG');
@@ -149,7 +151,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ? { google: { clientId: v.GOOGLE_CLIENT_ID, clientSecret: v.GOOGLE_CLIENT_SECRET, redirectUri: v.GOOGLE_REDIRECT_URI, tokenKey: v.TOKEN_ENCRYPTION_KEY } } : {}),
     reminders: v.REMINDERS === 'true',
     breachCheck: v.BREACH_CHECK === 'true',
-    ai: { providers: parseAiProviders(v), perUserPerHour: v.AI_PER_USER_PER_HOUR, defaultMonthlyTokenBudget: v.AI_DEFAULT_MONTHLY_TOKEN_BUDGET },
+    ai: { providers: parseAiProviders(v), perUserPerHour: v.AI_PER_USER_PER_HOUR, confirmPerUserPerHour: v.AI_CONFIRM_PER_USER_PER_HOUR, defaultMonthlyTokenBudget: v.AI_DEFAULT_MONTHLY_TOKEN_BUDGET },
     ...(v.MAIL_CONNECTION_STRING && v.MAIL_FROM ? { mail: { connectionString: v.MAIL_CONNECTION_STRING, from: v.MAIL_FROM } } : {}),
     ...(v.SCAN_ENTRA_TENANT_ID && v.SCAN_API_AUDIENCE && v.SCAN_FUNCTION_PRINCIPAL_ID
       ? { scan: { tenantId: v.SCAN_ENTRA_TENANT_ID, audience: v.SCAN_API_AUDIENCE, principalId: v.SCAN_FUNCTION_PRINCIPAL_ID } } : {}),

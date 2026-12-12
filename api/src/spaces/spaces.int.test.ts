@@ -59,6 +59,58 @@ describe.skipIf(!ADMIN_URL)('spaces on a real database', () => {
     expect(new Set(audit.map(a => a.actor))).toEqual(new Set([owner.userId]));
   });
 
+  it('removes the sprint rows of a deleted space and leaves the other spaces, the all-spaces sprints and other organisations alone', async () => {
+    const owner = await db.signUp('sprint-cleanup@example.com');
+    const bystander = await db.signUp('sprint-cleanup-other@example.com');
+    const make = async (key: string) => ((await db.call('POST', spacesPath(owner.orgId), { ...space, key }, owner.session)).body as { id: number }).id;
+    const [gone, kept] = [await make('GONE'), await make('KEPT')];
+    const seed = (org: string, scope: string) => db.admin.query("INSERT INTO work.sprints (org_id, scope, key, goal) VALUES ($1, $2, '2026-12', 'g')", [org, scope]);
+    await Promise.all([seed(owner.orgId, String(gone)), seed(owner.orgId, String(kept)), seed(owner.orgId, 'all'), seed(bystander.orgId, String(gone))]);
+    await db.admin.query("INSERT INTO work.sprints (org_id, scope, key, space_ids) VALUES ($1, 'all', '2027-01', $2), ($1, 'all', '2027-02', $3)", [owner.orgId, [gone, kept], [gone]]);
+    const worker = await db.addMember(owner, 'sprint-cleanup-w@example.com', 'member');
+    await db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: worker.userId, kind: 'space', objectId: String(gone), level: 'edit' }, owner.session);
+    await db.call('POST', `/api/orgs/${owner.orgId}/grants`, { subjectType: 'user', subjectId: worker.userId, kind: 'space', objectId: String(kept), level: 'edit' }, owner.session);
+
+    expect((await db.call('DELETE', spacesPath(owner.orgId, gone), { version: 1 }, owner.session)).status).toBe(204);
+
+    const left = await db.rows<{ org_id: string; scope: string }>('SELECT org_id, scope FROM work.sprints WHERE org_id = ANY($1) ORDER BY scope', [[owner.orgId, bystander.orgId]]);
+    expect(left.map(r => `${r.org_id === owner.orgId ? 'mine' : 'other'}:${r.scope}`).sort()).toEqual([`mine:${kept}`, 'mine:all', 'mine:all', `other:${gone}`].sort());
+    // The sprint that named both spaces now names the kept one; the one that named only the deleted space is gone, not widened to every space.
+    expect((await db.rows<{ key: string; space_ids: number[] | null }>("SELECT key, space_ids FROM work.sprints WHERE org_id = $1 AND key >= '2027' ORDER BY key", [owner.orgId])).map(r => `${r.key}:${r.space_ids}`)).toEqual([`2027-01:${kept}`]);
+    expect((await db.rows<{ object_id: string }>("SELECT object_id FROM grants WHERE org_id = $1 AND object_kind = 'space' AND subject_id = $2", [owner.orgId, worker.userId])).map(r => r.object_id)).toEqual([String(kept)]);
+  });
+
+  it('removes the stand-up calls and notes of a deleted space, and the space from the saved lists of each person, and nothing of another space or organisation', async () => {
+    const owner = await db.signUp('forget-space@example.com');
+    const other = await db.signUp('forget-space-other@example.com');
+    const make = async (key: string) => ((await db.call('POST', spacesPath(owner.orgId), { ...space, key }, owner.session)).body as { id: number }).id;
+    const [gone, kept] = [await make('FGONE'), await make('FKEPT')];
+    const call = (org: string, type: string, scope: string) => db.admin.query("INSERT INTO calls.standup_calls (org_id, title, starts_at, duration_minutes, link, scope_type, scope_id) VALUES ($1, 'Daily', now(), 15, 'https://meet.example.com/x', $2, $3)", [org, type, scope]);
+    const note = (org: string, user: string, type: string, scope: string) => db.admin.query("INSERT INTO standup_entries (org_id, user_id, day, scope_type, scope_id, done) VALUES ($1, $2, '2026-12-10', $3, $4, 'x')", [org, user, type, scope]);
+    await Promise.all([call(owner.orgId, 'space', String(gone)), call(owner.orgId, 'sprint', `sprint:2026-12:${gone}`), call(owner.orgId, 'space', String(kept)), call(owner.orgId, 'sprint', 'sprint:2026-12:all'), call(other.orgId, 'space', String(gone)),
+      note(owner.orgId, owner.userId, 'space', String(gone)), note(owner.orgId, owner.userId, 'sprint', `sprint:2026-12:${gone}`), note(owner.orgId, owner.userId, 'space', String(kept)), note(other.orgId, other.userId, 'space', String(gone))]);
+    const setting = (org: string, key: string, value: string) => db.admin.query('INSERT INTO work.kv_entries (org_id, owner_id, key, value) VALUES ($1, $2, $3, $4)', [org, owner.userId, key, value]);
+    await Promise.all([setting(owner.orgId, 'lira_hidden_spaces', `[${gone},${kept},99]`), setting(owner.orgId, 'lira_archived_spaces', `[${gone}]`), setting(owner.orgId, 'lira_active_space_id', String(gone)), setting(owner.orgId, 'lira_theme', 'not a list')]);
+
+    expect((await db.call('DELETE', spacesPath(owner.orgId, gone), { version: 1 }, owner.session)).status).toBe(204);
+
+    const scopes = async (table: string, org: string) => (await db.rows<{ s: string }>(`SELECT scope_type || ':' || scope_id AS s FROM ${table} WHERE org_id = $1 ORDER BY 1`, [org])).map(r => r.s);
+    expect(await scopes('calls.standup_calls', owner.orgId)).toEqual([`space:${kept}`, 'sprint:sprint:2026-12:all'].sort());
+    expect(await scopes('standup_entries', owner.orgId)).toEqual([`space:${kept}`]);
+    expect(await scopes('calls.standup_calls', other.orgId)).toEqual([`space:${gone}`]);
+    expect(await scopes('standup_entries', other.orgId)).toEqual([`space:${gone}`]);
+    const kv = Object.fromEntries((await db.rows<{ key: string; value: string }>('SELECT key, value FROM work.kv_entries WHERE org_id = $1', [owner.orgId])).map(r => [r.key, r.value.startsWith('[') ? r.value.replace(/\s/g, '') : r.value]));
+    expect(kv).toEqual({ lira_hidden_spaces: `[${kept},99]`, lira_archived_spaces: '[]', lira_theme: 'not a list' });
+  });
+
+  it('keeps the sprint rows when deleting the space is refused (stale version, edge case: nothing is half removed)', async () => {
+    const owner = await db.signUp('sprint-cleanup-stale@example.com');
+    const id = ((await db.call('POST', spacesPath(owner.orgId), space, owner.session)).body as { id: number }).id;
+    await db.admin.query("INSERT INTO work.sprints (org_id, scope, key, goal) VALUES ($1, $2, '2026-12', 'g')", [owner.orgId, String(id)]);
+    expect((await db.call('DELETE', spacesPath(owner.orgId, id), { version: 9 }, owner.session)).status).toBe(409);
+    expect(await db.rows('SELECT 1 FROM work.sprints WHERE org_id = $1 AND scope = $2', [owner.orgId, String(id)])).toHaveLength(1);
+  });
+
   it('refuses a request without a session', async () => {
     const owner = await db.signUp('nosession@example.com');
     expect((await db.call('GET', spacesPath(owner.orgId))).status).toBe(401);

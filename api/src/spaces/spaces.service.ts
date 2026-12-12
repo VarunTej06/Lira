@@ -6,6 +6,7 @@ import { ChangesService } from '../realtime/changes.service';
 import { MetricsService } from '../observability/metrics.service';
 import type { Level } from '../access/access.service';
 import { assignablePeople } from './assignable';
+import { forgetSpace } from './forgetSpace';
 import type { CreateSpace, UpdateSpace } from './schemas';
 
 export interface SpaceOut { id: number; key: string; name: string; icon: string; color: string; description: string | null; version: number; createdAt: string; updatedAt: string; myLevel: Level }
@@ -95,12 +96,13 @@ export class SpacesService {
                 COALESCE((SELECT array_agg(a.blob_path) FROM attachments a JOIN tickets t ON t.id = a.ticket_id WHERE a.org_id = $1 AND t.space_id = $2), '{}')::text[] AS paths`,
         [orgId, id, version]);
       if (gone.rows[0].deleted === 0) await this.refuse(tx, orgId, id);
+      await forgetSpace(tx, orgId, id);
       await this.audit.record({ actor, orgId, action: 'space.delete', outcome: 'ok', sourceIp: ip, detail: { spaceId: id } }, tx);
       return gone.rows[0].paths;
     });
     this.metrics.inc('space_writes_total', { action: 'delete' });
     // The space is gone, so nobody may be told which one. Removing the files and telling the others do not depend on each other.
-    await Promise.all([this.files.removeFiles(paths), this.changes.publish(orgId, { kind: 'space', spaceId: null })]);
+    await Promise.all([this.files.removeFiles(paths), this.changes.publish(orgId, { kind: 'space', spaceId: null }), this.changes.publish(orgId, { kind: 'sprint', spaceId: null })]);
   }
 
   /** No row changed: either the space is not in this organisation, or someone changed it since the caller read it. */

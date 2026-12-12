@@ -12,6 +12,12 @@ export type EntriesLoad = { state: 'loading' } | { state: 'error'; message: stri
 export type ChangesLoad = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: ChangesSince };
 export type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: string } | { kind: 'error'; message: string } | { kind: 'conflict' };
 
+/** The words beside Save: Saving, or the time of the last save. */
+export function saveStatusText(save: SaveState): string {
+  if (save.kind === 'saving') return 'Saving';
+  return save.kind === 'saved' ? `Saved at ${save.at}` : '';
+}
+
 const LOAD_FAILED = 'Stand-up notes could not be loaded.';
 const IDLE: SaveState = { kind: 'idle' };
 

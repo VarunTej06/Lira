@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StandupEntry } from '../services/standupsApi';
-import { addDays, dayLabel, dayOf, draftOf, draftProblem, emptyDraft, isEditableDay, notWrittenYet, NOTE_MAX, othersByName, previousWorkingDay, sameDraft, trimDraft, weekdayLabel } from './standupEntries';
+import { addDays, dayLabel, dayOf, draftOf, draftProblem, emptyDraft, isEditableDay, notWrittenYet, NOTE_MAX, othersByName, previousWorkingDay, readableStatus, sameDraft, trimDraft, weekdayLabel } from './standupEntries';
 
 const entry = (over: Partial<StandupEntry>): StandupEntry => ({ id: 'e', userId: 'u', name: 'Asha', day: '2026-12-04', done: 'a', doing: '', blockers: '', version: 1, updatedAt: '', mine: false, ...over });
 
@@ -60,5 +60,20 @@ describe('a draft', () => {
     expect(draftOf(entry({ done: 'x', doing: 'y', blockers: 'z' }))).toEqual({ done: 'x', doing: 'y', blockers: 'z' });
     expect(sameDraft(emptyDraft(), emptyDraft())).toBe(true);
     expect(sameDraft(emptyDraft(), { ...emptyDraft(), doing: 'x' })).toBe(false);
+  });
+});
+
+describe('a status as a person reads it', () => {
+  it('keeps the name of a known status and makes any other id readable, never raw lowercase', () => {
+    expect(readableStatus('inprogress')).toBe('In Progress');
+    expect(readableStatus('todo')).toBe('To Do');
+    expect(readableStatus('review')).toBe('Review');
+    expect(readableStatus('in-review')).toBe('In review');
+    expect(readableStatus('ready_for_qa')).toBe('Ready for qa');
+  });
+
+  it('copes with an empty id', () => {
+    expect(readableStatus('')).toBe('');
+    expect(readableStatus('--')).toBe('--');
   });
 });

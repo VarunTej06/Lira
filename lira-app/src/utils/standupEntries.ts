@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import type { EntryText, StandupEntry } from '../services/standupsApi';
+import { STATUS_META } from './status';
 
 /** The longest any of the three fields may be; the server and the table check the same number. */
 export const NOTE_MAX = 2000;
@@ -53,3 +54,11 @@ export function draftProblem(draft: EntryText): string {
 export const emptyDraft = (): EntryText => ({ done: '', doing: '', blockers: '' });
 export const draftOf = (e: StandupEntry | undefined): EntryText => (e ? { done: e.done, doing: e.doing, blockers: e.blockers } : emptyDraft());
 export const sameDraft = (a: EntryText, b: EntryText): boolean => a.done === b.done && a.doing === b.doing && a.blockers === b.blockers;
+
+/** A status id as a person reads it: a known status keeps its name ("inprogress" is "In Progress"), any other id gets spaces and a capital ("in-review" is "In review"). */
+export function readableStatus(id: string): string {
+  const known = (STATUS_META as Record<string, { label: string }>)[id];
+  if (known) return known.label;
+  const words = id.replace(/[-_]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : id;
+}

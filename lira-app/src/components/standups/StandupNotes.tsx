@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CallScope } from '../../utils/callScopes';
-import type { PersonChanges, StandupEntry } from '../../services/standupsApi';
-import { statusLabel } from '../../utils/status';
+import { useResetWhen } from '../../hooks/useResetWhen';
+import { currentUser } from '../../utils/currentUser';
 import { currentTimeMs } from '../../utils/clock';
 import { activeOrg } from '../../utils/hostedOrg';
-import { addDays, dayLabel, dayOf, isEditableDay, notWrittenYet, othersByName, weekdayLabel } from '../../utils/standupEntries';
-import { Skeleton } from '../common/Skeleton';
+import { addDays, dayLabel, dayOf, isEditableDay, notWrittenYet, othersByName } from '../../utils/standupEntries';
 import { placeholderKeys } from '../../utils/listKeys';
 import { useMyRole } from '../standup/useCallAccess';
 import { StandupEntryForm } from './StandupEntryForm';
-import { useStandupEntries, type ChangesLoad } from './useStandupEntries';
+import { MyNoteCard, WritePrompt } from './StandupMyNote';
+import { ChangedSinceNote, EntryCard, NoteSkeleton } from './StandupNoteCard';
+import { useStandupEntries } from './useStandupEntries';
 
 interface Props {
   scope: CallScope;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 const ROWS = placeholderKeys(3, 'entry');
-const SMALL_BUTTON = 'rounded px-2 py-1 text-ui border border-lira-border text-lira-text disabled:opacity-50';
+const SMALL_BUTTON = 'rounded px-2 py-1 text-ui border border-lira-border bg-lira-surface text-lira-text hover:bg-gray-50 disabled:opacity-60 disabled:hover:bg-lira-surface';
 
 function DaySwitcher({ day, today, onChange }: { day: string; today: string; onChange: (d: string) => void }) {
   return (
@@ -29,42 +30,6 @@ function DaySwitcher({ day, today, onChange }: { day: string; today: string; onC
       <button type="button" aria-label="Next day" title="Next day" disabled={day >= today} onClick={() => onChange(addDays(day, 1))} className={SMALL_BUTTON}><ChevronRight className="w-4 h-4" aria-hidden /></button>
       <button type="button" disabled={day === today} onClick={() => onChange(today)} className={SMALL_BUTTON}>Today</button>
     </fieldset>
-  );
-}
-
-const PARTS = [['done', 'Done'], ['doing', 'Doing'], ['blockers', 'Blockers']] as const;
-
-function ChangedSince({ changes, person }: { changes: ChangesLoad; person: PersonChanges | undefined }) {
-  if (changes.state === 'loading') return <Skeleton className="h-10" />;
-  if (changes.state === 'error') return <p className="text-ui text-lira-muted">Changes could not be loaded.</p>;
-  return (
-    <>
-      <h4 className="text-3xs font-bold uppercase tracking-wider text-lira-muted">Changed since {weekdayLabel(changes.data.since)} (as recorded on the tickets)</h4>
-      {person && person.changes.length > 0 ? (
-        <ul className="space-y-0.5">
-          {person.changes.map(c => <li key={`${c.key}-${c.at}`} className="text-ui text-lira-text"><span className="font-mono text-lira-muted">{c.key}</span> {c.title}: {statusLabel(c.from)} to {statusLabel(c.to)}</li>)}
-        </ul>
-      ) : <p className="text-ui text-lira-muted">No status changes</p>}
-    </>
-  );
-}
-
-function EntryCard({ entry, changes, person }: { entry: StandupEntry; changes: ChangesLoad; person: PersonChanges | undefined }) {
-  return (
-    <li className="border border-lira-border rounded-lg p-3 grid gap-3 md:grid-cols-2">
-      <div className="space-y-1">
-        <h3 className="text-sm font-bold text-lira-text">{entry.name}</h3>
-        <dl className="space-y-1">
-          {PARTS.filter(([id]) => entry[id]).map(([id, label]) => (
-            <div key={id}>
-              <dt className="inline text-ui font-bold text-lira-text">{label}: </dt>
-              <dd className="inline text-ui text-lira-text whitespace-pre-wrap break-words">{entry[id]}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <div className="space-y-1"><ChangedSince changes={changes} person={person} /></div>
-    </li>
   );
 }
 
@@ -80,12 +45,24 @@ export function StandupNotes({ scope, expected }: Props) {
   const entryScope = { scopeType: scope.type, scopeId: scope.id };
   const n = useStandupEntries(org, entryScope, day);
 
+  const [open, setOpen] = useState(false);
+  useResetWhen([scope.type, scope.id, day], () => setOpen(false));
+  const [dirty, setDirty] = useState(false);
+  const savedAt = n.save.kind === 'saved' ? n.save.at : '';
+  useResetWhen([savedAt], () => { if (savedAt) setOpen(false); });
+
   const canWrite = role !== 'guest' && !n.readOnly && isEditableDay(day, today);
+  const ready = n.load.state === 'ready';
   const entries = n.load.state === 'ready' ? n.load.entries : [];
   const mine = entries.find(e => e.mine);
-  const shown = canWrite ? othersByName(entries) : [...entries].sort((a, b) => a.name.localeCompare(b.name));
+  const others = canWrite ? othersByName(entries) : [...entries].sort((a, b) => a.name.localeCompare(b.name));
   const changed = n.changes.state === 'ready' ? n.changes.data.people : [];
-  const missing = expected && n.load.state === 'ready' ? notWrittenYet(expected, entries) : [];
+  const personOf = (userId: string) => changed.find(p => p.userId === userId);
+  const missing = expected && ready ? notWrittenYet(expected, entries) : [];
+  const formKey = `${scope.type}|${scope.id}|${day}|${mine?.version ?? 0}`;
+  useResetWhen([formKey], () => setDirty(false));
+  const showForm = canWrite && (open || dirty || (!mine && (!ready || entries.length === 0)));
+  const showPrompt = canWrite && !showForm && !mine;
 
   return (
     <section aria-label="Stand-up notes" className="space-y-3">
@@ -95,12 +72,19 @@ export function StandupNotes({ scope, expected }: Props) {
       </header>
 
       {!canWrite && <p className="text-ui text-lira-muted">{role === 'guest' || n.readOnly ? 'You can read these notes but not write them.' : 'Notes can be changed until the end of the next day.'}</p>}
-      {canWrite && <StandupEntryForm mine={mine} resetKey={`${scope.type}|${scope.id}|${day}|${mine?.version ?? 0}`} ready={n.load.state === 'ready'} save={n.save} onSave={d => { void n.submit(d, mine); }} onDelete={() => { if (mine) void n.remove(mine); }} onLoadNewer={n.loadNewer} />}
+      {showForm && <StandupEntryForm mine={mine} focusFirst={open} resetKey={formKey} onDirtyChange={setDirty} ready={ready} save={n.save} onSave={d => { void n.submit(d, mine); }} onCancel={open ? () => { setOpen(false); setDirty(false); } : undefined} onLoadNewer={n.loadNewer} />}
+      {showPrompt && <WritePrompt name={currentUser().name} day={day} onWrite={() => setOpen(true)} />}
 
-      {n.load.state === 'loading' && <div role="status" aria-label="Loading stand-up notes" className="space-y-2">{ROWS.map(k => <Skeleton key={k} className="h-20" />)}</div>}
+      {n.load.state === 'loading' && <div role="status" aria-label="Loading stand-up notes" className="space-y-2">{ROWS.map(k => <NoteSkeleton key={k} />)}</div>}
       {n.load.state === 'error' && <p role="alert" className="text-ui text-red-600">{n.load.message} <button type="button" onClick={n.retry} className="underline">Retry</button></p>}
-      {n.load.state === 'ready' && entries.length === 0 && <p className="text-ui text-lira-muted">No notes for this day yet.</p>}
-      {shown.length > 0 && <ul className="space-y-2">{shown.map(e => <EntryCard key={e.id} entry={e} changes={n.changes} person={changed.find(p => p.userId === e.userId)} />)}</ul>}
+      {ready && entries.length === 0 && <p className="text-ui text-lira-muted">No notes for this day yet.</p>}
+      {entries.length > 0 && <ChangedSinceNote changes={n.changes} />}
+      {(others.length > 0 || (mine && canWrite && !showForm)) && (
+        <ul className="space-y-2">
+          {mine && canWrite && !showForm && <MyNoteCard mine={mine} changes={n.changes} person={personOf(mine.userId)} save={n.save} onEdit={() => setOpen(true)} onDelete={() => { void n.remove(mine); }} onLoadNewer={n.loadNewer} />}
+          {others.map(e => <EntryCard key={e.id} entry={e} changes={n.changes} person={personOf(e.userId)} />)}
+        </ul>
+      )}
       {missing.length > 0 && <p className="text-ui text-lira-muted">Not written yet: {missing.join(', ')}</p>}
     </section>
   );

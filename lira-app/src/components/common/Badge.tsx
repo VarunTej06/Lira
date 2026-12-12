@@ -32,11 +32,13 @@ const Badge: React.FC<BadgeProps> = ({
 
 interface StatusBadgeProps {
   status: string;
+  /** The words to show when the status is not one Lira knows (a custom column) and the raw id would read badly. */
+  label?: string;
   size?: 'sm' | 'md';
 }
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'sm' }) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 'sm' }) => {
   const meta = (STATUS_META as Record<string, { label: string; color: string; bg: string }>)[status];
-  const config = meta ? { label: meta.label, color: meta.color, bgColor: meta.bg } : { label: status, color: PALETTE.textStrong, bgColor: PALETTE.border };
+  const config = meta ? { label: meta.label, color: meta.color, bgColor: meta.bg } : { label: label ?? status, color: PALETTE.textStrong, bgColor: PALETTE.border };
   return <Badge label={config.label} color={config.color} bgColor={config.bgColor} size={size} />;
 };

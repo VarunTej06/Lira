@@ -2,7 +2,7 @@ import { act, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIVE_EVENT } from '../../services/hostedLive';
 import { cleanup, mount, settle } from '../../test/render';
-import { useStandupEntries } from './useStandupEntries';
+import { saveStatusText, useStandupEntries } from './useStandupEntries';
 
 const api = vi.hoisted(() => ({ listEntries: vi.fn(), entryChanges: vi.fn(), saveMyEntry: vi.fn(), deleteMyEntry: vi.fn() }));
 vi.mock('../../services/standupsApi', () => api);
@@ -101,5 +101,15 @@ describe('useStandupEntries', () => {
     await act(async () => { finish(ok({ ...mine, day: '2026-12-09' })); await pending; });
     expect(hook().load).toEqual({ state: 'ready', entries: [] });
     expect(hook().save).toEqual({ kind: 'idle' });
+  });
+});
+
+describe('the words beside Save', () => {
+  it('say Saving, the time of the last save, and nothing when idle, failed or in conflict', () => {
+    expect(saveStatusText({ kind: 'saving' })).toBe('Saving');
+    expect(saveStatusText({ kind: 'saved', at: '09:42' })).toBe('Saved at 09:42');
+    expect(saveStatusText({ kind: 'idle' })).toBe('');
+    expect(saveStatusText({ kind: 'error', message: 'x' })).toBe('');
+    expect(saveStatusText({ kind: 'conflict' })).toBe('');
   });
 });

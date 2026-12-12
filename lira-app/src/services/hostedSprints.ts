@@ -66,7 +66,7 @@ export function hostedDefs(): Record<string, SprintDef> {
     ? [[r.key, { start: r.key, end: r.def.end, kind: r.def.kind, ...(r.def.name ? { name: r.def.name } : {}) }]] : [])));
 }
 
-const FORBIDDEN = 'Only Owners and Admins can change sprint details.';
+const FORBIDDEN = 'Only Owners, Admins and people who manage the space can change sprint details.';
 type Refused = Extract<AuthResult<unknown>, { ok: false }>;
 
 /** Tells the person why, and shows what the server really holds. */

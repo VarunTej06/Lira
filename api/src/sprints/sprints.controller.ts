@@ -17,7 +17,7 @@ function parse<T>(schema: ZodType<T>, value: unknown, field = 'body'): T {
 
 const writer = (req: AuthedRequest): Writer => ({ me: req.me, ip: req.ip ?? 'unknown' });
 
-/** Sprints (ADR-0015): their goal, capacity, retro, plan and closing are the server's to record. Owner and Admin change them; closing may also go to whoever manages every space it covers. */
+/** Sprints (ADR-0015): their goal, capacity, retro, plan and closing are the server's to record. Owner and Admin, or whoever manages every space a sprint covers, change or close it; deleting a sprint is for Owner and Admin. */
 @Controller('orgs/:orgId/sprints')
 @UseGuards(ClientGuard, SessionGuard)
 export class SprintsController {

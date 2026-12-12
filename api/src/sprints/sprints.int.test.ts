@@ -61,7 +61,7 @@ describe.skipIf(!ADMIN_URL)('sprints on a real database', () => {
     expect(await list(owner)).toEqual([]);
   });
 
-  it('lets only Owner and Admin change or delete a sprint, and everyone in the organisation read them', async () => {
+  it('lets only Owner and Admin delete a sprint, a Member with no Manage change none, and everyone in the organisation read them', async () => {
     const owner = await db.signUp('sp-perm@example.com');
     const admin = await db.addMember(owner, 'sp-perm-a@example.com', 'admin');
     const member = await db.addMember(owner, 'sp-perm-m@example.com', 'member');
@@ -201,7 +201,24 @@ describe.skipIf(!ADMIN_URL)('sprints on a real database', () => {
     expect((await docOf(ta)).doc.sprint).toBe('2026-12');
     await grant(owner, member, b, 'manage');
     expect((await close(member, 'all', '2026-12', '2027-01')).status).toBe(201);
-    expect((await patch(member, 'all', '2026-12', { goal: 'x' })).status).toBe(403);
+    expect((await patch(member, 'all', '2026-12', { goal: 'x' })).status).toBe(200); // Manage on every space: may change the details
+    expect((await db.call('DELETE', `${base(member)}/2026-12`, undefined, member.session)).status).toBe(403); // deleting stays Owner and Admin
+  });
+
+  it('lets a Member with Manage change the details of their space sprint, and refuses edit-only, a space they do not manage, and widening a sprint over one (edge case)', async () => {
+    const owner = await db.signUp('sp-detail@example.com');
+    const member = await db.addMember(owner, 'sp-detail-m@example.com', 'member');
+    const a = await makeSpace(owner, 'DAA'); const b = await makeSpace(owner, 'DBB');
+    await grant(owner, member, a, 'edit');
+    expect((await patch(member, String(a), '2026-12', { goal: 'edit only' })).status).toBe(403);
+    await grant(owner, member, a, 'manage');
+    expect((await patch(member, String(a), '2026-12', { goal: 'mine', capacity: 8 })).status).toBe(200);
+    expect((await patch(member, String(b), '2026-12', { goal: 'theirs' })).status).toBe(403);
+    expect((await patch(member, 'all', '2026-12', { goal: 'everyone' })).status).toBe(403); // all spaces, Manage on one
+    expect((await patch(owner, 'all', '2026-11', { spaceIds: [a] })).status).toBe(200);
+    expect((await patch(member, 'all', '2026-11', { goal: 'a only' })).status).toBe(200); // the sprint covers only a
+    expect((await patch(member, 'all', '2026-11', { spaceIds: [a, b] })).status).toBe(403); // widening it over b
+    expect((await list(owner)).filter(s => s.goal).map(s => `${s.scope}:${s.goal}`).sort()).toEqual([`${a}:mine`, 'all:a only']);
   });
 
   it('is all or nothing: when one ticket cannot be moved, no ticket moves and the sprint is not closed (failure path)', async () => {

@@ -98,12 +98,14 @@ export class SprintsService {
   }
 
   async update(w: Writer, orgId: string, scope: string, key: string, input: PatchSprint): Promise<SprintOut> {
-    this.access.requireAdmin(w.me, orgId);
     const row = await this.counted('update', () => this.db.transaction(async tx => {
       await this.requireSpace(tx, orgId, scope);
       this.requireValid(scope, key, input);
       const found = await tx.query<Row>(`${SELECT} AND s.scope = $2 AND s.key = $3 FOR UPDATE OF s`, [orgId, scope, key]);
       const current = found.rows[0];
+      // Manage on the spaces the sprint covers, as for closing; the spaces it is being given need it too, so nobody widens a sprint over spaces they do not manage.
+      await this.requireManage(tx, w.me, orgId, scope, current?.space_ids ?? null);
+      if (input.spaceIds?.length) await this.requireManage(tx, w.me, orgId, scope, input.spaceIds);
       if (input.version !== undefined && input.version !== current?.version) throw conflict();
       const f = merged(current, input);
       const params = [orgId, scope, key, f.goal, f.capacity, f.spaceIds, f.retro === null ? null : JSON.stringify(f.retro), f.planned, f.endsOn, f.kind, f.name, f.deleted, w.me.user.id];
@@ -180,7 +182,7 @@ export class SprintsService {
     return (await tx.query<{ id: string }>('SELECT id FROM spaces WHERE org_id = $1', [orgId])).rows.map(r => Number(r.id));
   }
 
-  /** An Owner or Admin may close anything; anyone else needs Manage on every space the sprint covers (and at least one). */
+  /** An Owner or Admin may change or close anything; anyone else needs Manage on every space the sprint covers (and at least one). */
   private async requireManage(tx: Queryable, me: Me, orgId: string, scope: string, named: number[] | null): Promise<number[]> {
     const spaces = await this.spacesOf(tx, orgId, scope, named);
     if (isAdminRole(this.access.role(me, orgId))) return spaces;

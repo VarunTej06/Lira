@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get,
 import type { ZodType } from 'zod';
 import { AccessService, type ObjectKind } from '../access/access.service';
 import { ClientGuard } from '../auth/client.guard';
+import { RequireReauth } from '../auth/reauth.guard';
 import { fieldErrors } from '../auth/schemas';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
 import { grantSchema, shareSchema, teamMembersSchema, teamSchema, updateMemberSchema } from './schemas';
@@ -63,6 +64,7 @@ export class PeopleController {
 
   /** Changing a role, or whether an Admin may manage access, is for the owner alone. */
   @Patch('members/:userId')
+  @RequireReauth()
   @HttpCode(204)
   async updateMember(@Param('orgId') orgId: string, @Param('userId', ParseUUIDPipe) userId: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     if (this.access.role(req.me, orgId) !== 'owner') throw new ForbiddenException('You do not have access to this.');
@@ -70,6 +72,7 @@ export class PeopleController {
   }
 
   @Delete('members/:userId')
+  @RequireReauth()
   @HttpCode(204)
   async removeMember(@Param('orgId') orgId: string, @Param('userId', ParseUUIDPipe) userId: string, @Req() req: AuthedRequest) {
     const actor = await this.admin(req, orgId);

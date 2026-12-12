@@ -70,7 +70,7 @@ describe.skipIf(!ADMIN_URL)('two-step sign-in, on a real database', () => {
     expect((await answer(challenge, '000000')).status).toBe(401);
     const good = await answer(challenge, codeAt(secret, 1)); // the step after the one used to set up
     expect(good.status).toBe(200);
-    expect(good.cookie).toMatch(/^lira_session=/);
+    expect(good.cookie).toMatch(/^__Host-lira_session=/);
     expect(good.body).toMatchObject({ user: { email: p.email } });
     expect((await db.call('GET', '/api/me', undefined, { Cookie: must(good.cookie).split(';')[0] })).status).toBe(200);
     expect((await answer(challenge, codeAt(secret, 1))).status).toBe(401); // the challenge is used up

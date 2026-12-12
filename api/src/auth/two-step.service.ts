@@ -6,6 +6,7 @@ import { DbService, type Queryable } from '../db/db.service';
 import { decryptToken, encryptToken, parseKey } from '../google/crypto';
 import { MetricsService } from '../observability/metrics.service';
 import { hashToken, newToken } from './session';
+import { SessionsService } from './sessions.service';
 import { looksLikeRecoveryCode, newRecoveryCodes, newSecret, normaliseRecoveryCode, otpauthUri, verifyCode } from './totp';
 
 const CHALLENGE_MINUTES = 10;
@@ -26,8 +27,10 @@ export class TwoStepService {
   private readonly audit: AuditService;
   private readonly metrics: MetricsService;
   private readonly config: Config;
+  private readonly sessions: SessionsService;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(CONFIG) config: Config) {
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(MetricsService) metrics: MetricsService, @Inject(CONFIG) config: Config, @Inject(SessionsService) sessions: SessionsService) {
+    this.sessions = sessions;
     this.db = db;
     this.audit = audit;
     this.metrics = metrics;
@@ -58,7 +61,7 @@ export class TwoStepService {
   }
 
   /** The first code proves the app has the secret. Switches two-step on and gives the recovery codes, once. */
-  async confirm(userId: string, code: string, ip: string): Promise<string[]> {
+  async confirm(userId: string, code: string, ip: string, keepHash: string): Promise<string[]> {
     const recovery = newRecoveryCodes();
     await this.db.transaction(async tx => {
       const row = (await tx.query<{ secret: string; confirmed_at: Date | null }>('SELECT secret, confirmed_at FROM user_two_step WHERE user_id = $1 FOR UPDATE', [userId])).rows[0];
@@ -71,11 +74,13 @@ export class TwoStepService {
       await this.audit.record({ actor: userId, action: 'auth.two_step.enable', outcome: 'ok', sourceIp: ip }, tx);
     });
     this.metrics.inc('auth_two_step_total', { step: 'enabled' });
+    // A sign-in that already exists never passed the second step, so every other one ends; this session stays.
+    await this.sessions.revokeOthers(userId, keepHash, ip);
     return recovery;
   }
 
   /** Switches it off. Needs a current code (or a recovery code), so a stolen session alone cannot remove it. */
-  async disable(userId: string, code: string, ip: string): Promise<void> {
+  async disable(userId: string, code: string, ip: string, keepHash: string): Promise<void> {
     const done = await this.db.transaction(async tx => {
       if (!(await this.accept(tx, userId, code))) return false;
       await tx.query('DELETE FROM user_two_step WHERE user_id = $1', [userId]);
@@ -88,6 +93,7 @@ export class TwoStepService {
       throw new ForbiddenException({ code: 'wrong_code', message: WRONG_CODE, fields: { code: WRONG_CODE } });
     }
     this.metrics.inc('auth_two_step_total', { step: 'disabled' });
+    await this.sessions.revokeOthers(userId, keepHash, ip);
   }
 
   /** After a right password: a challenge to answer with a code, instead of a session. */
@@ -121,8 +127,8 @@ export class TwoStepService {
     throw new UnauthorizedException({ code: 'wrong_code', message: WRONG_CODE, fields: { code: WRONG_CODE } });
   }
 
-  /** True for the app's current code (once) or an unused recovery code (once). */
-  private async accept(tx: Queryable, userId: string, code: string): Promise<boolean> {
+  /** True for the app's current code (once) or an unused recovery code (once). Also how a re-check proves it is the person (account.service.ts). */
+  async accept(tx: Queryable, userId: string, code: string): Promise<boolean> {
     if (looksLikeRecoveryCode(code)) {
       const used = await tx.query('UPDATE two_step_recovery SET used_at = now() WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL', [userId, hashCode(normaliseRecoveryCode(code))]);
       return (used.rowCount ?? 0) > 0;

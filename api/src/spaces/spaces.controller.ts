@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Inject, P
 import type { ZodType } from 'zod';
 import { AccessService } from '../access/access.service';
 import { ClientGuard } from '../auth/client.guard';
+import { RequireReauth } from '../auth/reauth.guard';
 import { fieldErrors } from '../auth/schemas';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
 import { createSpaceSchema, deleteSpaceSchema, updateSpaceSchema } from './schemas';
@@ -53,6 +54,7 @@ export class SpacesController {
   }
 
   @Delete(':id')
+  @RequireReauth()
   @HttpCode(204)
   async remove(@Param('orgId') orgId: string, @Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
     await this.access.require(req.me, orgId, 'space', id, 'manage');

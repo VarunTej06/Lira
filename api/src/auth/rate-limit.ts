@@ -6,7 +6,7 @@ export const EMAIL_LIMIT = 5;
 export const ADDRESS_LIMIT = 20;
 
 /** A hash of the email or address, so the attempts table never holds the value itself. */
-export const attemptKey = (kind: 'email' | 'address' | 'reset' | 'signup', value: string): string =>
+export const attemptKey = (kind: 'email' | 'address' | 'reset' | 'signup' | 'proof', value: string): string =>
   createHash('sha256').update(`${kind}:${value.trim().toLowerCase()}`).digest('hex');
 
 export const isLocked = (emailFailures: number, addressFailures: number): boolean =>

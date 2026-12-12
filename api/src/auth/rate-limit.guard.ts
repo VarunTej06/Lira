@@ -16,6 +16,9 @@ export const LIMITS: Readonly<Record<string, Limit>> = {
   'auth/forgot-password': { perAddress: 10, perEmail: 5 },
   'auth/reset-password': { perAddress: 10 },
   'auth/verify-email': { perAddress: 20 },
+  // A signed-in person proving it is them; the wrong-proof lock per account is in the database (account.service.ts).
+  'me/password': { perAddress: 20 },
+  'me/reauth': { perAddress: 20 },
   'auth/google/start': { perAddress: 30 },
   'auth/google/callback': { perAddress: 30 },
   // The scan function reports one file at a time; this only stops a flood of forged calls (each is refused before it costs a query).

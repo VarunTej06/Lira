@@ -25,10 +25,21 @@ const linkToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This link is not vali
 
 export const verifyEmailSchema = z.strictObject({ token: linkToken });
 export const forgotPasswordSchema = z.strictObject({ email });
-export const resetPasswordSchema = z.strictObject({
-  token: linkToken,
-  password: z.string().min(MIN_PASSWORD, `Use at least ${MIN_PASSWORD} characters.`).max(MAX_PASSWORD, `Use at most ${MAX_PASSWORD} characters.`),
+/** The rules for a new password, the same wherever one is chosen (sign-up, reset, change). */
+const newPassword = z.string().min(MIN_PASSWORD, `Use at least ${MIN_PASSWORD} characters.`).max(MAX_PASSWORD, `Use at most ${MAX_PASSWORD} characters.`);
+
+export const resetPasswordSchema = z.strictObject({ token: linkToken, password: newPassword });
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1, 'Enter your current password.').max(MAX_PASSWORD, `Use at most ${MAX_PASSWORD} characters.`),
+  newPassword,
 });
+
+/** One proof: the password, or a code from the app (or a recovery code). Both at once, or neither, is a mistake in the request. */
+export const reauthSchema = z.strictObject({
+  password: z.string().min(1, 'Enter your password.').max(MAX_PASSWORD, `Use at most ${MAX_PASSWORD} characters.`).optional(),
+  code: z.string().trim().min(6, 'Enter the code.').max(12, 'That code is too long.').optional(),
+}).refine(v => (v.password === undefined) !== (v.code === undefined), { message: 'Send your password or a code, not both.', path: ['password'] });
 
 export const twoStepLoginSchema = z.strictObject({ challenge: linkToken, code: z.string().trim().min(6, 'Enter the code.').max(12, 'That code is too long.') });
 export const twoStepCodeSchema = z.strictObject({ code: z.string().trim().min(6, 'Enter the code.').max(12, 'That code is too long.') });

@@ -89,4 +89,13 @@ describe.skipIf(!ADMIN_URL)('clearing out what has expired, on a real database',
     expect(Object.values(again).every(n => n === 0)).toBe(true);
     expect((await db.rows('SELECT email FROM invitations WHERE org_id = $1', [owner.orgId])).map(r => (r as { email: string }).email)).toEqual(['joined@x.co']);
   });
+
+  it('removes sessions left idle past their limit (30 minutes, or 3 days for remember-me) and keeps the ones in use', async () => {
+    const p = await db.signUp('idle-m@example.com');
+    await db.admin.query("INSERT INTO sessions (user_id, token_hash, remember, expires_at, last_seen_at) VALUES ($1, 'idle-short', false, now() + interval '5 hours', now() - interval '31 minutes'), ($1, 'idle-remember', true, now() + interval '5 days', now() - interval '4 days'), ($1, 'busy-short', false, now() + interval '5 hours', now() - interval '29 minutes'), ($1, 'busy-remember', true, now() + interval '5 days', now() - interval '2 days')", [p.userId]);
+    const done = await db.app.get(MaintenanceService).runOnce();
+    expect(done.idle_sessions).toBeGreaterThanOrEqual(2);
+    expect((await db.rows<{ token_hash: string }>("SELECT token_hash FROM sessions WHERE token_hash LIKE 'idle-%' OR token_hash LIKE 'busy-%' ORDER BY token_hash")).map(r => r.token_hash)).toEqual(['busy-remember', 'busy-short']);
+    expect((await db.call('GET', '/api/me', undefined, p.session)).status).toBe(200);
+  });
 });

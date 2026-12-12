@@ -1,3 +1,5 @@
+import { noteSessionEnded, withReauth } from './sessionGuard';
+
 /**
  * Calls to the hosted edition's API (api/): sign-up, log-in, log-out and "who am I". The session lives in an HttpOnly cookie the
  * browser keeps and sends by itself, so nothing here reads, stores or logs a token or a password.
@@ -11,12 +13,12 @@ export interface Session { user: AuthUser & { emailVerified?: boolean }; organis
 
 export type AuthResult<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number; message: string; fields?: Record<string, string> };
+  | { ok: false; status: number; message: string; fields?: Record<string, string>; reauthRequired?: true };
 
 const NO_ANSWER = 'Could not reach the server. Check your connection and try again.';
 const HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'liraspaces' }; // the API refuses a change without this header
 
-interface ErrorBody { error?: { message?: unknown; fields?: unknown } }
+interface ErrorBody { error?: { code?: unknown; message?: unknown; fields?: unknown } }
 
 function fieldsOf(value: unknown): Record<string, string> | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
@@ -35,16 +37,27 @@ export async function readResponse<T>(res: Response): Promise<AuthResult<T>> {
     status: res.status,
     message: typeof error?.message === 'string' ? error.message : 'Something went wrong. Try again in a moment.',
     fields: fieldsOf(error?.fields),
+    ...(res.status === 403 && error?.code === 'reauth_required' ? { reauthRequired: true as const } : {}),
   };
 }
 
-export async function send<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<AuthResult<T>> {
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** One request with no re-check: for the re-check call itself. */
+export async function sendOnce<T>(method: Method, path: string, body?: unknown): Promise<AuthResult<T>> {
   try {
     const res = await fetch(path, { method, headers: HEADERS, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
     return await readResponse<T>(res);
   } catch {
     return { ok: false, status: 0, message: NO_ANSWER };
   }
+}
+
+/** Every call of the app goes through here: a sensitive one the server wants re-checked asks the person and retries once; a 401 sends them to log in. */
+export async function send<T>(method: Method, path: string, body?: unknown): Promise<AuthResult<T>> {
+  const result = await withReauth(() => sendOnce<T>(method, path, body));
+  noteSessionEnded(path, result);
+  return result;
 }
 
 export interface SignupValues { name: string; email: string; password: string; remember?: boolean }

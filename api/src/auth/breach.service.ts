@@ -44,11 +44,12 @@ export class BreachService {
     this.metrics = metrics;
   }
 
-  async require(password: string): Promise<void> {
+  /** `field` is the name the page gave the password in its request, so the message lands under the right input. */
+  async require(password: string, field = 'password'): Promise<void> {
     if (!this.config.breachCheck) return;
     const found = await isBreached(password, this.http);
     this.metrics.inc('password_breach_checks_total', { outcome: found === null ? 'unknown' : found ? 'breached' : 'clean' });
     if (found === null) logLine('warn', 'password breach list not reachable');
-    if (found) throw new BadRequestException({ code: 'breached_password', message: BREACHED, fields: { password: BREACHED } });
+    if (found) throw new BadRequestException({ code: 'breached_password', message: BREACHED, fields: { [field]: BREACHED } });
   }
 }

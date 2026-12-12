@@ -28,6 +28,8 @@ const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 
 export interface GoogleStart { url: string; cookie: string; maxAgeSeconds: number }
 export interface GoogleDone { token: string; maxAgeSeconds: number }
+/** Who is signing in: the address and the browser, kept only as a coarse hint and a short label for the person's list of sessions. */
+export interface Caller { ip: string; userAgent?: string | undefined }
 
 const b64 = (bytes: number): string => randomBytes(bytes).toString('base64url');
 
@@ -124,7 +126,8 @@ export class GoogleLoginService {
   }
 
   /** Completes the sign-in. Resolves a new session, or null when anything is not right (nothing is said about why). */
-  async finish(code: string, state: string, cookie: string | undefined, ip: string, now = Date.now()): Promise<GoogleDone | null> {
+  async finish(code: string, state: string, cookie: string | undefined, caller: Caller, now = Date.now()): Promise<GoogleDone | null> {
+    const { ip } = caller;
     const g = must(this.config.google);
     const started = this.readCookie(cookie, now);
     const sameState = started && Buffer.from(started.s).length === Buffer.from(state).length && timingSafeEqual(Buffer.from(started.s), Buffer.from(state));
@@ -137,7 +140,7 @@ export class GoogleLoginService {
     const granted = typeof tokens.scope === 'string' ? tokens.scope.split(' ') : [];
     const connection = started.i === 'signup' && typeof tokens.refresh_token === 'string' && granted.includes(MEET_SCOPE) && granted.includes(GMAIL_SCOPE) ? tokens.refresh_token : null;
     // A database failure here is a refusal like any other (recorded, then null), so the controller never has to turn it into a 500.
-    return this.signIn(claims, ip, connection, granted.join(' ')).catch(() => this.refused(ip, 'sign_in'));
+    return this.signIn(claims, caller, connection, granted.join(' ')).catch(() => this.refused(ip, 'sign_in'));
   }
 
   private async refused(ip: string, reason: string): Promise<null> {
@@ -151,7 +154,7 @@ export class GoogleLoginService {
    * by the person who has just proven they own the address with Google, and its password is removed and its sessions ended, because
    * nobody had proven the address when the password was set. A new person gets an account and an organisation of one, as owner.
    */
-  private async signIn(claims: GoogleClaims, ip: string, refreshToken: string | null, scopes: string): Promise<GoogleDone> {
+  private async signIn(claims: GoogleClaims, { ip, userAgent }: Caller, refreshToken: string | null, scopes: string): Promise<GoogleDone> {
     const token = newToken();
     const maxAgeSeconds = sessionSeconds(false, this.config.sessionHours, this.config.rememberDays);
     const outcome = await this.db.transaction(async tx => {
@@ -173,7 +176,7 @@ export class GoogleLoginService {
           action = 'auth.google.signup';
         }
       }
-      await this.auth.createSession(tx, userId, token, false, maxAgeSeconds);
+      await this.auth.createSession(tx, userId, token, { remember: false, maxAgeSeconds, userAgent, ip });
       await tx.query('UPDATE users SET last_login_at = now() WHERE id = $1', [userId]);
       if (refreshToken) await this.keepConnection(tx, userId, claims.email, refreshToken, ip, scopes);
       await this.audit.record({ actor: userId, action, outcome: 'ok', sourceIp: ip }, tx);

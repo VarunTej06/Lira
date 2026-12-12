@@ -19,7 +19,7 @@ export type Request =
   | (Base & { kind: 'confirm'; resolve: (v: boolean) => void })
   | (Base & { kind: 'alert'; resolve: () => void })
   | (Base & { kind: 'choose'; altLabel: string; resolve: (v: 'confirm' | 'alt' | null) => void })
-  | (Base & { kind: 'prompt'; label?: string; defaultValue?: string; placeholder?: string; required?: boolean; resolve: (v: string | null) => void });
+  | (Base & { kind: 'prompt'; label?: string; defaultValue?: string; placeholder?: string; required?: boolean; secret?: boolean; resolve: (v: string | null) => void });
 
 let queue: Request[] = [];
 const listeners = new Set<() => void>();
@@ -40,7 +40,7 @@ export function chooseDialog(opts: Base & { altLabel: string }): Promise<'confir
   return new Promise(resolve => { queue = [...queue, { ...opts, kind: 'choose', resolve }]; emit(); });
 }
 
-export function promptDialog(opts: Base & { label?: string; defaultValue?: string; placeholder?: string; required?: boolean }): Promise<string | null> {
+export function promptDialog(opts: Base & { label?: string; defaultValue?: string; placeholder?: string; required?: boolean; secret?: boolean }): Promise<string | null> {
   return new Promise(resolve => { queue = [...queue, { ...opts, kind: 'prompt', required: opts.required ?? true, resolve }]; emit(); });
 }
 

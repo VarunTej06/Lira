@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
   B[Browser] -->|HTTPS| DNS[Hostinger DNS<br/>CNAME test]
-  DNS --> EDGE[Caddy<br/>Container Instance<br/>Let's Encrypt certificate]
+  DNS --> EDGE[Caddy, rehearsal only<br/>Container Instance<br/>Let's Encrypt certificate]
   EDGE --> WEB[Web app<br/>Container App, nginx]
   WEB -->|/api/*| API[API<br/>Container App, internal address<br/>NestJS]
   API --> PG[(PostgreSQL 16<br/>row-level security)]
@@ -16,12 +16,12 @@ flowchart LR
   API -->|sign-in, Meet links, email| G[Google]
 ```
 
-Why the Container Instance: the sandbox refuses every certificate resource, so Container Apps cannot serve a custom domain over HTTPS there. Caddy, in a container instance, obtains its own certificate and forwards to the web app. On a real subscription this is replaced by Front Door or a managed certificate. The step-by-step rebuild is [`infra/azure-playground/README.md`](../../infra/azure-playground/README.md).
+Why the Container Instance: the sandbox refuses every certificate resource, so Container Apps cannot serve a custom domain over HTTPS there. Caddy, in a container instance, obtains its own certificate and forwards to the web app. This is the rehearsal setup only: Azure's own HTTPS service (Front Door or a managed certificate) is to replace it (decided 12 Dec 2026). The step-by-step rebuild is [`infra/azure-playground/README.md`](../../infra/azure-playground/README.md).
 
 | Design in sections 1 to 10 | What is built |
 |---|---|
 | Fastify API | **NestJS 11** on Express 5, zod 4 schemas on every body, `pg` with parameterised SQL, argon2 passwords |
-| External identity provider, OIDC, BFF cookie `[ADR-0001]` | The API keeps its own accounts (email and password) and signs people up and in with **Google** (OpenID Connect, code flow with PKCE, ID token checked). The session is an `HttpOnly` cookie. Microsoft sign-in is not built `[ADR-0009]` |
+| External identity provider, OIDC, BFF cookie `[ADR-0001]` | The API keeps its own accounts (email and password) and signs people up and in with **Google** (OpenID Connect, code flow with PKCE, ID token checked). The session is an opaque token in an `HttpOnly` `__Host-lira_session` cookie (not a JWT) with an idle timeout, token rotation, a list of the person's devices and a re-check before risky actions `[ADR-0017]`. Microsoft sign-in, per-organisation SSO, SCIM and SAML are not planned now `[ADR-0009, ADR-0017]` |
 | Roles and per-space grants `[ADR-0004]` | Owner, Admin, Member, Viewer, Guest on the organisation, and View, Edit or Manage on a space, project, roadmap or dashboard for a person or a team `[ADR-0010]`. Everyone who signs up owns an organisation of one |
 | `DataStore` interface, `ApiStore` `[ADR-0005]` | The same React app; in hosted mode spaces and tickets are written through to the server (`services/hostedSync.ts`), projects, roadmaps and dashboards are rows (`services/hostedObjects.ts`), other settings go through `/kv` (`kvMirror.ts`). The browser database is a cache only |
 | Attachments in object storage | Done: upload and download straight to Blob Storage through addresses valid for minutes, size checked after upload `[ADR-0011]`. Malware scan built 8 Dec 2026 (Defender for Storage, a storage queue, the Function in `functions/`; a file downloads only when clean) `[ADR-0016]`, not deployed yet; see [malware-scanning.md](malware-scanning.md) |
@@ -34,7 +34,7 @@ Why the Container Instance: the sandbox refuses every certificate resource, so C
 | Front Door, WAF, private networking | Not in the rehearsal |
 | Audit log, metrics, health | Done: append-only `audit_log` table, `/metrics` counters, structured logs, `/health` and `/ready` on both services |
 
-Tests: 4337 in the app, 679 in the API and 47 in the Function (12 Dec 2026). Data model and routes as built: section 0 of [`LLD.md`](LLD.md) and [`api/README.md`](../../api/README.md).
+Tests: 4388 in the app, 752 in the API and 47 in the Function (12 Dec 2026). Data model and routes as built: section 0 of [`LLD.md`](LLD.md) and [`api/README.md`](../../api/README.md).
 
 ## 1. Goals and non-goals
 
@@ -97,7 +97,7 @@ sequenceDiagram
   A->>I: exchange code + PKCE verifier
   I-->>A: id_token (+ access token)
   A->>A: validate iss, aud, exp, nonce; find/create user by sub
-  A-->>B: Set-Cookie session (HttpOnly, Secure, SameSite=Lax)
+  A-->>B: Set-Cookie __Host-lira_session (HttpOnly, Secure, SameSite=Lax)
   B->>A: GET /api/v1/me (cookie)
   A-->>B: user, memberships, roles
 ```

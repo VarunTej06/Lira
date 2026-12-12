@@ -26,7 +26,7 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
   };
   const signIn = (claims: Record<string, unknown> = {}) => (nonce: string) => google.signIdToken({ nonce, ...claims });
   const asToken = (claims: Record<string, unknown>, options?: { withOtherKey?: boolean; alg?: string }) => (nonce: string) => google.signIdToken({ nonce, ...claims }, options);
-  const session = (setCookie: string | undefined) => ({ Cookie: `lira_session=${/lira_session=([^;]*)/.exec(setCookie ?? '')?.[1] ?? ''}` });
+  const session = (setCookie: string | undefined) => ({ Cookie: `__Host-lira_session=${/lira_session=([^;]*)/.exec(setCookie ?? '')?.[1] ?? ''}` });
 
   it('says Google is offered, and starts the sign-in with the right request: code flow, PKCE, a state and a nonce, and a signed cookie', async () => {
     expect((await db.call('GET', '/api/auth/providers')).body).toEqual({ google: true, email: false });
@@ -60,7 +60,7 @@ describe.skipIf(!ADMIN_URL)('signing up and in with Google, on a real database',
     const verifier = must(new URLSearchParams(exchange.body).get('code_verifier'));
     expect(createHash('sha256').update(verifier).digest('base64url')).toBe(s.p.get('code_challenge'));
     expect(new URLSearchParams(exchange.body).get('redirect_uri')).toBe('https://test.liraspaces.com/api/auth/google/callback');
-    expect(back.cookie).toMatch(/lira_session=[A-Za-z0-9_-]{43}; Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax; Secure/);
+    expect(back.cookie).toMatch(/__Host-lira_session=[A-Za-z0-9_-]{43}; Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax; Secure/);
     expect((await db.rows("SELECT 1 FROM audit_log WHERE action = 'auth.google.signup'")).length).toBeGreaterThan(0);
   });
 

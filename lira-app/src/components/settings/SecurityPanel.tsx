@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { beginTwoStep, confirmTwoStep, disableTwoStep, twoStepStatus, type TwoStepSetup, type TwoStepStatus } from '../../services/twoStepApi';
 import { BUTTON, FIELD } from '../teams/teamsUi';
 import { reportError } from '../../utils/reportError';
+import { ChangePasswordSection } from './ChangePasswordSection';
+import { SessionsSection } from './SessionsSection';
+import { useSessions } from './useSessions';
 
 type Step = { kind: 'idle' } | { kind: 'setup'; setup: TwoStepSetup } | { kind: 'codes'; codes: string[] } | { kind: 'turning-off' };
 
@@ -42,6 +45,7 @@ export function SecurityPanel() {
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const sessions = useSessions();
 
   useEffect(() => {
     let current = true;
@@ -62,12 +66,12 @@ export function SecurityPanel() {
   });
   const confirmCode = () => run(async () => {
     const r = await confirmTwoStep(code.trim());
-    if (r.ok) { setStep({ kind: 'codes', codes: r.data.recoveryCodes }); setStatus({ available: true, enabled: true }); setCode(''); }
+    if (r.ok) { setStep({ kind: 'codes', codes: r.data.recoveryCodes }); setStatus(s => (s ? { ...s, enabled: true } : s)); setCode(''); }
     return r;
   });
   const turnOff = () => run(async () => {
     const r = await disableTwoStep(code.trim());
-    if (r.ok) { setStep({ kind: 'idle' }); setStatus({ available: true, enabled: false }); setCode(''); }
+    if (r.ok) { setStep({ kind: 'idle' }); setStatus(s => (s ? { ...s, enabled: false } : s)); setCode(''); }
     return r;
   });
 
@@ -97,6 +101,8 @@ export function SecurityPanel() {
         )}
         {step.kind === 'turning-off' && <TurnOffStep code={code} setCode={setCode} busy={busy} onSubmit={() => { void turnOff(); }} onCancel={cancel} />}
         {problem && <p role="alert" className="text-red-600">{problem}</p>}
+        {status?.hasPassword && <ChangePasswordSection onChanged={sessions.refresh} />}
+        <SessionsSection sessions={sessions} />
     </div>
   );
 }

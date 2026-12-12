@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ObjectKind } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
+import { SessionsService } from '../auth/sessions.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { ChangesService } from '../realtime/changes.service';
 
@@ -19,8 +20,10 @@ export class PeopleService {
   private readonly db: DbService;
   private readonly audit: AuditService;
   private readonly changes: ChangesService;
+  private readonly sessions: SessionsService;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(ChangesService) changes: ChangesService) {
+  constructor(@Inject(DbService) db: DbService, @Inject(AuditService) audit: AuditService, @Inject(ChangesService) changes: ChangesService, @Inject(SessionsService) sessions: SessionsService) {
+    this.sessions = sessions;
     this.db = db;
     this.audit = audit;
     this.changes = changes;
@@ -76,6 +79,8 @@ export class PeopleService {
       await tx.query('DELETE FROM memberships WHERE org_id = $1 AND user_id = $2', [orgId, userId]);
       await this.audit.record({ actor, orgId, action: 'member.remove', outcome: 'ok', sourceIp: ip, detail: { userId } }, tx);
     });
+    // Someone with no organisation left has nothing to be signed in for; one who still belongs to another keeps their sessions.
+    await this.sessions.endIfNoMembership(userId, actor, orgId, ip);
   }
 
   async teams(orgId: string): Promise<TeamOut[]> {

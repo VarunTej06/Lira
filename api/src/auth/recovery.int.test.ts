@@ -36,7 +36,7 @@ describe.skipIf(!ADMIN_URL)('confirming an email address and resetting a passwor
     try { parsed = JSON.parse(text); } catch { /* no body */ }
     return { status: res.status, body: parsed as Record<string, unknown>, cookie: res.headers.getSetCookie()[0] };
   };
-  const cookieOf = (cookie: string | undefined) => ({ Cookie: `lira_session=${/lira_session=([^;]*)/.exec(cookie ?? '')?.[1] ?? ''}` });
+  const cookieOf = (cookie: string | undefined) => ({ Cookie: `__Host-lira_session=${/lira_session=([^;]*)/.exec(cookie ?? '')?.[1] ?? ''}` });
   const rows = async <T extends object>(sql: string, params: unknown[] = []) => (await admin.query(sql, params)).rows as T[];
   const newAddress = () => `person${++nth}@example.com`;
   const signUp = async (email = newAddress()) => ({ email, ...(await call('POST', '/api/auth/signup', { name: 'Asha Rao', email, password: PASSWORD })) });

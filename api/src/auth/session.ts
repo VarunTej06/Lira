@@ -1,6 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-export const COOKIE_NAME = 'lira_session';
+/**
+ * The browser keeps the session under this name. `__Host-` makes the browser refuse the cookie unless it is Secure, set from this
+ * host with Path=/ and no Domain, so a sibling sub-domain cannot plant or overwrite it. It needs Secure, so plain-http local runs
+ * (COOKIE_SECURE=false) use the plain name.
+ */
+export const cookieName = (secure: boolean): string => (secure ? '__Host-lira_session' : 'lira_session');
 
 /** 32 random bytes, written in 43 URL-safe characters. */
 export const newToken = (): string => randomBytes(32).toString('base64url');
@@ -19,16 +24,16 @@ export function cookieHeader(name: string, value: string, maxAgeSeconds: number,
 
 const sessionFlags = (secure: boolean): CookieFlags => ({ httpOnly: true, secure, sameSite: 'Lax', path: '/' });
 
-export const sessionCookie = (token: string, maxAgeSeconds: number, secure: boolean): string => cookieHeader(COOKIE_NAME, token, maxAgeSeconds, sessionFlags(secure));
+export const sessionCookie = (token: string, maxAgeSeconds: number, secure: boolean): string => cookieHeader(cookieName(secure), token, maxAgeSeconds, sessionFlags(secure));
 
-export const clearedCookie = (secure: boolean): string => cookieHeader(COOKIE_NAME, '', 0, sessionFlags(secure));
+export const clearedCookie = (secure: boolean): string => cookieHeader(cookieName(secure), '', 0, sessionFlags(secure));
 
-/** The session token from a Cookie header, or undefined when it is missing or not shaped like one of ours. */
-export function tokenFromCookieHeader(header: string | undefined): string | undefined {
+/** The session token from a Cookie header, or undefined when it is missing or not shaped like one of ours. `name` comes from `cookieName`. */
+export function tokenFromCookieHeader(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(';')) {
     const at = part.indexOf('=');
-    if (at < 0 || part.slice(0, at).trim() !== COOKIE_NAME) continue;
+    if (at < 0 || part.slice(0, at).trim() !== name) continue;
     const value = part.slice(at + 1).trim();
     return TOKEN_SHAPE.test(value) ? value : undefined;
   }

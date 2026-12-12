@@ -13,7 +13,14 @@ const schema = z.object({
   COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   SESSION_HOURS: z.coerce.number().int().min(1).max(168).default(12),
-  REMEMBER_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  REMEMBER_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  // A session left alone this long is ended even before it expires; a "remember me" one is counted in days. A session's token is replaced this often while it is used.
+  SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(720).default(30),
+  REMEMBER_IDLE_DAYS: z.coerce.number().int().min(1).max(30).default(3),
+  SESSION_ROTATE_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+  MAX_SESSIONS_PER_USER: z.coerce.number().int().min(1).max(50).default(10),
+  // How long after the person last proved it is them (or signed in) the sensitive actions (delete a space, change a role, remove a member) go through without asking again.
+  REAUTH_MINUTES: z.coerce.number().int().min(1).max(60).default(20),
   // Blob Storage for ticket attachments (ADR-0011). Both or neither: without them the attachment routes answer 503.
   STORAGE_ACCOUNT: z.string().regex(/^[a-z0-9]{3,24}$/, 'STORAGE_ACCOUNT must be 3 to 24 lower-case letters or digits').optional(),
   STORAGE_KEY: z.string().min(20).optional(),
@@ -65,6 +72,12 @@ export interface Config {
   trustProxyHops: number;
   sessionHours: number;
   rememberDays: number;
+  sessionIdleMinutes: number;
+  rememberIdleDays: number;
+  sessionRotateMinutes: number;
+  maxSessionsPerUser: number;
+  /** How recent a sign-in or a re-check must be for a sensitive action (see reauth.guard.ts). */
+  reauthMinutes: number;
   /** What a scraper sends as `Authorization: Bearer ...` to read /metrics; absent: /metrics is off. */
   metricsToken?: string;
   /** Where attachments are kept; absent when no storage account is configured. */
@@ -124,6 +137,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     trustProxyHops: v.TRUST_PROXY_HOPS,
     sessionHours: v.SESSION_HOURS,
     rememberDays: v.REMEMBER_DAYS,
+    sessionIdleMinutes: v.SESSION_IDLE_MINUTES,
+    rememberIdleDays: v.REMEMBER_IDLE_DAYS,
+    sessionRotateMinutes: v.SESSION_ROTATE_MINUTES,
+    maxSessionsPerUser: v.MAX_SESSIONS_PER_USER,
+    reauthMinutes: v.REAUTH_MINUTES,
     ...(v.METRICS_TOKEN ? { metricsToken: v.METRICS_TOKEN } : {}),
     ...(v.GOOGLE_CLIENT_ID && v.GOOGLE_CLIENT_SECRET && v.GOOGLE_REDIRECT_URI && v.TOKEN_ENCRYPTION_KEY
       ? { google: { clientId: v.GOOGLE_CLIENT_ID, clientSecret: v.GOOGLE_CLIENT_SECRET, redirectUri: v.GOOGLE_REDIRECT_URI, tokenKey: v.TOKEN_ENCRYPTION_KEY } } : {}),

@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { AttachmentsService } from '../attachments/attachments.service';
 import { ScanService } from '../attachments/scan.service';
+import { CONFIG, type Config } from '../config';
 import { DbService } from '../db/db.service';
 import { runInScope } from '../db/scope';
 import { logLine } from '../observability/log';
@@ -23,8 +24,10 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
   private readonly metrics: MetricsService;
   private readonly files: AttachmentsService;
   private readonly scans: ScanService;
+  private readonly config: Config;
 
-  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService, @Inject(AttachmentsService) files: AttachmentsService, @Inject(ScanService) scans: ScanService) {
+  constructor(@Inject(DbService) db: DbService, @Inject(MetricsService) metrics: MetricsService, @Inject(AttachmentsService) files: AttachmentsService, @Inject(ScanService) scans: ScanService, @Inject(CONFIG) config: Config) {
+    this.config = config;
     this.scans = scans;
     this.db = db;
     this.metrics = metrics;
@@ -50,8 +53,9 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
 
   private async clean(): Promise<Record<string, number>> {
     // Each query runs in its own pooled transaction, so the tables can be cleared at the same time.
-    const names = [...CLEAN, 'attachments'];
-    const removed = await Promise.all(names.map(name => name === 'attachments' ? this.counted(name, () => this.files.removeAbandoned()) : this.purge(name)));
+    const names = [...CLEAN, 'idle_sessions', 'attachments'];
+    const run: Record<string, () => Promise<number>> = { attachments: () => this.files.removeAbandoned(), idle_sessions: () => this.idleSessions() };
+    const removed = await Promise.all(names.map(name => run[name] ? this.counted(name, run[name]) : this.purge(name)));
     return Object.fromEntries(names.map((name, i) => [name, removed[i]]));
   }
 
@@ -63,6 +67,14 @@ export class MaintenanceService implements OnApplicationBootstrap, OnModuleDestr
       logLine('warn', 'could not expire stale scans', { reason: error instanceof Error ? error.name : 'unknown' });
       return 0;
     }
+  }
+
+  /** Sessions left alone past their idle limit are refused anyway; this removes them from the person's list. The limits are the settings the log-in check uses. */
+  private async idleSessions(): Promise<number> {
+    const gone = await this.db.query(
+      'DELETE FROM sessions WHERE last_seen_at < now() - CASE WHEN remember THEN make_interval(days => $2) ELSE make_interval(mins => $1) END',
+      [this.config.sessionIdleMinutes, this.config.rememberIdleDays]);
+    return gone.rowCount ?? 0;
   }
 
   private purge(name: string): Promise<number> {

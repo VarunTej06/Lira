@@ -46,7 +46,7 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     return send(...args);
   };
   const tokenOf = (cookie: string | undefined) => /lira_session=([^;]*)/.exec(cookie ?? '')?.[1] ?? '';
-  const cookieHeader = (cookie: string | undefined) => ({ Cookie: `lira_session=${tokenOf(cookie)}` });
+  const cookieHeader = (cookie: string | undefined) => ({ Cookie: `__Host-lira_session=${tokenOf(cookie)}` });
   const rows = async <T extends object>(sql: string, params: unknown[] = []) => (await admin.query(sql, params)).rows as T[];
   const good = (email: string) => ({ name: 'Asha Rao', email, password: 'a-long-enough-password' });
 
@@ -97,7 +97,7 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ user: { email: 'asha@example.com', name: 'Asha Rao' }, organisations: [{ role: 'owner' }] });
     expect(JSON.stringify(r.body)).not.toMatch(/password|argon2/i);
-    expect(r.cookie).toMatch(/^lira_session=[A-Za-z0-9_-]{43}; Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
+    expect(r.cookie).toMatch(/^__Host-lira_session=[A-Za-z0-9_-]{43}; Max-Age=43200; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
     expect(r.headers.get('cache-control')).toBe('no-store');
     const [user] = await rows<{ password_hash: string; id: string }>("SELECT id, password_hash FROM users WHERE email = 'asha@example.com'");
     expect(user.password_hash).toMatch(/^\$argon2id\$/);
@@ -117,8 +117,8 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ user: { email: 'me@example.com' } });
     expect((await call('GET', '/api/me')).status).toBe(401);
-    expect((await call('GET', '/api/me', undefined, { Cookie: `lira_session=${randomBytes(32).toString('base64url')}` })).status).toBe(401);
-    expect((await call('GET', '/api/me', undefined, { Cookie: 'lira_session=short' })).status).toBe(401);
+    expect((await call('GET', '/api/me', undefined, { Cookie: `__Host-lira_session=${randomBytes(32).toString('base64url')}` })).status).toBe(401);
+    expect((await call('GET', '/api/me', undefined, { Cookie: '__Host-lira_session=short' })).status).toBe(401);
     await admin.query("UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE token_hash = $1", [(await rows<{ token_hash: string }>("SELECT token_hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.email = 'me@example.com'"))[0].token_hash]);
     expect((await call('GET', '/api/me', undefined, cookieHeader(signup.cookie))).status).toBe(401);
   });
@@ -140,9 +140,9 @@ describe.skipIf(!ADMIN_URL)('sign-up, log-in and sessions on a real database', (
     expect((await rows<{ last_login_at: Date | null }>("SELECT last_login_at FROM users WHERE email = 'login@example.com'"))[0].last_login_at).not.toBeNull();
   });
 
-  it('remembers a person for 30 days only when asked', async () => {
+  it('remembers a person for 7 days only when asked', async () => {
     const r = await call('POST', '/api/auth/login', { email: 'login@example.com', password: 'a-long-enough-password', remember: true });
-    expect(r.cookie).toMatch(/Max-Age=2592000/);
+    expect(r.cookie).toMatch(/Max-Age=604800/);
   });
 
   it('gives the same answer for a wrong password and for an unknown email, and sets no cookie', async () => {

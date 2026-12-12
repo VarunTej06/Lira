@@ -25,6 +25,7 @@ export default function AuthPage() {
   const [challenge, setChallenge] = useState<string>();
   const [params] = useSearchParams();
   const googleFailed = params.get('error') === 'google';
+  const ended = params.get('ended') === '1';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -51,6 +52,7 @@ export default function AuthPage() {
       <form onSubmit={submit} noValidate className="relative w-full max-w-sm bg-lira-surface border border-lira-border rounded-lg p-6 flex flex-col gap-3.5">
         <span className="inline-flex items-center justify-center gap-2.5 font-bold text-xl text-lira-text"><LiraLogo className="w-8 h-8" motion="none" />Liraspaces</span>
         <h1 className="text-base font-bold text-center mt-1">Log in to continue</h1>
+        {ended && <FormError message="You were signed out after being away for a while. Sign in again." />}
         {googleFailed && <FormError message="Google sign-in did not work. Try again, or use your email and password." />}
         {serverError && <FormError message={serverError} />}
         <Field id="email" label="Email" type="email" autoComplete="email" value={email} error={errors.email} onChange={setEmail} />

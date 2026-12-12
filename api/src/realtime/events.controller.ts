@@ -7,7 +7,6 @@ import { AuthService, type Me } from '../auth/auth.service';
 import { mayReadShared } from '../kv/kv.controller';
 import { ClientGuard } from '../auth/client.guard';
 import { SessionGuard, type AuthedRequest } from '../auth/session.guard';
-import { tokenFromCookieHeader } from '../auth/session';
 import { ChangesService, MAX_STREAMS_PER_PERSON, type Change } from './changes.service';
 
 /** A comment every so often keeps proxies from closing a quiet stream. */
@@ -36,10 +35,10 @@ export class EventsController {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 5000\n\n');
 
-    const token = tokenFromCookieHeader(req.headers.cookie);
+    const sessionId = req.sessionId; // the token may be replaced while the stream is open; the session itself stays
     const hear = async (change: Change): Promise<void> => {
       // The session and the person's access are checked again for each note, so someone removed or logged out stops hearing at once.
-      const me = await this.auth.me(token);
+      const me = await this.auth.meOfSession(sessionId);
       if (!me?.organisations.some(o => o.orgId.toLowerCase() === orgId.toLowerCase())) { stop(); return; }
       if (!(await this.mayHear(me, orgId, change))) return;
       res.write(`data: ${JSON.stringify(change)}\n\n`);

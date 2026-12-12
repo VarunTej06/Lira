@@ -119,4 +119,20 @@ describe('ChatBubble', () => {
     show(message({ sender: 'user' }));
     expect(q('.items-end')).not.toBeNull();
   });
+
+  it('shows the proposal card of a message that carried a server proposal, and passes its message id to the buttons', async () => {
+    const proposal = { preview: { id: 'p1', summary: ['Move LIRA-5 to Done'], changes: [], dropped: [], expiresAt: '2099-01-01T00:00:00.000Z' }, phase: { name: 'waiting' as const } };
+    const proposalActions = { confirm: vi.fn(), cancel: vi.fn(), undo: vi.fn() };
+    show(message({ id: 'm9' }), { proposal, proposalActions });
+    expect(q('section[aria-label="Viva proposal"]')?.textContent).toContain('Move LIRA-5 to Done');
+    await click(byText('button', 'Confirm'));
+    await click(byText('button', 'Cancel'));
+    expect(proposalActions.confirm).toHaveBeenCalledWith('m9');
+    expect(proposalActions.cancel).toHaveBeenCalledWith('m9');
+  });
+
+  it('shows no proposal card for an ordinary message', () => {
+    show(message());
+    expect(q('section[aria-label="Viva proposal"]')).toBeNull();
+  });
 });

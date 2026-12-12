@@ -34,7 +34,7 @@ export const VivaAIChatbot: React.FC<VivaAIChatbotProps> = ({
   const [confirmWrites, setConfirmWrites] = useState(getConfirmWrites());
   const chat = useVivaChat({ activeSpace, spaces, confirmWrites, isOpen, initialPrompt, onClearInitialPrompt });
 
-  const { messagesEnd, inputBox } = useVivaPanel({ isOpen, showSettings, maximized, setMaximized, onClose, messages: chat.messages, loading: chat.loading });
+  const { messagesEnd, inputBox } = useVivaPanel({ isOpen, showSettings, maximized, setMaximized, onClose, messages: chat.messages, loading: chat.loading, proposals: chat.proposals });
 
   const panelStyle: React.CSSProperties = maximized
     ? { width: 'min(700px, calc(100vw - 2.5rem))', height: 'min(720px, calc(100vh - 7.5rem))' }

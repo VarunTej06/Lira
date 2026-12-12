@@ -6,6 +6,8 @@ import { ChatMarkdown } from './ChatMarkdown';
 import { motion } from '../common/motionPresets';
 import { must } from '../../utils/must';
 import { withKeys } from '../../utils/listKeys';
+import { VivaProposalCard } from './VivaProposalCard';
+import type { Proposal, ProposalActions } from './useVivaProposal';
 
 const SMALL_BUTTON = 'px-3 py-1 rounded-lg text-2xs font-semibold cursor-pointer';
 const OPEN_BUTTON = 'px-2 py-0.5 bg-white border rounded-lg text-3xs-plus font-semibold flex items-center gap-1 transition-all flex-shrink-0 cursor-pointer';
@@ -18,6 +20,9 @@ interface Props {
   onUndo: (msg: ChatMessage) => void;
   onOpenDashboard: (id: string) => void;
   onSelectIssue?: (issue: Issue) => void;
+  /** The change Viva's server proposed with this message (hosted edition), and what the buttons on it do. */
+  proposal?: Proposal;
+  proposalActions?: ProposalActions;
 }
 
 /** The goal Viva worked out from the question. */
@@ -117,13 +122,16 @@ const BUBBLE_USER = 'bg-lira-blue text-lira-on-blue rounded-tr-md font-medium';
 const BUBBLE_VIVA = 'bg-white text-lira-text rounded-tl-md border border-lira-border/80';
 
 /** What Viva attached to a message: confirm buttons, undo, a link to a dashboard, a ticket card. */
-function Attachments({ msg, onResolve, onUndo, onOpenDashboard, onSelectIssue }: Pick<Props, 'msg' | 'onResolve' | 'onUndo' | 'onOpenDashboard' | 'onSelectIssue'>) {
+function Attachments({ msg, onResolve, onUndo, onOpenDashboard, onSelectIssue, proposal, proposalActions }: Pick<Props, 'msg' | 'onResolve' | 'onUndo' | 'onOpenDashboard' | 'onSelectIssue' | 'proposal' | 'proposalActions'>) {
   const issue = msg.actionTaken?.issue;
   const dashboardId = msg.actionTaken?.type === 'dashboard' ? msg.actionTaken.dashboardId : undefined;
   return (
     <>
       {msg.pending && <ConfirmRow pending={msg.pending} onResolve={confirm => onResolve(msg, confirm)} />}
       {msg.undo && <UndoRow undo={msg.undo} onUndo={() => onUndo(msg)} />}
+      {proposal && proposalActions && (
+        <VivaProposalCard proposal={proposal} onConfirm={() => proposalActions.confirm(msg.id)} onCancel={() => proposalActions.cancel(msg.id)} onUndo={() => proposalActions.undo(msg.id)} />
+      )}
       {dashboardId && <DashboardCard details={must(msg.actionTaken).details} onOpen={() => onOpenDashboard(dashboardId)} />}
       {issue && onSelectIssue && <IssueCard issue={issue} onOpen={() => onSelectIssue(issue)} />}
     </>
@@ -131,7 +139,7 @@ function Attachments({ msg, onResolve, onUndo, onOpenDashboard, onSelectIssue }:
 }
 
 /** One message in the chat: the text, then whatever Viva attached to it (confirm buttons, undo, links, suggestions). */
-export function ChatBubble({ msg, maximized, onSend, onResolve, onUndo, onOpenDashboard, onSelectIssue }: Props) {
+export function ChatBubble({ msg, maximized, onSend, onResolve, onUndo, onOpenDashboard, onSelectIssue, proposal, proposalActions }: Props) {
   const fromUser = msg.sender === 'user';
   return (
     <motion.div
@@ -145,7 +153,7 @@ export function ChatBubble({ msg, maximized, onSend, onResolve, onUndo, onOpenDa
         <div className={`p-3 rounded-2xl leading-relaxed transition-[font-size] ${maximized ? 'text-sm' : 'text-xs'} ${fromUser ? BUBBLE_USER : BUBBLE_VIVA}`}>
           {msg.refinedPrompt && !fromUser && <RefinedGoal goal={msg.refinedPrompt.optimizedGoal} />}
           <ChatMarkdown text={msg.text} />
-          <Attachments msg={msg} onResolve={onResolve} onUndo={onUndo} onOpenDashboard={onOpenDashboard} onSelectIssue={onSelectIssue} />
+          <Attachments msg={msg} onResolve={onResolve} onUndo={onUndo} onOpenDashboard={onOpenDashboard} onSelectIssue={onSelectIssue} proposal={proposal} proposalActions={proposalActions} />
         </div>
         {fromUser && <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 mt-0.5 text-lira-text"><User className="w-3.5 h-3.5" /></div>}
       </div>

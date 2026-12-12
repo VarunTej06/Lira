@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, FileText, RotateCcw, Shield } from 'lucide-react';
 import { CARD, HEADING, ConnectedSpacesCard, GeminiKeyCard, ModelCard } from './VivaSettingsCards';
+import { OrgVivaSettings } from './OrgVivaSettings';
 import type { Space } from '../../types/space';
 import { isHosted } from '../../utils/edition';
 import {
@@ -65,6 +66,8 @@ export function VivaSettings({ spaces, activeSpace, maximized, onBack, provider,
       </div>
 
       <ModelCard hosted={hosted} provider={provider} setProvider={setProvider} oai={oai} setOai={setOai} />
+
+      <OrgVivaSettings />
 
       {!hosted && <GeminiKeyCard apiKey={apiKey} setApiKey={setApiKey} />}
 

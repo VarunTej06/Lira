@@ -9,10 +9,12 @@ interface VivaPanelOptions {
   /** The conversation and whether a reply is pending: when either changes the view scrolls to the end. */
   messages: unknown;
   loading: boolean;
+  /** The changes Viva proposed: when one is confirmed or undone its card changes size, so the view follows. */
+  proposals?: unknown;
 }
 
 /** The chat panel's behaviour: focus the message box on open, follow the conversation, and let Escape leave the maximised view before closing. */
-export function useVivaPanel({ isOpen, showSettings, maximized, setMaximized, onClose, messages, loading }: VivaPanelOptions) {
+export function useVivaPanel({ isOpen, showSettings, maximized, setMaximized, onClose, messages, loading, proposals }: VivaPanelOptions) {
   const messagesEnd = useRef<HTMLDivElement>(null);
   const inputBox = useRef<HTMLInputElement>(null);
 
@@ -22,7 +24,7 @@ export function useVivaPanel({ isOpen, showSettings, maximized, setMaximized, on
 
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, loading, maximized]);
+  }, [messages, loading, maximized, proposals]);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -235,8 +235,11 @@ export class TicketsService {
   /**
    * Puts a ticket back as it was: columns and the whole document, replacing what is there, so the history the server wrote is not touched up.
    * Only while it is still at `version` (the one the caller saw), and it gets a new version. A parent, epic or person that is gone since is left empty.
+   * The status goes back under the same rule as a hand edit, so a person who may only move one step cannot undo into a status only Manage may set.
    */
-  async restore(tx: Queryable, orgId: string, before: Restorable, version: number, { actor, ip, via }: Pick<Caller, 'actor' | 'ip' | 'via'>): Promise<void> {
+  async restore(tx: Queryable, orgId: string, before: Restorable, version: number, { actor, ip, level, via }: Pick<Caller, 'actor' | 'ip' | 'level' | 'via'>): Promise<void> {
+    const now = await tx.query<{ status: string }>('SELECT status FROM tickets WHERE org_id = $1 AND id = $2 AND version = $3', [orgId, before.id, version]);
+    if (now.rows[0]) requireStatusMove(level, now.rows[0].status, before.status);
     const put = await tx.query(
       `UPDATE tickets SET parent_id = (SELECT id FROM tickets WHERE org_id = $1 AND id = $4), epic_id = (SELECT id FROM tickets WHERE org_id = $1 AND id = $5),
          type = $6, status = $7, priority = $8, title = $9, assignee_id = (SELECT id FROM users WHERE id = $10), rank = $11, doc = $12::jsonb, version = version + 1, updated_at = now()

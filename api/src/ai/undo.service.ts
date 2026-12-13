@@ -6,6 +6,7 @@ import type { Me } from '../auth/auth.service';
 import type { z } from 'zod';
 import { DbService, type Queryable } from '../db/db.service';
 import { ChangesService } from '../realtime/changes.service';
+import { logLine } from '../observability/log';
 import { MetricsService } from '../observability/metrics.service';
 import { TicketsService, type Caller } from '../tickets/tickets.service';
 import type { Applied } from './apply.service';
@@ -82,12 +83,17 @@ export class AiUndoService {
       throw e;
     }
     if (!done) throw await this.refuse(who, input.undoId);
-    await this.files.removeFiles(done.paths);
+    // Committed: whatever fails from here (file clean-up, telling open pages) is logged, never an error that hides the result.
+    await this.afterCommit(orgId, done).catch((e: unknown) => logLine('warn', 'ai.undo after-commit work failed', { orgId, undoId: input.undoId, reason: e instanceof Error ? e.name : 'unknown' }));
+    return done.result;
+  }
+
+  private async afterCommit(orgId: string, done: Done): Promise<void> {
     this.metrics.inc('ai_undo_total', { outcome: 'ok' });
     this.metrics.inc('ticket_writes_total', { action: 'update' }, done.result.restored.length);
     this.metrics.inc('ticket_writes_total', { action: 'delete' }, done.result.removed.length);
     await this.changes.publishMany(done.spaceIds.map(spaceId => ({ orgId, change: { kind: 'ticket', spaceId } })));
-    return done.result;
+    await this.files.removeFiles(done.paths);
   }
 
   private async run(tx: Queryable, who: Who, undoId: string, held: { claimed?: Claimed }): Promise<Done | undefined> {

@@ -211,6 +211,40 @@ describe.skipIf(!ADMIN_URL)('undoing what Viva did, on a real database', () => {
     expect(db.app.get(MetricsService).render()).toMatch(/ai_undo_total\{outcome="denied"\} \d+/);
   });
 
+  it('does not undo into a status only Manage may set: an Edit-level person is refused the same way as by hand, and the undo stays unused', async () => {
+    const owner = await setup('undo-status@example.com');
+    const space = await makeSpace(owner, 'STAT');
+    await addTicket(owner, space);
+    const manager = await db.addMember(owner, 'undo-status-manager@example.com', 'member');
+    await db.call('POST', `${base(owner.orgId)}/grants`, { subjectType: 'user', subjectId: manager.userId, kind: 'space', objectId: String(space), level: 'manage' }, owner.session);
+    const { undoId } = await act(manager, [status('STAT-1', 'done')]); // todo to done is two steps: Manage only
+    await db.rows("UPDATE grants SET level = 'edit' WHERE org_id = $1 AND subject_id = $2", [owner.orgId, manager.userId]);
+    const r = await undo(manager, undoId);
+    expect([r.status, code(r)]).toEqual([400, 'status_step']);
+    expect(await rows(owner.orgId)).toMatchObject([{ status: 'done', version: 2 }]);
+    expect((await undoRow(undoId)).undone_at).toBeNull();
+    await db.rows("UPDATE grants SET level = 'manage' WHERE org_id = $1 AND subject_id = $2", [owner.orgId, manager.userId]);
+    expect((await undo(manager, undoId)).status).toBe(200);
+    expect(await rows(owner.orgId)).toMatchObject([{ status: 'todo' }]);
+  });
+
+  it('still answers with what was done when telling open pages fails after the commit, for confirm and for undo', async () => {
+    const owner = await setup('undo-announce@example.com');
+    const space = await makeSpace(owner, 'ANNO');
+    await addTicket(owner, space);
+    const publish = vi.spyOn(db.app.get(ChangesService), 'publishMany').mockRejectedValue(new Error('hub down'));
+    try {
+      const previewId = await propose(owner, [status('ANNO-1', 'inprogress')]);
+      const confirmed = await confirm(owner, previewId);
+      expect(confirmed.status).toBe(200);
+      const undoId = (confirmed.body as { undoId: string }).undoId;
+      expect(await rows(owner.orgId)).toMatchObject([{ status: 'inprogress' }]);
+      expect((await undo(owner, undoId)).status).toBe(200);
+      expect(await rows(owner.orgId)).toMatchObject([{ status: 'todo' }]);
+      expect(publish).toHaveBeenCalledTimes(2);
+    } finally { publish.mockRestore(); }
+  });
+
   it('still undoes with Viva writes off, as a safety valve, but not with Viva off', async () => {
     const owner = await setup('undo-off@example.com');
     const space = await makeSpace(owner, 'OFFW');

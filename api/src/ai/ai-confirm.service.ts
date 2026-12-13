@@ -7,6 +7,7 @@ import { AiUndoService } from './undo.service';
 import type { ConfirmInput } from './schemas';
 import { AiSettingsService } from './settings.service';
 import { AiSupportService } from './ai-support.service';
+import { logLine } from '../observability/log';
 
 export interface ConfirmResult {
   previewId: string;
@@ -46,7 +47,8 @@ export class AiConfirmService {
       const done = await this.apply.apply(tx, { ...who, preview });
       return { applied: done, kept: await this.undo.keep(tx, who, preview.id, done) };
     });
-    await this.apply.announce(orgId, applied);
+    // The changes are committed: a failure telling open pages must not turn into an error that hides the undo id.
+    await this.apply.announce(orgId, applied).catch((e: unknown) => logLine('warn', 'ai.confirm announce failed', { orgId, previewId: input.previewId, reason: e instanceof Error ? e.name : 'unknown' }));
     return {
       previewId: input.previewId,
       applied: { changes: applied.changes, created: applied.created.map(({ id, key }) => ({ id, key })), updated: applied.updated.map(({ id, key, version }) => ({ id, key, version })) },

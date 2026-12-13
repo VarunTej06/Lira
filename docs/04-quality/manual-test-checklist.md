@@ -1111,3 +1111,7 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] Press Confirm and cut the network before the answer comes back. Expect: the card returns to waiting with a note that the server could not be reached, and Confirm works once the network is back (the proposal is applied only once).
 - [ ] Use only the keyboard in the chat: reach Confirm, Cancel and Undo with Tab and press them with Enter. Expect: each works, and the card's status line (Applying, Done, Undone) is read out by a screen reader.
 - [ ] In the local edition type "move AP-1 to done". Expect: it still previews with the old Confirm and Cancel buttons, and Undo still works until the page is reloaded.
+- [ ] In the hosted edition say "hello" to Viva. Expect: an ordinary text reply from Viva with no "Viva proposes" card.
+- [ ] In the hosted edition ask "show the risk radar", "write my standup" and "what is in progress?". Expect: the usual answers built from your tickets, as before, and anything that would change a ticket still waits for Confirm.
+- [ ] In the hosted edition open Viva's settings. Expect: no "Confirm before changing anything" switch (the server always asks). In the local edition the switch is still there.
+- [ ] Confirm a change, then as an Owner or Admin clear "Let Viva propose changes" and press Undo on the card. Expect: the change is put back. Then clear "Turn Viva on" and try Undo on another confirmed change. Expect: "Viva is turned off for this workspace." and nothing is put back.

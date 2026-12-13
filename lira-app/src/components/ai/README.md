@@ -10,6 +10,11 @@
 src/components/ai/
 ├── LiraAIAvatar.tsx           # Viva AI SVG brand avatar
 ├── VivaAIChatbot.tsx          # Launcher, chat card (grows out of the launcher), settings, confirm / undo buttons
+├── VivaParts.tsx              # The launcher, header, thinking dots, message list and composer
+├── ChatBubble.tsx             # One message (local Confirm / Undo buttons, or the hosted proposal card)
+├── ChatMarkdown.tsx           # Bold, code and tables inside a reply, as React nodes (no HTML)
+├── VivaSettings.tsx           # The settings tab; VivaSettingsCards.tsx holds its spaces, key and model cards
+├── useVivaPanel.ts            # Focus on open, follow the conversation, Escape leaves the maximised view before closing
 ├── useVivaChat.ts             # The conversation; in the hosted edition sends changes to the server
 ├── vivaRoute.ts               # Hosted: does Viva's server answer this message (a change to propose, or plain chat), or the browser's exact-number engine?
 ├── useVivaProposal.ts         # Hosted: the proposals the server stored, by message: confirm, cancel, undo and their phases
@@ -30,6 +35,8 @@ src/services/ai/
 ├── intent.ts           # What is being asked: space, ticket, status, sprint, standup, risk
 ├── handlersRead.ts     # Searches, status tables, epics, overview
 ├── handlersWrite.ts    # Move a ticket, add subtasks, create a ticket
+├── handlersDashboard.ts# Dashboard answers
+├── spaceMatch.ts       # Which space a message names
 ├── handlersSprint.ts   # Plan a sprint, summarise one, standup digest, risk radar
 ├── sprintInsights.ts   # The pure logic behind those four (capacity, risk, idle tickets, digest)
 ├── preview.ts          # "Please confirm" text for every change
@@ -76,33 +83,7 @@ Anything else goes to the configured model when there is one; otherwise to the b
 
 ## Animations
 
-The launcher's floating and glowing are CSS (below). The chat card opening and closing, the messages and the suggestion chips use Framer Motion (see `src/components/common/motion.tsx`).
-
-Declared in [`src/index.css`](../../index.css):
-
-```css
-@keyframes float-subtle {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(124, 58, 237, 0.4), 0 0 25px rgba(79, 70, 229, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 22px rgba(124, 58, 237, 0.65), 0 0 35px rgba(99, 102, 241, 0.35);
-  }
-}
-
-.animate-float-subtle {
-  animation: float-subtle 3.2s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2.8s ease-in-out infinite;
-}
-```
+The chat card opening and closing, the messages and the suggestion chips use Framer Motion (see `src/components/common/motion.tsx`). The typing dots are CSS (`typing-bounce` in [`src/index.css`](../../index.css)).
 
 ---
 

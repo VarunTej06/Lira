@@ -116,7 +116,7 @@ src/
 ├── routes.ts                      # The one list of pages and their URLs
 ├── App.tsx, main.tsx
 ├── components/
-│   ├── ai/                        # Viva AI chat card and avatar
+│   ├── ai/                        # Viva AI chat card, avatar, hosted proposal card and workspace settings
 │   ├── board/                     # Kanban board, summary, capacity, reports; actionbar/, modals/, forms/, capacity/ parts
 │   ├── common/                    # Modal, Button, motion.tsx + motionPresets.ts (animations), dialogs (dialogStore.ts holds the calls), Toasts (toastStore.ts holds the popups: the one shared popup area), Confetti, PageBoundary / ErrorBoundary
 │   ├── filter/ foryou/            # Filters page, For you
@@ -131,6 +131,7 @@ src/
 ├── hooks/                         # useIssues, useProjects, useRoadmaps, useIssuePopup, useSpacePrefs, useMediaQuery; useUploadQueue (hosted uploads); useResetWhen and useLatest
 ├── services/
 │   ├── ai/                        # Viva: intent, handlers, preview, undo, provider, suggest, sprintInsights
+│   ├── vivaServer.ts, aiSettingsApi.ts   # Hosted Viva: message, confirm and undo calls (a sentence for every refusal), and the organisation's Viva settings
 │   ├── kvMirror.ts                # Mirrors every lira_* browser setting to data/*.json
 │   ├── localDiskSync.ts           # Tickets to and from disk
 │   ├── uploadQueue.ts, putFile.ts, fileDownload.ts   # Hosted files: parallel uploads in the background with real progress and scan state, one upload to storage, the download

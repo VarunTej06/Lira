@@ -83,11 +83,11 @@
 ### 4. Viva AI: Copilot & Autonomous Agent
 * **Floating launcher** in the bottom-right corner opens a curved chat card that grows out of the button and shrinks back into it. Compact and expanded sizes.
 * **Reads and writes across every space.** Search, status tables, create tickets, move them between statuses and sprints, add subtasks.
-* **Confirm and Undo.** Before changing anything Viva shows what it will do and waits for **Confirm**. Afterwards an **Undo** button puts every changed ticket back. (Settings can turn confirmation off.)
+* **Confirm and Undo.** Before changing anything Viva shows what it will do and waits for **Confirm**. Afterwards an **Undo** button puts every changed ticket back. (In the local edition Settings can turn confirmation off; the hosted server always asks.)
 * **Sprint-aware.** "Plan next sprint from my backlog" (highest priority first, within capacity, only spaces that work in that sprint), "Summarise this sprint", "Write my standup", "Show the risk radar".
 * **Suggestions while you create a ticket.** Possible duplicates, labels, priority and the likely epic. Nothing is applied until you click.
 * **Your choice of model.** The built-in engine (default, no network), Google Gemini, or any OpenAI-compatible server (Ollama, LM Studio...). Changes to tickets are always made by the built-in engine so they can be previewed and undone; a model only answers questions. Ticket text is treated as data, never as instructions.
-* **In the hosted edition (Liraspaces), the server applies the changes.** Viva is off until an Owner or Admin turns it on in Settings; creating a ticket, moving one to a status and adding subtasks then come back as a preview the server stores for 10 minutes. Confirm applies exactly that preview with your own permissions, and the change is recorded as coming from Viva; Undo is kept on the server for 24 hours. A monthly token budget limits cost. Details: [ADR-0014](docs/00-decisions/ADR-0014-viva-actions-on-the-server.md).
+* **In the hosted edition (Liraspaces), the server applies the changes.** Viva is off until an Owner or Admin turns it on in Settings; creating a ticket, moving one to a status and adding subtasks then come back as a preview the server stores for 10 minutes. Confirm applies exactly that preview with your own permissions, and the change is recorded as coming from Viva; Undo is kept on the server for 24 hours and works even if an Owner or Admin has since switched writes off (Viva must be on). A monthly token budget limits cost. Details: [ADR-0014](docs/00-decisions/ADR-0014-viva-actions-on-the-server.md).
 * Code: `src/services/ai/` (intent, handlers, preview, undo, provider) and `src/components/ai/`; the server side is `api/src/ai/`.
 
 ### 5. 3-Tier Enterprise Work Item Hierarchy
@@ -151,7 +151,7 @@ Lira/
 │   └── private/                        # Git-ignored: API key, tablet link secret, audit log
 ├── Prompts and Architectures/          # Design, architecture and user guides (01 to 09)
 ├── api/                                # Hosted edition server: NestJS and PostgreSQL (see api/README.md)
-├── database/                           # Migrations V1 to V26, views, procedures, policies (see database/README.md)
+├── database/                           # Migrations V1 to V31, views, procedures, policies (see database/README.md)
 ├── functions/                          # Azure Function that reports malware scan results to the API (not deployed yet)
 ├── infra/azure-playground/             # Script that rebuilds the Azure rehearsal
 ├── docs/                               # Decisions, architecture, security, SOPs, quality (start at docs/README.md)

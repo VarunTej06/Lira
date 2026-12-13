@@ -11,7 +11,7 @@ const agent = vi.hoisted(() => ({ processUserMessage: vi.fn(), confirmAndRun: vi
 vi.mock('../../services/aiAgentService', () => agent);
 const edition = vi.hoisted(() => ({ hosted: true }));
 vi.mock('../../utils/edition', () => ({ isHosted: () => edition.hosted }));
-const route = vi.hoisted(() => ({ isServerWrite: vi.fn() }));
+const route = vi.hoisted(() => ({ goesToServer: vi.fn() }));
 vi.mock('./vivaRoute', () => route);
 const server = vi.hoisted(() => ({ sendVivaMessage: vi.fn(), confirmVivaPreview: vi.fn(), undoVivaChange: vi.fn() }));
 vi.mock('../../services/vivaServer', () => server);
@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   edition.hosted = true;
   setActiveOrg('org-1');
-  route.isServerWrite.mockResolvedValue(true);
+  route.goesToServer.mockResolvedValue(true);
   refresh.refreshFromServer.mockResolvedValue(undefined);
   agent.processUserMessage.mockResolvedValue({ id: 'local', sender: 'assistant', text: 'Local answer', timestamp: new Date(0) });
   mount(<Probe {...base} />);
@@ -84,8 +84,17 @@ describe('the chat in the hosted edition', () => {
     expect(chat().messages.at(-1)?.text).toContain('cannot make changes');
   });
 
+  it('shows plain chat from the server as text with no preview card', async () => {
+    server.sendVivaMessage.mockResolvedValue(ok({ reply: 'Hello! Ask me about your tickets.' }));
+    await say('hello');
+    expect(server.sendVivaMessage).toHaveBeenCalledWith('org-1', 'hello', 3);
+    expect(agent.processUserMessage).not.toHaveBeenCalled();
+    expect(chat().messages.at(-1)?.text).toBe('Hello! Ask me about your tickets.');
+    expect(Object.keys(chat().proposals)).toHaveLength(0);
+  });
+
   it('keeps reads on the existing path and forces confirmation for what the browser still handles', async () => {
-    route.isServerWrite.mockResolvedValue(false);
+    route.goesToServer.mockResolvedValue(false);
     await say('show the risk radar');
     expect(server.sendVivaMessage).not.toHaveBeenCalled();
     expect(agent.processUserMessage).toHaveBeenCalledWith('show the risk radar', spaces[0], spaces, 'agent', { confirmWrites: true });
@@ -94,7 +103,7 @@ describe('the chat in the hosted edition', () => {
   it('answers on the existing path when no workspace is chosen', async () => {
     setActiveOrg(null);
     await say('move PROJ-1 to done');
-    expect(route.isServerWrite).not.toHaveBeenCalled();
+    expect(route.goesToServer).not.toHaveBeenCalled();
     expect(agent.processUserMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -114,7 +123,7 @@ describe('the chat in the local edition', () => {
     mount(<Probe {...base} />);
     await act(async () => { chat().send('move PROJ-1 to done'); await vi.advanceTimersByTimeAsync(600); });
     vi.useRealTimers();
-    expect(route.isServerWrite).not.toHaveBeenCalled();
+    expect(route.goesToServer).not.toHaveBeenCalled();
     expect(server.sendVivaMessage).not.toHaveBeenCalled();
     expect(agent.processUserMessage).toHaveBeenCalledWith('move PROJ-1 to done', spaces[0], spaces, 'agent', { confirmWrites: false });
   });

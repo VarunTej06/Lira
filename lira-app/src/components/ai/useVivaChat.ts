@@ -3,7 +3,7 @@ import type { Space } from '../../types/space';
 import { processUserMessage, confirmAndRun, undoAction, type ChatMessage } from '../../services/aiAgentService';
 import { isHosted } from '../../utils/edition';
 import { activeOrg } from '../../utils/hostedOrg';
-import { isServerWrite } from './vivaRoute';
+import { goesToServer } from './vivaRoute';
 import { useVivaProposals } from './useVivaProposal';
 
 const welcomeMessage = (spaceCount: number): ChatMessage => ({
@@ -41,8 +41,8 @@ export function useVivaChat(opts: { activeSpace: Space | undefined; spaces: Spac
     setInput('');
     setLoading(true);
     try {
-      // Hosted: a change goes to Viva's server, which stores the preview and applies it only on Confirm. Everything else keeps its path.
-      if (isHosted() && activeOrg() && await isServerWrite(text, activeSpace, spaces)) {
+      // Hosted: a change or plain chat goes to Viva's server, which stores a preview and applies it only on Confirm. The exact-number answers keep their path.
+      if (isHosted() && activeOrg() && await goesToServer(text, activeSpace, spaces)) {
         addMessage(await ask(text, activeSpace?.id));
       } else {
         await new Promise(resolve => setTimeout(resolve, 500));

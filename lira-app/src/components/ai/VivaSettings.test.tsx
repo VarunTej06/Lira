@@ -72,6 +72,16 @@ describe('Viva settings', () => {
     expect(qa('#viva-provider option').map(o => o.getAttribute('value'))).toEqual(['local', 'server']);
     expect(q('#viva-settings-gemini-key')).toBeNull();
   });
+
+  it('hides the confirm switch in the hosted edition, where the server always asks, and shows it in the local one', () => {
+    edition.hosted = true;
+    mount(<Host />);
+    expect(document.body.textContent).not.toContain('Confirm before changing anything');
+    cleanup();
+    edition.hosted = false;
+    mount(<Host />);
+    expect(document.body.textContent).toContain('Confirm before changing anything');
+  });
 });
 
 describe('the settings cards', () => {

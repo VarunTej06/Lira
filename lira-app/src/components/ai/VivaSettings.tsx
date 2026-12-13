@@ -58,12 +58,15 @@ export function VivaSettings({ spaces, activeSpace, maximized, onBack, provider,
         <textarea id="viva-settings-instruction" rows={maximized ? 12 : 8} value={instruction} onChange={e => setInstruction(e.target.value)} className="w-full text-xs font-mono border border-gray-200 rounded-xl p-2.5 bg-gray-50/50 focus:outline-none focus:border-lira-blue leading-relaxed" />
       </div>
 
-      <div className={`${CARD} space-y-2`}>
-        <label className="flex items-start gap-2 text-xs cursor-pointer">
-          <input type="checkbox" className="mt-0.5" checked={confirmWrites} onChange={e => setConfirm(e.target.checked)} />
-          <span><span className={HEADING}>Confirm before changing anything</span><br /><span className="text-lira-muted">Viva shows what it will do and waits for Confirm. Every change can be undone.</span></span>
-        </label>
-      </div>
+      {/* Hosted: the server always waits for Confirm, so the switch would do nothing. */}
+      {!hosted && (
+        <div className={`${CARD} space-y-2`}>
+          <label className="flex items-start gap-2 text-xs cursor-pointer">
+            <input type="checkbox" className="mt-0.5" checked={confirmWrites} onChange={e => setConfirm(e.target.checked)} />
+            <span><span className={HEADING}>Confirm before changing anything</span><br /><span className="text-lira-muted">Viva shows what it will do and waits for Confirm. Every change can be undone.</span></span>
+          </label>
+        </div>
+      )}
 
       <ModelCard hosted={hosted} provider={provider} setProvider={setProvider} oai={oai} setOai={setOai} />
 

@@ -71,8 +71,8 @@ export class AiUndoService {
     this.access.role(me, orgId);
     await this.support.requireUnderConfirmLimit(me, orgId, ip);
     const settings = await this.settings.get(orgId);
+    // Not writesEnabled: undo is the way back, so it stays open when writes are turned off; it still needs Viva on and runs as this person.
     this.support.requireOn(settings);
-    if (!settings.writesEnabled) throw new HttpException({ code: 'ai_writes_off', message: 'Viva may not change tickets in this organisation. An Owner or Admin can allow it in the AI settings.' }, 403);
     const held: { claimed?: Claimed } = {};
     let done: Done | undefined;
     try {

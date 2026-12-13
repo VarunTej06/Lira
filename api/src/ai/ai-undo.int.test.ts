@@ -211,15 +211,29 @@ describe.skipIf(!ADMIN_URL)('undoing what Viva did, on a real database', () => {
     expect(db.app.get(MetricsService).render()).toMatch(/ai_undo_total\{outcome="denied"\} \d+/);
   });
 
-  it('needs Viva writes to be on at the time, like confirming', async () => {
+  it('still undoes with Viva writes off, as a safety valve, but not with Viva off', async () => {
     const owner = await setup('undo-off@example.com');
     const space = await makeSpace(owner, 'OFFW');
     await addTicket(owner, space);
     const { undoId } = await act(owner, [status('OFFW-1', 'inprogress')]);
-    await db.rows('UPDATE ai_settings SET writes_enabled = false WHERE org_id = $1', [owner.orgId]);
-    const r = await undo(owner, undoId);
-    expect([r.status, code(r)]).toEqual([403, 'ai_writes_off']);
+    await db.rows('UPDATE ai_settings SET enabled = false WHERE org_id = $1', [owner.orgId]);
+    const off = await undo(owner, undoId);
+    expect([off.status, code(off)]).toEqual([403, 'ai_off']);
     expect((await undoRow(undoId)).undone_at).toBeNull();
+    await db.rows('UPDATE ai_settings SET enabled = true, writes_enabled = false WHERE org_id = $1', [owner.orgId]);
+    expect((await undo(owner, undoId)).status).toBe(200);
+    expect(await rows(owner.orgId)).toMatchObject([{ key: 'OFFW-1', status: 'todo' }]);
+    expect((await undoRow(undoId)).undone_at).not.toBeNull();
+  });
+
+  it('refuses to confirm a new preview with writes off', async () => {
+    const owner = await setup('confirm-off@example.com');
+    const space = await makeSpace(owner, 'CONO');
+    await addTicket(owner, space);
+    const previewId = await propose(owner, [status('CONO-1', 'inprogress')]);
+    await db.rows('UPDATE ai_settings SET writes_enabled = false WHERE org_id = $1', [owner.orgId]);
+    const r = await confirm(owner, previewId);
+    expect([r.status, code(r)]).toEqual([403, 'ai_writes_off']);
   });
 
   it('shares the hourly limit with confirming: the seventh confirm or undo is 429', async () => {

@@ -9,7 +9,7 @@ import { noteSessionEnded } from './sessionGuard';
 export type VivaErrorCode =
   | 'ai_off' | 'ai_writes_off' | 'ai_rate_limited' | 'ai_budget_reached' | 'ai_unavailable'
   | 'ai_preview_expired' | 'ai_preview_used' | 'ai_preview_conflict' | 'ai_preview_invalid'
-  | 'ai_undo_expired' | 'ai_undo_used' | 'ai_undo_conflict' | 'not_found' | 'network' | 'other';
+  | 'ai_undo_expired' | 'ai_undo_used' | 'ai_undo_conflict' | 'status_step' | 'not_found' | 'network' | 'other';
 
 export type VivaResult<T> = { ok: true; data: T } | { ok: false; code: VivaErrorCode; status: number; message: string };
 
@@ -26,6 +26,7 @@ const SENTENCES: Record<Exclude<VivaErrorCode, 'other'>, string> = {
   ai_undo_expired: 'It is too late to undo this one. Undo is kept for 24 hours.',
   ai_undo_used: 'This was already undone.',
   ai_undo_conflict: 'A ticket changed after Viva edited it, so undoing would overwrite that work. Nothing was changed.',
+  status_step: 'Your access to this space lets you move a ticket one step at a time. Someone who manages the space can do this.',
   not_found: 'Viva could not find that proposal. Ask again.',
   network: 'Could not reach the server. Check your connection and try again.',
 };

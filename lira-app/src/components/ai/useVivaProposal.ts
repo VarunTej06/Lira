@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import type { ChatMessage } from '../../services/aiAgentService';
 import { confirmVivaPreview, sendVivaMessage, undoVivaChange, type VivaApplied, type VivaErrorCode, type VivaPreview, type VivaUndone } from '../../services/vivaServer';
@@ -19,9 +19,11 @@ export interface Proposal { preview: VivaPreview; phase: Phase }
 export interface ProposalActions { confirm: (messageId: string) => void; cancel: (messageId: string) => void; undo: (messageId: string) => void }
 
 /** A refusal where trying again can work (the preview is still pending); every other one ends the proposal. */
-const CAN_RETRY: VivaErrorCode[] = ['network', 'ai_rate_limited', 'ai_unavailable', 'other'];
+const CAN_RETRY: VivaErrorCode[] = ['network', 'ai_rate_limited', 'ai_unavailable'];
 /** An undo that can never work: another try would only ask the same thing. */
-const UNDO_ENDED: VivaErrorCode[] = ['ai_undo_expired', 'ai_undo_used', 'ai_undo_conflict', 'not_found'];
+const UNDO_ENDED: VivaErrorCode[] = ['ai_undo_expired', 'ai_undo_used', 'ai_undo_conflict', 'status_step', 'not_found'];
+/** An answer the app has no code for is retried only when the server itself failed (5xx): it leaves the preview pending then. A 400, 403, 422 or unreadable 200 has spent it. */
+const canRetry = (res: { code: VivaErrorCode; status: number }) => CAN_RETRY.includes(res.code) || (res.code === 'other' && res.status >= 500);
 
 const keysOf = (verb: string, rows: { key: string }[]) => rows.map(r => `${verb} ${r.key}`);
 const appliedLines = ({ applied }: VivaApplied) => [...keysOf('Created', applied.created), ...keysOf('Updated', applied.updated)];
@@ -33,7 +35,9 @@ const assistant = (text: string): ChatMessage => ({ id: uuidv4(), sender: 'assis
 export function useVivaProposals() {
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
   const latest = useLatest(proposals);
-  const setPhase = (id: string, phase: Phase) => setProposals(all => (all[id] ? { ...all, [id]: { ...all[id], phase } } : all));
+  /** With `only`, the change is made only while the proposal is in that phase, so a late failure cannot undo a success. */
+  const setPhase = (id: string, phase: Phase, only?: Phase['name']) => setProposals(all => (all[id] && (!only || all[id].phase.name === only) ? { ...all, [id]: { ...all[id], phase } } : all));
+  const sending = useRef(new Set<string>());
   const refresh = () => { refreshFromServer(null).catch(reportError('refresh after Viva')); };
 
   /** Sends a message to Viva's server and returns the reply to show; a proposal that came with it is kept for its Confirm. */
@@ -52,12 +56,16 @@ export function useVivaProposals() {
   const apply = async (id: string) => {
     const org = activeOrg();
     const current = latest.current[id];
-    if (!org || current?.phase.name !== 'waiting') return;
+    // Two clicks in the same tick both see 'waiting' (the state has not rendered yet), so the id is claimed here first.
+    if (!org || current?.phase.name !== 'waiting' || sending.current.has(id)) return;
+    sending.current.add(id);
     setPhase(id, { name: 'confirming' });
-    const res = await confirmVivaPreview(org, current.preview.id);
-    if (!res.ok) return setPhase(id, CAN_RETRY.includes(res.code) ? { name: 'waiting', note: res.message } : { name: 'failed', message: res.message });
-    setPhase(id, { name: 'applied', undoId: res.data.undoId, undoUntil: res.data.undoUntil, lines: appliedLines(res.data) });
-    refresh();
+    try {
+      const res = await confirmVivaPreview(org, current.preview.id);
+      if (!res.ok) return setPhase(id, canRetry(res) ? { name: 'waiting', note: res.message } : { name: 'failed', message: res.message }, 'confirming');
+      setPhase(id, { name: 'applied', undoId: res.data.undoId, undoUntil: res.data.undoUntil, lines: appliedLines(res.data) });
+      refresh();
+    } finally { sending.current.delete(id); }
   };
 
   const cancel = (id: string) => { if (latest.current[id]?.phase.name === 'waiting') setPhase(id, { name: 'cancelled' }); };

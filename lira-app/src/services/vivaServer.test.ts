@@ -78,7 +78,7 @@ describe('confirmVivaPreview', () => {
   });
 
   it('maps the preview refusals', async () => {
-    const cases: [number, string, RegExp][] = [[410, 'ai_preview_expired', /ran out of time/], [409, 'ai_preview_conflict', /changed since/], [409, 'ai_preview_used', /already applied/], [404, 'not_found', /could not find/]];
+    const cases: [number, string, RegExp][] = [[410, 'ai_preview_expired', /ran out of time/], [409, 'ai_preview_conflict', /changed since/], [409, 'ai_preview_used', /already applied/], [404, 'not_found', /could not find/], [400, 'status_step', /one step at a time/]];
     for (const [status, code, text] of cases) {
       stub(() => json(status, { error: { code, message: 'x' } }));
       const res = await confirmVivaPreview('o', 'p1');
@@ -101,7 +101,7 @@ describe('undoVivaChange', () => {
   });
 
   it('maps the undo refusals', async () => {
-    const cases: [number, string, RegExp][] = [[410, 'ai_undo_expired', /too late/], [409, 'ai_undo_used', /already undone/], [409, 'ai_undo_conflict', /overwrite/]];
+    const cases: [number, string, RegExp][] = [[410, 'ai_undo_expired', /too late/], [409, 'ai_undo_used', /already undone/], [409, 'ai_undo_conflict', /overwrite/], [400, 'status_step', /one step at a time/]];
     for (const [status, code, text] of cases) {
       stub(() => json(status, { error: { code, message: 'x' } }));
       const res = await undoVivaChange('o', 'u1');

@@ -17,7 +17,7 @@ const p = () => must(held.p);
 
 const preview = { id: 'p1', summary: ['Move PROJ-1 to Done'], changes: [], dropped: [], expiresAt: '2026-12-12T10:10:00.000Z' };
 const ok = <T,>(data: T) => ({ ok: true as const, data });
-const bad = (code: string, message = `msg ${code}`) => ({ ok: false as const, code, status: 400, message });
+const bad = (code: string, message = `msg ${code}`, status = 400) => ({ ok: false as const, code, status, message });
 const applied = ok({ previewId: 'p1', applied: { changes: [], created: [{ id: 2, key: 'PROJ-2' }], updated: [{ id: 1, key: 'PROJ-1', version: 4 }] }, undoId: 'u1', undoUntil: '2026-12-13T10:00:00.000Z' });
 
 /** Asks once so a proposal exists, and returns the id of the message that carries it. */
@@ -103,12 +103,36 @@ describe('confirming', () => {
   });
 
   it('puts the card back to waiting with a note when the network or the limit failed, so Confirm can be tried again', async () => {
-    for (const code of ['network', 'ai_rate_limited', 'ai_unavailable', 'other']) {
+    for (const [code, status] of [['network', 0], ['ai_rate_limited', 429], ['ai_unavailable', 502], ['other', 500]] as const) {
       const id = await propose();
-      server.confirmVivaPreview.mockResolvedValue(bad(code));
+      server.confirmVivaPreview.mockResolvedValue(bad(code, `msg ${code}`, status));
       await act(async () => { p().actions.confirm(id); });
       expect(phase(id), code).toEqual({ name: 'waiting', note: `msg ${code}` });
     }
+  });
+
+  it('ends the proposal for an unreadable refusal (400, 403, 422, or an answer the app could not read), since the preview is already spent', async () => {
+    for (const status of [400, 403, 422, 200]) {
+      const id = await propose();
+      server.confirmVivaPreview.mockResolvedValue(bad('other', 'The server said no.', status));
+      await act(async () => { p().actions.confirm(id); });
+      expect(phase(id), String(status)).toEqual({ name: 'failed', message: 'The server said no.' });
+    }
+  });
+
+  it('ends the proposal when the person may only move a ticket one step, a spent preview that cannot work again', async () => {
+    const id = await propose();
+    server.confirmVivaPreview.mockResolvedValue(bad('status_step'));
+    await act(async () => { p().actions.confirm(id); });
+    expect(phase(id)).toEqual({ name: 'failed', message: 'msg status_step' });
+  });
+
+  it('keeps Applied and Undo when two confirms are sent at once, and the second is never sent', async () => {
+    const id = await propose();
+    server.confirmVivaPreview.mockResolvedValueOnce(applied).mockResolvedValue(bad('ai_preview_used'));
+    await act(async () => { p().actions.confirm(id); p().actions.confirm(id); });
+    expect(server.confirmVivaPreview).toHaveBeenCalledTimes(1);
+    expect(phase(id)).toMatchObject({ name: 'applied', undoId: 'u1' });
   });
 
   it('does nothing for an unknown message, a cancelled proposal or without a workspace', async () => {
@@ -142,7 +166,7 @@ describe('undoing', () => {
   });
 
   it('closes the undo for a refusal that cannot work again, and keeps it open after a network failure', async () => {
-    for (const code of ['ai_undo_expired', 'ai_undo_used', 'ai_undo_conflict']) {
+    for (const code of ['ai_undo_expired', 'ai_undo_used', 'ai_undo_conflict', 'status_step']) {
       const id = await confirmed();
       server.undoVivaChange.mockResolvedValue(bad(code));
       await act(async () => { p().actions.undo(id); });

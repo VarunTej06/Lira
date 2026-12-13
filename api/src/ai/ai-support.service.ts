@@ -11,7 +11,8 @@ import { AI_HTTP, askProvider, MAX_OUTPUT_TOKENS, MESSAGE_MAX_OUTPUT_TOKENS, Pro
 import type { StoredSettings } from './settings';
 
 export type AiKind = 'ask' | 'message';
-export interface ContextTicket extends TicketFacts { spaceKey: string }
+/** `version` is what the ticket was when the model was shown it; it never goes to the model. */
+export interface ContextTicket extends TicketFacts { spaceKey: string; version: number }
 export interface ContextSpace { key: string; editable: boolean }
 export interface AiContext { tickets: ContextTicket[]; scope: string; spaces: ContextSpace[] }
 export type AuditFact = Record<string, string | number | boolean | null>;
@@ -64,7 +65,7 @@ export class AiSupportService {
     const spaces = await this.db.query<{ id: string; key: string }>('SELECT id, key FROM spaces WHERE org_id = $1 AND ($2::bigint[] IS NULL OR id = ANY($2::bigint[])) ORDER BY key', [orgId, ids]);
     if (spaceId !== undefined && !spaces.rows[0]) throw new NotFoundException('Not found.');
     const rows = await this.db.query<ContextTicket>(
-      `SELECT t.key, t.title, t.type, t.status, t.priority, u.name AS assignee, s.key AS "spaceKey" FROM tickets t JOIN spaces s ON s.id = t.space_id AND s.org_id = t.org_id LEFT JOIN users u ON u.id = t.assignee_id
+      `SELECT t.key, t.title, t.type, t.status, t.priority, u.name AS assignee, s.key AS "spaceKey", t.version FROM tickets t JOIN spaces s ON s.id = t.space_id AND s.org_id = t.org_id LEFT JOIN users u ON u.id = t.assignee_id
         WHERE t.org_id = $1 AND ($2::bigint[] IS NULL OR t.space_id = ANY($2::bigint[])) ORDER BY t.updated_at DESC, t.id DESC LIMIT ${MAX_TICKETS}`, [orgId, ids]);
     return {
       tickets: rows.rows,

@@ -2,6 +2,7 @@ import { HttpException, Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import type { Me } from '../auth/auth.service';
+import { must } from '../common/must';
 import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
 import { proposedChange, type ProposedChange } from './actions';
@@ -35,11 +36,12 @@ export class AiPreviewsService {
     this.metrics = metrics;
   }
 
-  /** Keeps the changes as a pending preview with the version each edited ticket has now, or says the person already has too many waiting. */
-  async propose(me: Me, orgId: string, changes: ProposedChange[]): Promise<Stored | 'too_many'> {
-    const keys = editedKeys(changes);
-    const read = await this.db.query<{ key: string; version: number }>('SELECT key, version FROM tickets WHERE org_id = $1 AND key = ANY($2::text[])', [orgId, keys]);
-    const versions = Object.fromEntries(read.rows.map(r => [r.key, r.version]));
+  /**
+   * Keeps the changes as a pending preview, or says the person already has too many waiting. `seen` holds the version each ticket had when the model was
+   * shown it, so an edit made while the model was answering is a conflict at confirm; only the tickets the changes edit are pinned.
+   */
+  async propose(me: Me, orgId: string, changes: ProposedChange[], seen: ReadonlyMap<string, number>): Promise<Stored | 'too_many'> {
+    const versions = Object.fromEntries(editedKeys(changes).map(key => [key, must(seen.get(key))]));
     const made = await this.db.query<{ id: string; expires_at: Date }>(INSERT, [orgId, me.user.id, JSON.stringify(changes), JSON.stringify(versions), PREVIEW_MINUTES, MAX_PENDING_PREVIEWS]);
     if (!made.rows[0]) { this.metrics.inc('ai_previews_total', { outcome: 'too_many' }); return 'too_many'; }
     this.metrics.inc('ai_previews_total', { outcome: 'proposed' });

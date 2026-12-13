@@ -49,7 +49,7 @@ export class AiMessageService {
     }
     const done = await this.support.call(call, PROPOSAL_SYSTEM_PROMPT, this.proposalMessage(input.message, context));
     const settled = await this.settle(call, done.reply.text, context);
-    const stored = settled.kept.length > 0 ? await this.previews.propose(me, orgId, settled.kept) : null;
+    const stored = settled.kept.length > 0 ? await this.previews.propose(me, orgId, settled.kept, new Map(context.tickets.map(t => [t.key, t.version]))) : null;
     const previewId = stored === null || stored === 'too_many' ? null : stored.id;
     await this.support.finish(call, done, { proposed: settled.proposed, kept: settled.kept.length, dropped: settled.dropped.length, previewId, previewRefused: stored === 'too_many' });
     return answerFor(settled.reply, settled.kept, settled.dropped, stored);

@@ -4,7 +4,7 @@ import { buildProposalMessage, buildUserMessage, PROPOSAL_SYSTEM_PROMPT, SYSTEM_
 import { messageSchema } from './schemas';
 
 const create = { kind: 'create_ticket', spaceKey: 'WEB', type: 'task', title: 'Write the plan' };
-const status = { kind: 'set_status', ticket: 'WEB-1', status: 'in-progress' };
+const status = { kind: 'set_status', ticket: 'WEB-1', status: 'inprogress' };
 const subtasks = { kind: 'add_subtasks', ticket: 'WEB-1', titles: ['One', 'Two'] };
 const out = (changes: unknown[]) => ({ reply: 'ok', changes });
 
@@ -64,6 +64,11 @@ describe('checking proposals against what the caller was shown', () => {
     expect(kept).toEqual([]);
     expect(dropped.map(d => d.reason)).toEqual(['read_only', 'read_only', 'read_only']);
   });
+  it('drops a status change to a status the spaces do not have, so the card never offers what confirm would refuse', () => {
+    const { kept, dropped } = run(status, { ...status, status: 'in-progress' }, { ...status, status: 'Done' }, { ...status, ticket: 'OPS-1', status: 'sideways' });
+    expect(kept).toEqual([status]);
+    expect(dropped).toEqual([{ index: 1, reason: 'unknown_status' }, { index: 2, reason: 'unknown_status' }, { index: 3, reason: 'read_only' }]);
+  });
   it('drops a new ticket whose parent is in another space, since that would link two spaces', () => {
     expect(run({ ...create, parentKey: 'OPS-1' }).dropped).toEqual([{ index: 0, reason: 'parent_other_space' }]);
   });
@@ -89,7 +94,15 @@ describe('reading the model text', () => {
     expect(long.kind === 'prose' && long.reply).toHaveLength(4000);
   });
   it('rejects text that starts like JSON but does not parse, and says so as not_json', () => {
-    for (const text of ['{"reply": "cut off', '[1, 2', '```json\n{"reply": "no closing fence"', "{'reply': 'single quotes'}"]) expect(parseModelText(text), text).toEqual({ kind: 'rejected', reason: 'not_json' });
+    for (const text of ['{"reply": "cut off', '```json\n{"reply": "no closing fence"', "{'reply': 'single quotes'}"]) expect(parseModelText(text), text).toEqual({ kind: 'rejected', reason: 'not_json' });
+  });
+  it('treats text that starts with a bracket but is not JSON, such as a ticket key in brackets, as a plain answer', () => {
+    const text = '[PROJ-1] is blocked by [PROJ-2].';
+    expect(parseModelText(text)).toEqual({ kind: 'prose', reply: text });
+    expect(parseModelText('[1, 2').kind).toBe('prose');
+  });
+  it('still rejects a bracket text that parses but is not the output object', () => {
+    expect(parseModelText('[1, 2]')).toEqual({ kind: 'rejected', reason: 'schema' });
   });
   it('rejects JSON that does not fit the schema, such as a delete, an extra field, a long reply or a bare string', () => {
     const bad = [

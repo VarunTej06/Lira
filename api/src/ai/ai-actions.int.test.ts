@@ -20,12 +20,13 @@ const HOSTILE = '<img src=x onerror=alert(1)><script>alert(2)</script>';
 /** The provider that answers in these tests: what it says next is set by the test, and it keeps what it was sent. */
 const fakeProvider = () => {
   const sent: { body: string }[] = [];
-  const state = { text: '' };
+  const state: { text: string; during?: () => Promise<unknown> } = { text: '' };
   const http: AiHttp = vi.fn(async (_url, init) => {
     sent.push({ body: String(init?.body) });
+    await state.during?.();
     return new Response(JSON.stringify({ choices: [{ message: { content: state.text } }], usage: { prompt_tokens: 20, completion_tokens: 5 } }), { status: 200 });
   });
-  return { http, sent, say: (changes: Change[]) => { state.text = JSON.stringify({ reply: REPLY, changes }); } };
+  return { http, sent, state, say: (changes: Change[]) => { state.text = JSON.stringify({ reply: REPLY, changes }); } };
 };
 
 describe.skipIf(!ADMIN_URL)('Viva previews and confirming them, on a real database', () => {
@@ -204,6 +205,20 @@ describe.skipIf(!ADMIN_URL)('Viva previews and confirming them, on a real databa
     expect(db.app.get(MetricsService).render()).toMatch(/ai_previews_total\{outcome="conflict"\} \d+/);
   });
 
+  it('pins the version each ticket had when the model was shown it, so an edit while the model was thinking is a conflict at confirm', async () => {
+    const owner = await setup('act-pin@example.com');
+    const space = await makeSpace(owner, 'PINN');
+    await addTicket(owner, space);
+    const ticketId = (await db.rows<{ id: string }>('SELECT id FROM tickets WHERE org_id = $1', [owner.orgId]))[0].id;
+    model.state.during = () => db.call('PATCH', `${base(owner.orgId)}/tickets/${ticketId}`, { version: 1, priority: 'high' }, owner.session);
+    let id: string;
+    try { id = await propose(owner, [status('PINN-1', 'inprogress')]); } finally { model.state.during = undefined; }
+    expect((await preview(id)).base_versions).toEqual({ 'PINN-1': 1 });
+    const r = await confirm(owner, id);
+    expect([r.status, code(r)]).toEqual([409, 'ai_preview_conflict']);
+    expect((await tickets(owner.orgId))[0]).toMatchObject({ status: 'todo' });
+  });
+
   it('applies all or nothing: when a later change fails the rule, the earlier ones are not applied and the preview is spent', async () => {
     const owner = await setup('act-all@example.com');
     const space = await makeSpace(owner, 'ALLN');
@@ -212,8 +227,10 @@ describe.skipIf(!ADMIN_URL)('Viva previews and confirming them, on a real databa
     const jump = await propose(editor, [{ kind: 'create_ticket', spaceKey: 'ALLN', type: 'task', title: 'Not kept' }, status('ALLN-1', 'done')]);
     const refused = await confirm(editor, jump);
     expect([refused.status, code(refused)]).toEqual([400, 'status_step']); // an editor moves one step at a time
-    const unknown = await propose(editor, [{ kind: 'add_subtasks', ticket: 'ALLN-1', titles: ['Not kept'] }, status('ALLN-1', 'sideways')]);
-    expect((await confirm(editor, unknown)).status).toBe(400);
+    // A status the spaces do not have is dropped when Viva proposes, so this row stands for a preview made some other way.
+    const [unknown] = await db.rows<{ id: string }>("INSERT INTO ai_previews (org_id, user_id, changes, base_versions, expires_at) VALUES ($1, $2, $3::jsonb, '{\"ALLN-1\": 1}', now() + interval '5 minutes') RETURNING id",
+      [owner.orgId, editor.userId, JSON.stringify([{ kind: 'add_subtasks', ticket: 'ALLN-1', titles: ['Not kept'] }, status('ALLN-1', 'sideways')])]);
+    expect((await confirm(editor, unknown.id)).status).toBe(400);
     const all = await tickets(owner.orgId);
     expect(all.map(t => [t.key, t.status, t.version])).toEqual([['ALLN-1', 'todo', 1]]);
     expect((await preview(jump)).status).toBe('cancelled');

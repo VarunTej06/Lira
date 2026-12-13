@@ -73,7 +73,7 @@ describe.skipIf(!ADMIN_URL)('Viva proposing changes on the server, on a real dat
     await addTicket(owner, space, TITLE);
     model.sent.length = 0;
     const changes = [
-      { kind: 'set_status', ticket: 'EDIT-1', status: 'in-progress' },
+      { kind: 'set_status', ticket: 'EDIT-1', status: 'inprogress' },
       { kind: 'create_ticket', spaceKey: 'EDIT', type: 'bug', title: NEW_TITLE },
       { kind: 'add_subtasks', ticket: 'EDIT-1', titles: ['First', 'Second'] },
       { kind: 'set_status', ticket: 'EDIT-77', status: 'done' },
@@ -83,13 +83,25 @@ describe.skipIf(!ADMIN_URL)('Viva proposing changes on the server, on a real dat
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ reply: REPLY, preview: {
       id: expect.any(String), changes: changes.slice(0, 3), dropped: [{ index: 3, reason: 'unknown_ticket' }], expiresAt: expect.any(String),
-      summary: ['Move EDIT-1 to in-progress', `Create bug '${NEW_TITLE}' in EDIT`, "Add 2 subtasks to EDIT-1: 'First', 'Second'"],
+      summary: ['Move EDIT-1 to In Progress', `Create bug '${NEW_TITLE}' in EDIT`, "Add 2 subtasks to EDIT-1: 'First', 'Second'"],
     } });
     expect(model.system()).toMatch(/only PROPOSE/);
     const user = (JSON.parse(model.sent[0].body) as { messages: { content: string }[] }).messages[1].content;
     expect(user).toContain('Space keys you may propose changes in: ["EDIT"]');
     expect(user).not.toMatch(/version|"id"/);
     expect(await db.rows('SELECT 1 FROM tickets WHERE org_id = $1', [owner.orgId])).toHaveLength(1); // nothing was applied
+  });
+
+  it('drops a status the spaces do not have, with the reason unknown_status, and keeps the rest', async () => {
+    const owner = await setup('msg-unknown-status@example.com');
+    const space = await makeSpace(owner, 'UNST');
+    await addTicket(owner, space, TITLE);
+    const good = { kind: 'set_status', ticket: 'UNST-1', status: 'done' };
+    model.say({ reply: REPLY, changes: [{ kind: 'set_status', ticket: 'UNST-1', status: 'sideways' }, good] });
+    const r = await message(owner, { message: QUESTION, spaceId: space });
+    expect(r.body).toMatchObject({ preview: { changes: [good], dropped: [{ index: 0, reason: 'unknown_status' }] } });
+    model.say({ reply: REPLY, changes: [{ kind: 'set_status', ticket: 'UNST-1', status: 'Finished' }] });
+    expect((await message(owner, { message: QUESTION, spaceId: space })).body).toEqual({ reply: REPLY, dropped: [{ index: 0, reason: 'unknown_status' }] });
   });
 
   it('gives a Viewer the words only, with no proposal, even when the model proposes one', async () => {

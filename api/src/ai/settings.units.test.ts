@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
-import { changedFields, checkBudgetRaise, MAX_BUDGET, settingsSchema, type StoredSettings } from './settings';
+import { changedFields, checkBudgetRaise, mergeSettings, MAX_BUDGET, settingsSchema, type StoredSettings } from './settings';
 
 const base = { DATABASE_URL: 'postgres://x', ALLOWED_ORIGINS: 'https://test.liraspaces.com' };
 const stored: StoredSettings = { enabled: false, writesEnabled: false, provider: null, model: null, monthlyTokenBudget: null };
@@ -30,6 +30,21 @@ describe('which fields a change touched', () => {
   });
   it('lists nothing when the values are the same', () => {
     expect(changedFields({ ...stored, model: 'm' }, { model: 'm' })).toEqual([]);
+  });
+});
+
+describe('merging a change into the stored settings', () => {
+  const had: StoredSettings = { ...stored, enabled: true, provider: 'openai', model: 'gpt-old' };
+  it('keeps what was not sent', () => {
+    expect(mergeSettings(had, { writesEnabled: true })).toEqual({ ...had, writesEnabled: true });
+  });
+  it('clears the model when the provider changes and no model is sent, so the old provider model is never kept', () => {
+    expect(mergeSettings(had, { provider: 'anthropic' })).toEqual({ ...had, provider: 'anthropic', model: null });
+    expect(mergeSettings(had, { provider: null })).toEqual({ ...had, provider: null, model: null });
+  });
+  it('keeps a model sent together with the new provider, and keeps the model when the provider is sent unchanged', () => {
+    expect(mergeSettings(had, { provider: 'anthropic', model: 'claude-x' }).model).toBe('claude-x');
+    expect(mergeSettings(had, { provider: 'openai' }).model).toBe('gpt-old');
   });
 });
 

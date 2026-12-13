@@ -62,6 +62,25 @@ describe.skipIf(!ADMIN_URL)('the AI settings, the off switch and the cost guard,
     expect(row.updated_by).toBe(admin.userId);
   });
 
+  it('drops the old provider model when only the provider is changed, and keeps a model sent with it', async () => {
+    const { owner } = await team('set-model-reset@example.com');
+    await put(owner, { enabled: true, provider: 'openai', model: 'gpt-old' });
+    const moved = await put(owner, { provider: 'anthropic' });
+    expect(moved.body).toMatchObject({ provider: 'anthropic', model: null });
+    expect((await get(owner)).body).toMatchObject({ provider: 'anthropic', model: null });
+    expect((await auditFor(owner.orgId, 'ai.settings.update')).map(r => r.detail)).toEqual([{ fields: 'enabled,provider,model' }, { fields: 'provider,model' }]);
+    expect((await put(owner, { provider: 'openai', model: 'gpt-new' })).body).toMatchObject({ provider: 'openai', model: 'gpt-new' });
+  });
+
+  it('keeps both changes when two admins save different fields at the same moment', async () => {
+    for (const round of [1, 2, 3]) {
+      const { owner, admin } = await team(`set-race-${round}@example.com`);
+      const [a, b, c] = await Promise.all([put(owner, { enabled: true }), put(admin, { writesEnabled: true }), put(owner, { monthlyTokenBudget: 500 })]);
+      expect([a.status, b.status, c.status]).toEqual([200, 200, 200]);
+      expect((await get(owner)).body).toMatchObject({ enabled: true, writesEnabled: true, monthlyTokenBudget: 500 });
+    }
+  });
+
   it('refuses a Member and a Viewer, to read and to change, and changes nothing', async () => {
     const { owner, member, viewer } = await team('set-roles@example.com');
     for (const person of [member, viewer]) {

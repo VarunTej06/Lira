@@ -21,7 +21,13 @@ export interface StoredSettings { enabled: boolean; writesEnabled: boolean; prov
 export const FIELDS = ['enabled', 'writesEnabled', 'provider', 'model', 'monthlyTokenBudget'] as const;
 
 /** The names (never the values) of the fields a change would alter, in a fixed order, for the audit record. */
-export const changedFields = (current: StoredSettings, input: SettingsInput): string[] => FIELDS.filter(f => input[f] !== undefined && input[f] !== current[f]);
+export const changedFields = (current: StoredSettings, input: Partial<StoredSettings>): string[] => FIELDS.filter(f => input[f] !== undefined && input[f] !== current[f]);
+
+/** What is stored once a change is made. A new provider without a model drops the old model, which belongs to the old provider. */
+export function mergeSettings(current: StoredSettings, input: SettingsInput): StoredSettings {
+  const merged: StoredSettings = { ...current, ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) };
+  return input.provider !== undefined && input.provider !== current.provider && input.model === undefined ? { ...merged, model: null } : merged;
+}
 
 /** An Admin may lower the budget, reset it to the default, or keep what an Owner set; only an Owner may put it above the platform default. */
 export function checkBudgetRaise(role: Role, wanted: number | null, current: number | null, platformDefault: number): boolean {

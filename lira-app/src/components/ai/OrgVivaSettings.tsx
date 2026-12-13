@@ -45,7 +45,7 @@ function ProviderChoice({ view, draft, edit, errors, off }: PartProps) {
       <legend className={HEADING}>Model provider</legend>
       {choices.map(c => (
         <label key={c.id ?? 'default'} className="flex items-center gap-2 text-xs cursor-pointer">
-          <input type="radio" name="org-viva-provider" checked={draft.provider === c.id} onChange={() => edit({ provider: c.id, ...(c.id === null ? { model: '' } : {}) })} />
+          <input type="radio" name="org-viva-provider" checked={draft.provider === c.id} onChange={() => edit({ provider: c.id, model: '' })} />
           {c.label}
         </label>
       ))}

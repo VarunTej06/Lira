@@ -4,7 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { CONFIG, type Config } from '../config';
 import { DbService } from '../db/db.service';
 import { logLine } from '../observability/log';
-import { changedFields, checkBudgetRaise, type SettingsInput, type StoredSettings } from './settings';
+import { changedFields, checkBudgetRaise, mergeSettings, type SettingsInput, type StoredSettings } from './settings';
 
 /** What nobody has set: Viva off, no writes, the server's first provider and the platform budget. */
 export const DEFAULT_SETTINGS: StoredSettings = { enabled: false, writesEnabled: false, provider: null, model: null, monthlyTokenBudget: null };
@@ -15,6 +15,10 @@ export interface SettingsView extends StoredSettings {
   defaultMonthlyTokenBudget: number;
   platform: { configured: boolean; providers: { id: string; model: string }[] };
 }
+
+const READ = 'SELECT enabled, writes_enabled, provider, model, monthly_token_budget FROM ai_settings WHERE org_id = $1';
+const READ_LOCKED = `${READ} FOR UPDATE`;
+const stored = (row: Row | undefined): StoredSettings => (row ? { enabled: row.enabled, writesEnabled: row.writes_enabled, provider: row.provider, model: row.model, monthlyTokenBudget: row.monthly_token_budget } : DEFAULT_SETTINGS);
 
 /** The organisation's own choices for Viva: on or off, which of the server's providers, and the monthly token budget. */
 @Injectable()
@@ -30,9 +34,7 @@ export class AiSettingsService {
   }
 
   async get(orgId: string): Promise<StoredSettings> {
-    const r = await this.db.query<Row>('SELECT enabled, writes_enabled, provider, model, monthly_token_budget FROM ai_settings WHERE org_id = $1', [orgId]);
-    const row = r.rows[0];
-    return row ? { enabled: row.enabled, writesEnabled: row.writes_enabled, provider: row.provider, model: row.model, monthlyTokenBudget: row.monthly_token_budget } : DEFAULT_SETTINGS;
+    return stored((await this.db.query<Row>(READ, [orgId])).rows[0]);
   }
 
   /** The settings with what the server offers: names and models only, never a key. */
@@ -50,21 +52,21 @@ export class AiSettingsService {
   }
 
   async update(orgId: string, actor: string, role: Role, input: SettingsInput, ip: string): Promise<StoredSettings> {
-    const current = await this.get(orgId);
-    const defined = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
-    const merged: StoredSettings = { ...current, ...defined };
-    this.validate(role, current, input, merged);
-    const fields = changedFields(current, input);
-    if (fields.length === 0) return current;
-    await this.db.transaction(async client => {
+    // The row is locked while the change is merged into it, so two people saving different fields at once both keep theirs.
+    const done = await this.db.transaction(async client => {
+      await client.query('INSERT INTO ai_settings (org_id) VALUES ($1) ON CONFLICT (org_id) DO NOTHING', [orgId]);
+      const current = stored((await client.query<Row>(READ_LOCKED, [orgId])).rows[0]);
+      const merged = mergeSettings(current, input);
+      this.validate(role, current, input, merged);
+      const fields = changedFields(current, merged);
+      if (fields.length === 0) return { merged: current, fields };
       await client.query(
-        `INSERT INTO ai_settings (org_id, enabled, writes_enabled, provider, model, monthly_token_budget, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
-         ON CONFLICT (org_id) DO UPDATE SET enabled = EXCLUDED.enabled, writes_enabled = EXCLUDED.writes_enabled, provider = EXCLUDED.provider, model = EXCLUDED.model,
-           monthly_token_budget = EXCLUDED.monthly_token_budget, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+        'UPDATE ai_settings SET enabled = $2, writes_enabled = $3, provider = $4, model = $5, monthly_token_budget = $6, updated_by = $7, updated_at = now() WHERE org_id = $1',
         [orgId, merged.enabled, merged.writesEnabled, merged.provider, merged.model, merged.monthlyTokenBudget, actor]);
       await this.audit.record({ actor, orgId, action: 'ai.settings.update', outcome: 'ok', sourceIp: ip, detail: { fields: fields.join(',') } }, client);
+      return { merged, fields };
     });
-    logLine('info', 'ai.settings.update', { orgId, fields: fields.join(',') });
-    return merged;
+    if (done.fields.length > 0) logLine('info', 'ai.settings.update', { orgId, fields: done.fields.join(',') });
+    return done.merged;
   }
 }

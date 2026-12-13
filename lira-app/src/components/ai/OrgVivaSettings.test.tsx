@@ -66,6 +66,17 @@ describe('Viva for this workspace', () => {
     expect(input('org-viva-model').disabled).toBe(false);
   });
 
+  it('clears the model name when a different provider is picked, so a model of one provider is never sent to another', async () => {
+    api.get.mockResolvedValue(ok({ enabled: true, provider: 'openai', model: 'gpt-4' }));
+    api.put.mockResolvedValue(ok({ enabled: true, provider: 'gemini', model: null }));
+    mount(<OrgVivaSettings />);
+    await settle();
+    await click(qa<HTMLInputElement>('input[type="radio"]')[2] ?? null);
+    expect(input('org-viva-model').value).toBe('');
+    await click(save());
+    expect(api.put).toHaveBeenCalledWith('o1', { provider: 'gemini', model: null });
+  });
+
   it('sends only the changed fields and then says Saved', async () => {
     api.put.mockResolvedValue(ok({ enabled: true, provider: 'gemini' }));
     mount(<OrgVivaSettings />);

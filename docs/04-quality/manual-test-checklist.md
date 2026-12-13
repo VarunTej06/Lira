@@ -1115,3 +1115,7 @@ Use a copy of your workspace with two spaces (one with the key CERT), a project 
 - [ ] In the hosted edition ask "show the risk radar", "write my standup" and "what is in progress?". Expect: the usual answers built from your tickets, as before, and anything that would change a ticket still waits for Confirm.
 - [ ] In the hosted edition open Viva's settings. Expect: no "Confirm before changing anything" switch (the server always asks). In the local edition the switch is still there.
 - [ ] Confirm a change, then as an Owner or Admin clear "Let Viva propose changes" and press Undo on the card. Expect: the change is put back. Then clear "Turn Viva on" and try Undo on another confirmed change. Expect: "Viva is turned off for this workspace." and nothing is put back.
+- [ ] As a Manager, confirm a change that moves a To Do ticket to Done, then have an Owner lower you to Edit on that space and press Undo. Expect: a message says your access lets you move a ticket one step at a time, nothing is put back and Undo is closed.
+- [ ] In Viva's settings pick OpenAI, type a model name and save, then pick another provider. Expect: the model name empties at once; save and reload, and the model name is still empty.
+- [ ] Press Confirm twice quickly on one card. Expect: the card shows Done with Undo once, and never an error from the second press.
+- [ ] Ask Viva to move a ticket to a status that does not exist, such as "move PROJ-1 to sideways". Expect: no card offers the move, and the reply says a change was left out.

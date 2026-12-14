@@ -10,8 +10,22 @@
 src/components/ai/
 ├── LiraAIAvatar.tsx           # Viva AI SVG brand avatar
 ├── VivaAIChatbot.tsx          # Launcher, chat card (grows out of the launcher), settings, confirm / undo buttons
+├── VivaParts.tsx              # The launcher, header, thinking dots, message list and composer
+├── ChatBubble.tsx             # One message (local Confirm / Undo buttons, or the hosted proposal card)
+├── ChatMarkdown.tsx           # Bold, code and tables inside a reply, as React nodes (no HTML)
+├── VivaSettings.tsx           # The settings tab; VivaSettingsCards.tsx holds its spaces, key and model cards
+├── useVivaPanel.ts            # Focus on open, follow the conversation, Escape leaves the maximised view before closing
+├── useVivaChat.ts             # The conversation; in the hosted edition sends changes to the server
+├── vivaRoute.ts               # Hosted: does Viva's server answer this message (a change to propose, or plain chat), or the browser's exact-number engine?
+├── useVivaProposal.ts         # Hosted: the proposals the server stored, by message: confirm, cancel, undo and their phases
+├── VivaProposalCard.tsx       # Hosted: the "Viva proposes" card (lines, time left, Confirm, Cancel, Undo, live status)
+├── useCountdown.ts            # Time left to confirm or to undo
+├── OrgVivaSettings.tsx        # Hosted, Owner and Admin: "Viva for this workspace" card in the settings tab
+├── useOrgVivaSettings.ts      # Its draft, checks and one save of the changed fields
 └── README.md                  # this file
 ```
+
+The hosted edition talks to the server through `src/services/vivaServer.ts` (message, confirm, undo, with a sentence for every refusal) and `src/services/aiSettingsApi.ts` (settings).
 
 The logic lives in `src/services/ai/` (`src/services/aiAgentService.ts` re-exports it):
 
@@ -21,6 +35,8 @@ src/services/ai/
 ├── intent.ts           # What is being asked: space, ticket, status, sprint, standup, risk
 ├── handlersRead.ts     # Searches, status tables, epics, overview
 ├── handlersWrite.ts    # Move a ticket, add subtasks, create a ticket
+├── handlersDashboard.ts# Dashboard answers
+├── spaceMatch.ts       # Which space a message names
 ├── handlersSprint.ts   # Plan a sprint, summarise one, standup digest, risk radar
 ├── sprintInsights.ts   # The pure logic behind those four (capacity, risk, idle tickets, digest)
 ├── preview.ts          # "Please confirm" text for every change
@@ -44,8 +60,9 @@ The floating launcher and the chat card.
 
 * **Props**: `isOpen`, `onClose`, `onToggle`, `activeSpace`, `spaces`, `onSelectIssue`, `initialPrompt`, `onClearInitialPrompt`.
 * **Open and close** use Framer Motion (`AnimatePresence`): the card grows out of the round launcher and shrinks back into it. Messages slide in from their own side and the suggestion chips pop in one after another.
-* **Confirm and Undo**: when a prompt would change tickets, Viva replies with a preview and **Confirm / Cancel** buttons (`msg.pending`). After a confirmed change the reply carries an **Undo** button (`msg.undo`). Undo works until the page is reloaded.
-* **Settings tab**: system instruction, "confirm before changing anything", model choice (built-in, Gemini, OpenAI-compatible with base URL, model and key).
+* **Confirm and Undo (local edition)**: when a prompt would change tickets, Viva replies with a preview and **Confirm / Cancel** buttons (`msg.pending`). After a confirmed change the reply carries an **Undo** button (`msg.undo`). Undo works until the page is reloaded.
+* **Hosted edition: the server applies changes (ADR-0014).** Every message is sent to `POST /ai/message` except those the browser answers from exact numbers (`vivaRoute.ts`, one table of intents); plain chat comes back as an ordinary reply, a change as a card. Viva's reply may carry a **"Viva proposes"** card (`VivaProposalCard`): the lines the server wrote from the stored preview, the time left (10 minutes), **Confirm** and **Cancel**. Confirm applies exactly that preview; the card then lists what was done with **Undo**, which the server keeps for 24 hours, and the board is refreshed from the server. Expired, already used and conflict (a ticket changed since) are said in a sentence, with Confirm disabled; a network failure puts the card back to waiting so Confirm can be tried again. Viva off, writes off, the hourly limit and the monthly budget are said the same way. Undo works even when writes are switched off (Viva must be on). The exact-number answers (counts, lists, summaries, risk radar, stand-up, sprint plans, dashboards) keep the existing path, which always waits for Confirm in the hosted edition. Cancel only closes the card; the stored preview expires on its own. A refusal the app has no code for (400, 403, 422 or an unreadable answer) ends the card with the server's sentence, because the preview is already spent; only a 5xx is offered again. A second Confirm while one is on its way is not sent, and a late failure never replaces Applied. "One step at a time" (`status_step`) ends a confirm or closes an undo with a sentence. Picking another provider in the settings card empties the model name.
+* **Settings tab**: system instruction, "confirm before changing anything" (local edition only; the hosted server always asks), model choice (built-in, Gemini, OpenAI-compatible with base URL, model and key). In the hosted edition an Owner or Admin also gets the card **"Viva for this workspace"**: turn Viva on, let it propose changes, choose the provider and model from those the server offers (the keys stay on the server), and set the monthly token budget (only an Owner may go above the default). Members and Viewers, and the local edition, do not see it.
 
 ---
 
@@ -66,33 +83,7 @@ Anything else goes to the configured model when there is one; otherwise to the b
 
 ## Animations
 
-The launcher's floating and glowing are CSS (below). The chat card opening and closing, the messages and the suggestion chips use Framer Motion (see `src/components/common/motion.tsx`).
-
-Declared in [`src/index.css`](../../index.css):
-
-```css
-@keyframes float-subtle {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(124, 58, 237, 0.4), 0 0 25px rgba(79, 70, 229, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 22px rgba(124, 58, 237, 0.65), 0 0 35px rgba(99, 102, 241, 0.35);
-  }
-}
-
-.animate-float-subtle {
-  animation: float-subtle 3.2s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2.8s ease-in-out infinite;
-}
-```
+The chat card opening and closing, the messages and the suggestion chips use Framer Motion (see `src/components/common/motion.tsx`). The typing dots are CSS (`typing-bounce` in [`src/index.css`](../../index.css)).
 
 ---
 

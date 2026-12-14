@@ -160,8 +160,10 @@ const epicsList: Detector = ({ raw, q }) => (q.includes('epic')
   : undefined);
 
 const NOT_A_SEARCH = ['what', 'how', 'who', 'help', 'hello', 'hi', 'hey'];
+/** "search login", "find login": a person asking for a search, as against any other text, which the engine still searches for as a last resort. */
+export const SEARCH_REQUEST = /(?:search|find|lookup|about|check for)\s+(.+)/i;
 const keywordSearch: Detector = ({ raw, q }) => {
-  const m = q.match(/(?:search|find|lookup|about|check for)\s+(.+)/i);
+  const m = q.match(SEARCH_REQUEST);
   const term = m ? m[1].trim() : (q.length > 3 ? q : '');
   return term && !NOT_A_SEARCH.includes(term)
     ? { originalInput: raw, intent: 'search', searchKeyword: term, optimizedGoal: `Search all tickets, titles, descriptions, and labels across all spaces for keyword "${term}"` }

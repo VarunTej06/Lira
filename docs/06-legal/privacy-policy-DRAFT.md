@@ -15,7 +15,7 @@
 | Organisation name, roles, groups, invitations | To give each person the right access |
 | Content you add: tickets, comments, files, boards, sprints, roadmaps, dashboards, settings | To provide the service you asked for |
 | Records of who did what and when (the audit log) | Security, accountability, and so an Owner can see changes |
-| Text you send to Viva and its replies | To answer you and make changes you confirm |
+| Text you send to Viva and its replies; the changes Viva proposes, kept briefly (see section 5) | To answer you and make changes you confirm |
 | Device and usage data: IP address, browser, pages used, errors | To keep the service secure and working |
 | Your consent choices and which version of our terms and this policy you accepted, with the time | To prove what you agreed to |
 | Cookie and analytics data, **only if you accept them** | To understand and improve the service and, if you accept marketing cookies, to show relevant offers |
@@ -31,6 +31,7 @@ In Microsoft Azure data centres **in India**. Files are kept in encrypted storag
 ## 4. Who we share it with
 - **People in your organisation**, according to the roles the organisation gives them.
 - **Service providers that help us run the service**, under contract: cloud hosting (Microsoft Azure), email delivery ([EMAIL PROVIDER]), and, if your organisation switches Viva on, an AI provider ([AI PROVIDER]) that receives the text needed to answer.
+- **What the AI provider receives when you use Viva:** your question or message, and, for the tickets you are allowed to view (at most 75, the most recently changed first), each ticket's title, type, status, priority and the name of the person it is assigned to. It does not receive ticket descriptions, comments or files, other people's email addresses, your password or any other account data. Viva is off for your organisation until an Owner or Admin switches it on, and they can switch it off again at any time. [LAWYER: confirm the provider's location, retention and training terms, and whether a cross-border transfer notice is needed.]
 - **Analytics and advertising tools, only if you accept the matching cookies**: [TOOLS].
 - **Authorities**, when the law requires it.
 
@@ -39,6 +40,7 @@ We do not sell personal data.
 ## 5. How long we keep it
 - While your account or organisation is active.
 - After you delete an account or an organisation, it is hidden at once and can be restored for **[GRACE DAYS] days**. Then it is erased from live systems, and from backups within [BACKUP DAYS] days.
+- When Viva proposes a change, the proposal (the ticket titles and changes it lists) is kept for **10 minutes** so you can confirm it, and what a confirmed change replaced (the earlier version of the tickets it edited) is kept for **24 hours** so you can undo it. Both are then erased automatically within about an hour. The question you asked and Viva's reply are not stored by us, and the audit log records that a change came from Viva but not its text.
 - Stand-up notes (what you write as done, doing and blockers) are kept for **180 days** and then erased automatically. An administrator of your organisation can delete a note sooner.
 - Some records (for example billing records or security logs) may be kept longer where the law requires: [RETENTION TABLE, to be set by the lawyer].
 

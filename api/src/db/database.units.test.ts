@@ -78,7 +78,7 @@ describe('upgrading a database made before the schemas (V21)', () => {
       await old.exec("INSERT INTO users (email, name, password_hash) VALUES ('kept@x.co', 'Kept', 'h')");
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS v")).rows[0]).toEqual({ v: 'member_organisations' });
 
-      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21, 22, 23, 24, 25, 26, 27, 28]);
+      expect(await applyMigrations(sql, await readMigrations(MIGRATIONS_DIR))).toEqual([21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
       expect(await applyRepeatables(sql, await readRepeatables())).toEqual(['functions/can_see_org.sql', 'views/member_organisations.sql', 'procedures/purge_expired.sql', 'policies/tenant_isolation.sql']);
       expect((await old.query("SELECT email FROM identity.users")).rows).toEqual([{ email: 'kept@x.co' }]);
       expect((await old.query("SELECT to_regclass('public.member_organisations') AS gone, to_regclass('identity.member_organisations') AS here")).rows[0]).toEqual({ gone: null, here: 'member_organisations' });
@@ -103,6 +103,30 @@ describe('purge_expired, as the application role', () => {
     });
     expect(removed).toEqual({ sessions: 2, login_attempts: 1, email_tokens: 1, reminders_sent: 1, invitations: 1 });
     expect((await one('SELECT count(*) AS n FROM sessions')).n).toBe(1);
+  });
+
+  it('removes Viva previews only an hour after they expired, and says how many went', async () => {
+    const user = await one("INSERT INTO users (email, name, password_hash) VALUES ('pv@x.co', 'Pv', 'h') RETURNING id");
+    const org = await one("INSERT INTO organisations (name) VALUES ('PvOrg') RETURNING id");
+    await pg.query("INSERT INTO ai_previews (org_id, user_id, changes, base_versions, status, expires_at) VALUES ($1, $2, '[]', '{}', 'pending', now() - interval '2 hours'), ($1, $2, '[]', '{}', 'applied', now() - interval '61 minutes'), ($1, $2, '[]', '{}', 'expired', now() - interval '10 minutes'), ($1, $2, '[]', '{}', 'pending', now() + interval '5 minutes')", [org.id, user.id]);
+    const removed = await asApp(async () => Number((await one("CALL purge_expired('ai_previews', NULL)")).removed));
+    expect(removed).toBe(2);
+    expect((await one('SELECT count(*)::int AS n FROM ai_previews WHERE org_id = $1', [org.id])).n).toBe(2);
+  });
+
+  it('removes Viva undo snapshots only an hour after they expired, and an undo is claimed once whoever asks', async () => {
+    const user = await one("INSERT INTO users (email, name, password_hash) VALUES ('un@x.co', 'Un', 'h') RETURNING id");
+    const org = await one("INSERT INTO organisations (name) VALUES ('UnOrg') RETURNING id");
+    const add = (expires: string) => one(`INSERT INTO ai_undo (org_id, user_id, preview_id, before, created, after_versions, expires_at) VALUES ($1, $2, gen_random_uuid(), '[]', '[]', '{}', now() + interval '${expires}') RETURNING id`, [org.id, user.id]);
+    const [old, justExpired, open] = [await add('-2 hours'), await add('-10 minutes'), await add('5 hours')];
+    const claim = "UPDATE ai_undo SET undone_at = now() WHERE id = $1 AND org_id = $2 AND user_id = $3 AND undone_at IS NULL AND expires_at > now() RETURNING id";
+    expect((await pg.query(claim, [open.id, org.id, user.id])).rows).toHaveLength(1);
+    expect((await pg.query(claim, [open.id, org.id, user.id])).rows).toHaveLength(0);
+    expect((await pg.query(claim, [justExpired.id, org.id, user.id])).rows).toHaveLength(0);
+    const removed = await asApp(async () => Number((await one("CALL purge_expired('ai_undo', NULL)")).removed));
+    expect(removed).toBe(1);
+    expect((await pg.query('SELECT 1 FROM ai_undo WHERE id = $1', [old.id])).rows).toHaveLength(0);
+    expect((await one('SELECT count(*)::int AS n FROM ai_undo WHERE org_id = $1', [org.id])).n).toBe(2);
   });
 
   it('refuses a table it does not clear, and only the application role may call it', async () => {

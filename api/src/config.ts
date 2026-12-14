@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** A model name goes into a web address for one provider, so only plain characters are allowed. */
-const MODEL_NAME = /^[A-Za-z0-9._-]{1,64}$/;
+export const MODEL_NAME = /^[A-Za-z0-9._-]{1,64}$/;
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -46,6 +46,10 @@ const schema = z.object({
   // Viva on the server. The administrator lists which model providers may be used; each listed one needs its key. Keys come from the secret store, never from the repository.
   AI_PROVIDERS: z.string().default(''),
   AI_PER_USER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
+  // Tokens (in and out) one organisation may use in a month before Viva refuses (429); an organisation's own budget replaces it, and only an Owner may set one above it.
+  AI_DEFAULT_MONTHLY_TOKEN_BUDGET: z.coerce.number().int().min(1).max(1_000_000_000).default(2_000_000),
+  // Confirmations of Viva's proposals one person may make in an hour, counted from the audit log; a confirm applies changes, so it has its own, higher-trust limit.
+  AI_CONFIRM_PER_USER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(60),
   OPENAI_API_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().min(10).optional(),
   GEMINI_API_KEY: z.string().min(10).optional(),
@@ -93,7 +97,7 @@ export interface Config {
   /** Whether a new password is checked against the list of leaked passwords. */
   breachCheck: boolean;
   /** The model providers the administrator allowed, each with its key; empty when Viva on the server is not set up. */
-  ai: { providers: readonly AiProviderConfig[]; perUserPerHour: number };
+  ai: { providers: readonly AiProviderConfig[]; perUserPerHour: number; confirmPerUserPerHour: number; defaultMonthlyTokenBudget: number };
 }
 
 export const CONFIG = Symbol('CONFIG');
@@ -147,7 +151,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ? { google: { clientId: v.GOOGLE_CLIENT_ID, clientSecret: v.GOOGLE_CLIENT_SECRET, redirectUri: v.GOOGLE_REDIRECT_URI, tokenKey: v.TOKEN_ENCRYPTION_KEY } } : {}),
     reminders: v.REMINDERS === 'true',
     breachCheck: v.BREACH_CHECK === 'true',
-    ai: { providers: parseAiProviders(v), perUserPerHour: v.AI_PER_USER_PER_HOUR },
+    ai: { providers: parseAiProviders(v), perUserPerHour: v.AI_PER_USER_PER_HOUR, confirmPerUserPerHour: v.AI_CONFIRM_PER_USER_PER_HOUR, defaultMonthlyTokenBudget: v.AI_DEFAULT_MONTHLY_TOKEN_BUDGET },
     ...(v.MAIL_CONNECTION_STRING && v.MAIL_FROM ? { mail: { connectionString: v.MAIL_CONNECTION_STRING, from: v.MAIL_FROM } } : {}),
     ...(v.SCAN_ENTRA_TENANT_ID && v.SCAN_API_AUDIENCE && v.SCAN_FUNCTION_PRINCIPAL_ID
       ? { scan: { tenantId: v.SCAN_ENTRA_TENANT_ID, audience: v.SCAN_API_AUDIENCE, principalId: v.SCAN_FUNCTION_PRINCIPAL_ID } } : {}),

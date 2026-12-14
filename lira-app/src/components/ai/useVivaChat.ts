@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Space } from '../../types/space';
 import { processUserMessage, confirmAndRun, undoAction, type ChatMessage } from '../../services/aiAgentService';
+import { isHosted } from '../../utils/edition';
+import { activeOrg } from '../../utils/hostedOrg';
+import { goesToServer } from './vivaRoute';
+import { useVivaProposals } from './useVivaProposal';
 
 const welcomeMessage = (spaceCount: number): ChatMessage => ({
   id: 'welcome',
@@ -26,6 +30,7 @@ export function useVivaChat(opts: { activeSpace: Space | undefined; spaces: Spac
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage(spaces.length)]);
   const [loading, setLoading] = useState(false);
+  const { proposals, ask, actions: proposalActions } = useVivaProposals();
   const addMessage = (m: ChatMessage) => setMessages(prev => [...prev, m]);
   const patch = (id: string, change: (m: ChatMessage) => ChatMessage) => setMessages(prev => prev.map(m => (m.id === id ? change(m) : m)));
 
@@ -36,8 +41,14 @@ export function useVivaChat(opts: { activeSpace: Space | undefined; spaces: Spac
     setInput('');
     setLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      addMessage(await processUserMessage(text, activeSpace, spaces, 'agent', { confirmWrites })); // 'agent' = read and write
+      // Hosted: a change or plain chat goes to Viva's server, which stores a preview and applies it only on Confirm. The exact-number answers keep their path.
+      if (isHosted() && activeOrg() && await goesToServer(text, activeSpace, spaces)) {
+        addMessage(await ask(text, activeSpace?.id));
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        // In the hosted edition a change always waits for Confirm: the server does not offer to turn that off
+        addMessage(await processUserMessage(text, activeSpace, spaces, 'agent', { confirmWrites: confirmWrites || isHosted() })); // 'agent' = read and write
+      }
     } catch (err) {
       console.error('[Viva AI] request failed', err);
       addMessage(reply('**Something went wrong.** Please try again.'));
@@ -81,5 +92,5 @@ export function useVivaChat(opts: { activeSpace: Space | undefined; spaces: Spac
     }
   }, [isOpen, initialPrompt]);
 
-  return { input, setInput, messages, loading, send, resolvePending, undo, clear: () => setMessages([welcomeMessage(spaces.length)]) };
+  return { input, setInput, messages, loading, proposals, proposalActions, send, resolvePending, undo, clear: () => setMessages([welcomeMessage(spaces.length)]) };
 }

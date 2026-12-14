@@ -152,7 +152,7 @@ export function VivaMessages({ chat, maximized, endRef, onOpenDashboard, onSelec
         {chat.messages.map(msg => (
           <ChatBubble
             key={msg.id} msg={msg} maximized={maximized} onSend={chat.send} onResolve={chat.resolvePending} onUndo={chat.undo}
-            onOpenDashboard={onOpenDashboard} onSelectIssue={onSelectIssue}
+            onOpenDashboard={onOpenDashboard} onSelectIssue={onSelectIssue} proposal={chat.proposals[msg.id]} proposalActions={chat.proposalActions}
           />
         ))}
         {chat.loading && <VivaThinking />}

@@ -2,7 +2,7 @@
 
 <!-- Generated from database/migrations, views, functions and procedures by `npm run schema-doc` in api/. Do not edit by hand: a test fails when this file is out of date. -->
 
-29 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
+33 tables. Each is scoped to an organisation (`org_id`) unless it belongs to a person, a session or a team; the API filters every query by it.
 
 ## Relationships
 
@@ -62,6 +62,13 @@ erDiagram
   users ||--o{ sprints : "updated_by"
   organisations ||--o{ standup_entries : "org_id"
   users ||--o{ standup_entries : "user_id"
+  organisations ||--o{ ai_settings : "org_id"
+  users ||--o{ ai_settings : "updated_by"
+  organisations ||--o{ ai_usage : "org_id"
+  organisations ||--o{ ai_previews : "org_id"
+  users ||--o{ ai_previews : "user_id"
+  organisations ||--o{ ai_undo : "org_id"
+  users ||--o{ ai_undo : "user_id"
 ```
 
 ## Views, functions and procedures
@@ -666,4 +673,82 @@ Constraints:
 
 Indexes:
 - `standup_entries_scope_day (org_id, scope_type, scope_id, day)`
+
+### work.ai_settings
+
+Viva on the server (ADR-0014). ai_settings is one row per organisation: Viva is off, and may not propose writes, until an Owner or Admin turns it on. provider and model narrow the server's allow-list (AI_PROVIDERS); no key or address is ever stored. A missing row means "off". monthly_token_budget null means the platform default (AI_DEFAULT_MONTHLY_TOKEN_BUDGET).
+
+Created in V29. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| org_id | uuid | yes | primary key; -> organisations.id |
+| enabled | boolean | yes | default false |
+| writes_enabled | boolean | yes | default false |
+| provider | text | no | check (provider IN ('openai','anthropic','gemini')) |
+| model | text | no | check (length(model) BETWEEN 1 AND 64) |
+| monthly_token_budget | integer | no | check (monthly_token_budget >= 0) |
+| updated_by | uuid | no | -> users.id |
+| updated_at | timestamptz | yes | default now() |
+
+Constraints:
+- `CONSTRAINT ai_settings_model_needs_provider CHECK (model IS NULL OR provider IS NOT NULL)`
+
+### work.ai_usage
+
+The tokens an organisation's Viva calls used in one month (month is its first day, in UTC): the cost guard adds to it after each call and refuses once the month's total passes the budget.
+
+Created in V29. Application role may: lira_app: SELECT, INSERT, UPDATE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| org_id | uuid | yes | -> organisations.id |
+| month | date | yes | check (month = date_trunc('month', month)::date) |
+| input_tokens | bigint | yes | default 0 |
+| output_tokens | bigint | yes | default 0 |
+
+Constraints:
+- `PRIMARY KEY (org_id, month)`
+
+### work.ai_previews
+
+What Viva proposed and the person has not yet confirmed (ADR-0014): the checked changes of one message, kept so that what is confirmed is exactly what runs. changes holds ticket titles the model wrote, so a row is short-lived (10 minutes to confirm, purged soon after) and is only ever read by the person it belongs to. base_versions is { ticketKey: version } as read when the preview was made; confirm refuses (status conflict) when a ticket has changed since. A status moves from pending to one of the others exactly once.
+
+Created in V30. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| id | uuid | yes | primary key; default gen_random_uuid() |
+| org_id | uuid | yes | -> organisations.id |
+| user_id | uuid | yes | -> users.id |
+| changes | jsonb | yes |  |
+| base_versions | jsonb | yes |  |
+| status | text | yes | default 'pending'; check (status IN ('pending','applied','expired','cancelled','conflict')) |
+| created_at | timestamptz | yes | default now() |
+| expires_at | timestamptz | yes |  |
+
+Indexes:
+- `ai_previews_owner (org_id, user_id, status, expires_at)`
+
+### work.ai_undo
+
+What a confirmed Viva preview changed, kept for one day so the person can undo it (ADR-0014). before holds the full rows (columns and document) of the tickets it edited, created the tickets it made, after_versions is { ticketId: version } right after it was applied, for both. Undo refuses when any of those tickets has changed since. It holds ticket text, so a row is purged an hour after it expires, and it is read only by the person who confirmed. There is no foreign key to ai_previews: those rows are purged long before these. undone_at is set exactly once.
+
+Created in V31. Application role may: lira_app: SELECT, INSERT, UPDATE, DELETE. Row-level security: the application role sees only the rows of the organisation of the request.
+
+| Column | Type | Required | Notes |
+|---|---|---|---|
+| id | uuid | yes | primary key; default gen_random_uuid() |
+| org_id | uuid | yes | -> organisations.id |
+| user_id | uuid | yes | -> users.id |
+| preview_id | uuid | yes |  |
+| before | jsonb | yes |  |
+| created | jsonb | yes |  |
+| after_versions | jsonb | yes |  |
+| created_at | timestamptz | yes | default now() |
+| expires_at | timestamptz | yes |  |
+| undone_at | timestamptz | no |  |
+
+Indexes:
+- `ai_undo_owner (org_id, user_id, expires_at)`
 

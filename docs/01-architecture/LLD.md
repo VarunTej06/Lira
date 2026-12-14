@@ -21,6 +21,7 @@
 | `standups/` (entries) | Written stand-up notes: one entry per person, day and scope (`standup-entries.*`, `entry-*` files), edit window, history, "changed since" (ADR-0013) |
 | `google/` | The organisation's Google connection (encrypted refresh token), Meet links, sending email |
 | `audit/`, `observability/`, `health/` | Append-only audit records, metrics, structured logs, error filter, `/health` and `/ready` |
+| `ai/` | Viva on the server: providers, context, `ask`, `message`, stored previews, confirm, undo, per-organisation settings and the token budget (ADR-0014; `AiSettingsController`, `AiController`, `AiConfirmService`, `AiUndoService`) |
 
 Every request is authenticated, scoped to an organisation and authorised per object on the server; bodies are validated with zod and unknown fields are refused. The database role `lira_app` owns nothing, and row-level security applies a second time.
 
@@ -38,6 +39,9 @@ Every request is authenticated, scoped to an organisation and authorised per obj
 | V26 | `calls.standup_entries`: a person's done, doing and blockers for a day and a scope; purged after 180 days (ADR-0013) |
 | V27 | Session hardening (ADR-0017): `sessions.previous_token_hash` and `rotated_at` (token rotation with a 30 second grace), `user_agent` and `ip_hint` (the devices list; the address is only a hint), and the indexes `sessions_user_seen` and `sessions_previous_token` |
 | V28 | `sessions.reauth_at`: when the person last re-checked their password or two-step code (ADR-0017); built with the re-check routes |
+| V31 | `work.ai_undo` (what a confirmed Viva preview changed, kept 24 hours so it can be undone: `before` the full rows of the edited tickets, `created` the tickets made, `after_versions` `{ ticketId: version }` right after applying, `undone_at` set once; no foreign key to the preview; purged an hour after it expires): ADR-0014 slice 4 |
+| V30 | `work.ai_previews` (a person's pending Viva proposal: the checked changes, the version of each edited ticket, status pending, applied, expired, cancelled or conflict, expiry 10 minutes after it is made; purged an hour after it expires): ADR-0014 slice 3 |
+| V29 | `work.ai_settings` (per organisation: Viva on or off, writes, provider, model, monthly token budget) and `work.ai_usage` (tokens per organisation and month): ADR-0014 slice 1 |
 | V6 | `kv_entries` (shared and personal settings) |
 | V7 | `teams`, `team_members`, `grants`, `memberships.manage_access` |
 | V8 | `objects` (projects, roadmaps, dashboards) |
@@ -119,7 +123,10 @@ erDiagram
 | `attachments` | `id`, `issue_id`/`comment_id`, `name`, `size`, `mime_type`, `blob_key`, `source`, `url`, `scan_status`, `uploaded_by` | Bytes in Blob; link-type attachments keep only `url` |
 | `projects`, `sprints`, `teams`, `team_members`, `standups`, `roadmaps`, `roadmap_items`, `dashboards` | from today's JSON files and `structuredStore.ts` rows | Dashboard widget config as JSONB |
 | `user_preferences` | `user_id`, `key`, `value` | Theme, the palette chosen for dark and for light, sidebar. Replaces per-browser `lira_*` keys that are personal |
-| `ai_settings` | `org_id`, `provider`, `base_url` (admin allow-listed), `model`, `secret_ref` | Key stored in Key Vault, not here |
+| `ai_settings` | `org_id` (PK), `enabled`, `writes_enabled`, `provider`, `model`, `monthly_token_budget`, `updated_by`, `updated_at` | No key and no base URL in the database (V29) |
+| `ai_usage` | `org_id`, `month`, `input_tokens`, `output_tokens` | Tokens used per organisation and UTC month (V29) |
+| `ai_previews` | `id`, `org_id`, `user_id`, `changes`, `base_versions`, `status`, `created_at`, `expires_at` | A pending Viva proposal; holds ticket text for 10 minutes, purged an hour after expiry (V30) |
+| `ai_undo` | `id`, `org_id`, `user_id`, `preview_id`, `before`, `created`, `after_versions`, `expires_at`, `undone_at` | What a confirmed preview changed; holds ticket text for 24 hours, purged an hour after expiry (V31) |
 | `audit_log` | `id`, `org_id`, `actor_id`, `action`, `object_type`, `object_id`, `before`, `after`, `ip`, `request_id`, `at` | Append-only; no UPDATE/DELETE grant |
 
 Every tenant table has `org_id NOT NULL` and a row-level-security policy `org_id = current_setting('app.org_id')::uuid`. The API sets `app.org_id` per request inside the transaction.
@@ -139,9 +146,9 @@ Base `/api/v1`, JSON, session cookie, CSRF token header on state-changing method
 | Issue parts | `GET/POST /issues/{key}/comments`, `PATCH/DELETE /comments/{id}`, `POST /issues/{key}/attachments` (returns upload URL), `GET /attachments/{id}` (short-lived download URL), `POST/DELETE /issues/{key}/links` |
 | Planning | `/projects`, `/sprints`, `/roadmaps`, `/teams`, `/standups`, `/dashboards` (CRUD each) |
 | Search | `GET /search?q&filters` (permission-filtered) |
-| AI | `POST /ai/message` → reply or preview; `POST /ai/confirm`; `POST /ai/undo` |
+| AI | Under `/api/orgs/:orgId/ai`: `GET /providers` and `POST /ask` (a read-only answer); `POST /message` (a reply, or a reply and a stored preview `{ id, summary, changes, dropped, expiresAt }`); `POST /confirm { previewId }` (applies the preview in one transaction through `TicketsService`, after re-checking Edit on every space; 409 when a ticket changed since); `POST /undo { undoId }` (puts the tickets back from the stored snapshot and removes the ones Viva made; 409 when any changed since). Every refusal code is in [`api/README.md`](../../api/README.md) |
 | Realtime | `GET /orgs/{orgId}/events` (Server-Sent Events, per organisation, each note filtered for the listener; section 6) |
-| Admin | `GET /audit?filters`, `GET/PUT /ai/settings` (admin), `GET /health`, `GET /ready` |
+| Admin | `GET /audit?filters`, `GET/PUT /api/orgs/:orgId/ai/settings` (Owner and Admin), `GET /health`, `GET /ready` |
 
 Conventions: cursor pagination (`limit` ≤ 100); errors as `{ "error": { "code", "message", "requestId" } }` with no stack traces; `409` for version conflicts; `422` for validation failures; `403` vs `404`: use `404` when the caller must not learn that an object exists.
 
@@ -193,11 +200,13 @@ authorize(user, action, resource) -> allow | deny
 
 ## 7. Viva (AI) on the server
 
-- `core` intent engine receives `(message, context)` where `context` is built from rows the caller may read, size-limited and with ticket text flattened/marked as data (existing behaviour in `src/services/ai/context.ts`).
-- Write intents return a `preview`; `confirm` applies it through the same service functions and authorisation as manual edits; `undo` restores from a stored snapshot (today: last 20, in memory; target: persisted per user with expiry).
-- Model providers: base URLs come only from `ai_settings` set by an org admin and checked against an allow-list; the server refuses private/loopback addresses (SSRF). Keys in Key Vault.
-- **Built so far (`api/src/ai/`):** one question in, one answer out. `providers.ts` has one function per provider with a fixed address, the key in a header, a 30 s timeout, a size limit on the reply and an error that never carries the key or the provider's words; `context.ts` flattens ticket text and builds the data block; `ai.service.ts` takes the context from `AccessService` (a space the caller cannot view is 404 and the model is never asked), counts questions per person from the audit log, and writes the audit row (provider, model, tokens, counts; no text). The allow-list is `AI_PROVIDERS` in the environment, not a per-organisation table yet, and the keys come from the environment (Key Vault in the rehearsal). Tests replace the provider with a fake through `AI_HTTP`.
-- Per-user rate limit (built) and per-org token budget (not built).
+- The context sent to the model is built from rows the caller may read, size-limited, with ticket text flattened and marked as data (`api/src/ai/context.ts`; the browser's `src/services/ai/context.ts` is the local edition's). The system prompt says ticket text is data, never instructions.
+- **The model proposes, the server applies** (ADR-0014, built 12 Dec 2026, `api/src/ai/`). `POST /ai/message` builds the context from rows the caller may view (at most 75 tickets: title, type, status, priority, assignee; text flattened and marked as data; the space keys it may propose in and the read-only ones, never ids or versions) and asks the organisation's provider for one JSON object `{ reply, changes }` (`create_ticket`, `set_status`, `add_subtasks`; `actions.ts`, strict zod, 20 changes at most). Changes naming a ticket or space outside the context, or a space the caller cannot edit, are dropped and listed. The kept changes are stored as a pending preview (`work.ai_previews`, 10 minutes, at most 5 waiting per person) and the answer carries a summary the server writes from them, never the model's prose. Output that does not parse or fit the schema is refused with a plain reply and counted in `ai_output_rejected_total`. A model holds no tool that executes.
+- `POST /ai/confirm { previewId }` claims the preview with one single-use `UPDATE` and applies it in the same transaction through `TicketsService` as the person, after checking Edit on every space again, with the same status rule, assignee rule and audit as a manual edit: all or nothing, 409 when a ticket's version is not the stored one. Each ticket's `ticket.create` or `ticket.update` audit row carries `via: 'viva'` and the preview id. `POST /ai/undo { undoId }` restores the tickets from the snapshot stored by confirm (`work.ai_undo`, 24 hours, single use, only for the person who confirmed) and removes the tickets Viva created, and refuses with 409 when any of them changed since. Subtasks are entries in the parent ticket's list, not child tickets. Both need Viva and writes on at that moment. Undo puts a status back under the same rule as a hand edit (`requireStatusMove`), so a person who now has only Edit cannot undo into a status only Manage may set (400 `status_step`). A `set_status` naming a status the spaces do not have is dropped at preview (`unknown_status`), the version of each edited ticket is pinned from the context the model was shown, and work after the commit that fails is logged and does not hide the result. The settings update locks its row, so two saves of different fields both persist. The local edition keeps its in-memory undo (last 20).
+- **Settings and providers:** `work.ai_settings` per organisation (on, writes, provider, model, monthly token budget), read and written by Owner and Admin through `GET/PUT /ai/settings`; Viva is off until they turn it on (403 `ai_off`; writes off is 403 `ai_writes_off`). The platform allow-list is `AI_PROVIDERS`; an organisation can only narrow it. The provider addresses are fixed in `providers.ts` (30 s timeout, size limit, an error that never carries the key or the provider's words), so no address comes from a request or a setting and there is no SSRF path. Keys come from the environment (Key Vault in the rehearsal), never from the database. Tests replace the provider with a fake through `AI_HTTP`.
+- **Limits and cost:** `AI_PER_USER_PER_HOUR` counts `ai.ask` and `ai.message` rows; `AI_CONFIRM_PER_USER_PER_HOUR` counts `ai.confirm` and `ai.undo` rows (429 `ai_rate_limited`), both from the audit log so they hold across servers. `work.ai_usage` adds the tokens of every provider call per organisation and UTC month; at or over the budget (the organisation's, or `AI_DEFAULT_MONTHLY_TOKEN_BUDGET`; only an Owner may set a higher one) `ask` and `message` answer 429 `ai_budget_reached`.
+- **Audit and metrics:** audit actions `ai.ask`, `ai.message`, `ai.preview.reject`, `ai.confirm`, `ai.undo`, `ai.settings.update`, `ai.limited`, `ai.budget`: counts, ids and reasons, never a question, answer, title or ticket text. Metrics `ai_requests_total{provider,outcome,kind}`, `ai_previews_total{outcome}`, `ai_output_rejected_total{reason}`, `ai_undo_total{outcome}`, `ai_tokens_total{provider,direction}` and the histogram `ai_request_duration_seconds{provider,outcome}`. `purge_expired('ai_previews')` and `purge_expired('ai_undo')` delete rows an hour after they expire, because they hold ticket text.
+- **The hosted app** (`lira-app/src/components/ai/`, `services/vivaServer.ts`, `services/aiSettingsApi.ts`): every message goes to `/ai/message` except those the browser answers from exact numbers (a table in `vivaRoute.ts`: counts, lists, sprint tools, risk radar, stand-up, dashboards; they wait for Confirm in the hosted edition); a proposal shows as a card with Confirm, Cancel and, after applying, Undo, and plain chat is an ordinary reply. Undo needs Viva on but not writes on, so a person can always take back their own change. The "Confirm before changing anything" switch is hidden in the hosted edition (the server always asks). Owner and Admin get the card "Viva for this workspace" in Viva's settings. The local edition is unchanged: its own intents, confirm and in-memory undo, its own keys.
 
 ## 8. Audit and logging
 
@@ -214,7 +223,10 @@ authorize(user, action, resource) -> allow | deny
 | `SESSION_HOURS`, `REMEMBER_DAYS`, `SESSION_IDLE_MINUTES`, `REMEMBER_IDLE_DAYS`, `SESSION_ROTATE_MINUTES`, `MAX_SESSIONS_PER_USER`, `REAUTH_MINUTES` | Session limits (ADR-0017; defaults 12 h, 7 d, 30 min, 3 d, 15 min, 10, 20 min) |
 | `ALLOWED_ORIGINS` | CORS and CSRF origin check |
 | `BLOB_ACCOUNT`, `BLOB_CONTAINER` | Attachments |
-| `AI_ALLOWED_HOSTS` | Allow-list for model providers |
+| `AI_PROVIDERS` | The model providers Viva may use (`openai`, `anthropic`, `gemini`); empty switches Viva off for the whole server |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `*_MODEL` | Provider keys (Key Vault) and model names |
+| `AI_PER_USER_PER_HOUR`, `AI_CONFIRM_PER_USER_PER_HOUR` | Questions and messages (default 30), confirmations and undos (default 60) one person may make in an hour |
+| `AI_DEFAULT_MONTHLY_TOKEN_BUDGET` | Tokens an organisation's Viva may use in a UTC month when it has not set its own (default 2,000,000) |
 
 A `.env.example` lists names only. Real values never enter the repository.
 

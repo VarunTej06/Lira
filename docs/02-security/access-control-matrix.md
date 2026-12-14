@@ -24,6 +24,8 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | Re-check my password or two-step code before delete space, change role, remove member (`reauth_required` without it, valid 20 minutes) | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | View organisation settings | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Change organisation settings, SSO, AI providers | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
+| Viva settings of the organisation (`GET/PUT /ai/settings`: on or off, writes, provider, model, monthly token budget) | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
+| Raise Viva's monthly token budget above the platform default | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | Delete organisation | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | Invite, disable, remove users | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ |
 | Change roles (cannot grant above own role) | ✔ | ✔ | ◐ space roles | ✖ | ✖ | ✖ |
@@ -50,7 +52,10 @@ Roles: **Owner** (organisation), **Admin** (organisation), **Space Admin** (one 
 | View roadmaps and dashboards | ✔ | ✔ | ✔ | ✔ (permitted spaces only) | ✔ | ◐ |
 | Manage projects and teams | ✔ | ✔ | ◐ own space | ✖ | ✖ | ✖ |
 | Use Viva (read) | ✔ | ✔ | ✔ | ✔ | ✔ | ◐ |
-| Viva write actions (after confirm) | ✔ | ✔ | ✔ | ✔ | ✖ | ✖ |
+| Viva write actions (after confirm; as the person, so the same limits as editing by hand; the ticket rows are marked `via: viva`) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ |
+| Receive a Viva preview (`POST /ai/message` proposes only for spaces the person may edit; a preview is stored for 10 minutes, at most 5 waiting) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ |
+| Confirm a Viva preview (`POST /ai/confirm`: only the person it was made for, and Edit on every space it touches is checked again at confirm; a Guest needs an Edit grant on the space) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ |
+| Undo what Viva did (`POST /ai/undo`: only the person who confirmed, within 24 hours, once, with Viva on but not needing writes on; Edit on every space involved is checked again at undo; refused with 409 when a ticket changed since; the status goes back under the hand-edit status rule for the person's level now, so Edit cannot undo into a status only Manage may set: 400) | ✔ | ✔ | ✔ | ✔ | ✖ | ◐ |
 | Export data | ✔ | ✔ | ◐ own space | ◐ own view | ✖ | ✖ |
 | Run import | ✔ | ✖ (separate break-glass role) | ✖ | ✖ | ✖ | ✖ |
 

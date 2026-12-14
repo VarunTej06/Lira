@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "savedAt": "2026-12-08T04:12:41.105Z",
+  "savedAt": "2026-12-13T13:28:04.043Z",
   "filePath": "D:\\MLOps_LLMOps\\Lira\\data\\lira-workspace.json",
   "spaces": [
     {
@@ -72,7 +72,7 @@
       "description": "Lira product roadmap, feature development, DevOps and AI assistant",
       "createdAt": "2026-10-18T08:15:46.633Z",
       "updatedAt": "2026-11-25T12:00:00.000Z",
-      "issueCount": 135,
+      "issueCount": 147,
       "file": "spaces/LIRA.json"
     },
     {
@@ -17019,6 +17019,502 @@
         }
       ],
       "resolvedAt": "2026-12-08T04:12:36.712Z"
+    },
+    {
+      "key": "LIRA-150",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Sprints and stand-up notes run on the server (ADR-0013, ADR-0015)",
+      "labels": [
+        "hosted",
+        "api",
+        "sprints"
+      ],
+      "description": "## Task\nHosted sprints are recorded by the server (create, re-plan, close with retro, delete, ticket sprint stamping) and written stand-up notes are kept per space with an access check and a time-zone window. The app uses the new routes in the hosted edition.\n\n## Done when\n- App and API tests pass\n- ADR-0013 and ADR-0015 marked built\n- checklist A85, A86 and Excel rows added\n\n## Not in this ticket\nCalls page tabs (separate ticket)",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1796979600000,
+      "createdAt": "2026-12-11T09:00:00.000Z",
+      "updatedAt": "2026-12-11T09:00:01.500Z",
+      "startDate": "2026-12-11T09:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 8,
+      "id": 342,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-11T09:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-11T09:00:01.500Z"
+    },
+    {
+      "key": "LIRA-151",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Calls and Stand-up notes tabs follow the look of Liraspaces",
+      "labels": [
+        "app",
+        "ui",
+        "standups"
+      ],
+      "description": "## Task\nThe Calls page gets Calls and Stand-up notes tabs; the notes layout matches the other Liraspaces screens.\n\n## Done when\n- Manual test cases and test counts updated\n\n## Not in this ticket\nServer routes (see the sprints ticket)",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797062400000,
+      "createdAt": "2026-12-12T08:00:00.000Z",
+      "updatedAt": "2026-12-12T08:00:01.500Z",
+      "startDate": "2026-12-12T08:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 5,
+      "id": 343,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-12T08:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-12T08:00:01.500Z"
+    },
+    {
+      "key": "LIRA-152",
+      "spaceId": 6,
+      "type": "bug",
+      "status": "done",
+      "priority": "high",
+      "title": "Guests no longer read organisation-wide notes and sprints",
+      "labels": [
+        "api",
+        "app",
+        "security"
+      ],
+      "description": "## Bug\nA Guest could read stand-up notes and sprints that name other spaces. The server now scopes both to what the Guest may see and the app hides the Notes tab where the server says not found.\n\n## Done when\n- Negative tests for a Guest and another tenant pass\n- access-control matrix updated\n\n## Not in this ticket\nRoles other than Guest",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797066000000,
+      "createdAt": "2026-12-12T09:00:00.000Z",
+      "updatedAt": "2026-12-12T09:00:01.500Z",
+      "startDate": "2026-12-12T09:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 3,
+      "id": 344,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-12T09:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-12T09:00:01.500Z"
+    },
+    {
+      "key": "LIRA-153",
+      "spaceId": 6,
+      "type": "bug",
+      "status": "done",
+      "priority": "high",
+      "title": "Deleting a space removes what names it by number; sprint details need Manage",
+      "labels": [
+        "api",
+        "security"
+      ],
+      "description": "## Bug\nDeleting a space left rows that referred to it by its number. They are now removed with it (forgetSpace). Sprint details need Manage on the sprint's spaces.\n\n## Done when\n- API tests and docs updated\n- PR merged\n\n## Not in this ticket\nDeletion plan for sprints, projects and roadmaps (to be discussed)",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797069600000,
+      "createdAt": "2026-12-12T10:00:00.000Z",
+      "updatedAt": "2026-12-12T10:00:01.500Z",
+      "startDate": "2026-12-12T10:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 3,
+      "id": 345,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-12T10:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-12T10:00:01.500Z"
+    },
+    {
+      "key": "LIRA-154",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Security headers on every API response",
+      "labels": [
+        "api",
+        "security"
+      ],
+      "description": "## Task\nThe API sets the standard security headers on every answer.\n\n## Done when\n- Test for the headers passes\n\n## Not in this ticket\nCSP for the app pages",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797073200000,
+      "createdAt": "2026-12-12T11:00:00.000Z",
+      "updatedAt": "2026-12-12T11:00:01.500Z",
+      "startDate": "2026-12-12T11:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 2,
+      "id": 346,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-12T11:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-12T11:00:01.500Z"
+    },
+    {
+      "key": "LIRA-155",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Harder sessions: __Host- cookie, idle timeout, rotation, session list, change password, re-check (ADR-0017)",
+      "labels": [
+        "hosted",
+        "api",
+        "app",
+        "security"
+      ],
+      "description": "## Task\nThe session cookie is __Host- prefixed, idle sessions end, the id rotates, the number of sessions is capped. People see where they are signed in, can change their password, and risky actions ask for a re-check (valid for 20 minutes).\n\n## Done when\n- App and API tests pass\n- ADR-0017, threat model and API docs updated\n- PR #27 merged\n\n## Not in this ticket\nEntra, SAML and SCIM (not planned)",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797076800000,
+      "createdAt": "2026-12-12T12:00:00.000Z",
+      "updatedAt": "2026-12-12T12:00:01.500Z",
+      "startDate": "2026-12-12T12:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 8,
+      "id": 347,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-12T12:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-12T12:00:01.500Z"
+    },
+    {
+      "key": "LIRA-156",
+      "spaceId": 6,
+      "type": "bug",
+      "status": "done",
+      "priority": "high",
+      "title": "Google-only accounts see no change-password form and skip the password box",
+      "labels": [
+        "app",
+        "api",
+        "auth"
+      ],
+      "description": "## Bug\nAn account that signed up with Google has no password. The Security page no longer shows the change-password form, and the re-check dialog does not ask for a password.\n\n## Done when\n- hasPassword is returned by /api/me/two-step\n- tests added\n\n## Not in this ticket\nSetting a first password",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797080400000,
+      "createdAt": "2026-12-12T13:00:00.000Z",
+      "updatedAt": "2026-12-12T13:00:01.500Z",
+      "startDate": "2026-12-12T13:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 2,
+      "id": 348,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-12T13:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-12T13:00:01.500Z"
+    },
+    {
+      "key": "LIRA-157",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Viva settings per organisation: on/off, writes, provider, model and a monthly token budget (ADR-0014)",
+      "labels": [
+        "hosted",
+        "api",
+        "ai",
+        "viva"
+      ],
+      "description": "## Task\nOwners and Admins turn Viva on for the workspace, allow or stop changes, pick the provider and model, and set a monthly token budget. The server refuses calls with ai_off or ai_budget_reached. Migration V29.\n\n## Done when\n- API and app tests pass\n- Owner/Admin only, a stranger gets 404\n\n## Not in this ticket\nPer-user settings",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797145200000,
+      "createdAt": "2026-12-13T07:00:00.000Z",
+      "updatedAt": "2026-12-13T07:00:01.500Z",
+      "startDate": "2026-12-13T07:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 5,
+      "id": 349,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-13T07:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-13T07:00:01.500Z"
+    },
+    {
+      "key": "LIRA-158",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Viva proposes, the server previews and applies on Confirm (ADR-0014)",
+      "labels": [
+        "hosted",
+        "api",
+        "ai",
+        "viva"
+      ],
+      "description": "## Task\nPOST /ai/message returns a reply and checked proposals (create ticket, set status, add subtasks). The server stores a pending preview for 10 minutes and POST /ai/confirm applies it in one transaction as the person, with version checks and audit rows marked via viva. The model never writes. Migration V30.\n\n## Done when\n- API tests (database) pass\n- negative tests for another tenant, read-only space, stale ticket and a used preview\n\n## Not in this ticket\nDeleting, access changes, moving between spaces",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797148800000,
+      "createdAt": "2026-12-13T08:00:00.000Z",
+      "updatedAt": "2026-12-13T08:00:01.500Z",
+      "startDate": "2026-12-13T08:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 8,
+      "id": 350,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-13T08:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-13T08:00:01.500Z"
+    },
+    {
+      "key": "LIRA-159",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Viva undo kept on the server for 24 hours",
+      "labels": [
+        "hosted",
+        "api",
+        "ai",
+        "viva"
+      ],
+      "description": "## Task\nConfirm returns an undo id; POST /ai/undo puts the tickets back, and removes created ones, unless a ticket changed since. Undo works after writes are switched off, needs Viva on, and follows the status-step rule. Migration V31.\n\n## Done when\n- API tests pass including a Manage-only status step\n\n## Not in this ticket\nUndo for deletes (Viva cannot delete)",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797152400000,
+      "createdAt": "2026-12-13T09:00:00.000Z",
+      "updatedAt": "2026-12-13T09:00:01.500Z",
+      "startDate": "2026-12-13T09:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 5,
+      "id": 351,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-13T09:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-13T09:00:01.500Z"
+    },
+    {
+      "key": "LIRA-160",
+      "spaceId": 6,
+      "type": "task",
+      "status": "done",
+      "priority": "high",
+      "title": "Viva proposal card, Confirm and Undo, and the organisation Viva settings screen",
+      "labels": [
+        "app",
+        "ui",
+        "ai",
+        "viva"
+      ],
+      "description": "## Task\nThe chat shows a proposal card with Confirm, Cancel, a countdown and Undo; hosted free text goes to the server while counts and summaries stay in the browser; the confirm-writes toggle is hidden in the hosted edition. A settings section lets an admin manage Viva.\n\n## Done when\n- App tests pass\n- checklist A88 (35 steps) and Excel rows added\n- e2e 34 passed\n\n## Not in this ticket\nReview of the screens in a running app by the owner",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797156000000,
+      "createdAt": "2026-12-13T10:00:00.000Z",
+      "updatedAt": "2026-12-13T10:00:01.500Z",
+      "startDate": "2026-12-13T10:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 5,
+      "id": 352,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-13T10:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-13T10:00:01.500Z"
+    },
+    {
+      "key": "LIRA-161",
+      "spaceId": 6,
+      "type": "bug",
+      "status": "done",
+      "priority": "high",
+      "title": "Review fixes for Viva actions: provider change, unknown statuses, pinned versions, double click, locks",
+      "labels": [
+        "api",
+        "app",
+        "ai",
+        "viva"
+      ],
+      "description": "## Bug\nA new provider clears the model; unknown statuses are dropped at preview; ticket versions are pinned from the moment Viva read them; a refused confirm ends the card and a double click keeps Undo; post-commit failures no longer give a 500; settings are read under a lock; replies starting with a bracket are shown; undo follows the status-step rule.\n\n## Done when\n- App 4472 and API 894 tests pass\n- Biome 0 findings\n- READMEs updated\n\n## Not in this ticket\nAtomic budget check (a small overshoot is possible)",
+      "assignee": "VY",
+      "assigneeInitials": "VY",
+      "reporter": "VY",
+      "reporterInitials": "VY",
+      "subtasks": [],
+      "comments": [],
+      "activity": [],
+      "attachments": [],
+      "linkedIssues": [],
+      "watchers": [
+        "VY"
+      ],
+      "rank": 1797159600000,
+      "createdAt": "2026-12-13T11:00:00.000Z",
+      "updatedAt": "2026-12-13T11:00:01.500Z",
+      "startDate": "2026-12-13T11:00:00.000Z",
+      "sprint": "2026-12",
+      "storyPoints": 5,
+      "id": 353,
+      "statusLog": [
+        {
+          "from": "inprogress",
+          "to": "done",
+          "at": "2026-12-13T11:00:01.500Z"
+        }
+      ],
+      "resolvedAt": "2026-12-13T11:00:01.500Z"
     }
   ]
 }

@@ -19,7 +19,7 @@
 | **Local PC Storage** | JSON files under `../data/` | Source of truth for everything (tickets, projects, sprints, roadmaps, teams, standups, settings) |
 | **Drag & Drop** | [@hello-pangea/dnd](https://github.com/hello-pangea/dnd) | Kanban board |
 | **Dates / QR** | date-fns, qrcode | Due dates; the QR code for opening Lira on a phone |
-| **Tests** | Vitest, jsdom, fake-indexeddb | 4388 tests in 467 files (`npm test`), plus a 15-check data health run (`npm run test:health`) |
+| **Tests** | Vitest, jsdom, fake-indexeddb | 4472 tests in 475 files (`npm test`), plus a 15-check data health run (`npm run test:health`) |
 
 ---
 
@@ -100,6 +100,7 @@ The chat card in the bottom-right corner (`src/components/ai/VivaAIChatbot.tsx`,
 
 - Reads and writes across all spaces; **previews every change, waits for Confirm, and offers Undo**.
 - Sprint-aware prompts (plan, summarise), a standup digest, a risk radar, and suggestions while creating a ticket.
+- **Hosted edition:** every message goes to the server (`POST /ai/message`, `src/components/ai/vivaRoute.ts`) except those the browser answers from exact numbers. The answer is a card with the stored preview, Confirm and Cancel, and after applying an Undo that the server keeps for 24 hours (`useVivaProposal.ts`, `VivaProposalCard.tsx`, `src/services/vivaServer.ts`). Counts, lists, summaries and sprint plans keep the existing path; the confirm switch is hidden because the server always asks, and Undo works even with writes off. Owner and Admin also see the card "Viva for this workspace" in Viva's settings (`OrgVivaSettings.tsx`, `src/services/aiSettingsApi.ts`). The local edition is unchanged.
 - Model choice: built-in engine (default), Google Gemini, or any OpenAI-compatible server. Ticket text is treated as data, never as instructions.
 
 ---
@@ -115,7 +116,7 @@ src/
 ├── routes.ts                      # The one list of pages and their URLs
 ├── App.tsx, main.tsx
 ├── components/
-│   ├── ai/                        # Viva AI chat card and avatar
+│   ├── ai/                        # Viva AI chat card, avatar, hosted proposal card and workspace settings
 │   ├── board/                     # Kanban board, summary, capacity, reports; actionbar/, modals/, forms/, capacity/ parts
 │   ├── common/                    # Modal, Button, motion.tsx + motionPresets.ts (animations), dialogs (dialogStore.ts holds the calls), Toasts (toastStore.ts holds the popups: the one shared popup area), Confetti, PageBoundary / ErrorBoundary
 │   ├── filter/ foryou/            # Filters page, For you
@@ -130,6 +131,7 @@ src/
 ├── hooks/                         # useIssues, useProjects, useRoadmaps, useIssuePopup, useSpacePrefs, useMediaQuery; useUploadQueue (hosted uploads); useResetWhen and useLatest
 ├── services/
 │   ├── ai/                        # Viva: intent, handlers, preview, undo, provider, suggest, sprintInsights
+│   ├── vivaServer.ts, aiSettingsApi.ts   # Hosted Viva: message, confirm and undo calls (a sentence for every refusal), and the organisation's Viva settings
 │   ├── kvMirror.ts                # Mirrors every lira_* browser setting to data/*.json
 │   ├── localDiskSync.ts           # Tickets to and from disk
 │   ├── uploadQueue.ts, putFile.ts, fileDownload.ts   # Hosted files: parallel uploads in the background with real progress and scan state, one upload to storage, the download

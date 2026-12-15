@@ -66,6 +66,7 @@ Consequences that are now requirements too: an email-sending service (magic link
 | [0015](ADR-0015-sprints-on-the-server.md) | Sprints recorded by the server: a `sprints` table, one route to close a sprint, carry-over written by the server | Should | Accepted (11 Dec 2026) | Built 11 Dec 2026 (V25) |
 | [0016](ADR-0016-attachment-malware-scanning.md) | Malware scanning of attachments: Defender for Storage, Event Grid, an Azure Function, files usable only once clean, uploads that never block the person | Must | Accepted (8 Dec 2026) | Built (8 Dec 2026, PR #24); not deployed: the Function App, Defender, Event Grid and the deploy pipeline are still to do |
 | [0017](ADR-0017-session-cookies-and-hardening.md) | Browser sessions stay opaque cookies (no JWT); `__Host-` cookie, idle timeout, rotation, device list, re-check for risky actions; Entra, per-organisation SSO, SCIM and SAML not planned now | Should | Accepted (12 Dec 2026) | Built on branch `feat/jwt-session-cookies`; V27 built, V28 (re-check) with it |
+| [0018](ADR-0018-observability-edge-scaling-and-recovery.md) | Observability (Application Insights), edge and firewall (Front Door, WAF, private endpoints), autoscaling and disaster recovery on Azure; API Management not adopted | Should | Proposed (15 Dec 2026) | Starts after the dev deployment; nothing built |
 
 ## Readiness checklist (gate before coding)
 

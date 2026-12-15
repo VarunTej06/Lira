@@ -188,6 +188,10 @@ Phase 3's real invites are designed on top of this foundation, not before it.
 - Consistent empty states, modals, tooltips and button sizes.
 - Light-mode and browser smoke tests (Playwright) for the pages not yet verified in a browser.
 
+### Production readiness on Azure (planned 15 Dec 2026, starts after the dev deployment)
+
+First target: deploy Liraspaces into the dev environment with the Terraform in LiraSpaces-Infra. Then, in this order and one pull request each: observability (Application Insights, custom metrics, logs, alerts), edge and firewall (Front Door, WAF, private endpoints), autoscaling, disaster recovery. API Management is not adopted. The plan, options and open questions are in [ADR-0018](docs/00-decisions/ADR-0018-observability-edge-scaling-and-recovery.md).
+
 ### Deleting spaces, sprints, projects and the rest (to plan with the owner, not decided)
 
 What deleting a space should do to everything that belongs to it, to be agreed before anything more is built. Done so far (12 Dec 2026, hosted edition only): a deleted space takes its own sprint rows, its grants, its stand-up calls and notes (also those of a sprint pinned to it), and its id leaves the spaces list of all-spaces sprints (a sprint that named only it is deleted) and each person's hidden and archived lists and remembered space. The shared all-spaces sprints are kept. Open: projects, roadmaps, dashboards, story boxes and mind maps tied to a space keep its id and are left as they are (delete them, keep them unassigned, or refuse the delete while they exist?); deleting a sprint, a project or a roadmap on its own; and the owner's plan that each space gets its own sprints, so a sprint then goes with its space. Details and the code that does it: ADR-0015 ("Built") and `forgetSpace.ts`. None of this touches `data/` or the local edition.

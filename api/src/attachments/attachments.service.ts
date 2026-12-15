@@ -4,7 +4,8 @@ import { AuditService } from '../audit/audit.service';
 import { DbService, type Queryable } from '../db/db.service';
 import { MetricsService } from '../observability/metrics.service';
 import { matchesDeclaredType } from './file-signature';
-import { BLOB_STORE, type BlobStore } from './blob-store';
+import { logLine } from '../observability/log';
+import { BLOB_STORE, type BlobStore, type SignedUrl } from './blob-store';
 import { IMAGE_TYPES, type RequestUpload } from './schemas';
 import { must } from '../common/must';
 import type { FileRef } from '../tickets/serverOwned';
@@ -49,6 +50,15 @@ export class AttachmentsService {
     return this.store;
   }
 
+  /** A failure to sign (the storage identity or its key cannot be had) is a plain 503; the log says which kind of error, never what it carried. */
+  private async signed(make: () => Promise<SignedUrl>): Promise<SignedUrl> {
+    try { return await make(); }
+    catch (error) {
+      logLine('error', 'attachment link signing failed', { error: error instanceof Error ? error.name : 'unknown' });
+      throw new ServiceUnavailableException({ code: 'unavailable', message: 'File storage is not reachable right now. Try again shortly.' });
+    }
+  }
+
   /** Hands out the upload address. The row stays "pending" until the file is confirmed, and the path comes from ids, never from the name. */
   async request(orgId: string, ticketId: number, actor: string, input: RequestUpload): Promise<UploadOut> {
     const store = this.storage();
@@ -61,7 +71,7 @@ export class AttachmentsService {
         [orgId, ticketId, input.name, input.size, input.type, `${orgId}/${ticketId}/${randomUUID()}`, actor]);
       return made.rows[0];
     });
-    const signed = store.uploadUrl(row.blob_path, UPLOAD_SECONDS);
+    const signed = await this.signed(() => store.uploadUrl(row.blob_path, UPLOAD_SECONDS));
     return { attachment: out(row), upload: { url: signed.url, method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': input.type }, expiresAt: signed.expiresAt.toISOString() } };
   }
 
@@ -120,7 +130,7 @@ export class AttachmentsService {
     const row = found.rows[0];
     if (!row || row.status === 'pending') throw new NotFoundException('Not found.');
     if (row.status !== 'clean') throw new ConflictException({ code: `file_${row.status}`, message: NOT_DOWNLOADABLE[row.status] });
-    const signed = store.downloadUrl(row.blob_path, DOWNLOAD_SECONDS, row.name, IMAGE_TYPES.includes(row.content_type) ? row.content_type : 'application/octet-stream');
+    const signed = await this.signed(() => store.downloadUrl(row.blob_path, DOWNLOAD_SECONDS, row.name, IMAGE_TYPES.includes(row.content_type) ? row.content_type : 'application/octet-stream'));
     this.metrics.inc('attachment_reads_total');
     return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
   }

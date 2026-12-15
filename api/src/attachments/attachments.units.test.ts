@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
 import type { AuditService } from '../audit/audit.service';
@@ -57,8 +58,8 @@ describe('download header', () => {
 describe('Azure signed links', () => {
   const store = new AzureBlobStore('liraspaces12345', KEY, 'attachments', () => NOW);
 
-  it('lets an upload write one named file, over HTTPS only, for the time given and no longer', () => {
-    const { url, expiresAt } = store.uploadUrl('org/12/abc', 600);
+  it('lets an upload write one named file, over HTTPS only, for the time given and no longer', async () => {
+    const { url, expiresAt } = await store.uploadUrl('org/12/abc', 600);
     const u = new URL(url);
     expect(u.origin).toBe('https://liraspaces12345.blob.core.windows.net');
     expect(u.pathname).toBe('/attachments/org/12/abc');
@@ -70,16 +71,16 @@ describe('Azure signed links', () => {
     expect(expiresAt.toISOString()).toBe('2026-11-20T10:10:00.000Z');
   });
 
-  it('lets a download only read, as a download, with the type chosen by the server', () => {
-    const u = new URL(store.downloadUrl('org/12/abc', 300, 'plan.pdf', 'application/octet-stream').url);
+  it('lets a download only read, as a download, with the type chosen by the server', async () => {
+    const u = new URL((await store.downloadUrl('org/12/abc', 300, 'plan.pdf', 'application/octet-stream')).url);
     expect(u.searchParams.get('sp')).toBe('r');
     expect(u.searchParams.get('rscd')).toBe("attachment; filename*=UTF-8''plan.pdf");
     expect(u.searchParams.get('rsct')).toBe('application/octet-stream');
     expect(u.searchParams.get('se')).toBe('2026-11-20T10:05:00Z');
   });
 
-  it('signs differently for a different file, and carries no account key in the address', () => {
-    const a = store.uploadUrl('org/12/a', 600).url; const b = store.uploadUrl('org/12/b', 600).url;
+  it('signs differently for a different file, and carries no account key in the address', async () => {
+    const a = (await store.uploadUrl('org/12/a', 600)).url; const b = (await store.uploadUrl('org/12/b', 600)).url;
     expect(new URL(a).searchParams.get('sig')).not.toBe(new URL(b).searchParams.get('sig'));
     expect(a).not.toContain(KEY);
   });
@@ -91,9 +92,11 @@ describe('storage settings', () => {
     expect(loadConfig(base).storage).toBeUndefined();
     expect(loadConfig({ ...base, STORAGE_ACCOUNT: 'liraspaces12345', STORAGE_KEY: KEY }).storage).toEqual({ account: 'liraspaces12345', key: KEY, container: 'attachments' });
   });
-  it('refuses an account without a key, a key without an account, and a bad account name', () => {
-    expect(() => loadConfig({ ...base, STORAGE_ACCOUNT: 'liraspaces12345' })).toThrow(/together/);
-    expect(() => loadConfig({ ...base, STORAGE_KEY: KEY })).toThrow(/together/);
+  it('accepts an account alone (managed identity signs the links) and has no key then', () => {
+    expect(loadConfig({ ...base, STORAGE_ACCOUNT: 'liraspaces12345' }).storage).toEqual({ account: 'liraspaces12345', container: 'attachments' });
+  });
+  it('error: refuses a key without an account, and a bad account name', () => {
+    expect(() => loadConfig({ ...base, STORAGE_KEY: KEY })).toThrow(/STORAGE_KEY needs STORAGE_ACCOUNT/);
     expect(() => loadConfig({ ...base, STORAGE_ACCOUNT: 'Bad_Name', STORAGE_KEY: KEY })).toThrow(/STORAGE_ACCOUNT/);
   });
 });
@@ -118,5 +121,19 @@ describe('AttachmentsService.removeAbandoned', () => {
     const store = { remove: async (p: string) => { if (p === 'a') throw new Error('down'); removed.push(p); } };
     expect(await make([{ blob_path: 'a' }, { blob_path: 'b' }], store).removeAbandoned()).toBe(2);
     expect(removed).toEqual(['b']);
+  });
+});
+
+describe('AttachmentsService when file storage cannot sign', () => {
+  const row = { id: 'a1', ticket_id: '1', name: 'p.png', size: '5', content_type: 'image/png', blob_path: 'o/1/x', created_at: NOW, status: 'clean' };
+  const broken = { downloadUrl: async () => { throw new Error('token abc-secret-value rejected'); } } as unknown as BlobStore;
+
+  it('error: answers 503 "unavailable" and the body carries nothing from the failure', async () => {
+    const service = new AttachmentsService({ query: async () => ({ rows: [row] }) } as unknown as DbService, {} as AuditService, {} as MetricsService, broken);
+    const failure = await service.download('o', 'a1').catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(ServiceUnavailableException);
+    expect((failure as ServiceUnavailableException).getStatus()).toBe(503);
+    expect(JSON.stringify((failure as ServiceUnavailableException).getResponse())).not.toContain('abc-secret-value');
+    expect((failure as ServiceUnavailableException).getResponse()).toMatchObject({ code: 'unavailable' });
   });
 });

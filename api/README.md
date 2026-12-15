@@ -81,7 +81,7 @@ Calls that change something must come from an allowed origin and carry `X-Reques
 | `MAX_SESSIONS_PER_USER` | Sessions a person may hold at once (1 to 50); the least recently used are ended past it | `10` |
 | `REAUTH_MINUTES` | How long a password or code re-check counts for deleting a space, changing a role or removing a member | `20` |
 | `PORT` | | `8080` |
-| `STORAGE_ACCOUNT`, `STORAGE_KEY` | Blob Storage account and key for attachments, set together. Without them the attachment routes answer 503 | none |
+| `STORAGE_ACCOUNT`, `STORAGE_KEY` | Blob Storage account for attachments. With the account alone, the app's managed identity signs the links (a user delegation key; the identity needs Storage Blob Data Contributor on the account, and `AZURE_CLIENT_ID` names a user-assigned identity). With the key too, the key signs them (local use, tests). A key without an account is refused. Without an account the attachment routes answer 503; if the identity or its key cannot be had they answer 503 `unavailable` | none |
 | `METRICS_TOKEN` | At least 32 characters; a scraper sends it to read `/metrics`. Keep it in Key Vault. Unset: `/metrics` is off | none |
 | `AI_PROVIDERS` | Which model providers Viva may use, from `openai`, `anthropic`, `gemini`, comma-separated (the administrator's allow-list). Each listed one needs its key below, or the server does not start. Empty: Viva on the server is off | none |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | The provider keys, from the secret store (Key Vault), never from a file in the repository | none |
@@ -107,7 +107,7 @@ It creates the `lira_app` role (which owns nothing) and applies what has not run
 
 ```
 npm test                                   # 474 tests run and 420 are skipped without a database (894 in 90 files)
-TEST_DATABASE_URL=postgres://admin:...@host:5432/postgres npm test   # all 894
+TEST_DATABASE_URL=postgres://admin:...@host:5432/postgres npm test   # all 906
 ```
 
 The database tests create a schema of their own and drop it at the end. They use the application role's real permissions through `role=lira_app` and never change its password. Point them only at a rehearsal or test server.

@@ -21,7 +21,7 @@ const schema = z.object({
   MAX_SESSIONS_PER_USER: z.coerce.number().int().min(1).max(50).default(10),
   // How long after the person last proved it is them (or signed in) the sensitive actions (delete a space, change a role, remove a member) go through without asking again.
   REAUTH_MINUTES: z.coerce.number().int().min(1).max(60).default(20),
-  // Blob Storage for ticket attachments (ADR-0011). Both or neither: without them the attachment routes answer 503.
+  // Blob Storage for ticket attachments (ADR-0011). The account alone means the app's managed identity signs the links; with a key too, the key signs them (local use, tests). A key without an account is refused; without either the attachment routes answer 503.
   STORAGE_ACCOUNT: z.string().regex(/^[a-z0-9]{3,24}$/, 'STORAGE_ACCOUNT must be 3 to 24 lower-case letters or digits').optional(),
   STORAGE_KEY: z.string().min(20).optional(),
   STORAGE_CONTAINER: z.string().regex(/^[a-z0-9-]{3,63}$/).default('attachments'),
@@ -57,7 +57,7 @@ const schema = z.object({
   ANTHROPIC_MODEL: z.string().regex(MODEL_NAME, 'a model name').default('claude-sonnet-5-5'),
   GEMINI_MODEL: z.string().regex(MODEL_NAME, 'a model name').default('gemini-2.0-flash'),
 }).refine(v => (v.MAIL_CONNECTION_STRING === undefined) === (v.MAIL_FROM === undefined), { message: 'MAIL_CONNECTION_STRING and MAIL_FROM must be set together', path: ['MAIL_FROM'] })
-  .refine(v => (v.STORAGE_ACCOUNT === undefined) === (v.STORAGE_KEY === undefined), { message: 'STORAGE_ACCOUNT and STORAGE_KEY must be set together', path: ['STORAGE_KEY'] })
+  .refine(v => v.STORAGE_KEY === undefined || v.STORAGE_ACCOUNT !== undefined, { message: 'STORAGE_KEY needs STORAGE_ACCOUNT', path: ['STORAGE_KEY'] })
   .refine(v => [v.GOOGLE_CLIENT_ID, v.GOOGLE_CLIENT_SECRET, v.GOOGLE_REDIRECT_URI, v.TOKEN_ENCRYPTION_KEY].every(x => x === undefined) || [v.GOOGLE_CLIENT_ID, v.GOOGLE_CLIENT_SECRET, v.GOOGLE_REDIRECT_URI, v.TOKEN_ENCRYPTION_KEY].every(x => x !== undefined),
     { message: 'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI and TOKEN_ENCRYPTION_KEY must be set together', path: ['GOOGLE_CLIENT_ID'] });
 
@@ -85,7 +85,7 @@ export interface Config {
   /** What a scraper sends as `Authorization: Bearer ...` to read /metrics; absent: /metrics is off. */
   metricsToken?: string;
   /** Where attachments are kept; absent when no storage account is configured. */
-  storage?: { account: string; key: string; container: string };
+  storage?: { account: string; key?: string; container: string };
   /** Who may report a scan result, and for which audience; absent unless all three settings are given, and the route is then off. */
   scan?: { tenantId: string; audience: string; principalId: string };
   /** The Google client of this product and the key that protects the tokens it is given; absent when Google is not set up. */
@@ -155,6 +155,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     ...(v.MAIL_CONNECTION_STRING && v.MAIL_FROM ? { mail: { connectionString: v.MAIL_CONNECTION_STRING, from: v.MAIL_FROM } } : {}),
     ...(v.SCAN_ENTRA_TENANT_ID && v.SCAN_API_AUDIENCE && v.SCAN_FUNCTION_PRINCIPAL_ID
       ? { scan: { tenantId: v.SCAN_ENTRA_TENANT_ID, audience: v.SCAN_API_AUDIENCE, principalId: v.SCAN_FUNCTION_PRINCIPAL_ID } } : {}),
-    ...(v.STORAGE_ACCOUNT && v.STORAGE_KEY ? { storage: { account: v.STORAGE_ACCOUNT, key: v.STORAGE_KEY, container: v.STORAGE_CONTAINER } } : {}),
+    ...(v.STORAGE_ACCOUNT ? { storage: { account: v.STORAGE_ACCOUNT, ...(v.STORAGE_KEY ? { key: v.STORAGE_KEY } : {}), container: v.STORAGE_CONTAINER } } : {}),
   };
 }

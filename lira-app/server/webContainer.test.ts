@@ -60,6 +60,16 @@ describe('web container of the hosted edition', () => {
     expect(block).toContain('client_max_body_size');
   });
 
+  it('forwards only the scan result callback of /internal/, and only as a POST, and never /metrics', () => {
+    const block = /location = \/internal\/attachments\/scan-result \{([\s\S]*?)\n {2}\}/.exec(nginx)?.[1] ?? '';
+    expect(block).toContain(`proxy_pass http://${setting('API_UPSTREAM')};`);
+    expect(block).toMatch(/limit_except POST \{\s*deny all;/);
+    expect(block).not.toMatch(/^\s*proxy_set_header Host /m);
+    expect(block).toContain('client_max_body_size');
+    expect([...nginx.matchAll(/location [^{]*\/internal\//g)]).toHaveLength(1); // no wider rule that would expose another internal route
+    expect(nginx).not.toMatch(/location [^{]*\/metrics/); // /metrics stays reachable only inside the environment
+  });
+
   it('hides dotfiles and its own version', () => {
     expect(nginx).toContain('server_tokens off;');
     expect(nginx).toMatch(/location ~ \/\\\. \{ deny all; \}/);
